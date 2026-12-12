@@ -31,9 +31,16 @@ def handle_message(store: Store, user_id: int, text: str, allowed_user_id: int, 
             return "Usage: /find <what you remember>"
         posts = [store.get(i) for i in hybrid(store, query, 3)]
         return "\n".join(f"{n}. {p.title}\n{p.url}" for n, p in enumerate(posts, 1)) or "Nothing found"
-    m = URL_RE.search(text)
-    if m:
-        return ingest_fn(store, m.group(0).rstrip(".,);]>'\"")).message
+    urls = dict.fromkeys(u.rstrip(".,);]>'\"") for u in URL_RE.findall(text))  # ordered, no repeats
+    if urls:
+        replies = []
+        for url in urls:
+            try:
+                replies.append(ingest_fn(store, url).message)
+            except Exception:  # one bad link must not lose the rest
+                log.exception("saving a link failed")
+                replies.append(f"Something went wrong saving {url}, try again")
+        return "\n\n".join(replies)
     last = store.last_id()
     if last is None:
         return "No saves yet. Send me a link first."

@@ -27,7 +27,7 @@ Forward a link and it replies with a summary. `/find <anything you remember>` re
 
 ## Limits
 
-It's single-user. It saves only the first link in a message. Instagram often hides content behind a login wall, and those failures show up in the results rather than getting quietly dropped.
+It's single-user, and it works through a message's links one at a time, so a message with ten videos takes a while. Instagram often hides content behind a login wall, and those failures show up in the results rather than getting quietly dropped.
 
 Tests: `uv run pytest` (network tests are opt-in with `-m network`).
 

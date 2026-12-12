@@ -87,6 +87,26 @@ def test_bot_link_inside_text_is_extracted():
     assert reply == "ok https://youtu.be/x"
 
 
+def test_bot_saves_every_link_in_a_message():
+    store = Store(":memory:")
+    text = "https://a.com/1\nhttps://b.com/2 and https://a.com/1 again, https://c.com/3."
+    reply = bot.handle_message(store, ME, text, ME, fake_ingest)
+    assert reply == "ok https://a.com/1\n\nok https://b.com/2\n\nok https://c.com/3"
+    assert store.last_id() == 3
+
+
+def test_bot_one_bad_link_does_not_stop_the_others():
+    def ingest(store, url):
+        if "bad" in url:
+            raise RuntimeError("boom")
+        return fake_ingest(store, url)
+
+    store = Store(":memory:")
+    reply = bot.handle_message(store, ME, "https://bad.com/x https://good.com/y", ME, ingest)
+    assert reply == "Something went wrong saving https://bad.com/x, try again\n\nok https://good.com/y"
+    assert store.last_id() == 1
+
+
 def test_load_env_sets_missing_only(tmp_path, monkeypatch):
     f = tmp_path / ".env"
     f.write_text("# c\n\nA_KEY=1\nB_KEY=two=2\nC_KEY=keep\n")
