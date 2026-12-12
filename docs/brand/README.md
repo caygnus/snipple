@@ -5,6 +5,7 @@ Draft for review, 2026-12-13. The [published brand page](https://claude.ai/artif
 | File | What |
 |---|---|
 | [Design canvas](https://claude.ai/artifact/GfX6jng23hjJR9rbyjQQAc) | Layer-by-layer options as artboards: logo rounds, type, palettes, colour philosophy |
+| [components.md](components.md) | Approved components: the quote card (A in lists, C on Item) and the base set |
 | [logo.md](logo.md) | Approved logo: the split bookmark, why, geometry, files, rules |
 | [journeys.md](journeys.md) | Journeys, page map, reviews, how each journey stands out (approved) |
 | [type.md](type.md) | Approved type: Hanken Grotesk, Fraunces Italic quotes, Tiro Devanagari Hindi |
@@ -27,6 +28,7 @@ Draft for review, 2026-12-13. The [published brand page](https://claude.ai/artif
 - **Tagline:** "Find that reel. Even if you only half remember it." (kept; never shortened to "Find that reel").
 - **Logo:** the split bookmark: saved (white) above, found (yellow) below, tilted 8 degrees on ink ([logo.md](logo.md)).
 - **Colour:** Marker is the brand: ink `#1C1B18`, paper `#FAF9F6`, highlighter yellow `#FFE14D` for found things only. Coral and six more palettes are in-app themes ([colour.md](colour.md)).
+- **Components:** the quote card leads with the line they said (A) in results and digests, and shows it in context with timestamps (C) on Item; ink does the work and yellow only marks matches ([components.md](components.md)).
 - **Type:** Hanken Grotesk for the interface, Fraunces Italic for quotes, Tiro Devanagari Hindi for Indian-language quotes ([type.md](type.md)).
 - **Saved items are "saves"**, never "snipples".
 
@@ -38,7 +40,6 @@ Draft for review, 2026-12-13. The [published brand page](https://claude.ai/artif
 
 ## Not done yet
 
-- Components layer.
 - Store art: feature graphic redone in Marker, `favicon.ico`, `apple-touch-icon.png`.
 - Store screenshots.
 - Official trademark and Play name search, social handles.

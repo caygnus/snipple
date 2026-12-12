@@ -34,4 +34,4 @@ The idea in one line: **the interface is quiet so your saves can be loud, and th
 
 Tabs: Find · Library · You. Ask, filters and digest are not tabs.
 
-Reference drawings: the Find home, found-it, library, toast, share card, sign in, Pin Snipple, item, import waiting, digest, plan sheet and You, shown in the session on 2026-12-13; they become real screens in the components layer.
+Reference drawings: the Find home, found-it, library, toast, share card, sign in, Pin Snipple, item, import waiting, digest, plan sheet and You, shown in the session on 2026-12-13; the quote card and base set are specified in [components.md](components.md).

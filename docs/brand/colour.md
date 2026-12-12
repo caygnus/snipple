@@ -34,12 +34,20 @@ Names describe the job, not the colour, so themes and fixes stay a one-place cha
 | `line` | `#E8E6E1` | `#34322E` | Dividers, card borders |
 | `action-primary-bg` | `#1C1B18` | `#F2F0EA` | Buttons |
 | `action-primary-text` | `#FFFFFF` | `#151412` | Text on buttons |
-| `mark` | `#FFE14D` | `#FFE14D` | The logo's found half, the active-tab bar in dark |
+| `mark` | `#FFE14D` | `#FFE14D` | The logo's found half (never interface chrome) |
 | `highlight-bg` | `#FFF1A6` | `#5A4B0E` | Behind matched words |
 | `highlight-text` | `#1C1B18` | `#F2F0EA` | Matched words |
 | `accent-text` | `#8A5A00` | `#FFE14D` | Active tab label, links |
 | `focus-ring` | `#1C1B18` | `#F2F0EA` | Keyboard and switch focus |
 | `danger` | `#B3261E` | `#F2B8B5` | Delete, always with a word and a confirm sheet |
+
+Three more tokens are derived from those, so every theme gets them without new values:
+
+| Token | Rule | Marker light / dark | Use |
+|---|---|---|---|
+| `surface-inverse` | = `text-primary` | `#1C1B18` / `#F2F0EA` | Toasts |
+| `text-inverse` | = `surface-page` | `#FAF9F6` / `#151412` | Text on toasts (16.4:1 / 16.2:1) |
+| `surface-selected` | `text-primary` at 8% over `surface-page` (10% in dark) | `#E8E7E4` / `#2B2A28` | Active-tab pill |
 
 ## Contrast (WCAG 2.2, computed with `scripts/palette.py`)
 
