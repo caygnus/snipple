@@ -34,7 +34,7 @@ Unread or new items use the next weight up (Material's emphasized styles). No al
 1. **Fraunces only on the quote card.** Never for titles, buttons or body text; its playfulness works because it appears in one place.
 2. **Quotes never below 18.** Fraunces italic loses its shape at small sizes.
 3. **Pick the quote face by script,** not by the device language: a Hindi quote in an English UI still uses Tiro.
-4. **The wordmark is drawn, not typed.** It comes from the logo layer.
+4. **The wordmark is Hanken Grotesk ExtraBold (800), lowercase, tracked -4.5%,** outlined to paths for the shipped files. See [logo.md](logo.md).
 
 ## Licences and availability
 
@@ -48,3 +48,5 @@ All four are under the SIL Open Font License 1.1: free for commercial use, embed
 | Noto Sans Devanagari | Google Fonts | Usually on the device; `GoogleFont` as backup |
 
 Not yet tested in a real build. Before shipping, render the scale in Compose at 12–23 sp, light and dark, on a low-density phone, and check Hanken's figures in lists of dates.
+
+Also compared on 2026-12-13: Open Sans (most legible at 13px, but reads as the generic web default) and Geist (crisp, but reads as a developer tool). Hanken kept.

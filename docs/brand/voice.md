@@ -113,7 +113,7 @@ Before publishing: confirm the Plus limits, and add "Works in Hindi and Marathi"
 
 | # | Caption | Shows |
 |---|---|---|
-| 1 | Find that reel. Even if you only half remember it. | A vague search ("that pasta place near the station") and the result, with the spoken line highlighted in lime |
+| 1 | Find that reel. Even if you only half remember it. | A vague search ("that pasta place near the station") and the result, with the spoken line's matched words marked in yellow |
 | 2 | Save from Instagram, TikTok or YouTube in one tap | The Android share sheet with Snipple pinned, and the "Saved to Snipple" toast |
 | 3 | It listens, so search finds what was said | A result card with the transcript line that matched |
 

@@ -1,74 +1,89 @@
 # Snipple colour
 
-Approved 2026-12-13. **Marker** is the brand colour: highlighter yellow as a mark on ink and sand. The other palettes ship as optional in-app themes. This replaces the ultramarine and lime palette in [visual.md](visual.md).
+Approved 2026-12-13, changed twice that day. **Marker is the brand: ink, paper and highlighter yellow.** Ink and white carry the interface, and yellow has one job: marking what was found. That's the matched words in results and the found half of the logo. Coral, the brand for a few hours, is now an in-app theme. This replaces the ultramarine and lime palette in [visual.md](visual.md).
 
-Exploration, research and every option are on the [design canvas](https://claude.ai/artifact/GfX6jng23hjJR9rbyjQQAc) (pages Palettes, Colour philosophy, Accent first pass).
+Why it changed: the logo layer settled it. In 13 rounds of logo tests, every coral tile disappeared among YouTube, Pinterest, Airbnb and Zomato on a real home screen. Red with yellow also read as fast food. The ink tile was the only one that stood out, and its yellow is the in-app highlight. See [logo.md](logo.md).
+
+Exploration and every option are on the [design canvas](https://claude.ai/artifact/GfX6jng23hjJR9rbyjQQAc) (pages Logo rounds, Palettes, Colour philosophy, Accent first pass).
 
 ## Why Marker
 
-- **It means the product.** Everyone already reads a yellow highlight as "this is the part you were looking for", and the brand's signature moment is the quote card with the matched words marked.
-- **It's the open space.** Across the live CSS of 23 save, read and calm apps, blue, violet, coral, hot orange (mymind), teal (Perplexity) and green are taken; highlighter yellow as a mark is used only in small ways (Things, Apple Notes, Kagi).
-- **It stands out on a phone** next to the red, blue and green tiles around it, because the icon is an ink tile with a yellow mark.
+- **Yellow means "this is the part".** Everyone reads a highlighter swipe that way, and finding is the product's promise ("Saving is easy. Finding is Snipple.").
+- **Stands out where it lives.** Most of the apps it sits beside on a home screen and in the share sheet are red, pink or blue. Ink with a yellow mark stands out.
+- **Calm and premium.** Ink and paper keep the interface quiet, so the thumbnails supply the colour, as [design-language.md](design-language.md) asks.
+- **Clear of look-alikes.** Not Snapchat (a yellow tile), not Google Keep (a yellow tile with a bulb), not fast food (red with yellow).
 
-Rules that keep it ours:
+Rules:
 
-1. **Yellow is a mark, never a tile or a background.** Snapchat and Bumble own yellow tiles.
-2. **One accent, one job.** Yellow marks matched words, the active tab and the icon. Buttons are ink.
-3. **Yellow is never text and never a focus ring on light grounds** (it is 1.2:1 on white). Use accent text `#8A5A00` or ink.
-4. **In dark, the wash goes deep** (`#5A4B0E` behind light text), the way Medium does it, so it never glares.
-5. **Red is only for destructive actions.**
+1. **Yellow marks found things and nothing else.** The wash goes behind matched words and into the found half of the logo. Selection, buttons, warnings and decoration never use it.
+2. **Yellow is never text and never on white.** It is 1.3:1 on white, so it sits on ink (13.2:1) or behind ink text as the pale wash `#FFF1A6`.
+3. **Ink is the action colour.** Buttons are ink with white text in light mode and paper with ink text in dark mode. Hierarchy comes from fill against outline, not from hue.
+4. **Destructive actions always carry a word and a confirm sheet.** Colour is never the only signal.
+5. **The logo uses its own fixed colours** (`#1C1B18`, `#FFFFFF`, `#FFE14D`) in every theme.
 
 ## Tokens (Marker, the default theme)
 
-Names say the job, not the colour, so themes and fixes stay a one-place change.
+Names describe the job, not the colour, so themes and fixes stay a one-place change.
 
 | Token | Light | Dark | Use |
 |---|---|---|---|
-| `surface-page` | `#FAF9F6` | `#151412` | Screen background (sand) |
+| `surface-page` | `#FAF9F6` | `#151412` | Screen background (paper) |
 | `surface-raised` | `#FFFFFF` | `#1F1E1B` | Cards, sheets, search field |
 | `text-primary` | `#1C1B18` | `#F2F0EA` | Body and titles |
 | `text-secondary` | `#6B6862` | `#A8A49C` | Dates, apps, hints |
 | `line` | `#E8E6E1` | `#34322E` | Dividers, card borders |
 | `action-primary-bg` | `#1C1B18` | `#F2F0EA` | Buttons |
 | `action-primary-text` | `#FFFFFF` | `#151412` | Text on buttons |
-| `mark` | `#FFE14D` | `#FFE14D` | The icon mark, the active-tab bar in dark |
+| `mark` | `#FFE14D` | `#FFE14D` | The logo's found half (never interface chrome) |
 | `highlight-bg` | `#FFF1A6` | `#5A4B0E` | Behind matched words |
 | `highlight-text` | `#1C1B18` | `#F2F0EA` | Matched words |
 | `accent-text` | `#8A5A00` | `#FFE14D` | Active tab label, links |
 | `focus-ring` | `#1C1B18` | `#F2F0EA` | Keyboard and switch focus |
-| `danger` | `#B3261E` | `#F2B8B5` | Delete, and nothing else |
+| `danger` | `#B3261E` | `#F2B8B5` | Delete, always with a word and a confirm sheet |
+
+Three more tokens are derived from those, so every theme gets them without new values:
+
+| Token | Rule | Marker light / dark | Use |
+|---|---|---|---|
+| `surface-inverse` | = `text-primary` | `#1C1B18` / `#F2F0EA` | Toasts |
+| `text-inverse` | = `surface-page` | `#FAF9F6` / `#151412` | Text on toasts (16.4:1 / 16.2:1) |
+| `surface-selected` | `text-primary` at 8% over `surface-page` (10% in dark) | `#E8E7E4` / `#2B2A28` | Active-tab pill |
 
 ## Contrast (WCAG 2.2, computed with `scripts/palette.py`)
 
 | Pair | Colours | Ratio |
 |---|---|---|
 | Text on page | `#1C1B18` on `#FAF9F6` | 16.36:1 |
+| Secondary text on card | `#6B6862` on `#FFFFFF` | 5.55:1 |
 | Secondary text on page | `#6B6862` on `#FAF9F6` | 5.27:1 |
 | Matched words | `#1C1B18` on `#FFF1A6` | 15.08:1 |
-| Accent text on card | `#8A5A00` on `#FFFFFF` | 5.93:1 |
+| Accent text on page | `#8A5A00` on `#FAF9F6` | 5.63:1 |
 | Button | `#FFFFFF` on `#1C1B18` | 17.22:1 |
+| Danger on page | `#B3261E` on `#FAF9F6` | 6.21:1 |
+| Logo: white on ink tile | `#FFFFFF` on `#1C1B18` | 17.22:1 |
+| Logo: yellow on ink tile | `#FFE14D` on `#1C1B18` | 13.23:1 |
 | Dark: text on page | `#F2F0EA` on `#151412` | 16.15:1 |
+| Dark: text on card | `#F2F0EA` on `#1F1E1B` | 14.63:1 |
 | Dark: secondary on card | `#A8A49C` on `#1F1E1B` | 6.71:1 |
 | Dark: matched words | `#F2F0EA` on `#5A4B0E` | 7.53:1 |
 | Dark: accent text on card | `#FFE14D` on `#1F1E1B` | 12.80:1 |
 | Dark: button | `#151412` on `#F2F0EA` | 16.15:1 |
-| Icon mark on ink tile | `#FFE14D` on `#1C1B18` | 13.23:1 |
-| Danger | `#B3261E` on `#FFFFFF` / `#F2B8B5` on `#151412` | 6.54:1 / 10.78:1 |
+| Dark: danger on card | `#F2B8B5` on `#1F1E1B` | 9.76:1 |
 
 ## Scales
 
-Built in OKLCH with `scripts/palette.py` (Radix-style 12 steps: 1–2 backgrounds, 3–5 fills, 6–8 borders, 9 solid, 10 hover, 11–12 text; dark steps turn warmer so yellow never goes olive). The tokens above are the steps in use.
+Built in OKLCH with `scripts/palette.py` (Radix-style 12 steps). The yellow scale below is the highlight and the logo's found half. The components layer generates an ink scale if it needs more steps.
 
 - Yellow, hue 102, peak chroma 0.19, solid lightness 0.92: `#FEFDF6 #FBFAEB #F7F4D7 #F2EDBE #ECE3A1 #E2D784 #D2C560 #C0AF15 #FFE815 #FFD257 #7E5402 #381C00`
-- Sand neutral, hue 85, chroma 0.006: `#FEFDFA #FAF9F7 #F4F2EE #ECEAE6 #E2E0DC #D6D4D0 #C4C2BE #AEACA8 #9A9894 #8E8C88 #5F5D5A #252421`
 
 ## Themes (in-app, You → Appearance)
 
-Marker is the default and the only brand colour (icon, store, website, share cards, videos). People can pick another theme for the app; each has the same token names, light and dark, and passes the same contrast checks. Full values per theme are below.
+Marker is the default and the only brand palette: icon, store, website, share cards, videos. People can pick another theme for the app. Each theme has the same token names, light and dark, and passes the same contrast checks. Full values for each are below.
 
 | Theme | Mark | Highlight (light / dark) | Feeling |
 |---|---|---|---|
 | Marker (default) | `#FFE14D` | `#FFF1A6` / `#5A4B0E` | Found it |
+| Coral | `#F2545B` | `#FFF1A6` / `#5A4B0E` | Warm, confident |
 | Lamp | `#FFB547` | `#FFE2BD` / `#5C3A12` | A warm light |
 | Night | `#FFE14D` | `#FFF1A6` / `#FFE14D` | Dark-first, cinematic |
 | Periwinkle | `#5A5FD8` | `#E4E5FF` / `#2E3170` | Soft, dreamy |
@@ -76,11 +91,33 @@ Marker is the default and the only brand colour (icon, store, website, share car
 | Clay | `#C0582F` | `#F7DDD0` / `#5A2E1C` | Earthy |
 | Rose | `#E8384F` | `#FFE1E5` / `#5A1A24` | Warm, confident |
 
-Decided by the owner (architecture decision 49, plans D50): Android only in v1, all seven themes free, the choice kept on the device. The web app and extension stay on Marker.
+The owner decided this (architecture decision 49, plans D50): Android only in v1, all seven extra themes free, and the choice kept on the device. The web app and extension use the default theme. Changes on 2026-12-13: Coral replaced Marker as the default, then Marker came back once the logo was chosen.
 
 ### Full tokens per theme
 
-Same 13 names as Marker. Checks per theme and mode: text-primary on surface-page, text-secondary on surface-raised, highlight-text on highlight-bg, accent-text on surface-raised, action-primary-text on action-primary-bg, danger on surface-raised (all must reach 4.5:1).
+Each theme uses the same 13 token names as the default. Checks per theme and mode: text-primary on surface-page, text-secondary on surface-raised, highlight-text on highlight-bg, accent-text on surface-raised, action-primary-text on action-primary-bg, danger on surface-raised (all must reach 4.5:1).
+
+#### Coral
+
+Brand coral `#F2545B` is never small text and never a button with white text (3.39:1). Buttons use `#CF3440`.
+
+| Token | Light | Dark | Use |
+|---|---|---|---|
+| `surface-page` | `#FFFFFF` | `#151313` | Screen background |
+| `surface-raised` | `#F7F7F7` | `#1F1C1C` | Cards, sheets, search field |
+| `text-primary` | `#222222` | `#F5F2F2` | Body and titles |
+| `text-secondary` | `#6A6A6A` | `#A8A2A2` | Dates, apps, hints |
+| `line` | `#EBEBEB` | `#332E2E` | Dividers, card borders |
+| `action-primary-bg` | `#CF3440` | `#FF6B70` | Buttons |
+| `action-primary-text` | `#FFFFFF` | `#151313` | Text on buttons |
+| `mark` | `#F2545B` | `#F2545B` | Active-tab bar |
+| `highlight-bg` | `#FFF1A6` | `#5A4B0E` | Behind matched words |
+| `highlight-text` | `#222222` | `#F5F2F2` | Matched words |
+| `accent-text` | `#C8323D` | `#FF8A8F` | Active tab label, links |
+| `focus-ring` | `#222222` | `#F5F2F2` | Keyboard and switch focus |
+| `danger` | `#B42318` | `#F2B8B5` | Delete, always with a word and a confirm sheet |
+
+Contrast: light lowest 4.93:1; dark lowest 6.69:1.
 
 #### Lamp
 

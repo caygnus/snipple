@@ -94,8 +94,8 @@ The thread through all of it: every other app makes saving the product and adds 
 
 Approved by the owner on 2026-12-13 and sent to the session that owns `docs/plans/` (not edited here):
 
-1. Home is Find, not Library (L4A-06).
-2. Add Welcome, Start and Pin Snipple to Android first run (L4A-03, L4A-04).
+1. Home is Find, not Library (L4A-06a/b).
+2. Add Welcome, Start and Pin Snipple to Android first run (L4A-03, L4A-04a–c).
 3. Ask becomes a mode of Find, not its own screen (L4A-08).
 4. Import gets a waiting state and a 24-hour local reminder (L4A-12).
 5. Notification permission is asked after the first save, with the reason (L4A-11).
