@@ -1,0 +1,105 @@
+import logging
+import os
+import re
+import sys
+from pathlib import Path
+
+import httpx
+
+from savebench.config import DB_PATH
+from savebench.ingest import ingest
+from savebench.search import hybrid
+from savebench.store import Store
+
+log = logging.getLogger("savebench.bot")
+
+URL_RE = re.compile(r"https?://\S+")
+HELP = "Forward me a post or send a link and I will save it.\nPlain text adds a note to the last save.\n/find <query> searches your saves."
+MAX_REPLY = 4000
+
+
+def handle_message(store: Store, user_id: int, text: str, allowed_user_id: int, ingest_fn=ingest) -> str | None:
+    if user_id != allowed_user_id:
+        return None
+    text = text.strip()
+    if text.split()[:1] in (["/start"], ["/help"]):
+        return HELP
+    if text.split()[:1] == ["/find"]:
+        query = text[len("/find"):].strip()
+        if not query:
+            return "Usage: /find <what you remember>"
+        posts = [store.get(i) for i in hybrid(store, query, 3)]
+        return "\n".join(f"{n}. {p.title}\n{p.url}" for n, p in enumerate(posts, 1)) or "Nothing found"
+    m = URL_RE.search(text)
+    if m:
+        return ingest_fn(store, m.group(0)).message
+    last = store.last_id()
+    if last is None:
+        return "No saves yet. Send me a link first."
+    store.add_note(last, text)
+    return f"Note added to: {store.get(last).title}"
+
+
+def load_env(path: Path = Path(".env")) -> None:
+    if not path.exists():
+        return
+    for line in path.read_text().splitlines():
+        line = line.strip()
+        if line and not line.startswith("#") and "=" in line:
+            k, v = line.split("=", 1)
+            os.environ.setdefault(k.strip(), v.strip().strip("\"'"))
+
+
+def message_text(msg: dict) -> str:
+    text = msg.get("text") or msg.get("caption") or ""
+    ents = msg.get("entities") or msg.get("caption_entities") or []
+    links = [e["url"] for e in ents if e.get("type") == "text_link" and e.get("url")]
+    return " ".join([text, *links]).strip()
+
+
+def main() -> None:
+    logging.basicConfig(stream=sys.stderr, level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+    load_env()
+    token = os.environ.get("TELEGRAM_BOT_TOKEN")
+    allowed = os.environ.get("TELEGRAM_ALLOWED_USER_ID", "")
+    if not token or not allowed.isdigit():
+        sys.exit("Set TELEGRAM_BOT_TOKEN and TELEGRAM_ALLOWED_USER_ID (numeric) in the environment or .env")
+    allowed_id = int(allowed)
+    api = f"https://api.telegram.org/bot{token}"
+    store = Store(DB_PATH)
+    # httpx logs full request URLs, which contain the token
+    logging.getLogger("httpx").setLevel(logging.WARNING)
+
+    with httpx.Client(timeout=40) as http:
+        def send(chat_id: int, text: str) -> None:
+            http.post(f"{api}/sendMessage", json={"chat_id": chat_id, "text": text[:MAX_REPLY]}).raise_for_status()
+
+        offset = 0
+        log.info("bot started")
+        while True:
+            try:
+                r = http.get(f"{api}/getUpdates", params={"offset": offset, "timeout": 30})
+                r.raise_for_status()
+                updates = r.json()["result"]
+            except Exception as e:
+                log.error("getUpdates failed: %s", type(e).__name__)
+                continue
+            for u in updates:
+                offset = u["update_id"] + 1
+                try:
+                    msg = u.get("message") or {}
+                    text = message_text(msg)
+                    if not text:
+                        continue
+                    uid, chat = msg["from"]["id"], msg["chat"]["id"]
+                    if uid == allowed_id and URL_RE.search(text) and not text.startswith("/"):
+                        send(chat, "Saving...")
+                    reply = handle_message(store, uid, text, allowed_id)
+                    if reply:
+                        send(chat, reply)
+                except Exception:
+                    log.exception("update %s failed", u.get("update_id"))
+
+
+if __name__ == "__main__":
+    main()
