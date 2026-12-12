@@ -27,7 +27,7 @@ Sizes in sp on Android (px on web), line height after the slash.
 | Label | 15 / 20 | Hanken 600 | 0 | Buttons, chips, tabs |
 | Caption | 13 / 18 | Hanken 500 | 0 | App, date, "Said at 0:14" |
 
-Unread or new items use the next weight up (Material's emphasized styles). No all-caps anywhere.
+Unread or new items use the next weight up (Material's emphasized styles). No all-caps anywhere. The floor is 12/16 (Hanken 500), for tab labels only; nothing is smaller.
 
 ## Rules
 

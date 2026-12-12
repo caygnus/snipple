@@ -60,7 +60,7 @@ All targets are at least 48dp. Corners are 8, 12, 16 and 24; search is the only 
 | **Text button** | 48dp tall, 12dp side padding, underlined. For "Later" and "Not now". | `text-primary` |
 | **Destructive** | Text button with an icon, always a word ("Delete save"), last on the page, and a confirm sheet. | `danger` |
 | **Disabled** | Any button at 38% opacity, with a word for why ("Saving…"). | — |
-| **Search** | 56dp tall, full pill, 18dp side padding, search icon, placeholder "What do you remember?". Focused: 2dp border in `text-primary`, back arrow, clear button. | `surface-raised`, `line`, `text-secondary` |
+| **Search** | 56dp tall, full pill, 18dp side padding, search icon, placeholder "Type what you remember" (the Find title above it asks "What do you remember?"). Focused: 2dp border in `text-primary`, back arrow, clear button. | `surface-raised`, `line`, `text-secondary` |
 | **Chip** | 32dp tall (48dp touch area), corner 8, 14 medium, 1dp border. Selected: filled `text-primary` with `surface-page` text. Example chips carry a history icon. | `line`, `text-primary` |
 | **Field** | Label (Caption, 600, `text-primary`) above; box corner 12, 1dp border, padding 12 × 14, Body 16/24. | `surface-raised`, `line` |
 | **List row** | Thumbnail 48×64, corner 8; title 15/20, 600 (700 and a dot when new); Caption "App · date · folder"; trailing menu. 10dp vertical padding, divider above the list only. | `text-primary`, `text-secondary` |

@@ -48,6 +48,7 @@ The wordmark is outlined by [`scripts/outline_wordmark.py`](scripts/outline_word
 | `logo/wordmark-ink.svg`, `logo/wordmark-white.svg` | "snipple" in Hanken Grotesk 800, tracked −4.5%, outlined to one path (no font needed). |
 | `logo/lockup-light.svg` | Tile plus ink wordmark, for light backgrounds. |
 | `logo/lockup-dark.svg` | Bare glyph plus white wordmark, on ink. |
+| `logo/lockup-white.svg` | The same without the ink ground, for pages that are already dark (the README in GitHub's dark mode). |
 | `icon/ic_launcher_background.svg` | Adaptive icon background: solid ink, 108dp. |
 | `icon/ic_launcher_foreground.svg` | Adaptive icon foreground. The glyph sits inside the 66dp safe circle (the script asserts it). |
 | `icon/ic_launcher_monochrome.svg` | Android 13+ themed icon: the glyph in one colour; the gap keeps the split. |

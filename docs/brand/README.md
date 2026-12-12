@@ -18,6 +18,7 @@ Draft for review, 2026-12-13. The [published brand page](https://claude.ai/artif
 | `logo/` | The split bookmark: tile mark, glyph, one-colour glyph, wordmark, lockups light and dark |
 | `icon/` | Android adaptive icon layers, themed monochrome layer, Play 512 icon, favicon (SVG, ICO), apple-touch-icon |
 | `store/` | Play feature graphic (1024×500) and the first three screenshots (1080×1920), from `scripts/store.py` |
+| `.claude/skills/snipple-brand/` | The brand as an agent skill: which file to read for each job, the rules that hold everywhere, and a review checklist |
 | `scripts/` | `logo.py` writes `logo/` and `icon/` (`outline_wordmark.py` makes the wordmark path); `palette.py` builds scales and checks contrast; `store.py` renders the store art and favicons |
 
 ## Decisions in this draft
@@ -37,7 +38,6 @@ Draft for review, 2026-12-13. The [published brand page](https://claude.ai/artif
 
 1. `snipple.com` is for sale: Afternic buy-now price $9,888 (make-an-offer also open), checked 2026-12-13. Registered since 2004, moved to Afternic parking in Sep 2026, so Snipple Animation no longer uses it. Recommendation: don't buy now; register `snipple.app` and `getsnipple.com` (both unregistered on 2026-12-13) and revisit with an offer once there is traction.
 2. Paid plan name: "Snipple Plus" proposed.
-3. Android stack wording: `docs/product.md` says Expo, the brand brief said Kotlin and Compose. The fonts and icon files work for both.
 
 ## Not done yet
 
