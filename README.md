@@ -33,4 +33,4 @@ Tests: `uv run pytest` (network tests are opt-in with `-m network`).
 
 ## License
 
-[PolyForm Noncommercial 1.0.0](LICENSE): free for personal use, study, research and noncommercial organisations, as long as the copyright notice stays with it. Using it in anything commercial or paid needs my written permission; open an issue to ask.
+[AGPL-3.0](LICENSE). Use it, change it and share it freely; if you run a modified version as a service, you have to publish your changes under the same license. If that doesn't work for your company, open an issue and we can talk about a commercial license.
