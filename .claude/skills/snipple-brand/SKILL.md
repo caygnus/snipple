@@ -5,7 +5,7 @@ description: Snipple's brand. Use when building or reviewing any Snipple screen,
 
 # Snipple brand
 
-The brand in one line: **the interface is quiet so your saves can be loud, and the one brand moment is the line they said.** Positioning: "Saving is easy. Finding is Snipple."
+The brand in one line: **the interface is quiet so your saves can be loud, and the one brand moment is the line they said.** Positioning: "Remember what they said? That's enough to find it." It works the same on every platform: never lead with one app, and never call it a bookmark manager, second brain or AI memory. The pitch stack, and why, is in `docs/brand/strategy.md`.
 
 `docs/brand/` is the source of truth; this skill is the map. Read the file for the job before you draw or write, and use its values, not ones from memory.
 

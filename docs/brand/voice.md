@@ -6,7 +6,7 @@ Snipple talks like a friend with a good memory: plain, warm, quick, sometimes a 
 
 1. **Say the thing.** Short sentences, everyday words. "Saved." beats "Your item has been successfully saved."
 2. **Name real things.** Reels, TikToks, videos, posts, recipes, places. Not "content", "items", "assets" or "media".
-3. **Show, don't decorate.** Show a real example query ("that pasta place reel") instead of an adjective ("powerful search").
+3. **Show, don't decorate.** Show a real example query ("that pasta place near the station") instead of an adjective ("powerful search").
 4. **The work is invisible.** Say what Snipple does ("it listens to the video when you save it"), never what powers it. Name AI only where the law or honesty needs it: the privacy policy, the data screen, the help page.
 5. **Calm, not cute.** At most one light joke per screen, never in errors. No "Oops", "Yay", "Woohoo", no exclamation marks in the UI.
 6. **You and your.** The reader is "you"; Snipple is "Snipple" or "we" (the team). Never "users".
@@ -33,26 +33,34 @@ Snipple talks like a friend with a good memory: plain, warm, quick, sometimes a 
 
 Puns: "snip" may appear once in a while as a verb in marketing ("snip it, find it later"), never in the product UI. No "nip" puns, ever.
 
-## Tagline
+## Headline and pitch stack
 
-**Keep: "Find that reel. Even if you only half remember it."**
+**Campaign headline: "Remember what they said? That's enough to find it."** (decided 2026-12-13; see [strategy.md](strategy.md#the-pitch-stack))
 
-It names the object the audience knows (a reel), the frustration (half remembering) and the outcome (find), with no tech words, and it matches how users talk (research-narrative.md). I tried to beat it and didn't.
+It names the moment people actually have (you remember a line, not a title), says what only Snipple does (it searches speech in saved videos, on any app), and stays plain. The quote card proves it on every surface.
 
-**Never shorten it to "Find that reel".** SaveStack ("Find that reel in seconds") and DeDoom ("Find it for real") use near-copies; "half remember" is the part only Snipple says.
+The stack, in order:
+
+| Beat | Line | Use |
+|---|---|---|
+| Lead | Remember what they said? That's enough to find it. | Hero, store screenshot 1, video hook, ads |
+| Second | One search for every app you save from. | Sub-heading, store listing, screenshot 1's results from several apps |
+| Trust | We never ask for your password, and we can't lock you in. | Onboarding, import screen, website trust row |
+| Voice | Save all you want. Finding it is our job. | Empty states, social bio, end cards |
+| Sign-off | Saving is easy. Finding is Snipple. | Closes the website, README, videos and store listing |
+
+Retired: "Find that reel. Even if you only half remember it." It led with Instagram and leaned on "half remember", which Readwise, Karakeep and DeDoom now say too. "Half remember" stays an everyday word in copy, but not a headline.
 
 Other lines, and where they fit:
 
 | Line | Use it for |
 |---|---|
-| Half remember it. Find it anyway. | Short slots: social bio, small banners |
-| Saved it, can't find it? Type what you remember. | Ads, video end card |
-| Your saves, searchable by what you remember. | Website sub-heading, store screenshot |
-| You remember the vibe. Snipple finds the reel. | Video hook |
+| Saved it somewhere? Type what you remember. | Ads, video end card |
+| You remember the line. Snipple finds the video. | Video hook |
 | Saved isn't the same as found. | Launch post headline |
 | I saved a recipe in March. It's December. | Faceless screen-recording video opener |
 
-Sub-line under the tagline, naming the platforms: "Save reels, TikToks, YouTube videos and posts, and search what they said."
+Sub-line naming the formats: "Reels, TikToks, YouTube videos, Reddit threads, posts and articles. One search."
 
 Search field placeholder: "Type what you remember".
 
@@ -60,23 +68,23 @@ Search field placeholder: "Type what you remember".
 
 ### Google Play title (30 max)
 
-`Snipple: find saved reels` (25)
+`Snipple: find what you saved` (28)
 
 ### Google Play short description (80 max)
 
-`Save reels and videos. Find them later by typing whatever you remember.` (71)
+`Remember what they said? That's enough to find the video or post you saved.` (75)
 
 Keep platform names out of the title and short description: Play's metadata policy is strict about other brands' names there, and "download" in any field pulls us towards the downloader crowd.
 
 ### Google Play long description
 
 ```text
-You saved it because it mattered. A recipe, a café, a workout, a money tip you meant to try. Then it sank into your Saved tab with a thousand others.
+You saved it because it mattered. A recipe, a café, a workout, a money tip you meant to try. Then it sank into a Saved tab, one of a dozen across your apps.
 
-Snipple keeps the reels, videos and posts you save, and finds them again from whatever you remember, the way you'd ask a friend:
+Snipple keeps the reels, videos, threads and posts you save on any app, and finds them again from whatever you remember, the way you'd ask a friend:
 
-"that pasta place reel"
-"the stretch for lower back pain"
+"that pasta place near the station"
+"the Reddit thread about fixing a squeaky door"
 "the guy explaining index funds, saved around summer"
 
 When you save something, Snipple listens to the video, not just the caption, so it can find the one you mean from something the creator said, even if you don't remember the title or who posted it.
@@ -85,7 +93,7 @@ Find it by what you remember
 Type a scrap: a place, a dish, something someone said, roughly when you saved it.
 
 Save in one tap
-Share any reel, TikTok, YouTube video or post to Snipple from your share menu. Snipple files it for you.
+Share any reel, video, thread or post to Snipple from your share menu, on any app. Snipple files it for you.
 
 Bring in your old saves
 Instagram, TikTok and YouTube each let you export your data. Hand that file to Snipple and your old saves are searchable in minutes. We never ask for your passwords.
@@ -113,17 +121,17 @@ Before publishing: confirm the Plus limits, and add "Works in Hindi and Marathi"
 
 | # | Caption | Shows |
 |---|---|---|
-| 1 | Find that reel. Even if you only half remember it. | A vague search ("that pasta place near the station") and the result, with the spoken line's matched words marked in yellow |
-| 2 | Save from Instagram, TikTok or YouTube in one tap | The Android share sheet with Snipple pinned, and the "Saved to Snipple" toast |
-| 3 | It listens, so search finds what was said | A result card with the transcript line that matched |
+| 1 | Remember what they said? That's enough to find it. | A vague search ("that pasta place near the station") returning saves from different apps, each with the spoken line's matched words marked in yellow |
+| 2 | Save from any app in one tap. | The Android share sheet with Snipple pinned, and the "Saved to Snipple" toast |
+| 3 | See the moment they said it. | A save opened at the line that matched, with what came before and after |
 
-Later screenshots: bring in your old saves; the weekly roundup; open source and private.
+Later screenshots: bring in your old saves; "We never ask for your password, and we can't lock you in."; the weekly roundup.
 
 ### Onboarding (first screen)
 
-> **Find that reel. Even if you only half remember it.**
+> **Remember what they said? That's enough to find it.**
 >
-> Save anything from Instagram, TikTok or YouTube. Later, type whatever you remember.
+> Save from any app. Later, type whatever you remember, even something someone said.
 >
 > [ Bring in my saves ]  
 > Save one post first
@@ -143,7 +151,7 @@ Library, nothing saved yet:
 
 > **Nothing here yet**
 >
-> Share a reel to Snipple, or bring in the saves you already have.
+> Share something to Snipple from any app, or bring in the saves you already have.
 >
 > [ Bring in my saves ]  [ How to share ]
 

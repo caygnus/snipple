@@ -1,5 +1,8 @@
 # Snipple: questions
 
+**Which apps does it work with?**<br>
+Any app you can share a link from: Instagram, TikTok, YouTube, Reddit, X, LinkedIn, Medium and any web page. You can bring in old saves from Instagram, TikTok, YouTube and LinkedIn data exports.
+
 **Is there an iPhone app?**<br>
 Not yet. On iPhone, share links to the Snipple Telegram bot and find them in the web app.
 

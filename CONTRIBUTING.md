@@ -11,6 +11,8 @@
 ```text
 server/                the Go server: cmd/snipple, internal/, pkg/
 apps/                  android, web, extension
+packages/              the API client and UI shared by web and extension
+api/openapi.yaml       the REST contract
 deploy/                the Compose file for self-hosting
 docs/product.md        what we build and why
 docs/architecture.md   the source of truth, with a numbered decision log
@@ -26,12 +28,12 @@ tests/                 prototype tests: uv run pytest
 
 ## How we work
 
-Pick a ticket whose dependencies are merged and say on an issue that you're taking it. Write its tests first, finish when its "done when" check passes, and open your pull request as a draft. If a plan and the architecture disagree, the architecture wins. Commit messages follow [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/) (`feat(android): add the share toast`). Two rules never bend: no social-media logins, and secrets never go in git. [AGENTS.md](AGENTS.md) has the full guide, written for coding agents and just as useful for people.
+Pick a ticket whose dependencies are merged and say on an issue that you're taking it. Set up with `mise install && bun install`; each ticket's "done when" command is its check. Write its tests first, finish when its "done when" check passes, and open your pull request as a draft. If a plan and the architecture disagree, the architecture wins. Commit messages follow [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/) (`feat(android): add the share toast`). Two rules never bend: no social-media logins, and secrets never go in git. [AGENTS.md](AGENTS.md) has the full guide, written for coding agents and just as useful for people.
 
 ## Good first pieces
 
 - A `snipple.post.v1` transformer, in any language, that brings in saves from an app we don't cover yet ([how](docs/architecture.md#platform-neutral-data-layer)).
-- Once you know the codebase, a Go adapter in `pkg/sources`.
+- Once you know the codebase, a Go adapter in `server/pkg/sources`.
 - Public posts you saved, with from-memory queries for the benchmark ([protocol](bench/PROTOCOL.md)).
 
 ## License

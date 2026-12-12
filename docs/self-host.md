@@ -2,21 +2,37 @@
 
 Snipple is open source under AGPL-3.0, and the whole stack runs on your own server with Docker Compose. You bring a Supabase project for the database and sign-in, and a Vercel AI Gateway key for transcripts, summaries and search. Self-hosting has no quotas; only the daily AI spend cap you set applies.
 
-Follow the [deployment guide](architecture.md#deployment): copy `deploy/compose.yaml`, point it at your Supabase project and Gateway key, and run `snipple migrate` once per upgrade. Then set your server's address in the Android app or the extension. Phone notifications need the published app's Firebase project, so a self-hosted server sends your roundup and reminders through your own Telegram bot instead.
+You need a machine with Docker, a domain, a free Supabase project, and a Vercel AI Gateway key with transcription turned on. A Telegram bot token is optional.
+
+1. In Supabase, turn on Google and magic-link sign-in, the OAuth 2.1 server, and dynamic client registration (Claude and ChatGPT sign in through it).
+2. Copy `deploy/.env.example` to `deploy/.env`. Set `BILLING=off` and `SITE_DOMAIN=<your-domain>`, and point `DATABASE_URL` at Supabase's session pooler (port 5432), not the transaction pooler.
+3. From the repo root, run the migrations, then start the stack:
+
+   ```sh
+   docker compose -f deploy/compose.yaml --profile tools run --rm migrate
+   docker compose -f deploy/compose.yaml up -d
+   ```
+
+   Run the migrations again on every upgrade.
+4. Open `https://<your-domain>`, sign in, and enter that address in the Android app or the extension.
+
+Self-hosting has no quotas; only the daily AI spend cap you set applies. Phone notifications need the published app's Firebase project, so a self-hosted server sends your roundup and reminders through your own Telegram bot instead.
 
 ```mermaid
 flowchart LR
-  I["<b>You save</b><br/>share sheet · extension<br/>Telegram · data export"] --> S["Go API"]
+  I["<b>You save</b><br/>share sheet · extension<br/>data export"] --> S["Go API"]
   S --> W["Worker"]
+  T["Telegram"] <--> W
   W <--> F["Fetcher<br/>yt-dlp · ffmpeg"]
   W <--> G["Vercel AI Gateway<br/>transcripts · on-screen text<br/>summaries · embeddings"]
   W --> P[("Postgres<br/>+ pgvector")]
-  P --> O["<b>You find</b><br/>Find · Ask · roundup<br/>reminders · MCP"]
+  S <--> P
+  S --> O["<b>You find</b><br/>Find · Ask · roundup<br/>reminders · MCP"]
   classDef ink fill:#1C1B18,stroke:#1C1B18,color:#F2F0EA
   classDef paper fill:#FAF9F6,stroke:#B9B5AC,color:#1C1B18
   classDef found fill:#FFE14D,stroke:#1C1B18,color:#1C1B18
   class S,F,W,P ink
-  class I,G paper
+  class I,G,T paper
   class O found
 ```
 
@@ -29,4 +45,4 @@ flowchart LR
 | Browser extension | WXT · Svelte |
 | Also | Telegram bot · MCP server |
 
-The full design, including every environment variable, is in [architecture.md](architecture.md).
+The design is in [architecture.md](architecture.md); every setting is in `deploy/.env.example`.
