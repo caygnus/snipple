@@ -109,6 +109,9 @@ class Store:
     def last_id(self) -> int | None:
         return self.db.execute("SELECT MAX(id) FROM posts").fetchone()[0]
 
+    def urls(self) -> list[str]:
+        return [r[0] for r in self.db.execute("SELECT url FROM posts ORDER BY id")]
+
     def keyword_search(self, query: str, k: int) -> list[int]:
         # Quote every term so user input is never parsed as FTS5 syntax; OR for recall.
         terms = ['"%s"' % t.replace('"', '""') for t in query.split()]

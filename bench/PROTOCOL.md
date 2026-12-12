@@ -6,6 +6,7 @@
 - No retriever setting is tuned on these queries.
 
 Files: `posts.csv` (`id,url,platform`), `queries.jsonl` (`{"query": "...", "expected": "p001"}` per line).
+Collect: `uv run python bench/export.py` appends everything saved through the bot to `posts.csv` (existing ids kept); delete rows that aren't public before publishing.
 Run: `uv run python bench/run.py` (writes `bench/results.md`). `bench/seed/` is a smoke test only, not part of the results.
 
 ## Before you re-run
