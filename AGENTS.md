@@ -1,0 +1,35 @@
+# Snipple: guide for coding agents
+
+Snipple (a Caygnus product, `github.com/caygnus/snipple`, AGPL-3.0) lets people save reels, TikToks, YouTube videos and posts, then find them later by describing what they half remember. The repo holds two generations of code:
+
+- **Today's code:** a Python prototype under `savebench/`, `bench/` and `tests/`. It's a Telegram bot plus a public retrieval benchmark. `README.md` explains how to run it, and `uv run pytest` runs its tests. The benchmark keeps the name "savebench".
+- **v1, being built:** a Go server, a native Android app, a SvelteKit web app, a WXT browser extension, the Telegram bot and an MCP server. It's fully specified in `docs/`, and the build follows the ticket plans.
+
+## Where the truth lives
+
+Read these in order before changing anything:
+
+1. `docs/architecture.md` is the source of truth for v1. Its numbered decision log is binding. When a later decision corrects an earlier one, the later one wins.
+2. `docs/plans/README.md` maps every feature to a lane and a ticket. It also lists the planning decisions (`D<n>`) and the open questions. Each ticket names its dependencies, the tests to write first, and a "done when" command.
+3. `docs/roadmap.md` gives the build order: Phase A foundation, then parallel lanes, then Phase C integration and ship.
+4. `docs/product.md` explains what we build and why: features, clients, positioning, the name.
+5. `docs/brand/README.md` is the brand book, with colour, voice and design language. Any UI work follows it.
+6. `docs/research/` holds the evidence behind the decisions. Read it when a decision's reason matters.
+
+`docs/design.md` and `docs/plan.md` describe the Python prototype only. They are history, not the v1 spec.
+
+Links to `claude.ai/artifact/...` pages are views for the owner and may not open for you. The markdown in `docs/` is the source.
+
+## Picking up work
+
+Take a ticket from `docs/plans/`. Check that the tickets it depends on are merged into `main`, write its tests first, and finish when its "done when" command passes. Lanes run in parallel on their own branches, as `docs/roadmap.md` describes. If the plan and the architecture disagree, follow the architecture and say so in your PR. A product decision the docs don't make belongs to the repo owner, the person running your session. Ask them, then record the answer in the decision log.
+
+## Rules
+
+- **No social logins.** Never ask users for a social-media login, cookie or password. Imports use the platforms' official data exports.
+- **Secrets stay out of git.** `.env` holds a live bot token and other secrets. Never print it, log it or commit it. New settings go into `.env.example` with placeholder values.
+- **Public pages show only what the owner wrote or we generated.** A public folder page shows the title, our summary, the owner's note and the link. It never shows other people's transcripts, captions or thumbnails.
+- **Reuse before you write.** Search this repo first, and `github.com/caygnus/kip`, which the plans name as the source of the Go server's and the web app's patterns. Add new code only when nothing fits, and say in the PR what you checked.
+- **Commits and PRs:** open every PR as a draft. Commit messages and PR bodies carry no model name, no `Co-Authored-By:` trailer and no "Generated with" line.
+- **Scratch work goes in `.scratch/<topic>/`.** It's git-ignored, so use it for drafts, generated pages and one-off scripts. Anything meant to last goes in `docs/`.
+- **Names:** the product is "Snipple" in user-facing copy and `snipple` in code, images, env vars (`SNIPPLE_*`) and packages (`@snipple/*`). The site is `snipple.caygnus.com`, and the Android app ID is `com.caygnus.snipple`. The UI says "Folders", not "collections".

@@ -1,0 +1,583 @@
+# Snipple v1 architecture
+
+Status: revised after senior review, 2026-12-13. Product name: Snipple (see Naming). Product decisions: `docs/product.md`. Research: `docs/research/`. Build order: `docs/roadmap.md`. Review decisions and their reasons: [Decision log](#decision-log-review-2026-12-13).
+
+## Intent
+
+Social memory: save posts from Instagram, TikTok, YouTube, LinkedIn, X, Reddit and the web; keep a searchable copy of what they said and showed; find them by vague memory; get reminded. Hosted and self-hostable, open source (AGPL-3.0).
+
+Goals: the 13 v1 features in `docs/product.md`, plus folders with auto-filing (decision 47) and the additions in decision 48; code for all of them written in a 2-day parallel build (see roadmap); the published retrieval benchmark keeps working against the new server.
+
+Non-goals for v1: WhatsApp, iOS app, team accounts, storing media files (we keep text, transcripts and a thumbnail URL, not videos), a fully local self-host without Supabase.
+
+Clients: native Android app (Kotlin), web app (SvelteKit), browser extension, Telegram bot, MCP for AI assistants.
+
+Anti-goals: asking users for social-media logins or cookies; local ML models in the server image; any user seeing another user's data.
+
+## Naming (decided 2026-12-13)
+
+The product is **Snipple** (`docs/product.md` section 7). The repository is `github.com/caygnus/snipple` (public; the old `omkar273/savebench` URL redirects).
+
+| Thing | Name |
+|---|---|
+| Product, store listings, UI, emails, the MCP server name | Snipple |
+| Android `applicationId` | `com.caygnus.snipple` (permanent once published on Play) |
+| Deep links | `snipple://item/<id>`, `snipple://auth`; Android App Links for `https://snipple.caygnus.com/items/*` only (the api serves `/.well-known/assetlinks.json` from `android.package_name` and `android.cert_sha256`, 404 when unset); public pages `/c/<slug>` stay in the browser |
+| Interchange format | `snipple.post.v1` (JSON Schema at `api/schemas/saved-post.v1.json`, `$id` under `github.com/caygnus/snipple`) |
+| Binary and CLI | `snipple` (`cmd/snipple`; modes `api`, `worker`, `fetcher`, `migrate`, `openapi`) |
+| Go module | `github.com/caygnus/snipple/server` |
+| Container images, Kamal service | `ghcr.io/caygnus/snipple-server` (api and worker modes) and `ghcr.io/caygnus/snipple-fetcher`; Kamal service `snipple` |
+| JS packages, PostHog project | `@snipple/*` (`@snipple/api-client`, `@snipple/ui`); PostHog project `snipple` |
+| Environment variables | `SNIPPLE_` prefix for the app's own settings (names elsewhere in this doc are written without it) |
+| Domain | `snipple.caygnus.com` for the web app, API, `/mcp`, public folder pages, OAuth redirects and App Links. Still a config value (`SNIPPLE_PUBLIC_URL`), never hard-coded. No separate marketing domain is planned |
+
+**Still called savebench:** the public benchmark in `bench/` (its name stays). The legacy Python package `savebench/` and `data/savebench.db` keep their names until the Go bot reaches parity and they're deleted.
+
+## Approaches considered
+
+| Decision | Chosen | Rejected and why |
+|---|---|---|
+| Server language | Go | Python: AI is API-only now, so its ML libraries don't matter and its image is heavier. TypeScript: one language, but a bigger image and more dependency churn; the user prefers a lean server. |
+| AI | Vercel AI Gateway (user's account) | Direct provider keys: more keys and bills. Local models: bloat, big CPUs/GPUs. |
+| Content fetching | Device first, server fetcher as fallback | Server only: datacenter IPs get blocked. Device only: imports and Telegram links have no device. |
+| Database + auth | Supabase (Postgres + pgvector + Auth), for hosted **and** self-host | Plain Postgres + built-in login for self-host: a second auth path and database target to build and test, and no OAuth server for claude.ai/ChatGPT. Self-hosted Supabase: many containers. |
+| MCP authorization | Supabase Auth's OAuth 2.1 server | Our own OAuth 2.1 server: 2-3 weeks of the riskiest code in the project. Token-only MCP: drops claude.ai and ChatGPT. |
+| Job queue | Postgres-backed queue (`riverqueue/river`) | Redis/BullMQ: another service to run. |
+| Payments | Dodo Payments (merchant of record) | Stripe: invite-only for new Indian businesses. Razorpay: we'd be the seller (foreign sales tax is ours), international recurring cards need activation and settle in INR, older Go SDK. |
+| Client UI | Native Android in Kotlin + Jetpack Compose (as Runable v3's Android app); web app and extension in Svelte (as kip) | Expo / React Native: the team is dropping React. One SvelteKit codebase wrapped in Capacitor: a WebView on Android, the main client. The web app gets few visitors, so a second UI codebase there costs little. |
+| HTTP framework | Huma v2 on `net/http` (the team's kip stack) | Gin: own context type, no OpenAPI. chi: fine, but adds nothing over Huma on the standard mux. oapi-codegen spec-first: a second way of working the team doesn't use. |
+| Temporary media | Shared Docker volume | Supabase Storage: media lives for minutes and every container sits on one host; a bucket adds a second code path for self-host. |
+| Vector search | Exact cosine over the user's own rows | HNSW index: filters by `user_id` after the index scan, so searches silently lose results once other users' items dominate. |
+
+## System overview
+
+```
+ Android (Kotlin) · Web (Svelte) · Extension   Telegram   Claude / ChatGPT (MCP)
+          \                     |                 |            /
+           \     HTTPS + Supabase JWT (MCP: Supabase OAuth token)
+            v                   v                 v          v
+        ┌──────────────────── Go API server (mode api) ─────────────────┐
+        │ REST (Huma) · /mcp · public pages /c/<slug> · Dodo webhook    │
+        └──────────────┬──────────────────────────────┬─────────────────┘
+                       │ River jobs                   │ writes uploads
+                       v                              v
+        ┌──── Go worker (mode worker) ────┐    shared volume `media`
+        │ pipeline · import · resurfacing │◄──┐ (deleted after processing)
+        │ Telegram long-poller · quotas   │   │
+        └──┬──────────────┬───────────────┘   │
+           │ POST /fetch  │ AI calls          │ writes media
+           v              v                   │
+   Fetcher (mode fetcher,   Vercel AI Gateway │
+   own image, no DB creds)  (Claude, Voyage,  │
+   ──► egress proxy ──► internet  transcription)
+                       │
+        Supabase: Postgres (schema `app`, RLS) + Auth (+ OAuth 2.1 server)
+```
+
+One Go module, one binary with three modes: `api`, `worker`, `fetcher`. The fetcher runs in its own image (yt-dlp, ffmpeg) on its own Docker network whose only exit is the egress proxy. The API/worker image is a static binary on a distroless base.
+
+## Blocks and layers
+
+Snipple is built as layers of swappable blocks, on top of a platform-neutral data layer. Each block can be replaced by another implementation, and the generic ones can later be published as their own open-source tools.
+
+```
+ Clients        Android (Kotlin) · Web (Svelte) · Extension · Telegram · MCP clients
+ ─────────────────────────────────────────────────────────────────────────────────
+ Edge           REST (Huma contract) · MCP gateway · public pages · webhooks
+ ─────────────────────────────────────────────────────────────────────────────────
+ Domain         items · imports · search/ask · resurfacing · quotas · billing rules   (internal/, Snipple-specific)
+ ─────────────────────────────────────────────────────────────────────────────────
+ Blocks         auth verifier · MCP gateway · fetcher · platform sources ·
+                AI client · hybrid search · notifier · payments · media store          (pkg/, generic)
+ ─────────────────────────────────────────────────────────────────────────────────
+ Infrastructure Postgres + pgvector · River · Supabase Auth · AI Gateway · FCM · Dodo · Telegram · disk
+```
+
+| Block | Package | Interface it offers | v1 implementation | Swap later for | Open-source candidate |
+|---|---|---|---|---|---|
+| Auth verifier | `pkg/authjwt` | `Verify(ctx, token) (Claims, error)` for any issuer + JWKS URL | Supabase Auth | Any OIDC provider (Keycloak, Auth0, Zitadel), a fully local self-host login | Part of the MCP gateway |
+| MCP gateway | `pkg/mcpgw` | Mounts an MCP server behind OAuth: protected-resource metadata, token-kind check (MCP tokens only), audience check, per-user tool calls from a `Tools` interface | Supabase OAuth 2.1 server + official Go MCP SDK | Any OAuth 2.1 authorization server | **Yes**: "OAuth-protected MCP server for Go" |
+| Fetcher | `pkg/fetch` + the `fetcher` service | `Fetch(ctx, url, want) (Metadata, []MediaFile, error)`, outcomes `ok`/`blocked`/`gone`/`too_large` | yt-dlp + ffmpeg + deno behind smokescreen, per-platform pacing | Device-side fetching, a hosted scraping API, a residential proxy | **Yes**: "safe, paced social-post fetcher" |
+| Platform sources | `pkg/sources` | One adapter per platform, registered in a registry: URL matching and canonical form, plus optional export parsing, metadata lookup and fetch pacing; every adapter outputs `SavedPost` (see Platform-neutral data layer) | Instagram, TikTok, YouTube, LinkedIn, X, Reddit, and a generic web adapter for everything else | Any platform anyone writes an adapter or transformer for | **Yes**: "saved posts from any platform, one format" (existing export parsers keep breaking) |
+| AI client | `pkg/ai` | `Understand`, `Embed`, `Transcribe`, `Complete` | Vercel AI Gateway, with spend cap, circuit breaker and usage reporting | Direct provider keys, local models for self-host | Maybe |
+| Hybrid search | `pkg/hybridsearch` | SQL builder for keyword + vector + reciprocal rank fusion, scoped by owner | Postgres full-text + pgvector exact search | ANN index, another ranker | Maybe |
+| Notifier | `pkg/notify` | `Send(ctx, recipient, Message) (Outcome, error)` | FCM, Telegram | Web push, email | Maybe |
+| Payments | `pkg/payments` | `CreateCustomer`, `Checkout`, `Portal`, `Subscription`, `CancelAtPeriodEnd`, `VerifyWebhook` | Dodo Payments | Razorpay, Stripe | No |
+| Media store | `pkg/media` | `Put`, `Open`, `Delete`, `Sweep` | Shared Docker volume | S3 / R2 | No |
+
+Not abstracted, on purpose: Postgres (the data model and RLS are the product), River (Postgres-native and stable), Huma and fx (the app's frame, not a block).
+
+Rules that keep blocks swappable and extractable:
+- `pkg/*` never imports `internal/*` or Snipple types; a block knows nothing about items, users' plans or the schema. `golangci-lint`'s `depguard` enforces it in CI.
+- A block depends only on the standard library, its own third-party package and its own config struct. Blocks don't import each other, except `pkg/mcpgw`, which uses `pkg/authjwt`.
+- Each block ships its own `fx.Module`, README and tests that run without the Snipple database.
+- Domain code (`internal/`) uses blocks through small interfaces declared where they're used (`internal/ports`), so swapping a block means writing one adapter.
+- v1 keeps everything in one Go module and one repo. Extracting a block later means moving `pkg/<block>` to its own repo and changing import paths, with no redesign. Separate repos, `go.work` multi-module setups and versioned APIs between blocks are not in v1.
+- License: the repo is AGPL-3.0. An extracted block that should be adopted widely may need a permissive license (MIT or Apache-2.0); decide per block when it's extracted.
+
+## Platform-neutral data layer
+
+No platform is special. The database, pipeline, search, clients and API know one shape, `SavedPost`, and a platform is just a string on it. Supporting a new platform means writing a transformer into that shape; it needs no migration, no change to the pipeline or search, and no client release.
+
+**`SavedPost` (format `snipple.post.v1`)**, the only shape that enters the backend. Only `url` is required; field-by-field sources per platform are in `docs/research/savedpost-shape.md`.
+
+```
+SavedPost {
+  url, platform?, external_id? (string),
+  kind?, subtype?,          # open slugs; known kinds: post comment article video image audio document link text
+  title?, text?, text_partial?, summary?, language?, tags?: string[],
+  author?: {id?, name?, handle?, url?, avatar_url?},
+  community?, site_name?,
+  published_at?, edited_at?, saved_at?,
+  sensitive?, note?, collections?: string[],
+  media?: [{kind: video|audio|image|document, url, id?, alt?, mime_type?, width?, height?, duration?, thumbnail_url?}],   # up to 20, display order
+  transcript?, captions?: [{url, language?, auto?}],
+  card?: {url, title?, description?, image_url?},
+  quote?: PostRef, in_reply_to?: PostRef,   # PostRef = the same fields minus quote, in_reply_to, collections, note, saved_at
+  extra?: object
+}
+```
+
+Rules (also in the schema's description):
+- `external_id` is a string in each platform's most durable form (Instagram shortcode, TikTok video id, X original post id, YouTube 11-character id, Reddit fullname `t3_`/`t1_`, LinkedIn `urn:li:activity:<id>`); dedupe stays on `canonical_url`, built from the same id.
+- `text` is plain text; `text_partial` marks a truncated one. Times are RFC 3339; a missing `saved_at` becomes the server's receive time.
+- `title` is the source's own title only (never "Video by x" or a cut caption); the pipeline fills an empty one. `summary` is the source's excerpt, never Snipple's AI summary.
+- A repost is saved as the original post (reposter in `extra.reposted_by`); a carousel or gallery is one post with its items in `media[]`.
+- `media[].url`, `captions[].url` and `author.avatar_url` are fetch hints: they may expire, are fetched only by the fetcher behind the egress proxy, and are never loaded by the apps (they reveal the user's IP to the platform).
+- `tags` are the author's hashtags without `#`; a user's own labels from other save apps go in `collections`.
+- A post that arrives with a `transcript` or usable `captions` skips paid transcription.
+- Known `extra` keys: `counts`, `mentions`, `location`, `chapters`, `music`, `reposted_by`, `thread`, `content_warning`, `html`, `activity_urn`.
+- Apps show `sensitive` posts with a blurred thumbnail until tapped, link cards as text only, and quoted posts as a small plain-text block.
+
+It's defined once as a Go type in `pkg/sources`, appears in the OpenAPI spec, and is published as a JSON Schema at `api/schemas/saved-post.v1.json`. Later versions only add optional fields; a breaking change becomes `v2`, with `v1` still accepted.
+
+**Two ways to add a platform**
+1. **External transformer (any language, no Go):** a script turns the platform's export, API dump or scrape into `SavedPost` objects (JSON array or NDJSON) and uploads them through `POST /v1/imports` (format `snipple.post.v1`) or sends one at a time through `POST /v1/items`. This is the path for the community and for platforms we'll never ship.
+2. **Built-in adapter (Go, in `pkg/sources/<platform>`):** implements `Adapter` (`Platform()` with slug, display name and icon; `Match(url)`; `Canonical(url) (externalID, canonical)`) and, only if it can, any of `ExportParser` (detect and parse the platform's official export into `SavedPost`), `MetadataSource` (title, text, author from an official or public endpoint) and `FetchPolicy` (pacing, backoff, block signatures for the fetcher). Each adapter's `Info` also declares capabilities such as `HasMedia`, so "skip the media fetch for articles" is decided by capability, not by platform name. Instagram, TikTok, YouTube, LinkedIn, X and Reddit ship as built-in adapters; the generic `web` adapter (page text through readability) handles every other URL.
+
+**Rules**
+- Core code never branches on a platform name. Anything platform-specific lives in that platform's adapter or in `extra`.
+- The four official export parsers are themselves transformers into `SavedPost`; import processing only ever sees `SavedPost`.
+- `GET /v1/platforms` lists the registered adapters (slug, display name, icon URL served at `/platform-icons/{slug}.svg`), so clients draw names and icons from the server and show a generic icon for unknown slugs; adding a platform never needs an app update.
+- Each built-in adapter ships with fixtures (real, anonymised export samples and URLs) and table tests for matching and canonical URLs.
+
+## Tenant isolation (applies to every component)
+
+- **No Data API exposure.** All app tables live in schema `app`, which is not in Supabase's exposed-schemas list (or the Data API is turned off). The anon/publishable key ships inside every client for sign-in, so anything reachable through PostgREST is public. Any table that must sit in `public` has RLS on with no policies.
+- **RLS that actually applies.** The Go server connects as role `app_rw` (not the owner, `NOBYPASSRLS`). Every request and every job runs its queries through one helper, `withUser(ctx, userID, fn)`, which opens a transaction and runs `SET LOCAL app.user_id = ...`. Policies on every user table: `user_id = current_setting('app.user_id')::uuid`. River's tables and the `public_collection_items` view are outside it.
+- **Token kinds.** REST rejects OAuth access tokens that carry a `client_id` (issued to MCP clients); `/mcp` accepts only those. A third-party MCP client can therefore never call REST endpoints such as account deletion.
+- **Cross-user reads.** The public folder page reads only through `public_collection_items` (title, our summary, owner's note, link). Other cross-user work (import round-robin, digest scheduling, Dodo customer lookup, device-token claiming, Telegram chat lookup and link-code redemption) goes through narrow `SECURITY DEFINER` functions that return ids, never through a privileged connection; each is tested as unreachable from `anon`.
+- **Same-owner references.** Foreign-key checks ignore RLS, so every reference from one user's row to another goes through `(id, user_id)`: parents (`imports`, `items`, `collections`) have `unique (id, user_id)` and children reference both columns. Nobody can attach someone else's item to their own collection or reminder.
+- **Owner credentials.** Only the one-shot migrate container (`docker compose --profile tools run --rm migrate`) holds the Postgres owner credentials; `api`, `worker` and the rest connect as `app_rw`.
+- **Required tests (CI, block deploy):** the anon key reads and writes nothing; every sqlc query run as user A returns none of user B's rows; the public page query returns only those four fields.
+
+## Components
+
+### API server (`server/`, mode `api`)
+- The contract is code-first with Huma v2: every operation's request and response types are Go structs, written as stubs in Phase A before any parallel lane starts (roadmap). `snipple openapi` writes `api/openapi.yaml` from them (committed; CI checks it is current), and `openapi-typescript` generates the TypeScript client for the app and extension.
+- Request validation at the HTTP boundary comes from Huma's schema tags (`minLength`, `maxLength`, `enum`, `format`, `maximum`), so rules live once, in the types, and appear in the spec. `go-playground/validator` checks configuration at start (as in kip).
+- Auth middleware verifies Supabase JWTs against the project's JWKS. The same check covers app/extension sessions and MCP OAuth access tokens (audience and `client_id` checked for `/mcp`).
+- Endpoints (v1): items (create from URL, create from uploaded content, list with filters, get, delete, note, "transcribe these"), search (`mode=keyword|embedding|hybrid|rerank`), ask, imports (upload export file, status), collections (CRUD, publish), reminders, export (JSON/CSV), account deletion, devices (push tokens), Telegram link code, Dodo Payments webhook.
+- Uploads: multipart audio (≤25 MB, ≤10 min) and up to 3 images (≤5 MB each), content sniffed, written to the `media` volume; per-user rate limit on `POST /items`. The API never runs ffmpeg.
+- Public folder pages: server-rendered Go templates at `/c/<slug>`, no JS. Title, our summary, the owner's note and the link out; never transcripts, captions, OCR text or thumbnails of other people's posts.
+- MCP endpoint (`/mcp`, streamable HTTP, official Go MCP SDK), read-only tools `search_saves` and `get_save`. Protected-resource metadata points to the Supabase project's authorization server (`/.well-known/oauth-authorization-server/auth/v1`). Dynamic client registration is turned on in Supabase; we build only the consent page, in the web app. Works for claude.ai, ChatGPT, Claude Desktop and Claude Code, on hosted and self-host (each self-hoster's own Supabase project). Supabase's OAuth server is a beta: S1 tests it end to end with claude.ai and ChatGPT; if it fails, fall back to per-user API tokens for Claude Desktop/Code and move claude.ai/ChatGPT to post-v1.
+- CORS is sent only for `chrome-extension://` and `moz-extension://` origins (and the web app's own origin), so the extension needs no host permissions.
+- `GET /v1/config` (no auth) returns the server's Supabase URL and anon key (both public), so a client pointed at a self-hosted server needs only the server URL.
+- Error bodies are `{status, code, message, errors}` (Huma's error hook); clients branch on `code` (`billing_disabled`, `no_customer`, `not_implemented`).
+- Saved content is untrusted (any creator writes captions and transcripts). MCP results label item text as untrusted data and cap text per item; links in Ask and MCP answers are built from item ids in the DB, never from model output. No write tools over MCP in v1.
+
+### Worker (mode `worker`)
+River job kinds:
+- `process_item`: the pipeline below, on content already present (uploaded, fetched, or from an import).
+- `fetch_item`: ask the fetcher for metadata (and media for live saves); two priorities: live saves (app, extension, Telegram) first, imports after.
+- `import_file`: parse an export into items (links plus whatever the export carries); mark them `queued` at import priority.
+- `import_tick` (periodic): takes the next few import items round-robin across users with active imports, so one big import never starves another user.
+- `deepen_item`: audio + frames + transcription + OCR for an import item the user opened or selected. Text-only processing of import items doesn't count against the saves quota; the first deepen of an item does.
+- `digest_tick` (periodic) enqueues one `weekly_digest` per user due, so one user's failure never blocks others; `send_reminder`; `telegram_item_ready` (the bot's reply once an item is `ready` or `needs_retry`); `monthly_quota_reset` (live saves only) and `requeue_over_quota` (on upgrade, everything) re-enqueue `over_quota` items; `ops_alerts` (operator alerts); `reembed`; `media_sweep` (deletes orphaned files).
+- The Telegram bot's long-poller also runs here (exactly one worker instance).
+- The worker calls only fixed, allowlisted hosts itself (Gateway, YouTube Data API, TikTok oEmbed, Reddit, Dodo Payments, FCM, Telegram). Every user-supplied URL is fetched by the fetcher.
+
+### Processing pipeline (`process_item`)
+1. Inputs: caption/description, page text, audio (uploaded or fetched), up to 3 frames.
+2. Reserve quota (see Billing); if the reservation fails, the item stays searchable by raw text as `over_quota`.
+3. Transcribe audio via the Gateway (model from S1), unless the post arrived with its own transcript or captions. Transcript kept in the original language.
+4. Understand: **one** Claude call with the frames as images plus transcript and caption, structured JSON out: title, 2-line summary, key points, tags, language, content type, on-screen text (OCR), structured info (recipe / place / product / tool). Summary in English plus the original language when not English.
+5. Embed with Voyage over title + summary + tags + transcript + caption + OCR + note (truncated to the model limit).
+6. Each step's output is saved before the next runs, so a retry never re-pays transcription.
+7. Related-on-save: the 3 nearest earlier items, computed on read (no stored ids).
+
+Import items without media run steps 2, 4 (text only) and 5: searchable at once and cheap. Audio and frames come later through `deepen_item`.
+
+### AI failure handling
+- Transient (429, 5xx, timeout): River retries with backoff.
+- Permanent (refusal, unsupported or too-long audio, invalid output): `failed` with the reason; item stays searchable by raw text.
+- Circuit breaker: after N consecutive Gateway failures, AI job kinds pause for a few minutes instead of burning retries across thousands of import jobs.
+- Search: if the query embedding fails, fall back to keyword search. Ask failing shows plain results.
+- Spend cap: `AI_DAILY_BUDGET_USD` (global). Spend is counted from each call's usage; at the cap, AI jobs wait until the next UTC day and an alert fires. Kill switch: `AI_ENABLED=false`.
+
+### Fetcher (mode `fetcher`, own image)
+- Stateless internal HTTP service: `POST /fetch {url, want: metadata|media}` returns metadata JSON and writes audio/frames to the `media` volume. No database credentials, no secrets.
+- yt-dlp standalone binary pinned by version and checksum, `--use-extractors` limited to the supported platforms (no generic extractor); static ffmpeg with `-protocol_whitelist` and local inputs only.
+- Network: its own Docker network; all egress through an egress proxy (smokescreen-style) that resolves and refuses private, loopback, link-local and metadata addresses at connect time (covers redirects and DNS rebinding). http/https only, size and time limits. Non-root, read-only root filesystem, CPU and memory limits.
+- Per-platform pacing and backoff live in the worker (one fetch at a time per platform; Instagram 20-45 s apart; on a block signature: pause 30 min, doubling to 24 h), from `docs/research/instagram-fetching.md`.
+- No residential proxy in v1 (post-v1; decision 25).
+
+### Import
+Built-in export parsers (each a `pkg/sources` adapter's `ExportParser`, emitting `SavedPost`): Instagram `saved_posts.json` and `saved_collections.json` (both dialects, plus a tolerant URL walker); TikTok `Favorite Videos`; YouTube Takeout playlist CSVs; LinkedIn "Saved Items" CSV (tolerant columns). Any other platform's saves can be imported as a `snipple.post.v1` file produced by an external transformer. Each link is stored at once with what the export carries (author, date, caption, collection), deduplicated by canonical URL.
+
+Then, per platform, metadata from the cheapest allowed source: Instagram new-dialect export caption; YouTube Data API `videos.list` (title, description; 1 quota unit per 50 ids); TikTok oEmbed (caption, author); Reddit `.json`; otherwise `yt-dlp --dump-json` through the fetcher, paced. Items become searchable from that text. Transcripts and on-screen text come only when the user opens an item or picks "transcribe these" (counts against quota). The import screen says this and tells Instagram users to pick **All time** in their export.
+
+Canonical URL rules live in each platform's adapter, with tests: Instagram shortcode (strip the 28-char export suffix, keep the exported URL for opening), YouTube `watch`/`youtu.be`/`shorts`, TikTok `vm.` short links (resolved through the fetcher).
+
+### Device-side capture
+- **Browser extension** (TypeScript, MV3): on a post page it reads what the user's browser already shows (URL, caption, author, a media URL when exposed) and posts it to `POST /items`. If it can't get the audio, it sends caption + URL and the server falls back to the fetcher.
+- **Android app** (Kotlin): receives shares through an `ACTION_SEND` `text/plain` intent filter and sends the shared URL and text to `POST /items`. The phone does not fetch post metadata itself; the server's fetcher does.
+- What each client can capture per platform is spike S2.
+
+### Android app (`apps/android`, Kotlin + Jetpack Compose)
+The main client. Built the way Runable v3's Android app is (`core-runable/v3/apps/android`): Compose + Material 3, Navigation Compose, coroutines, OkHttp with kotlinx.serialization for the API (request/response classes written by hand against `api/openapi.yaml`), DataStore for settings, Coil for images, Timber for logs, no DI framework. Screens: search, browse, item view, Ask, collections, import upload, settings, export, account deletion, billing (opens Dodo's checkout and portal in a Custom Tab). Sign-in: supabase-kt Auth; Google through Credential Manager's native sheet (ID token passed to Supabase), magic link through the `snipple://auth` deep link. Share sheet: `ACTION_SEND` `text/plain` intent filter. Push: `firebase-messaging` (see Push notifications). minSdk 26, targetSdk 36 (as Runable).
+
+**Colour and themes (decision 49).** The app uses the brand's "Marker" tokens from `docs/brand/colour.md` by their job names (`surface-page`, `text-primary`, `highlight-bg` …), never raw colours, light and dark following the system. You → Appearance offers seven themes with the same token names (Marker, Lamp, Night, Periwinkle, Ink and sage, Clay, Rose), all free, kept on the device only.
+
+### Web app (`apps/web`, SvelteKit)
+Few visitors expected; the desktop home for import upload, search, settings, the MCP consent page, export, account deletion and billing. It has no Ask, collections, reminders or digest view (those are on Android and Telegram), and no server-URL field: it talks to the server that serves it. SvelteKit SPA (`adapter-static`, `ssr = false`); the build is embedded in the Go `api` binary and served by it, with an `index.html` fallback for SPA routes. Sign-in with `@supabase/supabase-js` (PKCE). No push; web-only users get digests and reminders on Telegram. The Android app and extension accept a custom server URL for self-hosted servers.
+
+### Billing and quotas (hosted only)
+- Plans: Free and Paid (Dodo Payments subscription). Limits are config. Dodo is the merchant of record: it is the legal seller and collects and files sales tax, VAT and GST.
+- `usage` per user per month: saves processed, audio seconds, AI tokens, asks. Hard limits apply to saves, audio seconds and asks; AI tokens are recorded, not limited (the global daily spend cap bounds cost). Quota is **reserved atomically** before each AI step: `UPDATE usage SET x = x + $n WHERE user_id = $u AND month = $m AND x + $n <= $limit RETURNING x`; no row returned means over quota. Paid plans also have a daily cap.
+- Over quota: items are saved with link + caption as `over_quota`. The monthly reset re-enqueues over-quota live saves only; an upgrade re-enqueues everything, imports included.
+- Dodo hosted checkout (user id in the checkout `metadata`) and Dodo's customer portal for plan changes and cancellation. Webhook: Standard Webhooks signature (`webhook-id`, `webhook-timestamp`, `webhook-signature`) checked on the raw body with the SDK's helper, timestamps older than 5 minutes refused; `webhook-id` stored and skipped when seen again; on any subscription event, fetch the subscription from Dodo and write that state (never trust event order). Handles `subscription.active`, `subscription.renewed`, `subscription.updated`, `subscription.on_hold`, `subscription.cancelled`, `subscription.failed`, `subscription.expired` and `payment.failed` (names from Dodo's docs and SDK enum; Dodo's docs list them inconsistently, so a test event for each is sent in Phase A). Mapping after re-fetch: `active` → paid; `on_hold` → paid until the current period ends, then free; `cancelled`, `failed`, `expired` → free at period end. No card data touches our server.
+- Sign-up abuse limits: Supabase Auth's built-in rate limits and email verification.
+- Until Dodo approves the account, hosted runs free-only: `BILLING_UPGRADE_ENABLED=false` shows "Paid plan coming soon" instead of the upgrade button; quotas still apply.
+- Self-host: `BILLING=off`, no quotas; the daily AI spend cap still applies.
+
+### Folders and auto-filing
+Folders are the existing collections, labelled "Folders" in the apps (the API keeps `collections`). Owners create, rename and delete them, and an item can be in several.
+- **Auto-filing:** the one Haiku 5.5 understand call that already runs on every save also gets the owner's folder names (up to 200) and returns the best folder, or a new folder name when none fits. No extra API call; about 1,000 extra input tokens, roughly $0.0001 a save.
+- New folders it creates are marked `origin = auto` (owner-made ones `user`, ones from an export's collections `import`) and show an "Auto" label. At most 50 auto folders per user; past that, items only go into existing folders.
+- It runs once per item, on its first processing, and only for items that have no folder yet. If the owner removes an item from a folder, it is never auto-filed again.
+- A "Auto-file new saves into folders" switch in settings (`users.auto_file`, on by default) turns it off. Auto folders stay private unless the owner publishes one.
+- The folder name comes from model output over untrusted content, so it is cleaned (plain text, one line, at most 40 characters) and only ever shown to the owner.
+
+### Clean-up, folder outcomes, offline saves, "original deleted" (decision 48)
+Chosen from the demand research (`.scratch/ux-research/`): people sit on backlogs of 500 to 5,000 saves, pay most for turning saves into an outcome, and lose saves when posts vanish.
+- **Clean-up mode** (free): swipe through old, never-opened saves one at a time: archive, keep, remind in a week, or move to a folder. Every action can be undone (soft delete makes `restore` cheap). Server: `POST /v1/items/bulk` (archive, restore, remind, move; at most 200 ids).
+- **Folder outcomes** (paid on hosted): a folder of recipes becomes one merged shopping list (quantities kept as written, no unit maths); a folder of places becomes Google Maps directions links (at most 9 stops each) and a copyable list. Built from the structured info the pipeline already extracts; no geocoding API.
+- **Offline saves** (free): a share without network is queued on the phone and sent when it's back.
+- **"Why I saved this" chips** (free) on the share screen: "Recipe to try", "Place to visit", "Buy later", "Watch later", "Remind me this weekend". They write the note (which the auto-filer and search read) and can set a reminder in one tap.
+- **"Original deleted" badge** (free): when a later fetch finds the post gone, `items.source_gone_at` is set and the apps show "The original was deleted. Snipple kept it."
+- After v1: shared folders for couples and families (households pay for this in recipe apps, but it needs a new permissions model).
+
+### Telegram bot (inside the worker)
+Long-polling. Users link Telegram with a one-time code from the app. Every link in a message is saved; `/find`, `/remind`, notes, and the weekly digest.
+
+### Search
+- Keyword: Postgres full-text on a generated `tsvector` with the `simple` configuration.
+- Embedding: exact cosine distance over the user's rows (btree on `user_id`, no ANN index). A few ms at thousands of items per user. Revisit (pgvector iterative scan or a per-user partial index) if one user passes ~50k items.
+- Hybrid: reciprocal rank fusion of the two, in SQL.
+- Rerank: hybrid top 10 re-ordered by Claude. A benchmark mode; the default mode is whichever wins the benchmark.
+- Filters: platform, saved date range, creator, collection, tag.
+- Ask: hybrid top 8 to Claude, answer only from them, cite item ids; the client renders links from ids.
+- The benchmark runner (`bench/`) calls the search endpoint with each `mode`.
+
+### Resurfacing
+- Weekly digest (user's day/time and timezone): up to 5 items by weighted random (older, never-opened, related to recent saves weigh more), as push + Telegram.
+- `/remind <days>` and an app button: one-off reminder per item.
+- Digest opens and reminder use are kept in `digest_events` (for the weighting) and sent to PostHog as product events.
+
+### Push notifications
+Same approach as Runable v3 (`packages/notifications/src/channels/fcm.ts`, `apps/android/.../push/`), which sends straight to Firebase Cloud Messaging instead of through a push relay.
+- Server: the worker posts to FCM HTTP v1 (`https://fcm.googleapis.com/v1/projects/<id>/messages:send`) with an access token minted from a Firebase service-account key. One message per device; 10 s timeout.
+- Message: an FCM `notification` (title, body) with `android.notification.channel_id` set and `android.priority` high, plus `data` with the deep link (`snipple://item/<id>` or the digest screen) and the notification id. Android shows it in the right channel even when the app is closed.
+- Android channels, created by the app at first start: `digest` (weekly digest) and `reminders` (`/remind` and the app button). People can mute one in system settings and keep the other.
+- Outcomes like Runable's: `delivered`; `gone` (FCM says the token is unregistered or invalid: delete the `devices` row); `failed` (retried by River, then logged). Delivery is idempotent per notification id.
+- Tokens: the app's `FirebaseMessagingService` (`onNewToken`) and a token fetch after sign-in register the FCM token through `POST /devices`; the channels are created at app start, as Runable's `PushTray` after sign-in and when the token changes; sign-out deletes it.
+- Self-host: only the operator of the published app's Firebase project can push to it, so self-hosted servers deliver digests and reminders on Telegram instead (`PUSH=off`).
+
+### Account deletion
+In the app and on the web (Google Play requires both). Deletes the user's rows (cascade), OAuth grants and the Supabase auth user; sets the Dodo subscription to cancel at the end of the paid period, with no refund. Export is offered first.
+
+## Data model (schema `app`)
+
+Ids are UUIDv7 (time-ordered, so inserts stay index-friendly): every id column defaults to `app.uuid_v7()`, a SQL function that can wrap Postgres 18's native `uuidv7()`, and Go creates them with `uuid.NewV7()` from `github.com/google/uuid`. User ids are Supabase's own `auth.users` ids, unchanged.
+
+**Metadata column.** Every table we own in schema `app` has `metadata jsonb not null default '{}'` for things we didn't foresee, so small additions need no migration. River's and goose's tables are left alone. Rules: core logic never filters, joins or sorts on a `metadata` key; anything that becomes queried or required gets promoted to a real column by a migration. Keys are `snake_case` and listed in `docs/metadata-keys.md` when first used. Never secrets, tokens or content that belongs in a typed column. On `items`, `extra` stays the place for a source's platform-specific fields (from `SavedPost`); `metadata` is for Snipple's own notes about the row.
+
+**Soft delete.** Every user-owned table (`items`, `collections`, `collection_items`, `imports`, `reminders`, `devices`) has `record_status` (`active` | `archived`, default `active`). Deleting anything sets it to `archived`; rows are never hard-deleted and never purged. Every read query filters `record_status = 'active'`: lists, search, Ask, MCP, digests, related items, public folder pages and export. Re-saving an archived item's URL, by hand or through an import, sets it back to `active` (the `unique (user_id, canonical_url)` row is reused). Indexes are partial (`WHERE record_status = 'active'`). A CI test archives one row in each table and checks every read query no longer returns it. The column is `record_status` because `items.status` already holds the pipeline state. Exceptions: account deletion still erases everything (Google Play and GDPR require real deletion), and ledger, log and system tables (`usage`, `usage_daily`, `ai_spend`, `payment_events`, `digest_events`, `telegram_link_codes`, River's and goose's tables) have no `record_status`. goose keeps its version table in `app.goose_db_version`, not in `public`, where the Data API would expose it.
+
+- `users` (id = Supabase auth uid, timezone, digest settings, telegram_chat_id, plan, paid_until, dodo_customer_id, dodo_subscription_id; deletion is a hard delete through the `auth.users` cascade)
+- `usage` (user_id, month, saves, audio_seconds, ai_tokens, asks; unique (user_id, month))
+- `usage_daily` (user_id, day, counters) for the paid plan's daily cap
+- `ai_spend` (day, usd_micros) for the global cap
+- `telegram_link_codes` (code, user_id, expires_at)
+- `payment_events` (webhook_id primary key, received_at)
+- `items` (id, user_id, url, canonical_url, fetch_attempts, import_picked_at, saves_charged_at, audio_charged_at, understood_depth, platform (free text slug, no enum), external_id, author_name, author_handle, author_url, published_at, extra jsonb (adapter-specific fields), source [app|extension|telegram|import], saved_at, title (from the source when given; the AI title fills it only when empty), media_hints jsonb (SavedPost.media, read by the fetcher; core never reads inside `extra`), summary, summary_original, key_points jsonb, tags text[], language, content_type, structured jsonb, caption, page_text, transcript, ocr_text, note, thumbnail_url, depth [text|full], status [queued|fetching|processing|ready|failed|needs_retry|over_quota|blocked], error, opened_at, created_at; unique (user_id, canonical_url); generated tsvector; index on user_id)
+- `item_embeddings` (item_id, user_id, model, vector; index on user_id)
+- `collections` (id, user_id, name, public_slug nullable), `collection_items`
+- `imports` (id, user_id, platform, filename, total, status; done and failed are counted from items on read)
+- `reminders` (id, user_id, item_id, due_at, sent_at)
+- `digest_events` (user_id, sent_at, opened_at, item_ids)
+- `devices` (id, user_id, fcm_token unique, created_at, last_seen_at)
+- River's own job tables (job uniqueness ignores completed jobs, so an item can be re-processed later). OAuth clients, codes and tokens live in Supabase Auth, not here.
+
+Thumbnail URLs from Instagram and TikTok are signed CDN links that expire within days; clients show a platform placeholder when one fails. Migrations with `pressly/goose`, run as a deploy step (`snipple migrate`) before the new containers start, never on server start; self-hosters run the same command once per upgrade; queries with `sqlc` over `pgx`.
+
+## Auth
+
+- Supabase Auth everywhere (Google sign-in, email magic link). Hosted uses the operator's Supabase project; each self-host uses its owner's own Supabase project (the free tier is enough for one person).
+- MCP: Supabase OAuth 2.1 server (dynamic client registration on, user approval required for every client, registered clients monitored).
+- Telegram: linked by one-time code.
+
+## Deployment
+
+- Hosted: deployed with **Kamal 2** (`config/deploy.yml`) to the user's VPS. Roles: `api` (behind kamal-proxy), `worker` and `fetcher` (no proxy); accessory: `egress-proxy` (smokescreen). The fetcher runs on its own Docker network (Kamal `options: network`) whose only exit is the egress proxy. Supabase (Postgres, Auth) in the same region as the VPS. AI via the user's Vercel AI Gateway key.
+- **Graceful deploys:** kamal-proxy starts the new `api` container, waits for `/healthz` to pass, drains in-flight requests from the old one, then switches traffic; `kamal rollback` returns to the previous version in one command. kamal-proxy also gets and renews the Let's Encrypt certificate, so there is no Caddy on hosted. The `worker` stops gracefully: on SIGTERM River takes no new jobs and lets running ones finish (`stop_wait_time` 120 s); anything cut off is picked up by River's stuck-job rescue. Old and new workers overlap briefly: River's leader election keeps periodic jobs single, per-platform pacing state lives in Postgres so the fetch rate never doubles, and the Telegram poller backs off on Telegram's 409 until the old one stops.
+- Migrations: Kamal's `pre-deploy` hook runs `snipple migrate` as a one-off container (the only one with the owner credentials) before any new container starts; a failed migration stops the deploy.
+- Self-host: a plain Docker Compose file (`deploy/compose.yaml`: `api`, `worker`, `fetcher`, `egress-proxy`, and Caddy for TLS), pointed at the self-hoster's own Supabase project and Gateway key; `BILLING=off`. Upgrades restart with a few seconds of downtime, which is fine for one person. Hosted (Kamal) and self-host (Compose) are two deploy definitions; CI checks both start the same images with the same env variable names.
+- Database connection: Supabase direct connection (IPv6, or the IPv4 add-on) or the **session** pooler; never the transaction pooler (River uses LISTEN/NOTIFY and session state).
+- Backups: nightly `pg_dump` of schema `app` plus `auth.users` to off-site object storage on hosted (Supabase free tier has no backups). Self-host docs say the same and point to export.
+- Config: Viper reads defaults from an embedded `config.yaml`, environment variables override each key, and `go-playground/validator` checks every section at start; errors name the variable, never its value (kip's `internal/config` pattern). Secrets on hosted come from Infisical; self-hosters use a `.env` file. Container CPU/memory limits on every service. Docker log rotation (`json-file`, 50 MB × 5 per container).
+- Observability: structured JSON logs with zap (see Logging), PostHog for errors, product events and feature flags (see Product analytics, errors and flags), `/healthz`, an external uptime check, alerts on job queue depth, job failure rate and daily AI spend sent to the operator's Telegram chat; River's job dashboard behind HTTP basic auth in the app (`ADMIN_PASSWORD` config key; there is no Caddy on hosted to do it). Tools: [Tools and packages](#tools-and-packages-final-2026-12-13).
+
+## Cost (list prices, 2026-12)
+
+| Unit | Haiku 5.5 | Sonnet 5.5 |
+|---|---|---|
+| Live save, full pipeline (1-min reel, 3 frames: transcription ~$0.0045, Claude ~8k in / 1k out, Voyage ~$0.0001) | ~$0.006 | ~$0.031 |
+| Import item, text only | ~$0.0003 | ~$0.006 |
+| Ask (~12k in / 0.5k out) | ~$0.0015 | ~$0.03 |
+
+- 1 user, ~100 saves a month: AI $0.60-3; Supabase free; existing VPS. About $1-3 a month.
+- 1,000 users, 100 saves a month each: AI $600-3,100 a month; Supabase Pro $25 plus ~15 GB disk; maybe a bigger VPS. A 2,000-link import costs ~$0.60-12 text-only (lazy) instead of $12-62 fully processed.
+- The model choice (S1) and lazy imports are the levers; infrastructure is noise. Prices: Anthropic list prices; Gateway transcription per its model catalogue (GPT Transcribe, $0.27 per audio hour).
+
+## Repository layout
+
+```
+api/openapi.yaml
+server/            Go module: cmd/snipple (api|worker|fetcher|migrate|openapi), internal/<area>/ (Snipple domain, one package per lane), pkg/<block>/ (generic blocks, see Blocks and layers)
+apps/android/      native Android app (Kotlin, Compose, Gradle)
+apps/web/          web app (SvelteKit)
+apps/extension/    browser extension (WXT)
+packages/api-client/  generated TypeScript client shared by the web app and extension
+packages/ui/       Svelte components shared by the web app and extension (Tailwind, as kip's packages/ui)
+bench/             benchmark protocol + runner (calls the API)
+config/deploy.yml  Kamal config for hosted; .kamal/hooks/pre-deploy runs migrate; .kamal/secrets reads from Infisical
+deploy/            Dockerfiles, self-host compose file and Caddyfile, egress proxy config
+docs/
+legacy/python/     the current Python bot, until the Go server reaches parity; then deleted
+```
+
+## Spikes (compressed into the first hours of the build; see roadmap)
+
+- **S1 AI Gateway + Supabase OAuth:** Claude structured output with image input through the Gateway's Anthropic-compatible API; one `voyage-4` call on `/v1/embeddings`; one transcription call on the Gateway's transcription endpoint, then Hindi/Marathi quality on 5 real reels; Haiku 5.5 checked on 20 real posts. Supabase OAuth server: connect claude.ai and ChatGPT to a stub `/mcp` end to end.
+- **S2 Device capture:** what an MV3 extension can read on Instagram, TikTok, YouTube and LinkedIn post pages; what an Android share intent delivers per app. Done inside the extension and app lanes; anything not capturable falls back to URL + caption.
+- **S3 VPS fetch test:** yt-dlp from the VPS on 20 public posts per platform through the egress proxy; measure blocks. Runs in the background during day 1.
+
+## Calls made for the builder (open to change)
+
+- **Server fetch blocked:** v1 accepts it. The item keeps the link and any export caption, is marked `blocked` with the reason, and the user can forward it from the phone. A device-side "work through my import queue" mode is post-v1.
+- **Benchmark:** fresh published results for the new stack, labelled with models and date; Python-era results archived, not compared. Re-running needs a Snipple server with a Gateway key; the README says so.
+- **Legacy data:** not migrated. There are no users on the Python bot to carry over (user's call, 2026-12-13).
+
+### Product analytics, errors and flags (PostHog)
+One tool for three jobs, replacing Sentry. Off when `POSTHOG_KEY` is empty (the self-host default, or point it at your own PostHog).
+- **Errors:** the server sends exceptions with `posthog-go` (HTTP middleware, River's error handler), tagged with `request_id` or `job_id`; the Android app and web app send theirs with their SDKs. Free tier: 100k exceptions a month.
+- **Product events:** the core events are sent by the server, so every client is counted the same way: `item_saved` (platform, source), `item_processed` (status, depth, duration), `import_started` / `import_finished` (platform, count), `search` (mode, result count, latency), `ask`, `mcp_tool_called`, `digest_sent` / `digest_opened`, `reminder_set` / `reminder_sent`, `quota_refused`, `plan_changed`. Clients add only screen views and UI taps. The extension sends nothing; its saves are counted server-side as `source=extension`.
+- **Never in an event:** captions, transcripts, notes, search or Ask text, item URLs, email addresses. The person is identified by their user UUID only. Session replay is off, because screens show saved content.
+- **Consent:** an "Share usage data" switch in Android and web settings, on by default, turns client and server events off for that user (errors from the server stay, without user content). The Play data-safety form and the privacy policy list it.
+- **Feature flags:** for rollouts and experiments only (default search mode, rerank on or off, digest weighting, a new platform adapter). The server evaluates flags locally from a cached copy; if PostHog is unreachable every flag takes its coded default. Flags never decide security, billing, quotas or the AI kill switch, which stay in config.
+
+### Logging
+- `go.uber.org/zap`, production config (JSON to stdout), one logger built in `main` and passed through fx, as in kip. Docker keeps the files; no log shipping in v1.
+- Event names are `snake_case` verbs (`item_saved`, `fetch_blocked`, `ai_call_failed`); details go in fields, never in the message.
+- Every HTTP request logs once at the end: `request_id` (taken from `X-Request-ID` or generated, echoed back), method, route pattern (not the raw path), status, `duration_ms`, `user_id`.
+- Every River job logs start and end: `job_kind`, `job_id`, attempt, `duration_ms`, `user_id`, outcome. AI calls add model, input/output tokens and cost; fetches add platform and outcome (`ok`, `blocked`, `gone`, `too_large`).
+- Never logged: tokens, keys, webhook secrets, email addresses, captions, transcripts, notes, Ask questions, full item URLs (log `item_id` and platform instead). User content stays in the database.
+- Levels: `info` for lifecycle and outcomes, `warn` for retries, blocks and quota refusals, `error` for failures that need a person. Errors and panics also go to PostHog error tracking (HTTP middleware and River's error handler), tagged with `request_id` or `job_id`.
+- Responses to clients never carry internal error text: 5xx bodies are generic and the detail is in the log under the same `request_id` (kip's `hideServerErrors`).
+
+## Tools and packages (final, 2026-12-13)
+
+Rule: the team's kip stack where it covers a job (Huma, Viper, validator, zap, fx, mise, bun, Turborepo, oxlint/oxfmt, Infisical, Svelte, Tailwind), otherwise the standard library, one package per job; nothing added during the build without the lane owner noting it here. Versions below are the latest releases on 2026-12-13; Phase A pins them (`mise.toml`, `go.mod`, `bun.lock`, image digests) and nobody bumps a major version during the build.
+
+### Server (Go 1.27.1)
+| Job | Package | Version | Used for |
+|---|---|---|---|
+| Wiring | `go.uber.org/fx` | v1.24.0 | One `fx.Module` per lane; `cmd/snipple` lists modules per mode (`api`, `worker`, `fetcher`, `migrate`, `openapi`) |
+| HTTP framework | `github.com/danielgtaylor/huma/v2` (`humago` adapter on `net/http` `ServeMux`) | v2.41.0 | Typed handlers, request validation from schema tags, OpenAPI 3.1 generation, multipart uploads, raw-body webhooks; `/mcp` and `/c/<slug>` mount on the same mux |
+| Config | `github.com/spf13/viper` | v1.21.0 | Embedded `config.yaml` defaults, env overrides (kip's `internal/config`) |
+| Config checks | `github.com/go-playground/validator/v10` | v10.30.6 | Fails start with the variable's name; HTTP input is validated by Huma |
+| Logging | `go.uber.org/zap` | v1.28.0 | JSON logs (see Logging) |
+| Postgres driver | `github.com/jackc/pgx/v5` | v5.13.0 | Pool, transactions, `withUser` |
+| Queries | `github.com/sqlc-dev/sqlc` (as a `go.mod` `tool`) | v1.31.1 | Typed queries; generated code committed, CI checks it is current |
+| Migrations | `github.com/pressly/goose/v3` | v3.30.2 | Embedded SQL migrations, run by `snipple migrate` as a deploy step |
+| Vectors | `github.com/pgvector/pgvector-go` | v0.4.1 | `vector` type for pgx |
+| UUIDs | `github.com/google/uuid` | v1.6.0 | The UUID type everywhere (sqlc override, Huma types); `uuid.NewV7()` for new ids |
+| Job queue | `github.com/riverqueue/river` (+ `riverdriver/riverpgxv5`) | v0.51.2 | Every background job; priorities, retries, periodic jobs |
+| Job dashboard | `riverqueue.com/riverui` | v0.23.0 | Behind basic auth in the app (`ADMIN_PASSWORD`) |
+| JWT / JWKS | `github.com/lestrrat-go/jwx/v3` | v3.5.1 | Verifies Supabase session and MCP OAuth tokens; caches JWKS |
+| MCP | `github.com/modelcontextprotocol/go-sdk` | v1.9.1 | `/mcp` streamable HTTP, `search_saves`, `get_save` |
+| Claude | `github.com/anthropics/anthropic-sdk-go/v2` | v2.21.0 | Understand + OCR, Ask, rerank, through the Gateway's Anthropic-compatible API (`https://ai-gateway.vercel.sh`) |
+| Embeddings | plain `net/http` | stdlib | `POST https://ai-gateway.vercel.sh/v1/embeddings` (OpenAI-compatible), model `voyage/voyage-4`, 1024 dims; one JSON call, no SDK |
+| Transcription | plain `net/http` | stdlib | `POST https://ai-gateway.vercel.sh/v4/ai/transcription-model` with headers `ai-model-id: openai/gpt-transcribe` and `ai-transcription-model-specification-version: 4`, audio base64 in JSON. Not OpenAI-compatible; Gateway audio is in beta |
+| Article text | `codeberg.org/readeck/go-readability/v2` | v2.1.3 | Main text of web pages. Replaces `go-trafilatura`, whose last release is from October 2024; this fork is maintained by the Readeck read-later app |
+| Payments | `github.com/dodopayments/dodopayments-go` | v1.129.0 | Checkout, customer portal, subscriptions, Standard Webhooks verification |
+| Push | `golang.org/x/oauth2` (`google` package) + `net/http` | v0.38.0 | Service-account token, then FCM HTTP v1 send |
+| Telegram | `github.com/go-telegram/bot` | v1.31.1 | Long-polling bot inside the worker |
+| Errors, events, flags | `github.com/posthog/posthog-go` | v1.44.1 | `Exception` capture from HTTP middleware and River's error handler; server-side product events; feature flags with local evaluation |
+| Rate limits | `golang.org/x/time/rate` | v0.16.0 | In-memory, per user |
+| Everything else | stdlib | Go 1.27.1 | `html/template` (public pages), `net/url` (canonical URLs), `mime/multipart`, `net/http.DetectContentType`; YouTube Data API, TikTok oEmbed and Reddit are plain HTTP calls |
+| Lint / format | `gofmt`, `golangci-lint` (with `depguard`: `pkg/*` may not import `internal/*`) | 2.16.0 (as kip) | |
+| Tests | `testing` against a local Supabase (`supabase start`) | | Same roles, schemas and Auth as production |
+
+### Fetcher image
+| Job | Choice |
+|---|---|
+| Downloader | `yt-dlp` standalone Linux binary, version + checksum pinned in the Dockerfile, `--use-extractors` allowlist |
+| JS runtime for yt-dlp | `deno` binary, version + checksum pinned; yt-dlp needs it to extract YouTube reliably |
+| Media | Static `ffmpeg` build, pinned, `-protocol_whitelist` set |
+| Base image | `debian:bookworm-slim` (the yt-dlp binary needs glibc), non-root, read-only root filesystem |
+| Egress proxy | `stripe/smokescreen`, own container |
+
+Photo-only Instagram posts stay caption-only (no gallery-dl).
+
+### AI (all through the Vercel AI Gateway, one key)
+| Job | Model | Price (list) | Setting |
+|---|---|---|---|
+| Understand + OCR (one call) | Claude Haiku 5.5 (`claude-haiku-5-5`) | $0.10 / $0.50 per M tokens | `MODEL_UNDERSTAND`; switch to Sonnet 5.5 if S1 finds Haiku weak on Hindi/Marathi or on-screen text |
+| Ask | Claude Sonnet 5.5 (`claude-sonnet-5-5`) | $2 / $10 per M tokens | `MODEL_ASK` |
+| Rerank | Claude Haiku 5.5 | as above | `MODEL_RERANK` |
+| Embeddings | Voyage 4 (`voyage/voyage-4`), 1024 dims | $0.06 per M tokens; 32k-token input | `MODEL_EMBED`. All Voyage 4 models share one vector space, so `voyage-4-lite` for queries later needs no re-embed. The Voyage API key is added in the Gateway's settings |
+| Transcription | GPT Transcribe (`openai/gpt-transcribe`) | $0.27 per audio hour | `MODEL_TRANSCRIBE`; S1 compares Hindi/Marathi against MAI-Transcribe and Gemini Transcribe |
+
+### Android app (`apps/android`, versions as Runable v3's `gradle/libs.versions.toml`)
+| Job | Library | Version | Used for |
+|---|---|---|---|
+| Language, build | Kotlin, Android Gradle Plugin, Gradle version catalog | 2.4.10, AGP 9.1.1 | minSdk 26, targetSdk 36, compileSdk 37 |
+| UI | Jetpack Compose (`ui`, `foundation`), Material 3, `activity-compose` | 1.11.4, 1.4.0, 1.13.0 | Every screen |
+| Navigation | `navigation-compose` | 2.10.2 | Screens and deep links (`snipple://item/<id>`, `snipple://auth`) |
+| State | `lifecycle-viewmodel-compose`, `lifecycle-runtime-compose`, coroutines | 2.11.0, 1.11.0 | ViewModels, flows |
+| HTTP | OkHttp (+ logging interceptor in debug) | 4.12.0 | API calls with the Supabase access token |
+| JSON | `kotlinx-serialization-json` | 1.11.0 (resolved with supabase-kt) | Request/response classes, hand-written against `api/openapi.yaml` |
+| Auth | supabase-kt `auth-kt` (BOM) with the Ktor Android engine (the app's own calls stay on OkHttp 4.12.0); `androidx.credentials` + `googleid` | 3.9.0; 1.5.0 + 1.1.1 | Session and refresh; native Google sign-in sheet; magic link via deep link |
+| Push | `firebase-messaging` + Google Services plugin | 26.0.0, 4.5.0 | FCM token, `digest` and `reminders` channels (copy Runable's `PushService` / `PushTray`) |
+| Images | Coil 3 (`coil-compose`, `coil-network-okhttp`; no `coil-svg`) | 3.5.0 | Thumbnails, platform placeholder on error. Built-in platforms' icons ship as vector drawables in the app; unknown slugs get a generic icon. Web and the extension use the server's SVGs |
+| Settings | DataStore Preferences | 1.2.1 | Server URL, digest settings cache |
+| Custom Tabs | `androidx.browser` | 1.9.0 | Dodo checkout and portal, links out |
+| Import upload | `ActivityResultContracts.OpenDocument` | platform | Picking export files |
+| Logs | Timber | 5.0.1 | Debug builds only; no user content |
+| Splash | `core-splashscreen` | 1.2.0 | |
+| Analytics, errors, flags | `posthog-android` | 4.3.4 | Screen views, crashes, flags; session replay off (Runable pins 3.71.7; a new app starts on 4.x) |
+| Builds | Gradle in GitHub Actions, only when a GitHub release tagged `android-v*` is published, never on push: `assembleRelease` (APK attached to the release for sideloading) and `bundleRelease` (AAB for Play); `versionName` from the tag, `versionCode` from the run number; signing key in Infisical | | |
+
+Left out on purpose (Runable has them, v1 doesn't need them): Room offline cache, AppsFlyer and Intercom, in-app review/update, RevenueCat.
+
+### Web app (`apps/web`, as kip's `apps/web`)
+| Job | Package | Version | Used for |
+|---|---|---|---|
+| Framework | `svelte`, `@sveltejs/kit` | 5.60.2, 3.5.2 | Svelte 5 runes; SPA |
+| Build | `@sveltejs/adapter-static`, `@sveltejs/vite-plugin-svelte`, `vite` | 4.0.1, 7.3.3, 8.4.2 | Static bundle, embedded in and served by the Go `api` |
+| Styling | `tailwindcss` (`@tailwindcss/vite`) | 4.3.5 | As kip |
+| Components | `bits-ui` + kip's `packages/ui` pattern (`class-variance-authority`) | 2.24.1 | Accessible dialogs, menus, tabs |
+| Icons | `@lucide/svelte` | 1.91.0 | As kip |
+| API client | `openapi-typescript` + `openapi-fetch` | 7.13.0, 0.17.0 | Generated into `packages/api-client` |
+| Server state | `@tanstack/svelte-query` | 6.4.10 | As kip |
+| Auth | `@supabase/supabase-js` | 2.120.0 | PKCE sign-in, MCP consent page |
+| Analytics, errors, flags | `posthog-js` | 1.458.9 | Page views, errors, flags; session replay off; cookieless (`persistence: 'memory'`) so the web app needs no cookie banner |
+| Checks / tests | `svelte-check`, `vitest` | 4.8.0, 5.1.2 | Logic only; no end-to-end suite in v1 |
+
+### Browser extension (`apps/extension`)
+| Job | Package | Version |
+|---|---|---|
+| Framework | `wxt` + `@wxt-dev/module-svelte`, Svelte 5 popup | 0.21.5, 2.0.5 |
+| UI, API client, auth | shared `packages/ui`, `packages/api-client`, `@supabase/supabase-js` with a `chrome.storage` adapter; sign-in is Google only, via `identity.launchWebAuthFlow` | as in the app |
+| Targets | Chrome and Firefox builds from one source | |
+| Tests | `vitest` | 5.1.2 |
+
+### Monorepo and tooling
+| Job | Choice | Version |
+|---|---|---|
+| Toolchain versions | `mise` pins Go, Node, bun, golangci-lint, Infisical CLI, Supabase CLI and the JDK for Gradle (as kip's `mise.toml`) | Go 1.27.1, Node 24, golangci-lint 2.16.0, Infisical 0.43.138 (kip's pins) |
+| JS packages | bun workspaces: `apps/web`, `apps/extension`, `packages/api-client`, `packages/ui`; `apps/android` has a `package.json` with Gradle scripts so Turbo runs it | kip's bun version |
+| Monorepo tasks | Turborepo (`build`, `check-types`, `test`, `dev`); the Go server has a `package.json` with those scripts, as kip's `backend/` | 2.11.14 |
+| TypeScript | kip's catalog version | 6.0.3 (TS 7 is out, but `svelte-check` support comes first) |
+| TS lint / format | `oxlint` + `oxfmt` (as kip) | 1.97.0, 0.82.0 |
+| Benchmark runner | stays Python (`uv`), rewritten to call the API with `httpx`; `bench/metrics.py` reused | |
+| Python bot | `legacy/python/` until the Go bot reaches parity | |
+
+### Infrastructure and operations
+| Job | Choice |
+|---|---|
+| Database + auth | Supabase (hosted project; each self-hoster's own project); Supabase CLI for local dev and CI |
+| Push | Firebase project (FCM only, free; quota 600k messages a minute) |
+| Deploy, proxy, TLS (hosted) | Kamal 2.12.0 with kamal-proxy (health-checked switch, request draining, Let's Encrypt, `kamal rollback`); run in CI from Kamal's Docker image, so no Ruby is installed |
+| Self-host | Docker Compose + Caddy 2 for TLS |
+| API/worker image | `gcr.io/distroless/static-debian12`, non-root |
+| CI/CD | GitHub Actions: `turbo run check-types test --affected`, Go tests against `supabase start`, generated-code checks (`sqlc`, `openapi.yaml`, TS client), oxlint/oxfmt on every push (no Android build on push; the APK/AAB build runs only on an `android-v*` release); images pushed to GitHub Container Registry; deploy = `kamal deploy` from CI with those images (pre-deploy hook runs migrate) |
+| Secrets | Infisical (as kip), machine identity in CI; Kamal's `.kamal/secrets` reads them with `infisical export`; `.env.example` documents every variable; self-hosters use a `.env` file |
+| Backups | Nightly `pg_dump` of schema `app` plus `auth.users` (Postgres client image) uploaded with `rclone` to Cloudflare R2 |
+| Errors, product events, feature flags | PostHog Cloud, EU region (free tier: 1M events, 1M flag requests, 100k exceptions a month) |
+| Uptime | UptimeRobot on `/healthz` |
+| Alerts | A periodic worker job checks queue depth, failure rate and daily AI spend, and messages the operator's Telegram chat |
+| Sign-up abuse | Supabase Auth's built-in rate limits and email verification; add Cloudflare Turnstile only if abuse shows up |
+
+## Left to the builder
+
+Exact prompts, pagination style, the digest weighting formula, circuit-breaker thresholds, and the test layout.
+
+## Decision log (review, 2026-12-13)
+
+Decisions made with the user while reviewing the draft architecture. "User" means the user chose it from the options offered; "Review" means a fix that changes no scope.
+
+| # | Decision | By | Reason |
+|---|---|---|---|
+| 1 | Imports are lazy: searchable at once from export + official metadata; audio/OCR only on open or "transcribe these"; live saves first, imports round-robin across users | User | One server IP fetches ~100 Instagram links an hour for everyone, so a 2,000-link import would take ~20 h and starve live saves; fully processing it costs $12-62. |
+| 2 | Self-hosters bring their own managed Supabase project; no single-user login, no plain-Postgres target; fully local self-host is post-v1 | User | One auth path and one database target to build and test (closes product.md open question 1); self-hosters get the same MCP sign-in. Self-host already depends on a cloud Gateway key. |
+| 3 | MCP authorization uses Supabase Auth's OAuth 2.1 server; we build only the consent page | User (follows from 2) | Saves 2-3 weeks of security-critical code. It's a beta: S1 tests it, with per-user API tokens as the fallback. |
+| 4 | Build order: first kept as listed, then replaced by a 2-day parallel build of all features; store releases follow review | User | The user wants the entire product end to end in 2 days and has a team to build it, so lanes run in parallel with people plus build sessions. Accepted risk: less hands-on testing than the original plan. Google Play's 14-day closed test for new personal accounts and Chrome Web Store review sit outside the 2 days. Mitigation: the security tests below must pass before deploy. |
+| 5 | App tables in schema `app`, not exposed by the Data API | Review | The anon key ships in every client; tables in `public` without RLS would be readable by anyone. |
+| 6 | RLS enforced via a non-owner role and `SET LOCAL app.user_id` per transaction | Review | The drafted "RLS as second guard" did nothing: the server's admin role bypasses RLS. |
+| 7 | Fetcher is a stateless service with no DB credentials, behind an egress proxy, with yt-dlp extractor allowlist and ffmpeg protocol whitelist | Review | Resolve-then-check is beaten by redirects and DNS rebinding; yt-dlp's generic extractor and ffmpeg playlists reach internal hosts; a compromised fetcher held every user's data. |
+| 8 | Exact vector search per user, no HNSW | Review | HNSW filters by user after the scan, silently dropping results; exact search is fast at v1 sizes. |
+| 9 | Global daily AI spend cap, kill switch, atomic quota reservation | Review | One Gateway key pays for everyone; check-then-increment quotas overshoot under concurrent workers. |
+| 10 | Circuit breaker, per-step persistence, keyword fallback, refusal handling | Review | A Gateway outage would otherwise burn retries on every queued job and re-pay finished steps. |
+| 11 | Payment webhook: raw-body signature, stored webhook ids, re-fetch subscription state | Review | Payment providers retry and reorder events. |
+| 12 | Account deletion in app and on web | Review | Google Play requires it for apps with accounts. |
+| 13 | MCP read-only; saved text labelled untrusted; links from DB ids | Review | Captions and transcripts are written by strangers and reach the user's AI assistant. |
+| 14 | Cuts: Supabase Storage → shared volume; OCR merged into the understand call; related items computed on read; Telegram bot inside the worker; rerank not default unless it wins the benchmark; no Groq code path | Review | Each removes a code path without losing a feature. |
+| 15 | Session pooler or direct connection; nightly off-site `pg_dump`; resource limits; alerts on queue, failures and spend | Review | River needs session features; Supabase free tier has no backups; one VPS shares CPU with ffmpeg bursts. |
+| 16 | Every tool and package fixed before the build (see Tools and packages) | User | Nine lanes building at once must not each pick their own libraries; stdlib first keeps the image lean. |
+| 17 | Haiku 5.5 for understand + OCR and rerank, Sonnet 5.5 for Ask; models are env vars | User | Haiku 5.5 costs $0.10/$0.50 per M tokens against Sonnet 5.5's $2/$10: ~$0.0013 vs ~$0.026 of Claude per save, and that call runs on every save and import. Ask is low-volume and user-facing, so it gets the stronger model. Haiku 5.5 has no server-side refusal fallback; refusals go to `needs_retry`. |
+| 18 | Server and repo follow the team's kip stack: Huma v2 (code-first OpenAPI), Viper + validator for config, zap logging, fx wiring, mise, bun + Turborepo, oxlint/oxfmt, Infisical | User | The team already builds kip this way, which matters more in a 2-day parallel build than any small difference between libraries. Huma also replaces oapi-codegen and its validator middleware. |
+| 19 | Dodo Payments instead of Stripe | User | Stripe is invite-only for new Indian businesses. As merchant of record, Dodo handles sales tax, VAT and GST in every country, which a gateway like Razorpay leaves to us. |
+| 20 | Push straight to FCM HTTP v1 with Android notification channels (`digest`, `reminders`), not Expo's push service | User | Matches how Runable v3 does it: no third-party relay, the same token type the native SDK uses, and per-channel mute in Android settings. Cost: self-hosted servers can't push to the published app, so they use Telegram. |
+| 21 | Native Android app in Kotlin + Compose (as Runable v3), web app and extension in Svelte (as kip); no React, no shared UI codebase | User | The team is dropping React. Android is the main client, so it gets native UI and the same libraries, push and share code as Runable's Android app. The web app gets few visitors, so a separate Svelte codebase there is cheap. Cost: two UI codebases, built by two lanes. |
+| 22 | Embeddings `voyage-4` and transcription over plain HTTP; `openai-go` dropped; `go-readability` (Readeck) instead of `go-trafilatura` | Review | The Gateway's transcription endpoint is not OpenAI-compatible and embeddings are one JSON call, so an SDK adds nothing. `go-trafilatura` has had no release since October 2024. |
+| 23 | No legacy data migration from the Python bot | User (decided in the implementation-plans session) | No users to carry over. |
+| 24 | Migrations run as a deploy step (`snipple migrate`), not on server start | User (decided in the implementation-plans session) | One place runs schema changes, before new code starts; several containers starting at once never race on migrations. |
+| 25 | No residential proxy in v1 | User (implementation-plans session) | Post-v1; blocked fetches stay `blocked` and can be forwarded from the phone. |
+| 26 | Pinned `deno` in the fetcher image | User (implementation-plans session) | yt-dlp needs a JavaScript runtime to extract YouTube reliably. |
+| 27 | Android share sends URL and shared text only; no fetching on the phone | User (implementation-plans session) | One fetch path (the server's fetcher) to build and test in 2 days. |
+| 28 | Quota hard limits on saves, audio seconds and asks; AI tokens recorded, not limited | User (implementation-plans session) | Token limits are hard to explain to users; the global daily spend cap already bounds cost. |
+| 29 | Day-1 checkpoint merge (C-01) | User (implementation-plans session) | The Android app, web app and extension test against real endpoints on day 2 morning instead of only in Phase C. |
+| 30 | Planner's design choices adopted: `SECURITY DEFINER` functions for cross-user work, REST/MCP token separation, `GET /v1/config`, `{status, code, message, errors}` error bodies, `usage_daily` and `telegram_link_codes` tables, extra job kinds, hard delete | Implementation-plans session | Each keeps the RLS-everywhere rule or backs an endpoint the architecture already has; no scope change. |
+| 31 | Android APK/AAB built only on a published `android-v*` GitHub release, not on every push | User | Gradle release builds are slow and need the signing key; only releases need artifacts. |
+| 32 | UUIDv7 ids (`app.uuid_v7()` default, `uuid.NewV7()` in Go) with `github.com/google/uuid`; goose version table in schema `app` | User (implementation-plans session) | Time-ordered ids keep B-tree inserts cheap and sort by creation; one UUID type in Go avoids converting at every layer; a table in `public` would be exposed by the Data API. |
+| 33 | Product built as layers of swappable blocks: generic blocks in `server/pkg/` (auth verifier, MCP gateway, fetcher, export parsers, social URLs, AI client, hybrid search, notifier, payments, media store) behind small interfaces; domain in `internal/` | User | Any block can be replaced (another auth provider, payment provider, AI provider, fetcher), and the generic ones (MCP gateway, fetcher, export parsers) can become standalone open-source tools without a redesign. Cost in v1: package boundaries and one lint rule, no extra repos or modules. |
+| 34 | Platform-neutral data layer: one `SavedPost` format (`snipple.post.v1`, JSON Schema published); platforms are free-text slugs; platforms are added by external transformers (any language, via import or `POST /items`) or built-in Go adapters in `pkg/sources`; `GET /v1/platforms` feeds client names and icons | User | Nobody is locked to the platforms we ship: supporting a new one is a simple transformer into our format, with no migration, pipeline change or app release. |
+| 35 | PostHog for errors, product events and feature flags, replacing Sentry; server-side core events, no user content in events, opt-out switch, replay off; flags never gate security, billing or the kill switch | User | One tool instead of two, free at our size, and the same tool Runable's Android app already uses. Server-side events count every client the same way. |
+| 36 | From the plans session's README (D14, D16, D21, D26, D27, D31, D33, D34, plus Phase A data-model fixes): monthly reset requeues live saves only; deletion cancels Dodo at period end, no refund; web app has no Ask/collections/reminders/digest and no server-URL field; extension sign-in Google only; CORS only for extension origins; text-only import processing is free, the first deepen counts; backups include `auth.users`; free-only hosted until Dodo approves (`BILLING_UPGRADE_ENABLED`); same-owner composite foreign keys; River uniqueness ignores completed jobs; new tracking columns | User (implementation-plans session) | Each was decided while planning the lanes; mirrored here so the architecture matches the plans. |
+| 37 | Soft delete: `record_status` (active \| archived) on every user-owned table; every read filters active; delete archives; re-save restores; no purge. Account deletion still erases; ledgers and system tables excluded | User | Nothing a user deletes is lost by accident, and support can restore it. Cost: archived rows stay in the database for good. |
+| 38 | Data-model details from planning: items drop the single `author` column for `author_name`/`author_handle`/`author_url`; a source's title is kept and the AI title only fills an empty one (P10); `items.media_hints` holds SavedPost.media for the fetcher (P11); adapter capabilities (`HasMedia`) replace platform checks; platform icons served at `/platform-icons/{slug}.svg` | Implementation-plans session | Keeps core free of platform names and of reads inside `extra`. |
+| 39 | Kamal 2 deploys hosted: health-checked switch with request draining, one-command rollback, migrate as a pre-deploy hook, kamal-proxy TLS; Caddy dropped on hosted (the Go `api` serves the web app); graceful worker shutdown; self-host stays on Compose + Caddy | User | Zero-downtime deploys on one VPS without running a platform. Cost: two deploy definitions (Kamal for hosted, Compose for self-host), checked in CI. |
+| 40 | Imports restore archived items like a manual re-save (D37); Android bundles built-in platform icons as vector drawables, generic icon for unknown slugs, no `coil-svg` (D38); supabase-kt on Ktor's Android engine, kotlinx-serialization 1.11.0 (D22) | User (implementation-plans session) | Consistent re-save behaviour; no SVG decoding on Android; versions as they resolve. |
+| 41 | `pkg/payments` gains `CreateCustomer` and `CancelAtPeriodEnd`; the River dashboard's basic auth moves into the app (`ADMIN_PASSWORD`) | Implementation-plans session | The customer is created once before checkout, so two checkouts at once can't leave an orphan customer; Kamal removed the Caddy layer that would have done the auth. |
+| 42 | (Domain, `applicationId` and repo corrected by 43.) Product named Snipple: user-facing name, `app.snipple`, `snipple://`, `snipple.post.v1`, `snipple` binary, images, Kamal service and `SNIPPLE_` env prefix; domains snipple.app and getsnipple.com in config until bought; repo, Go module path and benchmark name stay `savebench` for now | User (in the main session) | Naming was decided in the product session (`docs/product.md` section 7). The `applicationId` can never change after Play, so it is fixed now; the rest of the rename waits for its own decision. |
+| 43 | Repo moved to `github.com/caygnus/snipple` (Go module `github.com/caygnus/snipple/server`, images `ghcr.io/caygnus/snipple-*`, schema `$id` under it); hosted domain `snipple.caygnus.com` (no snipple.app or getsnipple.com); `applicationId` `com.caygnus.snipple`; the benchmark keeps the name savebench | User (in the main session) | Corrects decision 42: the product lives under the Caygnus org and its domain. |
+| 44 | `metadata jsonb not null default '{}'` on every table in schema `app`; never filtered on, promoted to a column when it matters, keys documented; `items.extra` stays for source fields | User | Room for unforeseen fields without a migration, at almost no cost. The rules stop it becoming a second, untyped schema. |
+| 45 | `SavedPost` gains `kind`, `subtype`, `text_partial`, `summary`, `language`, `tags`, `community`, `site_name`, `edited_at`, `sensitive`, `note`, `transcript`, `captions`, `card`, `quote`, `in_reply_to`, author `id`/`avatar_url`, richer media (up to 20); per-platform `external_id` forms; reposts saved as the original; source transcripts skip paid transcription; apps never load third-party avatar or media URLs. Known shortcut: LinkedIn `ugcPost` and activity URLs of one post don't dedupe yet | User (implementation-plans session, after three research reports) | One format that fits every platform's real data; the field-by-platform evidence is in `docs/research/savedpost-shape.md`. |
+| 46 | Postgres is the only database in v1: `jsonb` for flexible fields, pgvector for embeddings, `tsvector` for keyword search, River for jobs, tables for counters and pacing. No Redis, MongoDB, search engine or vector database; object storage only for backups and as a later `pkg/media` swap | User (implementation-plans session) | Tenant isolation (RLS, same-owner foreign keys, the isolation gate) exists only inside Postgres, and every extra store is another service to secure, back up and ship to self-hosters. |
+| 47 | Folders: collections shown as "Folders"; the existing Haiku understand call also files each new save into the best existing folder or creates one (`origin = auto`, at most 50 per user); once per item, never refiled after the owner removes it, switch in settings, private by default | User | Saves organise themselves with no extra AI call or API; the cap, the switch and the no-refile rule stop folder clutter. |
+| 48 | Add Clean-up mode, folder outcomes (shopping list, map; paid), offline share queue, "why I saved this" chips and an "original deleted" badge to v1; a second Android lane (4c) builds the screens | User (from the demand and pricing research) | The strongest unmet asks (backlog triage, saves vanishing) and the strongest payment evidence (recipe and place outcomes), each cheap on the existing design. |
+| 49 | Marker brand tokens in every client by job name; seven in-app themes on Android only, all free, stored on the device; web and extension ship Marker light and dark | User (from the brand session's palette) | Themes cost about 1.75 h in Lane 4c, which had room; the web lane had none. Free keeps the picker free of plan checks; device-only needs no contract change. |
