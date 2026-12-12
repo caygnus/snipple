@@ -5,11 +5,11 @@
   </picture>
 </p>
 
-<h2 align="center">Find that reel. Even if you only half remember it.</h2>
+<h2 align="center">Remember what they said? That's enough to find it.</h2>
 
 <p align="center">
-  Save reels, TikToks, YouTube videos and posts in one tap.<br>
-  Find them later by typing whatever you remember, even something someone <i>said</i>.
+  One search for every app you save from: reels, TikToks, YouTube videos,<br>
+  Reddit threads, posts and articles. Type whatever you remember, even something someone <i>said</i>.
 </p>
 
 <p align="center">
@@ -19,7 +19,7 @@
 
 <p align="center">
   <a href="#how-it-feels"><b>How it feels</b></a> ·
-  <a href="#snipple-vs-a-saved-tab"><b>Why Snipple</b></a> ·
+  <a href="#snipple-vs-your-saved-tabs"><b>Why Snipple</b></a> ·
   <a href="#bring-your-saves-to-claude-and-chatgpt"><b>Claude &amp; ChatGPT</b></a> ·
   <a href="docs/self-host.md"><b>Self-host</b></a> ·
   <a href="docs/faq.md"><b>Questions</b></a> ·
@@ -27,16 +27,16 @@
 </p>
 
 <p align="center">
-  <img src="docs/brand/store/readme-hero.png" alt="A search for 'that pasta place near the station' finds a Mumbai food reel by the line someone said 42 seconds in, with the matched words marked." width="760">
+  <img src="docs/brand/store/readme-hero.png" alt="A search for 'that pasta place near the station' finds a saved YouTube video by the line someone said 42 seconds in, with the matched words marked." width="760">
 </p>
 
 <br>
 
 > Saved isn't the same as found.
 
-You save a café, a workout, a money tip you meant to try. Each one sinks into a Saved tab with 400 others, and the only way back is scrolling. You don't remember who posted it or what the caption said. You remember a scrap: the dish, the street, one thing someone said halfway through.
+You save a café on Instagram, a recipe on YouTube, a fix on Reddit, a money tip on LinkedIn. Each one sinks into a different Saved tab, and none of them can find what someone said. You don't remember who posted it or what the caption said. You remember a scrap: the dish, the street, one thing someone said halfway through.
 
-**Snipple finds it from the scrap.** It listens to the videos you save, so you can search what was said, not just the caption. One search covers Instagram, TikTok, YouTube and the web. How we measure search is [open](bench/PROTOCOL.md): searches written from memory, at least two days after saving.
+**Snipple finds it from the scrap.** It listens to the videos you save and reads the posts, so you can search what was said, not just the title. One search covers every app you save from. How we measure search is [open](bench/PROTOCOL.md): searches written from memory, at least two days after saving.
 
 ## How it feels
 
@@ -44,11 +44,11 @@ You save a café, a workout, a money tip you meant to try. Each one sinks into a
   <tr>
     <td width="33%" valign="top">
       <img src="docs/brand/store/screenshot-1.png" alt="A vague search returns quote cards with the matched words marked">
-      <p><b>Type what you remember.</b><br>"That pasta place near the station" finds the reel where someone said it, with the matching words marked.</p>
+      <p><b>Type what you remember.</b><br>"That pasta place near the station" finds the video where someone said it, from whichever app you saved it on, with the matching words marked.</p>
     </td>
     <td width="33%" valign="top">
       <img src="docs/brand/store/screenshot-2.png" alt="Snipple pinned first in Android's share sheet, and the Saved to Snipple toast">
-      <p><b>Save in one tap.</b><br>Share to Snipple from Instagram, TikTok, YouTube or your browser, and keep scrolling. Snipple files it into a folder for you.</p>
+      <p><b>Save in one tap.</b><br>Share to Snipple from any app or your browser, and keep scrolling. Snipple files it into a folder for you.</p>
     </td>
     <td width="33%" valign="top">
       <img src="docs/brand/store/screenshot-3.png" alt="A save showing the matched line between what came before and after, with timestamps">
@@ -56,6 +56,18 @@ You save a café, a workout, a money tip you meant to try. Each one sinks into a
     </td>
   </tr>
 </table>
+
+## Yours for good
+
+We never ask for your password, and we can't lock you in.
+
+
+- **No logins to your apps, ever.** Old saves arrive through each platform's official data export, never your password or cookies.
+- **A link, not a copy.** Snipple keeps a link to each post with its summary and transcript. It never stores the video.
+- **Private by default.** Nothing is public unless you share a folder, and a shared folder shows only your notes and our summaries, never other people's transcripts, captions or thumbnails.
+- **Take it all with you.** Export everything whenever you like, and because Snipple is open source, no shutdown or paywall can take your saves away.
+
+## Everything else it does
 
 **Save**
 - **Bring in years of old saves.** Instagram, TikTok, YouTube and LinkedIn let you export your data. Hand Snipple the file and your old saves become searchable.
@@ -83,28 +95,21 @@ Snipple plugs into your AI assistant, so you can ask it about everything you've 
 claude mcp add --transport http snipple https://snipple.caygnus.com/mcp
 ```
 
-In claude.ai or ChatGPT, add a custom connector with `https://snipple.caygnus.com/mcp` and sign in. The connector only reads: it can search your saves and open one, never change or delete anything.
+Then run `/mcp` in Claude Code and choose Snipple to sign in. In claude.ai, add it under Settings → Connectors → Add custom connector; in ChatGPT, add it as a custom connector. Either way, use `https://snipple.caygnus.com/mcp` (or `https://<your-domain>/mcp` if you self-host) and sign in. The connector only reads: it can search your saves and open one, never change or delete anything.
 
-## Yours by design
-
-- **No logins to your apps, ever.** Old saves arrive through each platform's official data export, never your password or cookies.
-- **A link, not a copy.** Snipple keeps a link to each post with its summary and transcript. It never stores the video.
-- **Private by default.** Nothing is public unless you share a folder, and a shared folder shows only your notes and our summaries, never other people's videos, captions or thumbnails.
-
-## Snipple vs a Saved tab
+## Snipple vs your Saved tabs
 
 | | A Saved tab | Snipple |
 |---|:---:|:---:|
-| Search your saves | Not on Instagram | ✓ |
+| Search all your saves at once | ✗ | ✓ |
 | Search by something said in the video | ✗ | ✓ |
-| One search across Instagram, TikTok, YouTube and the web | ✗ | ✓ |
 | Files saves into folders for you | ✗ | ✓ |
 | Works inside Claude and ChatGPT | ✗ | ✓ |
 | Keeps what was said after the post is deleted | ✗ | ✓ |
 | Brings back what you forgot | ✗ | ✓ |
 | Open source, and yours to run | ✗ | ✓ |
 
-**And it comes back.** A weekly roundup of five things you saved and forgot, and a reminder on anything you pick.
+**Save all you want. Finding it is our job.** And it comes back: a weekly roundup of up to five things you saved and forgot, and a reminder on anything you pick.
 
 ## Run it yourself
 

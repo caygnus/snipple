@@ -55,15 +55,15 @@ def sb(dark=False):
 
 def screen_find():
     c1 = quote_a(PASTA_Q, 'Mumbai food crawl, part 3', 'Instagram · said at 0:42', 'pasta')
-    c2 = quote_a('“Get off at the <span class="hl">station</span>, walk two minutes, it’s the tiny <span class="hl">pasta</span> counter.”', 'Hidden cafés you have to try', 'TikTok · said at 1:05', 'goa')
+    c2 = quote_a('“Get off at the <span class="hl">station</span>, walk two minutes, it’s the tiny <span class="hl">pasta</span> counter.”', 'Hidden cafés you have to try', 'YouTube · said at 1:05', 'goa')
     return f'''<div class="t" style="width:360px;height:760px;background:{PAPER}">{sb()}
 <div style="padding:8px 16px 0"><div class="search">{ms("arrow_back")}<span style="flex:1">that pasta place near the station</span>{ms("close", size=20)}</div>
-<div style="display:flex;gap:8px;margin:12px 0 14px"><span class="chip on">All apps</span><span class="chip">Instagram</span><span class="chip">TikTok</span><span class="chip">This year</span></div>
+<div style="display:flex;gap:8px;margin:12px 0 14px"><span class="chip on">All apps</span><span class="chip">YouTube</span><span class="chip">Instagram</span><span class="chip">Reddit</span></div>
 <div class="cap" style="margin-bottom:10px">3 saves</div>
 <div style="display:flex;flex-direction:column;gap:12px">
 {c1}
 {c2}
-<div style="display:flex;gap:14px;align-items:center;padding:6px 0">{th("money", 48, 64)}<div><div style="font:600 15px/20px Hanken Grotesk">Five-minute aglio e olio</div><div class="cap">YouTube · in the caption</div></div></div>
+<div style="display:flex;gap:14px;align-items:center;padding:6px 0">{th("money", 48, 64)}<div><div style="font:600 15px/20px Hanken Grotesk">Best pasta near Bandra station?</div><div class="cap">Reddit · in the thread</div></div></div>
 </div></div></div>'''
 
 def screen_share():
@@ -74,7 +74,7 @@ def screen_share():
 <div class="toast">{th("pasta", 28, 36, 5)}<span>Saved to Snipple</span><span style="margin-left:auto;font-weight:700;text-decoration:underline;text-underline-offset:3px">Add a note</span></div></div>
 <div style="position:absolute;left:0;right:0;bottom:0;height:276px;background:#FFFFFF;border-radius:24px 24px 0 0;padding:8px 20px 0">
 <div style="width:36px;height:4px;border-radius:2px;background:#E8E6E1;margin:4px auto 14px"></div>
-<div style="display:flex;gap:12px;align-items:center;margin-bottom:18px">{th("pasta", 40, 52, 6)}<div><div style="font:600 15px/20px Hanken Grotesk">Mumbai food crawl, part 3</div><div class="cap">instagram.com</div></div></div>
+<div style="display:flex;gap:12px;align-items:center;margin-bottom:18px">{th("pasta", 40, 52, 6)}<div><div style="font:600 15px/20px Hanken Grotesk">Mumbai food crawl, part 3</div><div class="cap">youtube.com</div></div></div>
 <div class="cap" style="margin-bottom:10px;font-weight:600">Pinned</div>
 <div style="display:flex;gap:10px;align-items:flex-start">
 <div style="width:64px;text-align:center;font:700 12px/16px Hanken Grotesk"><div style="width:52px;height:52px;margin:0 auto 6px;border-radius:26px;box-shadow:0 0 0 3px #1C1B18;overflow:hidden">{mark(52)}</div>Snipple</div>{row}</div></div></div>'''
@@ -85,18 +85,18 @@ def screen_item():
 <div style="display:flex;justify-content:space-between;padding:8px 12px">{ms("arrow_back")}<span>{ms("share", size=22)} &nbsp; {ms("more_vert", size=22)}</span></div>
 <div style="padding:4px 16px 0;display:flex;flex-direction:column;gap:14px">
 <div class="card" style="padding:16px">
-<div style="display:flex;gap:12px;align-items:center;margin-bottom:12px">{th("money", 36, 48, 6)}<div><div style="font:600 15px/20px Hanken Grotesk">Compound interest in 60 seconds</div><div class="cap">Instagram · Money basics</div></div></div>
+<div style="display:flex;gap:12px;align-items:center;margin-bottom:12px">{th("money", 36, 48, 6)}<div><div style="font:600 15px/20px Hanken Grotesk">Compound interest in 60 seconds</div><div class="cap">YouTube · Money basics</div></div></div>
 {line("0:11", "So you put in a thousand rupees, right?")}
 <div style="display:flex;gap:12px;margin:6px 0"><span class="cap" style="width:30px;flex:none;padding-top:5px;color:#1C1B18;font-weight:700">0:14</span><span class="quote" style="font-size:23px;line-height:30px">“That's <span class="hl">compound interest</span>: your money starts making its own money.”</span></div>
 {line("0:17", "And the earlier you start, the bigger it gets.")}</div>
-<div class="btn" style="background:#1C1B18;color:#fff">{ms("open_in_new", size=20)} Open in Instagram</div>
+<div class="btn" style="background:#1C1B18;color:#fff">{ms("open_in_new", size=20)} Open in YouTube</div>
 <div><div style="font:600 18px/24px Hanken Grotesk;margin-bottom:6px">Summary</div><div style="font:400 16px/24px Hanken Grotesk;color:#3A3833">A one-minute explainer: interest earns interest, so starting at 22 instead of 30 roughly doubles what you end up with.</div></div>
 <div style="display:flex;gap:8px"><span class="chip">{ms("edit_note", size=18)}&nbsp;Note</span><span class="chip">{ms("notifications", size=18)}&nbsp;Remind me</span><span class="chip">{ms("folder", size=18)}&nbsp;Money</span></div>
 </div></div>'''
 
-SHOTS = [('Find that reel. Even if you only <span class="mk">half remember</span> it.', screen_find),
-         ('Save from Instagram, TikTok or YouTube in <span class="mk">one tap</span>.', screen_share),
-         ('It listens, so search finds <span class="mk">what was said</span>.', screen_item)]
+SHOTS = [('Remember what they <span class="mk">said</span>? That’s enough to find it.', screen_find),
+         ('Save from <span class="mk">any app</span> in one tap.', screen_share),
+         ('See the <span class="mk">moment</span> they said it.', screen_item)]
 
 def screenshot(i):
     cap, scr = SHOTS[i]
@@ -106,17 +106,17 @@ def screenshot(i):
 <div style="transform:scale({300 / 360:.4f});transform-origin:0 0">{scr()}</div></div></div>'''
 
 # ---------- feature graphic options (1024 x 500) ----------
-HEADLINE = 'Find that reel. Even if you only <span class="mk">half remember</span> it.'
+HEADLINE = 'Remember what they <span class="mk">said</span>? That’s enough to find it.'
 def lockup(color, s=44, gap=12):
     return f'<div style="display:flex;align-items:center;gap:{gap}px">{mark(s, color != WHITE) if color != WHITE else mark(s + 8, False)}{wordmark(color, round(s * 0.82))}</div>'
 def fg_quote():    # F1: ink, headline left, quote card right
-    q = quote_a(PASTA_Q, 'Mumbai food crawl, part 3', 'Instagram · said at 0:42', 'pasta', size=23)
+    q = quote_a(PASTA_Q, 'Mumbai food crawl, part 3', 'YouTube · said at 0:42', 'pasta', size=23)
     return f'''<div class="t" style="width:1024px;height:500px;background:{INK};position:relative;overflow:hidden;color:#F2F0EA">
 <div style="position:absolute;left:72px;top:72px">{lockup(WHITE, 40)}</div>
 <div style="position:absolute;left:72px;top:170px;width:470px;font:800 46px/52px 'Hanken Grotesk';letter-spacing:-0.03em">{HEADLINE}</div>
 <div style="position:absolute;left:600px;top:112px;width:360px;transform:rotate(-3deg)"><div style="margin-bottom:14px" class="search">{ms("search")}<span style="color:#1C1B18">that pasta place near the station</span></div>{q}</div></div>'''
 def fg_search():   # F2: paper, search-led, centred
-    q = quote_a(PASTA_Q, 'Mumbai food crawl, part 3', 'Instagram · said at 0:42', 'pasta', size=23)
+    q = quote_a(PASTA_Q, 'Mumbai food crawl, part 3', 'YouTube · said at 0:42', 'pasta', size=23)
     return f'''<div class="t" style="width:1024px;height:500px;background:{PAPER};position:relative;overflow:hidden">
 <div style="position:absolute;left:72px;top:64px">{lockup(INK, 40)}</div>
 <div style="position:absolute;left:72px;top:160px;width:420px;font:800 46px/52px 'Hanken Grotesk';letter-spacing:-0.03em">{HEADLINE}</div>
@@ -128,7 +128,7 @@ def fg_mark():     # F3: ink, giant split bookmark
 <div style="position:absolute;left:72px;top:72px">{wordmark(WHITE, 40)}</div>
 <div style="position:absolute;left:72px;top:170px;width:500px;font:800 50px/56px 'Hanken Grotesk';letter-spacing:-0.03em">{HEADLINE}</div></div>'''
 def readme_hero():  # README hero: the search and the line that answered it, no headline (the README's H2 carries it)
-    q = quote_a(PASTA_Q, 'Mumbai food crawl, part 3', 'Instagram · said at 0:42', 'pasta', size=23)
+    q = quote_a(PASTA_Q, 'Mumbai food crawl, part 3', 'YouTube · said at 0:42', 'pasta', size=23)
     return f'''<div class="t" style="width:880px;height:400px;background:{INK};position:relative;overflow:hidden">
 <div style="position:absolute;left:250px;top:56px;width:380px"><div class="search" style="margin-bottom:16px">{ms("search")}<span>that pasta place near the station</span></div>
 <div style="box-shadow:0 18px 40px rgba(0,0,0,.35);border-radius:16px">{q}</div>

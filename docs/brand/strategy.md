@@ -1,51 +1,75 @@
 # Snipple brand strategy
 
-Draft, 2026-12-13. Sources: `docs/product.md` sections 6 and 7, `docs/research/consumer-positioning.md`, `docs/research/consumer-growth.md`, [research-narrative.md](research-narrative.md) (competitor pitches and real user words), and the Caygnus site in `caygnus/apps/portfolio`.
+Draft, 2026-12-13. Sources: `docs/product.md` sections 6 and 7, `docs/research/consumer-positioning.md`, `docs/research/consumer-growth.md`, [research-narrative.md](research-narrative.md) (competitor pitches and real user words), [research-landscape.md](research-landscape.md) (16 cross-platform products and 12 pitches compared), and the Caygnus site in `caygnus/apps/portfolio`.
 
 ## Audience
 
-Everyday people who save reels, TikToks, YouTube videos and posts and never find them again. Mostly 18 to 35, on Android, English-first, with India as the first big market but no Indian-only cues in the brand.
+Everyday people who save things on every app they use, reels, TikToks, YouTube videos, Reddit threads, X and LinkedIn posts, articles, and never find them again. Mostly 18 to 35, on Android, English-first, with India as the first big market but no Indian-only cues in the brand.
 
-What they save: recipes, places to eat, travel spots, workouts, money tips, products, things to try. What they feel, in their words: they "save something and then never go back to it", they call themselves "a chronic saver", and Instagram's Saved has no search ("I am BEGGING you to create a search bar"). They remember a scrap of a post, not its creator or its caption.
+What they save: recipes, places to eat, travel spots, workouts, money tips, products, things to try. What they feel, in their words: they "save something and then never go back to it", they call themselves "a chronic saver", and the Saved tabs they rely on barely search, if at all ("I am BEGGING you to create a search bar", about Instagram's). They remember a scrap of a post, not its creator or its caption.
 
 Not the audience: developers, note-takers, "personal knowledge management" people. They may use Snipple, and open source earns their trust, but nothing in the brand is written for them.
 
-## Positioning (decided 2026-12-13)
+## Positioning (decided 2026-12-13, revised the same day)
 
-> **Saving is easy. Finding is Snipple.**
+> **Remember what they said? That's enough to find it.**
+>
+> Saving is easy. Finding is Snipple.
 
-Every app has a save button; none of them helps you find what you saved. Snipple owns the other half: **finding**. The brand name stands in for the verb, the way "Uber" stands for getting a ride.
+The first version leaned on Instagram ("Find that reel"). The problem is the same on every platform, so the position is now platform-neutral. It is built on the one claim no competitor with real installs leads with: Snipple searches **what was said** in the videos you saved, on any app, and shows you the line. See [research-landscape.md](research-landscape.md).
 
-**Statement.** For people who save reels, videos and posts and can't find them later, Snipple is where saves become findable: type whatever you remember and it finds it, across Instagram, TikTok, YouTube and the web, even from something said in the video. Unlike Saved tabs and organiser apps, there is nothing to sort.
+**Statement.** For people who save on every app and can't find it later, Snipple is the search for what you saved: type what you remember, even something someone said in a video, and get the save back with the line that matched. One search covers every app, nothing needs a password, and nothing is locked in.
 
 | Part | Snipple |
 |---|---|
-| Category | Finding what you saved (not saving, not organising, not "memory") |
-| Enemy | The gap between saving and finding: every app's Saved tab |
-| Promise | Save it in one tap. Find it by whatever you remember. |
-| Proof | It listens to the video, so it finds what was said, not just the caption; one search across every app |
-| Line | Saving is easy. Finding is Snipple. |
-| Campaign headline | Find that reel. Even if you only half remember it. |
+| Category | The search for what you saved. Not a bookmark manager, not a second brain, not a read-later app. |
+| Enemy | Search that only reads titles and captions, spread across a dozen Saved tabs. |
+| Promise | Type the bit you remember, even what someone said, and get the save back. |
+| Proof | The quote card: the matched line, marked, and when it was said. |
+| Line (sign-off) | Saving is easy. Finding is Snipple. |
+| Campaign headline | Remember what they said? That's enough to find it. |
 
-Explored and set aside: "Every save. One search." (category-led, less ownable), "It heard what they said." (sharp proof, too narrow to be the whole position), "Half remember" as the position (warm but easy to copy), "Back when it's later" (Albo's ground).
+### The pitch stack
 
-"Remember" rather than "describe": users say remember, nobody says describe. Everything else (transcripts, summaries, reminders, the weekly digest, the MCP server) is how the promise is kept, not what we say first.
+Every surface tells the pitch in this order, longest first where there's room:
+
+| Beat | Job | Line |
+|---|---|---|
+| 1. Lead | What only Snipple does | Remember what they said? That's enough to find it. |
+| 2. Second | Covers every app | One search for every app you save from. |
+| 3. Trust | Why it's safe to move in | We never ask for your password, and we can't lock you in. |
+| 4. Voice | How it feels throughout | Save all you want. Finding it is our job. |
+
+The sign-off, "Saving is easy. Finding is Snipple.", closes the website, the README, videos and the store listing.
+
+### Taken, so we don't lead with them
+
+- **"Bookmark manager"**: Raindrop, Karakeep, Linkwarden, Dewey. Users don't say "bookmark".
+- **"Second brain" or "knowledge base"**: Recall, Heptabase, Notion. It now means work and AI agents.
+- **"AI memory"**: mymind ("Remember everything. Organize nothing.").
+- **"Do the things you saved"**: Albo (claims 600k users).
+- **"Half remember", "search the way you remember", "one place"**: common copy now. Readwise says "Even if you only remember a single word", and Karakeep and DeDoom say similar things. They're fine as supporting lines, but they don't set Snipple apart.
+- **Works with Claude and ChatGPT**: table stakes (Raindrop, Readwise, Karakeep, Albo, Notion). It's a feature, not a pitch.
+
+Set aside earlier: "Find that reel. Even if you only half remember it." (Instagram-led), "Every save. One search." (now the second beat), "Back when it's later" (Albo's ground).
+
+"Remember" rather than "describe": users say remember, nobody says describe.
 
 ## Narrative
 
 Four beats, in this order, on the store listing, the website and in videos:
 
-1. **Problem.** It's one of 400 saves, and Saved has no search.
-2. **Moment.** You only remember a scrap: the dish, the street, one thing the creator said.
-3. **Promise.** Type what you remember. Snipple listened to the reel, not just the caption, so it finds it.
-4. **Proof.** Show the matched line someone said, highlighted. Then: open source, and your saves stay yours. The weekly digest and reminders come last.
+1. **Problem.** Your saves are spread across a dozen apps, and none of their Saved tabs can find what someone said.
+2. **Moment.** You only remember a scrap: the dish, the street, one thing someone said halfway through.
+3. **Promise and proof.** Type what you remember. Snipple listened to the video, so it finds it, and shows the line.
+4. **Trust, then the rest.** No passwords, open source, take everything with you. Folders, the weekly roundup and reminders come last.
 
 ### Why this order
 
-- **Albo is the leader, and owns "finally do the things you save".** 100K+ Play installs, 4.7 from 19.5K reviews, with outcome features (meal plans, trips, maps). memry, Sparkstr, Savio and others repeat its frame. Leading with resurfacing puts Snipple on Albo's ground.
-- **"Search the way you remember" is open on Android.** DeDoom, SavedThat, TapFold and Keepster started saying it in late 2026; none has more than a few ratings, and only SavedThat (iPhone) searches what was said in the video. Searching speech is the proof nobody on Android has.
-- **Trust is the leader's weak spot.** Albo's complaints are reliability and paywall caps ("only save 5 videos a week for free"), and price is a sore point across the category (a Mediawallet reviewer calls INR 2,500 a year "too costly"). A fair free tier and open source are part of the message, not footnotes.
-- **Risk:** Instagram said in July 2026 it is experimenting with search in Saved. If it ships, plain "find your saved reel" weakens; searching what was said, and across apps, still stands. Lean on those two.
+- **Nobody leads with a moment or with speech.** None of the 12 pitches studied opens on a moment, and none talks about what someone *said*. Raindrop searches YouTube speech only on its paid plan, and SavedThat does it only on iPhone, with about one rating.
+- **Albo owns "do the things you saved"** (100K+ Play installs, outcome features). Leading with resurfacing puts Snipple on its ground, so the roundup comes last.
+- **Trust is the category's weak spot.** Pocket shut down, Albo's reviews complain about lost saves and paywall caps ("only save 5 videos a week for free"), and some tools sync through your logged-in browser. No passwords and no lock-in, backed by open source, answer that directly.
+- **Risk:** a platform could add speech search to its own Saved tab. It would still cover only that one app, so the second beat (every app) and the trust beat still stand.
 
 ## Personality
 
