@@ -1,3 +1,4 @@
+import dataclasses
 import json
 from types import SimpleNamespace
 
@@ -22,11 +23,16 @@ class FakeClient:
 
 def reply(text, stop_reason="end_turn"):
     blocks = [SimpleNamespace(type="thinking"), SimpleNamespace(type="text", text=text)]
-    return SimpleNamespace(content=blocks, stop_reason=stop_reason)
+    usage = SimpleNamespace(input_tokens=1, output_tokens=1)
+    return SimpleNamespace(content=blocks, stop_reason=stop_reason, usage=usage, model="claude-opus-5-5")
 
 
 def fallback(caption="a caption", url="https://x.com/p/1"):
     return Summary(title=caption[:80] or url, summary="", key_points=[], tags=[])
+
+
+def is_fallback(out, reason):
+    return reason in out.fallback and dataclasses.replace(out, fallback="") == fallback()
 
 
 def test_parses_structured_output():
@@ -37,21 +43,22 @@ def test_parses_structured_output():
     kw = c.calls[0]
     assert kw["output_config"]["format"]["type"] == "json_schema"
     assert "<post>" in kw["messages"][0]["content"]
+    assert kw["max_tokens"] == 16000 and out.fallback == ""
 
 
 def test_api_error_falls_back():
     err = anthropic.APIConnectionError(request=httpx.Request("POST", "https://api.anthropic.com"))
-    assert summarize("body", "a caption", "https://x.com/p/1", client=FakeClient(exc=err)) == fallback()
+    assert is_fallback(summarize("body", "a caption", "https://x.com/p/1", client=FakeClient(exc=err)), "APIConnectionError")
 
 
 def test_refusal_falls_back():
     c = FakeClient(reply("{}", stop_reason="refusal"))
-    assert summarize("body", "a caption", "https://x.com/p/1", client=c) == fallback()
+    assert is_fallback(summarize("body", "a caption", "https://x.com/p/1", client=c), "refusal")
 
 
 def test_bad_json_falls_back():
     c = FakeClient(reply("not json"))
-    assert summarize("body", "a caption", "https://x.com/p/1", client=c) == fallback()
+    assert is_fallback(summarize("body", "a caption", "https://x.com/p/1", client=c), "JSONDecodeError")
 
 
 def test_empty_text_skips_api():
@@ -70,13 +77,13 @@ def test_long_text_is_capped():
 
 def test_missing_credentials_falls_back_and_logs(caplog):
     c = FakeClient(exc=anthropic.AnthropicError("no credentials"))
-    with caplog.at_level("WARNING", logger="savebench.summarize"):
+    with caplog.at_level("WARNING", logger="savebench.claude"):
         out = summarize("body", "a caption", "https://x.com/p/1", client=c)
-    assert out == fallback()
+    assert is_fallback(out, "no credentials")
     assert "AnthropicError" in caplog.text and "no credentials" in caplog.text
 
 
 def test_refusal_logs_reason(caplog):
-    with caplog.at_level("WARNING", logger="savebench.summarize"):
+    with caplog.at_level("WARNING", logger="savebench.claude"):
         summarize("body", "c", "u", client=FakeClient(reply("{}", stop_reason="refusal")))
     assert "refusal" in caplog.text

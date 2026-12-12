@@ -90,7 +90,7 @@ def test_rerank_uses_claude_order(store):
     assert usage == {"input_tokens": 11, "output_tokens": 3}
     kw = c.calls[0]
     assert kw["output_config"]["format"]["type"] == "json_schema"
-    assert "<candidates>" in kw["messages"][0]["content"]
+    assert "<candidates>" in kw["messages"][0]["content"] and kw["max_tokens"] == 8000
 
 
 def test_rerank_ignores_unknown_ids(store):
@@ -104,7 +104,9 @@ def test_rerank_ignores_unknown_ids(store):
     FakeClient(reply([], text="not json")),
 ])
 def test_rerank_falls_back_to_hybrid(store, client):
-    assert search.rerank(store, "tokyo ramen", 3, client=client) == search.hybrid(store, "tokyo ramen", 3)
+    usage = {}
+    assert search.rerank(store, "tokyo ramen", 3, client=client, usage=usage) == search.hybrid(store, "tokyo ramen", 3)
+    assert usage["fallbacks"] == 1
 
 
 @pytest.mark.parametrize("name", list(RETRIEVERS))
