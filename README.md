@@ -20,6 +20,7 @@
 <p align="center">
   <a href="#how-it-feels"><b>How it feels</b></a> ·
   <a href="#snipple-vs-a-saved-tab"><b>Why Snipple</b></a> ·
+  <a href="#bring-your-saves-to-claude-and-chatgpt"><b>Claude &amp; ChatGPT</b></a> ·
   <a href="docs/self-host.md"><b>Self-host</b></a> ·
   <a href="docs/faq.md"><b>Questions</b></a> ·
   <a href="CONTRIBUTING.md"><b>Contribute</b></a>
@@ -56,12 +57,33 @@ You save a café, a workout, a money tip you meant to try. Each one sinks into a
   </tr>
 </table>
 
+**Save**
 - **Bring in years of old saves.** Instagram, TikTok, YouTube and LinkedIn let you export your data. Hand Snipple the file and your old saves become searchable.
+- **Forward it on Telegram.** Send a link to the Snipple bot from any chat, and `/find` from there too.
+
+**Find**
 - **Narrow it down.** Add a place, a dish, roughly when you saved it, or the app it came from.
 - **Ask your saves.** "Which cafés did I save last summer?" gets an answer, with links back to the posts.
-- **Keep what was said.** If a post is deleted, its summary and transcript stay with you.
+- **See what's inside.** Snipple reads on-screen text and pulls out the recipe's ingredients, the place and the product.
 
-Also: a Telegram bot for saving and finding from any chat, and a way for Claude and ChatGPT to search your saves for you.
+**Folders**
+- **Folders that fill themselves.** Make your own, or let Auto folders sort new saves for you. Share any folder as a public page.
+- **Clean up in minutes.** Swipe through old saves: keep, archive, remind me, or move. Every swipe can be undone.
+- **Turn a folder into a plan.** A folder of recipes becomes one shopping list; a folder of places becomes a Google Maps route (Snipple Plus).
+
+**Keep**
+- **Keep what was said.** If a post is deleted, its summary and transcript stay, marked "Original deleted".
+- **Take it all with you.** Export every save, note and folder whenever you like.
+
+## Bring your saves to Claude and ChatGPT
+
+Snipple plugs into your AI assistant, so you can ask it about everything you've saved. "Make a shopping list from the pasta reels I saved" works in Claude, ChatGPT and Claude Code.
+
+```sh
+claude mcp add --transport http snipple https://snipple.caygnus.com/mcp
+```
+
+In claude.ai or ChatGPT, add a custom connector with `https://snipple.caygnus.com/mcp` and sign in. The connector only reads: it can search your saves and open one, never change or delete anything.
 
 ## Yours by design
 
@@ -77,6 +99,7 @@ Also: a Telegram bot for saving and finding from any chat, and a way for Claude 
 | Search by something said in the video | ✗ | ✓ |
 | One search across Instagram, TikTok, YouTube and the web | ✗ | ✓ |
 | Files saves into folders for you | ✗ | ✓ |
+| Works inside Claude and ChatGPT | ✗ | ✓ |
 | Keeps what was said after the post is deleted | ✗ | ✓ |
 | Brings back what you forgot | ✗ | ✓ |
 | Open source, and yours to run | ✗ | ✓ |
