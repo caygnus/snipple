@@ -2,6 +2,7 @@ import logging
 import os
 import re
 import sys
+import time
 from pathlib import Path
 
 import httpx
@@ -57,6 +58,65 @@ def message_text(msg: dict) -> str:
     return " ".join([text, *links]).strip()
 
 
+class _Redact(logging.Filter):
+    """httpx errors embed the request URL, which holds the bot token."""
+
+    def __init__(self, token: str):
+        super().__init__()
+        self.token = token
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        msg = record.getMessage()
+        if record.exc_info:
+            msg += "\n" + logging.Formatter().formatException(record.exc_info)
+            record.exc_info = record.exc_text = None
+        record.msg, record.args = msg.replace(self.token, "<token>"), None
+        return True
+
+
+def run(http: httpx.Client, token: str, store: Store, allowed_id: int, sleep=time.sleep, stop=lambda: False) -> None:
+    api = f"https://api.telegram.org/bot{token}"
+    flt = _Redact(token)
+    log.addFilter(flt)
+    try:
+        _loop(http, api, store, allowed_id, sleep, stop)
+    finally:
+        log.removeFilter(flt)
+
+
+def _loop(http, api, store, allowed_id, sleep, stop) -> None:
+    def send(chat_id: int, text: str) -> None:
+        http.post(f"{api}/sendMessage", json={"chat_id": chat_id, "text": text[:MAX_REPLY]}).raise_for_status()
+
+    offset, delay = 0, 0
+    while not stop():
+        try:
+            r = http.get(f"{api}/getUpdates", params={"offset": offset, "timeout": 30})
+            r.raise_for_status()
+            updates = r.json()["result"]
+            delay = 0
+        except Exception as e:
+            log.error("getUpdates failed: %s: %s", type(e).__name__, e)
+            delay = min(delay * 2, 60) if delay else 2
+            sleep(delay)
+            continue
+        for u in updates:
+            offset = u["update_id"] + 1
+            try:
+                msg = u.get("message") or {}
+                text = message_text(msg)
+                if not text:
+                    continue
+                uid, chat = msg["from"]["id"], msg["chat"]["id"]
+                if uid == allowed_id and URL_RE.search(text) and not text.startswith("/"):
+                    send(chat, "Saving...")
+                reply = handle_message(store, uid, text, allowed_id)
+                if reply:
+                    send(chat, reply)
+            except Exception:
+                log.exception("update %s failed", u.get("update_id"))
+
+
 def main() -> None:
     logging.basicConfig(stream=sys.stderr, level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     load_env()
@@ -64,41 +124,12 @@ def main() -> None:
     allowed = os.environ.get("TELEGRAM_ALLOWED_USER_ID", "")
     if not token or not allowed.isdigit():
         sys.exit("Set TELEGRAM_BOT_TOKEN and TELEGRAM_ALLOWED_USER_ID (numeric) in the environment or .env")
-    allowed_id = int(allowed)
-    api = f"https://api.telegram.org/bot{token}"
-    store = Store(DB_PATH)
     # httpx logs full request URLs, which contain the token
     logging.getLogger("httpx").setLevel(logging.WARNING)
-
+    store = Store(DB_PATH)
+    log.info("bot started")
     with httpx.Client(timeout=40) as http:
-        def send(chat_id: int, text: str) -> None:
-            http.post(f"{api}/sendMessage", json={"chat_id": chat_id, "text": text[:MAX_REPLY]}).raise_for_status()
-
-        offset = 0
-        log.info("bot started")
-        while True:
-            try:
-                r = http.get(f"{api}/getUpdates", params={"offset": offset, "timeout": 30})
-                r.raise_for_status()
-                updates = r.json()["result"]
-            except Exception as e:
-                log.error("getUpdates failed: %s", type(e).__name__)
-                continue
-            for u in updates:
-                offset = u["update_id"] + 1
-                try:
-                    msg = u.get("message") or {}
-                    text = message_text(msg)
-                    if not text:
-                        continue
-                    uid, chat = msg["from"]["id"], msg["chat"]["id"]
-                    if uid == allowed_id and URL_RE.search(text) and not text.startswith("/"):
-                        send(chat, "Saving...")
-                    reply = handle_message(store, uid, text, allowed_id)
-                    if reply:
-                        send(chat, reply)
-                except Exception:
-                    log.exception("update %s failed", u.get("update_id"))
+        run(http, token, store, int(allowed))
 
 
 if __name__ == "__main__":
