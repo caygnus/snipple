@@ -91,24 +91,17 @@ Copy [`deploy/compose.yaml`](docs/architecture.md#deployment), point it at your 
 
 ```mermaid
 flowchart LR
-  subgraph save["You save"]
-    direction TB
-    A["Android share sheet"]
-    B["Browser extension"]
-    C["Telegram"]
-    D["Data export"]
-  end
-  A & B & C & D --> S["Go server"]
+  I["<b>You save</b><br/>share sheet · extension<br/>Telegram · data export"] --> S["Go server"]
   S --> F["Fetcher<br/>yt-dlp · ffmpeg"]
-  F -- "audio · frames · metadata" --> W["Worker"]
+  F --> W["Worker"]
   W <--> G["Vercel AI Gateway<br/>transcripts · on-screen text<br/>summaries · embeddings"]
-  W --> P[("Postgres + pgvector")]
-  P --> O["You find<br/>Find · Ask · roundup<br/>reminders · MCP"]
+  W --> P[("Postgres<br/>+ pgvector")]
+  P --> O["<b>You find</b><br/>Find · Ask · roundup<br/>reminders · MCP"]
   classDef ink fill:#1C1B18,stroke:#1C1B18,color:#F2F0EA
-  classDef paper fill:#FAF9F6,stroke:#D9D6CE,color:#1C1B18
+  classDef paper fill:#FAF9F6,stroke:#B9B5AC,color:#1C1B18
   classDef found fill:#FFE14D,stroke:#1C1B18,color:#1C1B18
   class S,F,W,P ink
-  class A,B,C,D,G paper
+  class I,G paper
   class O found
 ```
 
