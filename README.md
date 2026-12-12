@@ -5,30 +5,28 @@
   </picture>
 </p>
 
-<h2 align="center">The search bar your Saved tab never had.</h2>
+<h2 align="center">Find that reel. Even if you only half remember it.</h2>
 
 <p align="center">
   Save reels, TikToks, YouTube videos and posts in one tap.<br>
-  Find them later by typing whatever you remember, even something they <i>said</i>.
+  Find them later by typing whatever you remember, even something someone <i>said</i>.
 </p>
 
 <p align="center">
-  <a href="#what-you-get"><b>What you get</b></a> ·
-  <a href="#how-it-works"><b>How it works</b></a> ·
-  <a href="#status"><b>Status</b></a> ·
-  <a href="docs/roadmap.md"><b>Roadmap</b></a> ·
-  <a href="docs/brand/README.md"><b>Brand</b></a> ·
-  <a href="AGENTS.md"><b>Contribute</b></a>
+  <a href="https://play.google.com/store/apps/details?id=com.caygnus.snipple"><img alt="Get it on Google Play" src="https://img.shields.io/badge/Get%20it%20on-Google%20Play-1C1B18?style=for-the-badge&logo=googleplay&logoColor=FFE14D"></a>
+  <a href="https://snipple.caygnus.com"><img alt="Open the web app" src="https://img.shields.io/badge/Open-the%20web%20app-FFE14D?style=for-the-badge&labelColor=1C1B18"></a>
 </p>
 
 <p align="center">
-  <a href="LICENSE"><img alt="License: AGPL-3.0" src="https://img.shields.io/badge/license-AGPL--3.0-1C1B18"></a>
-  <img alt="Status: v1 in development" src="https://img.shields.io/badge/status-v1%20in%20development-FFE14D?labelColor=1C1B18">
-  <img alt="Android first" src="https://img.shields.io/badge/Android-first-1C1B18">
+  <a href="#how-it-feels"><b>How it feels</b></a> ·
+  <a href="#snipple-vs-a-saved-tab"><b>Why Snipple</b></a> ·
+  <a href="#self-host-it"><b>Self-host</b></a> ·
+  <a href="#questions"><b>Questions</b></a> ·
+  <a href="#contribute"><b>Contribute</b></a>
 </p>
 
 <p align="center">
-  <img src="docs/brand/store/feature-graphic.png" alt="Find that reel. Even if you only half remember it. A search for 'that pasta place near the station' finds the reel by the line someone said in it." width="860">
+  <img src="docs/brand/store/readme-hero.png" alt="A search for 'that pasta place near the station' finds a Mumbai food reel by the line someone said 42 seconds in, with the matched words marked." width="760">
 </p>
 
 <br>
@@ -37,67 +35,61 @@
 
 You save a café, a workout, a money tip you meant to try. It sinks into a Saved tab with 400 others, and the only way back is scrolling. You don't remember who posted it or what the caption said. You remember a scrap: the dish, the street, one thing someone said halfway through.
 
-**Snipple finds it from the scrap.** It listens to every video you save, so you can search what was said, not just the caption, across every app you save from, in one place.
+**Snipple finds it from the scrap.** It listens to the videos you save, so one search covers what was said, not just the caption, across Instagram, TikTok, YouTube and the web.
 
-**Saving is easy. Finding is Snipple.**
-
-## What you get
+## How it feels
 
 <table>
   <tr>
     <td width="33%" valign="top">
       <img src="docs/brand/store/screenshot-1.png" alt="A vague search returns quote cards with the matched words marked">
-      <p><b>Find it by what you remember.</b><br>"That pasta place near the station" finds the reel where someone said it. Each result shows the line that matched, and when.</p>
+      <p><b>Type what you remember.</b><br>"That pasta place near the station" finds the reel where someone said it. Every result shows the line that matched, and when.</p>
     </td>
     <td width="33%" valign="top">
       <img src="docs/brand/store/screenshot-2.png" alt="Snipple pinned first in Android's share sheet, and the Saved to Snipple toast">
-      <p><b>Save in one tap.</b><br>Share to Snipple from any app and keep scrolling. It files the save into a folder for you.</p>
+      <p><b>Save in one tap.</b><br>Share to Snipple from Instagram, TikTok, YouTube or your browser, and keep scrolling. It files the save into a folder for you.</p>
     </td>
     <td width="33%" valign="top">
-      <img src="docs/brand/store/screenshot-3.png" alt="An item showing the matched line between what came before and after, with timestamps">
-      <p><b>It listened, so you don't have to.</b><br>Open a save to see the exact moment it matched, then jump back into the original app.</p>
+      <img src="docs/brand/store/screenshot-3.png" alt="A save showing the matched line between what came before and after, with timestamps">
+      <p><b>See the moment it matched.</b><br>Open a save to read the line in context, then jump straight back into the original app.</p>
     </td>
   </tr>
 </table>
 
-**Save**
-- **From anywhere.** The Android share sheet, a browser extension, or a Telegram message.
-- **Bring in years of old saves.** Instagram, TikTok, YouTube and LinkedIn let you export your data; hand Snipple the file and it's all searchable. We never ask for your passwords.
+- **Bring in years of old saves.** Instagram, TikTok, YouTube and LinkedIn let you export your data. Hand Snipple the file and your old saves become searchable. We never ask for your passwords.
+- **Add what else you remember.** A place, a dish, roughly when you saved it, or the app it came from.
+- **Ask your saves.** "Which cafés did I save last summer?" gets an answer, with links back to the posts.
+- **Get a weekly roundup** of five things you saved and forgot, and a reminder on anything you pick.
+- **Keep what was said.** If a post is deleted, its summary and transcript stay with you.
 
-**Find**
-- **Search by memory, not by keyword.** A place, a dish, a phrase, roughly when you saved it.
-- **Ask your saves.** "Which cafés in Goa did I save?" gets an answer with links back to the posts.
-- **Search from Claude or ChatGPT.** An MCP server lets your assistant look through your saves.
-
-**Come back**
-- **A weekly roundup** of five things you saved and forgot, and a reminder on anything you choose.
-- **Still there when the post isn't.** If a post is deleted, its summary and what was said stay with you.
+Also: a Telegram bot for saving and finding from any chat, and an MCP server so Claude and ChatGPT can search your saves for you.
 
 ## Snipple vs a Saved tab
 
 | | A Saved tab | Snipple |
 |---|:---:|:---:|
-| Search at all | Rarely | ✓ |
+| Search your saves | Rarely | ✓ |
 | Search by something said in the video | ✗ | ✓ |
 | One search across Instagram, TikTok, YouTube and the web | ✗ | ✓ |
 | Files saves into folders for you | ✗ | ✓ |
 | Keeps what was said after the post is deleted | ✗ | ✓ |
 | Brings back what you forgot | ✗ | ✓ |
-| Open source, and you can run it yourself | ✗ | ✓ |
+| Open source, and yours to run | ✗ | ✓ |
 
 ## Yours by design
 
-- **No logins to your apps, ever.** Old saves come in through each platform's official data export, never your password or cookies.
-- **A link, not a copy.** Snipple keeps a link to each post plus its summary and transcript, not the video.
-- **Private by default.** Nothing is public unless you share a folder. A shared folder shows your notes and our summaries, never other people's videos, captions or thumbnails.
-- **Open source under AGPL-3.0.** Read every line, or self-host the whole thing with Docker Compose. Self-hosting has no limits.
-- **Free to start.** The hosted app has a free tier, and Snipple Plus gives you more, priced for where you live.
+- **No logins to your apps, ever.** Old saves arrive through each platform's official data export, never your password or cookies.
+- **A link, not a copy.** Snipple keeps a link to each post with its summary and transcript. It never stores the video.
+- **Private by default.** Nothing is public unless you share a folder, and a shared folder shows only your notes and our summaries, never other people's videos, captions or thumbnails.
+- **Free to start.** The hosted app has a free tier, and a paid plan gives you more, priced for where you live.
 
-## How it works
+## Self-host it
+
+Snipple is open source under AGPL-3.0, and the whole stack runs on your own server with Docker Compose. You bring a Supabase project for the database and sign-in, and a Vercel AI Gateway key for transcripts, summaries and search. Self-hosting has no usage limits. Phone notifications are off on a self-hosted server, so your weekly roundup arrives on Telegram instead.
 
 ```text
   share sheet · extension · Telegram · data export
-                        │   only the link and the text you shared
+                        │
                         ▼
                    Go server ───► fetcher (yt-dlp, ffmpeg)
                         │                 │
@@ -107,82 +99,101 @@ You save a café, a workout, a money tip you meant to try. It sinks into a Saved
            Postgres + pgvector ◄──────────┘  summary, tags, embeddings
                         │
                         ▼
-  Find · Ask · weekly roundup · reminders · MCP
-  on Android, the web, Telegram, Claude and ChatGPT
+        Find · Ask · roundup · reminders · MCP
 ```
 
 | Part | Built with |
 |---|---|
 | Server | Go · Postgres with pgvector (Supabase) |
+| AI | Vercel AI Gateway: Claude, Voyage embeddings, transcription |
 | Android | Kotlin · Jetpack Compose |
 | Web app | SvelteKit |
 | Browser extension | WXT · Svelte |
 | Also | Telegram bot · MCP server |
 
-The full design is in [docs/architecture.md](docs/architecture.md), and the build order is in [docs/roadmap.md](docs/roadmap.md).
+The full design is in [docs/architecture.md](docs/architecture.md).
 
-## Status
+## Questions
 
-Snipple v1 is fully specified and being built. Everything above ships together as one release.
+**Does it work when Instagram hides a post?**<br>
+Sometimes Instagram puts a post behind a login, and Snipple can't fetch it. It still saves the link and the caption you shared, and anything you type as a note, so you can find it.
 
-| | Status |
-|---|---|
-| Android app | In development |
-| Web app and browser extension | In development |
-| Search what was said, Ask, roundup, reminders | In development |
-| Telegram bot: save and `/find` | **Works today** (Python prototype) |
-| Retrieval benchmark | **Runs today**, results pending |
+**Will Snipple ever ask for my Instagram password?**<br>
+No. Snipple never logs in to your apps. Old saves come from the data export each app gives you.
 
-**Watch this repo → Releases only** to hear when the Android beta opens.
+**Does it understand Hindi and Marathi?**<br>
+Yes. Snipple transcribes and searches Indian languages, and shows quotes in Devanagari as they were said.
 
-<details>
-<summary><b>Try the prototype today</b>: a Telegram bot that saves links and finds them by vague memory</summary>
+**What does it cost?**<br>
+The hosted app is free to start, with a paid plan priced in your local currency. Self-hosting is free, with no limits.
 
-<br>
-
-You'll need [uv](https://docs.astral.sh/uv/), ffmpeg, and ideally [deno](https://deno.com) (YouTube refuses some downloads without a JavaScript runtime).
-
-1. Create a bot with [@BotFather](https://t.me/BotFather) and copy its token.
-2. `cp .env.example .env`, then fill in `TELEGRAM_BOT_TOKEN` and your numeric `TELEGRAM_ALLOWED_USER_ID`. The bot ignores everyone else.
-3. Sign in to the Claude API with `ant auth login`, or set `ANTHROPIC_API_KEY` in `.env`.
-4. `uv run python -m savebench.bot`
-
-Forward a link and it replies with a summary. `/find <anything you remember>` returns the top three. Plain text attaches a note to your last save, which helps when a post couldn't be fetched.
-
-Under the hood, yt-dlp fetches the post, faster-whisper transcribes videos locally (capped at 20 minutes), and trafilatura falls back to page text for articles. Claude writes a title, summary and tags, and everything lands in one SQLite file with FTS5 for keywords and local `bge-small` embeddings for meaning. It's single-user and works through a message's links one at a time, and Instagram often hides content behind a login wall.
-
-Tests: `uv run pytest` (network tests are opt-in with `-m network`).
-
-</details>
-
-<details>
-<summary><b>The benchmark</b>: which kind of search finds a half-remembered post?</summary>
-
-<br>
-
-The benchmark (still named savebench) compares keyword search, embedding search, a hybrid, and the hybrid re-ranked by Claude. It also measures how often Instagram, LinkedIn, X and YouTube let you reach a post's content at all.
-
-`uv run python bench/export.py` copies your saves into `bench/posts.csv`. Then write queries into `bench/queries.jsonl` following [bench/PROTOCOL.md](bench/PROTOCOL.md): from memory, at least two days after saving, public posts only. Run `uv run python bench/run.py`. The repo ships links and queries, never anyone's content.
-
-Real results need about 200 saved posts and 50 queries, which are still being collected, so there are no numbers here yet, on purpose.
-
-</details>
-
-## Get involved
+## Contribute
 
 | Where | Best for |
 |---|---|
-| [Issues](https://github.com/caygnus/snipple/issues) | Bugs, feature ideas, and telling us which app you save from most |
-| [AGENTS.md](AGENTS.md) | How the docs fit together, and how to pick up a ticket |
-| [docs/brand/](docs/brand/README.md) | The brand book: voice, colour, type, logo, components |
+| [Issues](https://github.com/caygnus/snipple/issues) | Bugs, ideas, and telling us which app you save from most |
+| [docs/tickets/](docs/tickets/README.md) | The board: every piece of work, what it waits for, and when it's done |
+| [docs/brand/](docs/brand/README.md) | Voice, palette, type, logo and components; every screen follows it |
 
-Pull requests are welcome; open them as drafts. Any UI follows the [brand book](docs/brand/README.md).
+**What's where**
+
+```text
+docs/architecture.md   the source of truth, with a numbered decision log
+docs/tickets/          one folder per ticket: spec.md, plan.md
+docs/brand/            the brand book
+docs/research/         the evidence behind the decisions
+savebench/             the research prototype (Python Telegram bot)
+bench/                 the search benchmark
+tests/                 prototype tests: uv run pytest
+```
+
+**How we work.** Pick a ticket whose dependencies are merged, write its tests first, and open your pull request as a draft. Commit messages follow [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/) (`feat(android): add the share toast`). Two rules never bend: no social-media logins, and secrets never go in git. [AGENTS.md](AGENTS.md) has the full guide, written for coding agents and just as useful for people.
+
+Good first pieces: a platform adapter for an app we don't cover yet, fixes to the research prototype, or new queries for the benchmark.
+
+<details>
+<summary><b>Run the research prototype</b>: the Python Telegram bot Snipple grew from</summary>
+
+<br>
+
+You'll need [uv](https://docs.astral.sh/uv/), ffmpeg, and ideally [deno](https://deno.com) (YouTube blocks some fetches without a JavaScript runtime).
+
+1. Create a bot with [@BotFather](https://t.me/BotFather) and copy its token.
+2. `cp .env.example .env`, then fill in `TELEGRAM_BOT_TOKEN` and your numeric `TELEGRAM_ALLOWED_USER_ID` (a bot like @userinfobot tells you yours). The bot ignores everyone else.
+3. Sign in to the Claude API with `ant auth login`, or set `ANTHROPIC_API_KEY` in `.env`.
+4. From the repo root, run `uv run python -m savebench.bot`. The first run downloads the Whisper and embedding models, and saves go to `data/savebench.db`.
+
+Forward a link and it replies with a summary. `/find <anything you remember>` returns the top three. Plain text attaches a note to your last save.
+
+The prototype fetches Instagram, LinkedIn, X and YouTube posts with yt-dlp, transcribes videos locally with faster-whisper (up to 20 minutes), and reads other pages as text. It's single-user and handles a message's links one at a time.
+
+</details>
+
+<details>
+<summary><b>The search benchmark</b>: which kind of search finds a half-remembered post?</summary>
+
+<br>
+
+The benchmark (still named savebench) compares keyword search, embedding search, a hybrid, and the hybrid re-ranked by Claude. It also measures how often Instagram, LinkedIn, X and YouTube let anyone reach a post's text at all.
+
+Try it on the seed set first:
+
+```sh
+uv run python bench/run.py --posts bench/seed/posts.csv --queries bench/seed/queries.jsonl
+```
+
+To run it on your own saves, run `uv run python bench/export.py`, delete any rows that aren't public posts, and write queries into `bench/queries.jsonl` following [bench/PROTOCOL.md](bench/PROTOCOL.md). Write them from memory, at least two days after saving. The repo ships links and queries, never anyone's posts.
+
+</details>
 
 ## License
 
 [AGPL-3.0](LICENSE). Use it, change it and share it freely; if you run a modified version as a service, you have to publish your changes under the same license. If that doesn't work for your company, open an issue and we can talk about a commercial license.
 
+<br>
+
 <p align="center">
-  <img src="docs/brand/logo/mark.svg" alt="" width="40"><br>
-  <sub>Snipple is made by <a href="https://caygnus.com">Caygnus</a>.</sub>
+  <img src="docs/brand/logo/mark.svg" alt="" width="44"><br>
+  <b>Saving is easy. Finding is Snipple.</b><br>
+  <sub>Made by <a href="https://caygnus.com">Caygnus</a>.</sub>
 </p>

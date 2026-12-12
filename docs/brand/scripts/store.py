@@ -127,6 +127,13 @@ def fg_mark():     # F3: ink, giant split bookmark
 <svg style="position:absolute;left:600px;top:-40px" width="520" height="520" viewBox="0 0 100 100">{glyph()}</svg>
 <div style="position:absolute;left:72px;top:72px">{wordmark(WHITE, 40)}</div>
 <div style="position:absolute;left:72px;top:170px;width:500px;font:800 50px/56px 'Hanken Grotesk';letter-spacing:-0.03em">{HEADLINE}</div></div>'''
+def readme_hero():  # README hero: the search and the line that answered it, no headline (the README's H2 carries it)
+    q = quote_a(PASTA_Q, 'Mumbai food crawl, part 3', 'Instagram · said at 0:42', 'pasta', size=23)
+    return f'''<div class="t" style="width:880px;height:400px;background:{INK};position:relative;overflow:hidden">
+<div style="position:absolute;left:250px;top:56px;width:380px"><div class="search" style="margin-bottom:16px">{ms("search")}<span>that pasta place near the station</span></div>
+<div style="box-shadow:0 18px 40px rgba(0,0,0,.35);border-radius:16px">{q}</div>
+<div style="font:500 13px Hanken Grotesk;color:#A8A49C;text-align:center;margin-top:16px">Found by what was said, 42 seconds in</div></div></div>'''
+
 FEATURE = {'F1-quote': fg_quote, 'F2-search': fg_search, 'F3-mark': fg_mark}
 
 # ---------- render ----------
@@ -150,6 +157,7 @@ def main(feature='F1-quote'):
     store, icon = ROOT / 'store', ROOT / 'icon'
     store.mkdir(exist_ok=True)
     render(FEATURE[feature](), store / 'feature-graphic.png', 1024, 500)
+    render(readme_hero(), store / 'readme-hero.png', 880, 400, scale=2)
     for i in range(3):
         render(screenshot(i), store / f'screenshot-{i + 1}.png', 360, 640, scale=3)   # 1080 x 1920
     tmp = Path(tempfile.mkdtemp())
