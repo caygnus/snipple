@@ -1,0 +1,5 @@
+{"query": "very first video ever uploaded, guy at the zoo talking about elephants", "expected": "p001"}
+{"query": "korean pop music video with the horse dance", "expected": "p002"}
+{"query": "bread made with wild yeast and a fermented flour starter", "expected": "p003"}
+{"query": "systems language that guarantees memory safety without a garbage collector", "expected": "p004"}
+{"query": "japanese noodle soup with pork broth", "expected": "p005"}
