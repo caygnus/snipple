@@ -2,6 +2,8 @@
 
 Target (user's decision, 2026-12-13): code for the entire product, all 13 features and all 5 clients, written in **2 days** by the user's team working in parallel lanes, with build sessions. The hosted instance (web, Telegram, MCP) goes live at the end of day 2. Store releases follow review, which takes longer than 2 days. Architecture: `docs/architecture.md`. Why this replaced the sequential plan: decision 4 in its decision log.
 
+
+Tickets: one folder per ticket in [docs/tickets/](tickets/README.md) (152 tickets, D51); lane overviews in [docs/plans/](plans/README.md).
 ## Before hour 0: accounts only the user can create
 
 Supabase project (same region as the VPS), Vercel AI Gateway key with transcription enabled, Dodo Payments account (test mode is enough to build), Infisical project, Google Play developer account, Chrome Web Store and Firefox Add-ons developer accounts, Firebase project with an Android app and a service-account key for FCM, Telegram bot token, PostHog project (EU region), YouTube Data API key, off-site bucket for backups, a domain pointed at the VPS.
