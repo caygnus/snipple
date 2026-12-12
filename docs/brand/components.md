@@ -15,6 +15,8 @@ The line someone said, set large, with the words that matched marked. Two forms:
 
 Set aside: B, thumbnail led. It is more colourful, but the quote gets half the width and wraps to four or five lines.
 
+**Open dependency:** "said at 0:14" and form C's timestamps need the transcript stored with timed segments. Today `docs/architecture.md` keeps the transcript as one plain-text column, so this is a design gap for the architecture to close. Until it closes, drop the time and keep the quote.
+
 ### A, quote first
 
 ```

@@ -85,7 +85,7 @@ def screen_item():
 <div style="display:flex;justify-content:space-between;padding:8px 12px">{ms("arrow_back")}<span>{ms("share", size=22)} &nbsp; {ms("more_vert", size=22)}</span></div>
 <div style="padding:4px 16px 0;display:flex;flex-direction:column;gap:14px">
 <div class="card" style="padding:16px">
-<div style="display:flex;gap:12px;align-items:center;margin-bottom:12px">{th("money", 36, 48, 6)}<div><div style="font:600 15px/20px Hanken Grotesk">Compound interest in 60 seconds</div><div class="cap">Instagram · @moneywithmira</div></div></div>
+<div style="display:flex;gap:12px;align-items:center;margin-bottom:12px">{th("money", 36, 48, 6)}<div><div style="font:600 15px/20px Hanken Grotesk">Compound interest in 60 seconds</div><div class="cap">Instagram · Money basics</div></div></div>
 {line("0:11", "So you put in a thousand rupees, right?")}
 <div style="display:flex;gap:12px;margin:6px 0"><span class="cap" style="width:30px;flex:none;padding-top:5px;color:#1C1B18;font-weight:700">0:14</span><span class="quote" style="font-size:23px;line-height:30px">“That's <span class="hl">compound interest</span>: your money starts making its own money.”</span></div>
 {line("0:17", "And the earlier you start, the bigger it gets.")}</div>
