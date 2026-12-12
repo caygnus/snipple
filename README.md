@@ -30,3 +30,7 @@ Forward a link and it replies with a summary. `/find <anything you remember>` re
 It's single-user. It saves only the first link in a message. Instagram often hides content behind a login wall, and those failures show up in the results rather than getting quietly dropped.
 
 Tests: `uv run pytest` (network tests are opt-in with `-m network`).
+
+## License
+
+[PolyForm Noncommercial 1.0.0](LICENSE): free for personal use, study, research and noncommercial organisations, as long as the copyright notice stays with it. Using it in anything commercial or paid needs my written permission; open an issue to ask.
