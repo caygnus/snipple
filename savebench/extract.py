@@ -1,16 +1,17 @@
 from dataclasses import dataclass
 from functools import cache
+from itertools import takewhile
 from pathlib import Path
 
 import trafilatura
 import yt_dlp
-from yt_dlp.utils import DownloadError, download_range_func
+from yt_dlp.utils import DownloadError
 
 from savebench.config import MAX_AUDIO_SECONDS, WHISPER_MODEL
 from savebench.urls import detect_platform
 
 AUDIO_DIR = Path("data/audio")
-NO_VIDEO = ("Unsupported URL", "No video formats")
+PAGE_FALLBACK = ("linkedin", "x")  # text posts: yt-dlp finds no video, the page itself has the text
 
 
 @dataclass
@@ -23,22 +24,23 @@ class Extracted:
     error: str = ""
 
 
-def _video_info(url: str) -> dict:
-    with yt_dlp.YoutubeDL({"quiet": True, "no_warnings": True}) as ydl:
-        return ydl.extract_info(url, download=False)
-
-
-def _download_audio(url: str, max_seconds: int) -> Path:
-    AUDIO_DIR.mkdir(parents=True, exist_ok=True)
-    opts = {
-        "quiet": True,
-        "no_warnings": True,
-        "format": "bestaudio/best",
+def _ydl() -> yt_dlp.YoutubeDL:
+    # One instance for metadata and download: a second instance lacks the extraction cookies and gets 403.
+    # ignore_no_formats_error: image and text posts come back with no formats instead of raising.
+    return yt_dlp.YoutubeDL({
+        "quiet": True, "no_warnings": True, "noprogress": True, "socket_timeout": 30,
+        "ignore_no_formats_error": True, "format": "bestaudio/best",
         "outtmpl": str(AUDIO_DIR / "%(id)s.%(ext)s"),
-        "download_ranges": download_range_func(None, [(0, max_seconds)]),
-    }
-    with yt_dlp.YoutubeDL(opts) as ydl:
-        return Path(ydl.prepare_filename(ydl.extract_info(url, download=True)))
+    })
+
+
+def _video_info(ydl: yt_dlp.YoutubeDL, url: str) -> dict:
+    return ydl.extract_info(url, download=False)
+
+
+def _download_audio(ydl: yt_dlp.YoutubeDL, info: dict) -> Path:
+    AUDIO_DIR.mkdir(parents=True, exist_ok=True)
+    return Path(ydl.prepare_filename(ydl.process_ie_result(info, download=True)))  # no second metadata fetch
 
 
 @cache
@@ -50,7 +52,9 @@ def _model():
 
 def _transcribe(path: Path) -> str:
     segments, _ = _model().transcribe(str(path))
-    return " ".join(s.text.strip() for s in segments).strip()
+    # segments is lazy: stopping here stops decoding past the cap
+    kept = takewhile(lambda s: s.start < MAX_AUDIO_SECONDS, segments)
+    return " ".join(s.text.strip() for s in kept).strip()
 
 
 def _page_text(url: str) -> str:
@@ -63,11 +67,15 @@ def _page(url: str) -> Extracted:
     return Extracted(text=text, kind="page", error="" if text else "no text found on page")
 
 
-def _video(url: str, info: dict) -> Extracted:
+def _video(ydl: yt_dlp.YoutubeDL, info: dict, platform: str) -> Extracted:
     caption = (info.get("description") or info.get("title") or "").strip()
     author = info.get("uploader") or info.get("channel") or ""
+    if not info.get("formats"):
+        if platform == "youtube":  # a YouTube video always has formats; none means extraction broke
+            return Extracted(caption=caption, author=author, error="no video formats found")
+        return Extracted(caption, caption, author, "page")  # text tweet, image post: caption only
     truncated = (info.get("duration") or 0) > MAX_AUDIO_SECONDS
-    audio = _download_audio(url, MAX_AUDIO_SECONDS)
+    audio = _download_audio(ydl, info)
     try:
         transcript = _transcribe(audio)
     finally:
@@ -78,14 +86,18 @@ def _video(url: str, info: dict) -> Extracted:
 
 def extract(url: str) -> Extracted:
     try:
-        if detect_platform(url) == "web":
+        platform = detect_platform(url)
+        if platform == "web":
             return _page(url)
-        try:
-            info = _video_info(url)
-        except DownloadError as e:
-            if any(m in str(e) for m in NO_VIDEO):
-                return _page(url)
-            return Extracted(error=str(e))
-        return _video(url, info)
+        with _ydl() as ydl:
+            try:
+                info = _video_info(ydl, url)
+            except DownloadError as e:
+                if platform in PAGE_FALLBACK or "Unsupported URL" in str(e):
+                    text = _page_text(url)
+                    if text:
+                        return Extracted(text=text, kind="page")
+                return Extracted(error=str(e))
+            return _video(ydl, info, platform)
     except Exception as e:  # never raise: ingest stores the reason
         return Extracted(error=str(e) or type(e).__name__)
