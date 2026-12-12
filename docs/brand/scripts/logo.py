@@ -45,6 +45,9 @@ def files():
         'logo/lockup-dark.svg': svg(186 + ww + 32, 200, f'<rect width="{186 + ww + 32}" height="200" fill="{INK}"/>'
                                    f'<svg x="-6" y="-6" width="212" height="212" viewBox="0 0 100 100">{glyph()}</svg>'
                                    + wordmark(WHITE, 186, 146, 128), 'Snipple'),
+        # Same as lockup-dark without the ink ground, for dark pages that are already dark (GitHub dark mode).
+        'logo/lockup-white.svg': svg(186 + ww + 32, 200, f'<svg x="-6" y="-6" width="212" height="212" viewBox="0 0 100 100">{glyph()}</svg>'
+                                    + wordmark(WHITE, 186, 146, 128), 'Snipple'),
         # Android adaptive icon: 108dp canvas, 72dp visible, 66dp safe circle. Glyph maps the 100-unit tile onto the 72dp centre.
         'icon/ic_launcher_background.svg': svg(108, 108, f'<rect width="108" height="108" fill="{INK}"/>', 'Snipple icon background'),
         'icon/ic_launcher_foreground.svg': svg(108, 108, f'<g transform="translate(18 18) scale(0.72)">{glyph()}</g>', 'Snipple icon foreground'),

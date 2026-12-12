@@ -44,7 +44,7 @@ Four beats, in this order, on the store listing, the website and in videos:
 
 - **Albo is the leader, and owns "finally do the things you save".** 100K+ Play installs, 4.7 from 19.5K reviews, with outcome features (meal plans, trips, maps). memry, Sparkstr, Savio and others repeat its frame. Leading with resurfacing puts Snipple on Albo's ground.
 - **"Search the way you remember" is open on Android.** DeDoom, SavedThat, TapFold and Keepster started saying it in late 2026; none has more than a few ratings, and only SavedThat (iPhone) searches what was said in the video. Searching speech is the proof nobody on Android has.
-- **Trust is the leader's weak spot.** Albo's complaints are reliability and paywall caps; one Indian reviewer calls INR 2,500 a year "too costly". A fair free tier and open source are part of the message, not footnotes.
+- **Trust is the leader's weak spot.** Albo's complaints are reliability and paywall caps ("only save 5 videos a week for free"), and price is a sore point across the category (a Mediawallet reviewer calls INR 2,500 a year "too costly"). A fair free tier and open source are part of the message, not footnotes.
 - **Risk:** Instagram said in July 2026 it is experimenting with search in Saved. If it ships, plain "find your saved reel" weakens; searching what was said, and across apps, still stands. Lean on those two.
 
 ## Personality
