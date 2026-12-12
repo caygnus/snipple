@@ -1,4 +1,5 @@
 import json
+import logging
 from dataclasses import dataclass
 
 import anthropic
@@ -7,6 +8,7 @@ from savebench.config import CLAUDE_EXTRA, EFFORT, MODEL
 
 # shortcut: text is cut at 60k chars (long transcripts), the tail is never summarised; chunk if that matters.
 MAX_CHARS = 60_000
+log = logging.getLogger(__name__)
 
 SCHEMA = {
     "type": "object",
@@ -53,6 +55,7 @@ def summarize(text: str, caption: str, url: str, client: anthropic.Anthropic | N
             **CLAUDE_EXTRA,
         )
         if resp.stop_reason in ("refusal", "max_tokens"):
+            log.warning("summary fallback: stop_reason=%s", resp.stop_reason)
             return fallback
         raw = next(b.text for b in resp.content if b.type == "text")
         d = json.loads(raw)
@@ -62,5 +65,7 @@ def summarize(text: str, caption: str, url: str, client: anthropic.Anthropic | N
             key_points=[str(p) for p in d["key_points"]],
             tags=[str(t).lower() for t in d["tags"]],
         )
-    except (anthropic.APIError, StopIteration, ValueError, KeyError, TypeError):
+    except (anthropic.AnthropicError, StopIteration, ValueError, KeyError, TypeError) as e:
+        # ValueError covers invalid JSON; message of API errors holds no post text or key
+        log.warning("summary fallback: %s: %s", type(e).__name__, e)
         return fallback

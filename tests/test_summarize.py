@@ -66,3 +66,17 @@ def test_long_text_is_capped():
     out = summarize("x" * 100_000, "", "u", client=c)
     assert len(out.title) == 120
     assert len(c.calls[0]["messages"][0]["content"]) < 61_000
+
+
+def test_missing_credentials_falls_back_and_logs(caplog):
+    c = FakeClient(exc=anthropic.AnthropicError("no credentials"))
+    with caplog.at_level("WARNING", logger="savebench.summarize"):
+        out = summarize("body", "a caption", "https://x.com/p/1", client=c)
+    assert out == fallback()
+    assert "AnthropicError" in caplog.text and "no credentials" in caplog.text
+
+
+def test_refusal_logs_reason(caplog):
+    with caplog.at_level("WARNING", logger="savebench.summarize"):
+        summarize("body", "c", "u", client=FakeClient(reply("{}", stop_reason="refusal")))
+    assert "refusal" in caplog.text
