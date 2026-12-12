@@ -1,3 +1,5 @@
+> **History:** this describes the Python prototype (Telegram bot + benchmark). The v1 spec is `docs/architecture.md`.
+
 # savebench: design
 
 ## Intent

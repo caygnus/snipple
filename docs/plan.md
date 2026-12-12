@@ -1,3 +1,5 @@
+> **History:** this describes the Python prototype (Telegram bot + benchmark). The v1 spec is `docs/architecture.md`.
+
 # savebench Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.

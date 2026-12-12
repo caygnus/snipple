@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 500" width="1024" height="500" role="img"><title>Snipple feature graphic</title>
+<style>@import url('https://fonts.googleapis.com/css2?family=Figtree:wght@500;700&amp;display=block');text{font-family:Figtree, 'Helvetica Neue', Arial, sans-serif}</style>
+<rect width="1024" height="500" fill="#2E36D9"/>
+<g transform="translate(72 118)"><g transform="translate(0 -12) scale(1.333)"><g transform="translate(-2 0)"><path d="M16 6H26L38 18V40A6 6 0 0 1 32 46H16A6 6 0 0 1 10 40V12A6 6 0 0 1 16 6Z" fill="#FFFFFF"/><path d="M32 3H41V12Z" fill="#D4F45A" stroke="#D4F45A" stroke-width="2.4" stroke-linejoin="round"/></g></g><g transform="translate(80 0)"><g fill="none" stroke="#FFFFFF" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"><path d="M25.03 8.38 A11 7.75 0 1 0 15.5 20 A11 7.75 0 1 1 5.97 31.62"/><path d="M41.5 4.5 V35.5 M41.5 18 A13.5 13.5 0 0 1 68.5 18 V35.5"/><path d="M83.5 4.5 V35.5"/><path d="M98.5 4.5 V55.5 M98.5 20 A15.5 15.5 0 1 1 98.5 20.01"/><path d="M144.5 4.5 V55.5 M144.5 20 A15.5 15.5 0 1 1 144.5 20.01"/><path d="M190.5 -11.5 V35.5"/><path d="M205.5 20 H236.5 A15.5 15.5 0 1 0 231.96 30.96"/></g><circle cx="83.5" cy="-10.42" r="5.58" fill="#FFFFFF" stroke="none"/></g></g>
+<text x="72" y="268" fill="#FFFFFF" font-size="44" font-weight="700" letter-spacing="-0.5">Find that reel.</text>
+<text x="72" y="320" fill="#FFFFFF" font-size="44" font-weight="700" letter-spacing="-0.5">Even if you only half</text>
+<text x="72" y="372" fill="#FFFFFF" font-size="44" font-weight="700" letter-spacing="-0.5">remember it.</text>
+<g transform="translate(640 46)">
+ <rect x="0" y="0" width="300" height="500" rx="40" fill="#0E0F1E"/>
+ <rect x="12" y="12" width="276" height="490" rx="30" fill="#F8F8F5"/>
+ <rect x="30" y="52" width="240" height="48" rx="24" fill="#FFFFFF" stroke="#E2E3EA" stroke-width="2"/>
+ <text x="52" y="83" fill="#15172B" font-size="17" font-weight="500">that pasta place reel</text>
+ <rect x="30" y="122" width="240" height="118" rx="18" fill="#FFFFFF" stroke="#2E36D9" stroke-width="3"/>
+ <rect x="46" y="138" width="56" height="86" rx="10" fill="#E4E6FF"/>
+ <rect x="116" y="144" width="120" height="12" rx="6" fill="#15172B"/>
+ <rect x="116" y="168" width="138" height="10" rx="5" fill="#C9CBD8"/>
+ <rect x="114" y="188" width="96" height="18" rx="6" fill="#D4F45A"/>
+ <rect x="118" y="194" width="84" height="6" rx="3" fill="#15172B" opacity=".7"/>
+ <rect x="30" y="258" width="240" height="118" rx="18" fill="#FFFFFF" stroke="#E2E3EA" stroke-width="2"/>
+ <rect x="46" y="274" width="56" height="86" rx="10" fill="#EEF0F5"/>
+ <rect x="116" y="280" width="104" height="12" rx="6" fill="#15172B" opacity=".8"/>
+ <rect x="116" y="304" width="130" height="10" rx="5" fill="#C9CBD8"/>
+</g>
+</svg>
