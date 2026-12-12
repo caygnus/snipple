@@ -1,0 +1,16 @@
+# Snipple: questions
+
+**Is there an iPhone app?**<br>
+Not yet. On iPhone, share links to the Snipple Telegram bot and find them in the web app.
+
+**Does it work when Instagram hides a post?**<br>
+Sometimes Instagram puts a post behind a login, and Snipple can't fetch it. It still keeps the link, any caption from your export, and anything you type as a note, so you can find it. Or open it in your browser and save it with the Snipple extension, which reads what the page shows.
+
+**Will Snipple ever ask for my Instagram password?**<br>
+No. Snipple never logs in to your apps. Old saves come from the data export each app gives you.
+
+**Does it understand Hindi and Marathi?**<br>
+Yes. Snipple transcribes and searches Hindi and Marathi, and shows quotes in Devanagari as they were said.
+
+**What does it cost?**<br>
+The hosted app is free to start. Snipple Plus gives you more, priced in your local currency. Self-hosting is free, with no quotas.
