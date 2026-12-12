@@ -70,7 +70,8 @@ class Store:
             (id, title, summary, " ".join(tags), text, note),
         )
 
-    def add(self, post_fields: dict) -> int:
+    def add(self, post_fields: dict, replace_id: int | None = None) -> int:
+        """Insert a post, or overwrite row replace_id (and its index entry) in place."""
         f = post_fields
         s = {k: f.get(k, "") for k in STR_FIELDS}
         key_points, tags = f.get("key_points", []), f.get("tags", [])
@@ -78,9 +79,10 @@ class Store:
         blob = None if emb is None else np.asarray(emb, dtype=np.float32).tobytes()
         with self.db:  # row and index commit together
             cur = self.db.execute(
-                "INSERT INTO posts(url, platform, author, title, summary, key_points, tags,"
-                " text, note, status, error, embedding) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
-                (canonical_url(f["url"]), s["platform"], s["author"], s["title"], s["summary"],
+                ("INSERT" if replace_id is None else "REPLACE") +
+                " INTO posts(id, url, platform, author, title, summary, key_points, tags,"
+                " text, note, status, error, embedding) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                (replace_id, canonical_url(f["url"]), s["platform"], s["author"], s["title"], s["summary"],
                  json.dumps(key_points), json.dumps(tags), s["text"], s["note"],
                  f.get("status", "ok"), s["error"], blob),
             )
@@ -99,6 +101,7 @@ class Store:
 
     def add_note(self, id: int, note: str) -> None:
         p = self.get(id)
+        note = f"{p.note}\n{note}" if p.note else note
         with self.db:
             self.db.execute("UPDATE posts SET note = ? WHERE id = ?", (note, id))
             self._index(id, p.title, p.summary, p.tags, p.text, note)

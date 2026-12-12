@@ -49,6 +49,27 @@ def test_bot_help():
     assert "/find" in bot.handle_message(Store(":memory:"), ME, "/start", ME)
 
 
+def test_bot_find_with_botname_and_unknown_commands():
+    store = Store(":memory:")
+    i = add(store, "Stripe pricing", "https://example.com/1")
+    assert bot.handle_message(store, ME, "/find@savebench_bot stripe", ME).startswith("1. Stripe pricing")
+    assert bot.handle_message(store, ME, "/find\nstripe", ME).startswith("1. Stripe pricing")
+    assert bot.handle_message(store, ME, "/settings", ME) == bot.HELP
+    assert store.get(i).note == ""
+
+
+def test_bot_link_strips_trailing_punctuation():
+    urls = []
+
+    def ingest(store, url):
+        urls.append(url)
+        return IngestResult(1, False, False, "ok")
+
+    for t in ("see https://a.com/p.", "(https://a.com/p)", "https://a.com/p, nice", "'https://a.com/p'"):
+        bot.handle_message(Store(":memory:"), ME, t, ME, ingest)
+    assert urls == ["https://a.com/p"] * 4
+
+
 def test_bot_plain_text_becomes_note_on_last_save():
     store = Store(":memory:")
     i = add(store, "Thing", "https://example.com/1")
@@ -94,8 +115,16 @@ def test_message_text_appends_hidden_links():
 class FakeHttp:
     """get() replays outcomes: an Exception is raised, a dict is returned as the JSON body."""
 
-    def __init__(self, outcomes):
+    def __init__(self, outcomes, post_failures=0):
         self.outcomes = list(outcomes)
+        self.sent, self.post_failures = [], post_failures
+
+    def post(self, url, json):
+        if self.post_failures:
+            self.post_failures -= 1
+            raise RuntimeError("send failed")
+        self.sent.append(json["text"])
+        return type("R", (), {"raise_for_status": lambda s: None})()
 
     def get(self, url, params=None):
         o = self.outcomes.pop(0)
@@ -135,3 +164,31 @@ def test_token_redacted_from_update_traceback(caplog):
     with caplog.at_level("ERROR", logger="savebench.bot"):
         bot.run(http, token, store, ME, sleep=lambda s: None, stop=lambda: not http.outcomes)
     assert "<token>" in caplog.text and token not in caplog.text
+
+
+def _updates(*texts, uid=ME):
+    return {"result": [{"update_id": n, "message": {"text": t, "from": {"id": uid}, "chat": {"id": 1}}}
+                       for n, t in enumerate(texts, 1)]}
+
+
+def test_loop_reports_errors_and_survives_failed_progress_note(monkeypatch):
+    def handle(store, uid, text, allowed):
+        if "boom" in text:
+            raise RuntimeError("ingest blew up")
+        return "saved"
+
+    monkeypatch.setattr(bot, "handle_message", handle)
+    http = FakeHttp([_updates("https://a.com/boom", "https://a.com/ok")], post_failures=0)
+    bot.run(http, "tok", Store(":memory:"), ME, sleep=lambda s: None, stop=lambda: not http.outcomes)
+    assert http.sent == ["Saving...", "Something went wrong saving that, try again", "Saving...", "saved"]
+
+    http = FakeHttp([_updates("https://a.com/ok")], post_failures=1)  # "Saving..." send fails
+    bot.run(http, "tok", Store(":memory:"), ME, sleep=lambda s: None, stop=lambda: not http.outcomes)
+    assert http.sent == ["saved"]
+
+
+def test_loop_never_replies_to_strangers_even_on_error(monkeypatch):
+    monkeypatch.setattr(bot, "handle_message", lambda *a: 1 / 0)
+    http = FakeHttp([_updates("https://a.com/x", uid=999)])
+    bot.run(http, "tok", Store(":memory:"), ME, sleep=lambda s: None, stop=lambda: not http.outcomes)
+    assert http.sent == []

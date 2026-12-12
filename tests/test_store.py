@@ -72,3 +72,31 @@ def test_embeddings():
 def test_file_path_creates_parent(tmp_path):
     Store(tmp_path / "sub" / "db.sqlite").add(fields())
     assert (tmp_path / "sub" / "db.sqlite").exists()
+
+
+def test_add_note_appends():
+    s = Store(":memory:")
+    pid = s.add(fields())
+    s.add_note(pid, "first")
+    s.add_note(pid, "second")
+    assert s.get(pid).note == "first\nsecond"
+    assert s.keyword_search("first", 3) == [pid]
+
+
+def test_replace_overwrites_row_and_index_in_place():
+    s = Store(":memory:")
+    pid = s.add(fields(text="old words", status="failed", error="login"))
+    other = s.add(fields(url="https://instagram.com/p/OTHER", text="other"))
+    assert s.add(fields(url="https://www.instagram.com/reel/ABC123/", text="fresh words"), replace_id=pid) == pid
+    p = s.get(pid)
+    assert (p.text, p.status, p.error) == ("fresh words", "ok", "")
+    assert s.keyword_search("old", 3) == [] and s.keyword_search("fresh", 3) == [pid]
+    assert s.last_id() == other
+
+
+def test_keyword_search_is_or_of_terms():
+    s = Store(":memory:")
+    a = s.add(fields(text="stripe billing"))
+    b = s.add(fields(url="https://instagram.com/p/B", text="ramen tokyo"))
+    assert set(s.keyword_search("stripe tokyo", 5)) == {a, b}
+    assert s.keyword_search("stripe unrelatedword", 5) == [a]

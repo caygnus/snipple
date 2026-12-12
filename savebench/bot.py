@@ -23,17 +23,17 @@ def handle_message(store: Store, user_id: int, text: str, allowed_user_id: int, 
     if user_id != allowed_user_id:
         return None
     text = text.strip()
-    if text.split()[:1] in (["/start"], ["/help"]):
-        return HELP
-    if text.split()[:1] == ["/find"]:
-        query = text[len("/find"):].strip()
+    if text.startswith("/"):  # a command never becomes a note
+        cmd, query = (text.split(maxsplit=1) + [""])[:2]
+        if cmd.split("@")[0] != "/find":  # /find@botname in groups
+            return HELP
         if not query:
             return "Usage: /find <what you remember>"
         posts = [store.get(i) for i in hybrid(store, query, 3)]
         return "\n".join(f"{n}. {p.title}\n{p.url}" for n, p in enumerate(posts, 1)) or "Nothing found"
     m = URL_RE.search(text)
     if m:
-        return ingest_fn(store, m.group(0)).message
+        return ingest_fn(store, m.group(0).rstrip(".,);]>'\"")).message
     last = store.last_id()
     if last is None:
         return "No saves yet. Send me a link first."
@@ -102,19 +102,29 @@ def _loop(http, api, store, allowed_id, sleep, stop) -> None:
             continue
         for u in updates:
             offset = u["update_id"] + 1
+            chat = None
             try:
                 msg = u.get("message") or {}
                 text = message_text(msg)
                 if not text:
                     continue
-                uid, chat = msg["from"]["id"], msg["chat"]["id"]
-                if uid == allowed_id and URL_RE.search(text) and not text.startswith("/"):
-                    send(chat, "Saving...")
+                uid = msg["from"]["id"]
+                chat = msg["chat"]["id"] if uid == allowed_id else None  # never reply to strangers
+                if chat is not None and URL_RE.search(text) and not text.startswith("/"):
+                    try:
+                        send(chat, "Saving...")
+                    except Exception:  # the save matters more than the progress note
+                        log.exception("update %s: could not send progress note", u.get("update_id"))
                 reply = handle_message(store, uid, text, allowed_id)
                 if reply:
                     send(chat, reply)
             except Exception:
                 log.exception("update %s failed", u.get("update_id"))
+                if chat is not None:
+                    try:
+                        send(chat, "Something went wrong saving that, try again")
+                    except Exception:
+                        log.exception("update %s: could not send error reply", u.get("update_id"))
 
 
 def main() -> None:
