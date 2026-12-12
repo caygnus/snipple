@@ -52,7 +52,8 @@ The wordmark is outlined by [`scripts/outline_wordmark.py`](scripts/outline_word
 | `icon/ic_launcher_foreground.svg` | Adaptive icon foreground. The glyph sits inside the 66dp safe circle (the script asserts it). |
 | `icon/ic_launcher_monochrome.svg` | Android 13+ themed icon: the glyph in one colour; the gap keeps the split. |
 | `icon/ic_launcher_playstore.svg`, `.png` | Play Store 512×512, full bleed (Play applies its own mask). |
-| `icon/favicon.svg`, `favicon-32.png` | Favicon, with the glyph enlarged 12% for 16 and 32px. |
+| `icon/favicon.svg`, `favicon-32.png`, `favicon.ico` | Favicon, with the glyph enlarged 12% for 16 and 32px; the ICO holds 16, 32 and 48px. |
+| `icon/apple-touch-icon.png` | 180×180, full bleed (iOS rounds it), for the website. |
 
 ## Rules
 
@@ -66,4 +67,3 @@ The wordmark is outlined by [`scripts/outline_wordmark.py`](scripts/outline_word
 ## Still to do
 
 - **Convert the icon layers** to `res/drawable` VectorDrawable XML in the Android project (Android Studio, "Vector Asset").
-- `favicon.ico`, `apple-touch-icon.png` and the feature graphic come with the store-art layer.

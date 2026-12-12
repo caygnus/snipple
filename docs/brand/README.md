@@ -14,11 +14,11 @@ Draft for review, 2026-12-13. The [published brand page](https://claude.ai/artif
 | [strategy.md](strategy.md) | Audience, the one promise, personality, what Snipple is and isn't, how it sits next to Caygnus, distinctness rules |
 | [research-narrative.md](research-narrative.md) | How competing apps tell their story, and the words real users use |
 | [voice.md](voice.md) | Tone rules, words to use and avoid, tagline and alternatives, Play Store, onboarding, empty state and toast copy |
-| [visual.md](visual.md) | First pass (ultramarine and lime), superseded except the feature graphic |
+| [visual.md](visual.md) | First pass (ultramarine and lime), fully superseded; kept for history |
 | `logo/` | The split bookmark: tile mark, glyph, one-colour glyph, wordmark, lockups light and dark |
-| `icon/` | Android adaptive icon layers, themed monochrome layer, Play 512 icon, favicon |
-| `store/` | Play feature graphic, 1024×500 (first pass, to redo) |
-| `scripts/` | `logo.py` writes `logo/` and `icon/` (`outline_wordmark.py` makes the wordmark path); `palette.py` builds scales and checks contrast; `gen.py` is the first pass (feature graphic) |
+| `icon/` | Android adaptive icon layers, themed monochrome layer, Play 512 icon, favicon (SVG, ICO), apple-touch-icon |
+| `store/` | Play feature graphic (1024×500) and the first three screenshots (1080×1920), from `scripts/store.py` |
+| `scripts/` | `logo.py` writes `logo/` and `icon/` (`outline_wordmark.py` makes the wordmark path); `palette.py` builds scales and checks contrast; `store.py` renders the store art and favicons |
 
 ## Decisions in this draft
 
@@ -30,6 +30,7 @@ Draft for review, 2026-12-13. The [published brand page](https://claude.ai/artif
 - **Colour:** Marker is the brand: ink `#1C1B18`, paper `#FAF9F6`, highlighter yellow `#FFE14D` for found things only. Coral and six more palettes are in-app themes ([colour.md](colour.md)).
 - **Components:** the quote card leads with the line they said (A) in results and digests, and shows it in context with timestamps (C) on Item; ink does the work and yellow only marks matches ([components.md](components.md)).
 - **Type:** Hanken Grotesk for the interface, Fraunces Italic for quotes, Tiro Devanagari Hindi for Indian-language quotes ([type.md](type.md)).
+- **Store art:** feature graphic F1: ink, the headline with "half remember" marked, and a quote card answering "that pasta place near the station". Screenshots follow the three captions in [voice.md](voice.md). Options are on the design canvas (page Store art).
 - **Saved items are "saves"**, never "snipples".
 
 ## Open for the owner to decide
@@ -40,6 +41,5 @@ Draft for review, 2026-12-13. The [published brand page](https://claude.ai/artif
 
 ## Not done yet
 
-- Store art: feature graphic redone in Marker, `favicon.ico`, `apple-touch-icon.png`.
-- Store screenshots.
+- Store screenshots 4–6 (old saves, weekly roundup, open source and private), and real thumbnails in place of the colour placeholders once there are licensed sample posts.
 - Official trademark and Play name search, social handles.
