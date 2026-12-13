@@ -93,7 +93,7 @@
       maxlength={500}
       placeholder="Type what you remember"
       aria-label="Search your saves"
-      class={inputVariants()}
+      class={[inputVariants(), "min-w-0 flex-1"]}
       bind:value={draft}
     />
     <Button type="submit">Search</Button>
