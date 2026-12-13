@@ -16,6 +16,16 @@ You need a machine with Docker, a domain, a free Supabase project, and a Vercel 
    Run the migrations again on every upgrade.
 4. Enter `https://<your-domain>` as the server address in the Android app or the extension and sign in. The API serves no web UI (decision 60); the web app is hosted separately, or built from `apps/web` and pointed at this server.
 
+## Web app
+
+The `api` image holds the API only. To run the web app, build it and host the static files anywhere:
+
+```sh
+PUBLIC_API_URL=https://<your-domain> bun run --cwd apps/web build   # writes apps/web/build/
+```
+
+Add `PUBLIC_BASE_PATH=/app` (or another path) if the app does not sit at its host's root, and serve `index.html` for any path with no file (the app routes in the browser). Then set `SNIPPLE_WEB_APP_URL` in `deploy/.env` to the app's URL, such as `https://web.<your-domain>`: the API sends CORS headers for that origin, and sign-in and billing links return there. Add the same URL and `<url>/**` to Supabase Auth's redirect URLs.
+
 Self-hosting has no quotas; only the daily AI spend cap you set applies. Phone notifications need the published app's Firebase project, so a self-hosted server sends your roundup and reminders through your own Telegram bot instead.
 
 ```mermaid
