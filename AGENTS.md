@@ -22,7 +22,18 @@ Links to `claude.ai/artifact/...` pages are views for the owner and may not open
 
 ## Picking up work
 
-Take a ticket folder from `docs/tickets/` (the board shows which can start). Read its `spec.md`, then its `plan.md`. Check that the tickets in its "waits_for" are merged into `main`, and finish when its "done when" command passes. A ticket's test list is a proposal: write a test only when the human asks for it (Rules, "Tests"). Lanes run in parallel on their own branches, as `docs/roadmap.md` describes. If the plan and the architecture disagree, follow the architecture and say so in your PR. A product decision the docs don't make belongs to the repo owner, the person running your session. Ask them, then record the answer in the decision log.
+Every ticket is a folder in `docs/tickets/` and a GitHub issue titled `<ID>: <title>`; it is done when its issue is closed. Run this loop on your own. Stop and ask the repo owner, the person running your session, only for a product decision the docs don't make: batch the questions, put your recommended answer first, then record the answers in the decision log.
+
+1. **Pick.** `bun tooling/tickets/claim.ts` lists the tickets you can start: issue open, not claimed, and every ticket in its `waits_for` closed. Read its `spec.md`, then its `plan.md`.
+2. **Claim.** `bun tooling/tickets/claim.ts <ID>` creates the branch `ticket/<id>` on GitHub. GitHub refuses a second claim, so if it says the ticket is taken, go back to 1. Never build a ticket you didn't claim. If you stop, free it with `bun tooling/tickets/claim.ts --release <ID>`.
+3. **Build** on the latest `origin/main`. If the plan and the architecture disagree, follow the architecture and say so in your PR. A ticket's test list is a proposal: write a test only when the human asks for it (Rules, "Tests").
+4. **Check.** The spec's "Done when" command, `bun run ci` and `bun tooling/commits/check.ts` all pass.
+5. **Open the PR.** `git push origin HEAD:refs/heads/ticket/<id>`, then open the PR from that branch, ready for review, with a Conventional Commits title, the template filled in and `Closes #<issue>` in the body.
+6. **Review.** Wait for CI and CodeRabbit's review. Fix every comment, or reply with why you won't, push, and let it review again. The PR is ready when CI passes and this prints `0`: `gh api graphql -F n=<pr> -f query='query($n:Int!){repository(owner:"omkar273",name:"snipple"){pullRequest(number:$n){reviewThreads(first:100){nodes{isResolved}}}}}' --jq '[.data.repository.pullRequest.reviewThreads.nodes[]|select(.isResolved|not)]|length'`.
+7. **Merge** with `gh pr merge <pr> --merge --delete-branch`. Merging closes the issue and deleting the branch frees the ticket. If `main` moved, merge it into your branch first, and when you resolve a conflict in a doc keep both sides' lines: one careless resolution dropped a rule from this file.
+8. **Next.** Check the issue closed, then go back to 1.
+
+Lanes run in parallel on their own branches, as `docs/roadmap.md` describes. Work that isn't a ticket skips steps 1 and 2 and branches from `origin/main` under any name.
 
 ## Rules
 
