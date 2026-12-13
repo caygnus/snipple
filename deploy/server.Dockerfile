@@ -15,7 +15,7 @@ COPY server/go.mod server/go.sum server/
 RUN cd server && go mod download
 COPY server server
 COPY --from=web /src/apps/web/build/ server/internal/webui/dist/
-RUN cd server && CGO_ENABLED=0 go build -trimpath -o /snipple ./cmd/snipple
+RUN cd server && CGO_ENABLED=0 go build -trimpath -ldflags "-s -w" -o /snipple ./cmd/snipple
 RUN mkdir -p /out/media/tmp && chown -R 65532:65532 /out/media
 
 FROM gcr.io/distroless/static-debian12:nonroot

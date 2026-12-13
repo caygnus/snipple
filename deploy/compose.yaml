@@ -138,7 +138,7 @@ services:
 
   caddy:
     depends_on: [api]
-    image: caddy:2.10
+    image: caddy:2.10-alpine
     restart: unless-stopped
     logging: *logging
     read_only: true
