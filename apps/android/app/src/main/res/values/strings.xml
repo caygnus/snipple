@@ -111,6 +111,13 @@
     <string name="find_no_results_body">Try another detail: a place, a dish, something someone said.</string>
     <string name="find_failed">Couldn\u2019t search right now. Try again in a minute.</string>
     <string name="find_fell_back">Showing word matches only</string>
+    <string name="ask_offer">Ask your saves</string>
+    <string name="ask_sources">From your saves</string>
+    <string name="ask_fell_back">Couldn\u2019t write an answer; these saves match best</string>
+    <string name="ask_over_quota">You\u2019ve used this month\u2019s questions</string>
+    <string name="ask_upgrade">Upgrade</string>
+    <string name="ask_unavailable">Ask isn\u2019t available on this server</string>
+    <string name="ask_failed">Couldn\u2019t write an answer. Try again in a minute.</string>
     <string name="find_mode_auto">Best guess</string>
     <string name="find_mode_keyword">Exact words</string>
     <string name="find_mode_embedding">Meaning</string>

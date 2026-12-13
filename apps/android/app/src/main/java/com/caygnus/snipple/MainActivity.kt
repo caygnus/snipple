@@ -25,6 +25,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
+import com.caygnus.snipple.ask.AskViewModel
 import com.caygnus.snipple.auth.AuthPhase
 import com.caygnus.snipple.auth.AuthViewModel
 import com.caygnus.snipple.auth.ServerRoute
@@ -35,6 +36,7 @@ import com.caygnus.snipple.auth.ui.SignInScreen
 import com.caygnus.snipple.auth.ui.WelcomeScreen
 import com.caygnus.snipple.find.FindViewModel
 import com.caygnus.snipple.home.HomeRoute
+import com.caygnus.snipple.home.HomeTab
 import com.caygnus.snipple.home.ui.HomeScreen
 import com.caygnus.snipple.item.ItemRoute
 import com.caygnus.snipple.item.ItemViewModel
@@ -88,8 +90,13 @@ private fun SnippleNavHost(auth: AuthViewModel, services: AppServices) {
         composable<HomeRoute> { entry ->
             LaunchedEffect(Unit) { services.pendingLinks.next.collect(services.pendingLinks::taken) }
             val find = viewModel { FindViewModel(services.search, services.items, services.recentFinds) }
+            val ask = viewModel { AskViewModel(services.ask, services.connection.config) }
             val library = viewModel { LibraryViewModel(services.items) }
-            HomeScreen(entry.toRoute<HomeRoute>().tab, find, library, services.platforms.platforms, onOpen = { navController.navigate(ItemRoute(it)) })
+            HomeScreen(
+                entry.toRoute<HomeRoute>().tab, find, ask, library, services.platforms.platforms,
+                onOpen = { navController.navigate(ItemRoute(it)) },
+                onUpgrade = { navController.navigate(HomeRoute(tab = HomeTab.YOU)) },
+            )
         }
         composable<ItemRoute> { entry ->
             val item = viewModel { ItemViewModel(entry.toRoute<ItemRoute>().id, services.items, services.resurface, services.connection.config) }
