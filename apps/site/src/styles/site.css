@@ -26,6 +26,7 @@
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
   --tile: light-dark(#e8e7e4, #2a2926);
   --on-ink-muted: #a8a49c;
+  --sheen: linear-gradient(180deg, rgb(255 255 255 / 0.24), rgb(0 0 0 / 0.16));
   --t1: #cdb79e;
   --t2: #a9b8c6;
   --t3: #b9c4a6;
@@ -601,27 +602,28 @@ html[data-js] .theme-toggle .tt-thumb {
 }
 
 .thumb-lg {
+  position: relative;
   aspect-ratio: 3 / 4;
   border-radius: 12px;
 }
 
 .t1 {
-  background: var(--t1);
+  background: var(--sheen), var(--t1);
 }
 .t2 {
-  background: var(--t2);
+  background: var(--sheen), var(--t2);
 }
 .t3 {
-  background: var(--t3);
+  background: var(--sheen), var(--t3);
 }
 .t4 {
-  background: var(--t4);
+  background: var(--sheen), var(--t4);
 }
 .t5 {
-  background: var(--t5);
+  background: var(--sheen), var(--t5);
 }
 .t6 {
-  background: var(--t6);
+  background: var(--sheen), var(--t6);
 }
 
 .mk {
@@ -854,8 +856,8 @@ html[data-js] .theme-toggle .tt-thumb {
 
 @media (min-width: 1360px) {
   .stage {
-    grid-template-columns: 1fr 620px 1fr;
-    gap: 48px;
+    grid-template-columns: 1fr 348px 1fr;
+    gap: 72px;
     align-items: center;
     max-width: 1280px;
     margin-left: auto;
@@ -1886,5 +1888,101 @@ a.drow:hover .dt {
   *::after {
     animation: none !important;
     transition: none !important;
+  }
+}
+
+/* hero product stage: the find demo runs inside a phone */
+.dur {
+  position: absolute;
+  left: 8px;
+  bottom: 8px;
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: rgb(28 27 24 / 0.72);
+  color: #fff;
+  font-size: 11px;
+  line-height: 14px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.ph-x {
+  display: none;
+}
+
+.ph-status {
+  justify-content: space-between;
+  align-items: center;
+  padding: 4px 8px 10px;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 600;
+}
+
+.ph-chips {
+  gap: 8px;
+  overflow: hidden;
+}
+
+.ph-count {
+  padding: 2px 2px 0;
+}
+
+@media (min-width: 900px) {
+  .phone {
+    position: relative;
+    width: 348px;
+    height: 580px;
+    margin: 0 auto;
+    padding: 14px 16px 0;
+    box-sizing: border-box;
+    border: 1px solid var(--color-line);
+    border-radius: 44px;
+    background: var(--color-surface-page);
+    box-shadow: 0 30px 60px -36px rgb(28 27 24 / 0.35);
+    overflow: hidden;
+    -webkit-mask-image: linear-gradient(#000 86%, transparent);
+    mask-image: linear-gradient(#000 86%, transparent);
+  }
+
+  .phone .ph-status,
+  .phone .ph-chips,
+  .phone .ph-count {
+    display: flex;
+  }
+
+  .phone .ph-more {
+    display: block;
+  }
+
+  .phone .chip {
+    flex: none;
+    padding: 0 10px;
+    font-size: 13px;
+    white-space: nowrap;
+  }
+
+  .phone .ph-chips {
+    gap: 6px;
+  }
+
+  .phone .search {
+    height: 52px;
+    font-size: 15px;
+  }
+
+  .phone .qc {
+    padding: 16px;
+  }
+
+  .phone .qc blockquote {
+    font-size: 19px;
+    line-height: 25px;
+  }
+
+  .phone .ph-more .qc {
+    animation-name: pop2;
+    animation-duration: var(--d, 15s);
+    animation-iteration-count: infinite;
   }
 }

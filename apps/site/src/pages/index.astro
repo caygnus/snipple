@@ -48,12 +48,12 @@ const digest = [
 ];
 const tiles = {
   left: [
-    { title: "Garlic oil noodles", app: "TikTok", tone: "t1", delay: 0, drop: true },
-    { title: "A 12-minute stretch for desk days", app: "YouTube", tone: "t5", delay: -2.3, drop: false },
+    { title: "Garlic oil noodles", app: "TikTok", tone: "t1", delay: 0, drop: true, dur: "0:42" },
+    { title: "A 12-minute stretch for desk days", app: "YouTube", tone: "t5", delay: -2.3, drop: false, dur: "12:04" },
   ],
   right: [
-    { title: "Five pasta places worth the queue", app: "Instagram", tone: "t4", delay: -4.1, drop: false },
-    { title: "How do I fix a squeaky door?", app: "Reddit", tone: "t6", delay: -1.2, drop: true },
+    { title: "Five pasta places worth the queue", app: "Instagram", tone: "t4", delay: -4.1, drop: false, dur: "0:58" },
+    { title: "How do I fix a squeaky door?", app: "Reddit", tone: "t6", delay: -1.2, drop: true, dur: "Thread" },
   ],
 };
 ---
@@ -74,24 +74,26 @@ const tiles = {
       <div class="tiles tiles-l">
         {tiles.left.map((t) => (
           <div class:list={["tile", { drop: t.drop }]} style={`animation-delay:${t.delay}s`}>
-            <div class={`thumb-lg ${t.tone}`} aria-hidden="true"></div>
+            <div class={`thumb-lg ${t.tone}`} aria-hidden="true"><span class="dur">{t.dur}</span></div>
             <div class="ft">{t.title}</div>
             <div class="cap">{t.app}</div>
           </div>
         ))}
       </div>
       <div class="demo">
-        <div class="loop" style="--d:15s">
-          <div class="lay l1"><Found k="funds" big pad="lg" /></div>
-          <div class="lay l2"><Found k="pasta" big pad="lg" /></div>
-          <div class="lay l3"><Found k="garlic" big pad="lg" /></div>
+        <div class="phone">
+          <div class="loop" style="--d:15s">
+            <div class="lay l1"><Found k="funds" big pad="lg" phone /></div>
+            <div class="lay l2"><Found k="pasta" big pad="lg" phone /></div>
+            <div class="lay l3"><Found k="garlic" big pad="lg" phone /></div>
+          </div>
         </div>
         <div class="cap demo-cap">Typed in Snipple. The marked words are what they said.</div>
       </div>
       <div class="tiles tiles-r">
         {tiles.right.map((t) => (
           <div class:list={["tile", { drop: t.drop }]} style={`animation-delay:${t.delay}s`}>
-            <div class={`thumb-lg ${t.tone}`} aria-hidden="true"></div>
+            <div class={`thumb-lg ${t.tone}`} aria-hidden="true"><span class="dur">{t.dur}</span></div>
             <div class="ft">{t.title}</div>
             <div class="cap">{t.app}</div>
           </div>
