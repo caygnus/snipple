@@ -53,7 +53,7 @@ Every mode of the one binary needs the same config loading, logging and start/st
 
 ## Done when
 
-`go test ./internal/config/ ./internal/app/ ./internal/analytics/` passes.
+`go test ./internal/config/ ./internal/rest/middleware/ ./internal/api/v1/ ./internal/analytics/` passes.
 
 ## Read first
 

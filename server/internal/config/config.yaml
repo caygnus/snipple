@@ -1,0 +1,50 @@
+# Defaults that are not secret. Each key's variable, named in the env tag in
+# config.go, overrides it. Secrets come from the environment only.
+server:
+  port: 8080
+  rate_limit_items_per_minute: 30
+media:
+  dir: /media
+fetcher:
+  url: http://fetcher:8081
+  port: 8081
+  egress_proxy_url: http://egress-proxy:4750
+ai:
+  enabled: true
+  gateway_base_url: https://ai-gateway.vercel.sh
+  daily_budget_usd: 5
+  models:
+    understand: claude-haiku-5-5
+    ask: claude-sonnet-5-5
+    rerank: claude-haiku-5-5
+    embed: voyage/voyage-4
+    transcribe: openai/gpt-transcribe
+search:
+  default_mode: hybrid
+billing:
+  mode: "off"
+  upgrade_enabled: true
+  dodo:
+    environment: test_mode
+limits:
+  free:
+    saves: 100
+    audio_seconds: 3600
+    asks: 30
+  paid:
+    saves: 2000
+    audio_seconds: 36000
+    asks: 500
+  paid_daily:
+    saves: 300
+    audio_seconds: 7200
+    asks: 100
+telegram:
+  operator_chat_id: 0
+push:
+  mode: "off"
+posthog:
+  host: https://eu.i.posthog.com
+  environment: development
+android:
+  package_name: com.caygnus.snipple
