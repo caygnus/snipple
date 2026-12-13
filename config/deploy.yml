@@ -1,0 +1,77 @@
+service: snipple
+# Kamal prefixes registry.server, so this is ghcr.io/caygnus/snipple-server
+image: caygnus/snipple-server
+primary_role: api
+
+servers:
+  api:
+    hosts:
+      - <%= ENV.fetch("DEPLOY_HOST") %>
+    cmd: api
+    proxy:
+      host: <%= ENV.fetch("SITE_DOMAIN") %>
+      ssl: true
+      app_port: 8080
+      healthcheck:
+        path: /healthz
+  worker:
+    hosts:
+      - <%= ENV.fetch("DEPLOY_HOST") %>
+    cmd: worker
+    proxy: false
+    options:
+      stop-timeout: 120
+
+ssh:
+  user: <%= ENV.fetch("DEPLOY_USER") %>
+
+registry:
+  server: ghcr.io
+  username: caygnus
+  password:
+    - KAMAL_REGISTRY_PASSWORD
+
+builder:
+  arch: amd64
+
+volumes:
+  - media:/media
+
+env:
+  clear:
+    SNIPPLE_MEDIA_DIR: /media
+    SNIPPLE_FETCHER_URL: http://snipple-fetcher:8081
+    SNIPPLE_EGRESS_PROXY_URL: http://snipple-egress-proxy:4750
+    TMPDIR: /media/tmp
+  secret:
+    - SNIPPLE_DATABASE_URL
+    - SNIPPLE_SUPABASE_ANON_KEY
+    - SNIPPLE_SUPABASE_SECRET_KEY
+    - SNIPPLE_AI_GATEWAY_API_KEY
+    - SNIPPLE_DODO_PAYMENTS_API_KEY
+    - SNIPPLE_DODO_PAYMENTS_WEBHOOK_KEY
+    - SNIPPLE_TELEGRAM_BOT_TOKEN
+    - SNIPPLE_YOUTUBE_API_KEY
+    - SNIPPLE_FIREBASE_SERVICE_ACCOUNT_JSON
+    - SNIPPLE_ADMIN_PASSWORD
+    - SNIPPLE_POSTHOG_KEY
+    - SNIPPLE_POSTHOG_PERSONAL_API_KEY
+
+accessories:
+  egress-proxy:
+    image: ghcr.io/caygnus/snipple-egress-proxy
+    host: <%= ENV.fetch("DEPLOY_HOST") %>
+  fetcher:
+    image: ghcr.io/caygnus/snipple-fetcher
+    host: <%= ENV.fetch("DEPLOY_HOST") %>
+    cmd: fetcher
+    options:
+      network: fetchnet
+    volumes:
+      - media:/media
+    env:
+      clear:
+        SNIPPLE_FETCHER_PORT: "8081"
+        SNIPPLE_MEDIA_DIR: /media
+        HTTP_PROXY: http://snipple-egress-proxy:4750
+        HTTPS_PROXY: http://snipple-egress-proxy:4750

@@ -1,0 +1,169 @@
+name: snipple
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: 50m
+    max-file: "5"
+
+x-app-env: &app-env
+  - SNIPPLE_PUBLIC_URL
+  - SNIPPLE_DATABASE_URL
+  - SNIPPLE_SUPABASE_URL
+  - SNIPPLE_SUPABASE_ANON_KEY
+  - SNIPPLE_SUPABASE_SECRET_KEY
+  - SNIPPLE_AI_GATEWAY_API_KEY
+  - SNIPPLE_HTTP_PORT
+  - SNIPPLE_WEB_APP_URL
+  - SNIPPLE_RATE_LIMIT_ITEMS_PER_MINUTE
+  - SNIPPLE_FETCHER_URL
+  - SNIPPLE_EGRESS_PROXY_URL
+  - SNIPPLE_AI_ENABLED
+  - SNIPPLE_AI_GATEWAY_BASE_URL
+  - SNIPPLE_AI_DAILY_BUDGET_USD
+  - SNIPPLE_MODEL_UNDERSTAND
+  - SNIPPLE_MODEL_ASK
+  - SNIPPLE_MODEL_RERANK
+  - SNIPPLE_MODEL_EMBED
+  - SNIPPLE_MODEL_TRANSCRIBE
+  - SNIPPLE_DEFAULT_SEARCH_MODE
+  - SNIPPLE_BILLING
+  - SNIPPLE_BILLING_UPGRADE_ENABLED
+  - SNIPPLE_DODO_PAYMENTS_API_KEY
+  - SNIPPLE_DODO_PAYMENTS_WEBHOOK_KEY
+  - SNIPPLE_DODO_PRODUCT_ID
+  - SNIPPLE_DODO_PAYMENTS_ENVIRONMENT
+  - SNIPPLE_TELEGRAM_BOT_TOKEN
+  - SNIPPLE_TELEGRAM_BOT_USERNAME
+  - SNIPPLE_OPERATOR_TELEGRAM_CHAT_ID
+  - SNIPPLE_YOUTUBE_API_KEY
+  - SNIPPLE_PUSH
+  - SNIPPLE_FIREBASE_PROJECT_ID
+  - SNIPPLE_FIREBASE_SERVICE_ACCOUNT_JSON
+  - SNIPPLE_ADMIN_PASSWORD
+  - SNIPPLE_POSTHOG_KEY
+  - SNIPPLE_POSTHOG_HOST
+  - SNIPPLE_POSTHOG_PERSONAL_API_KEY
+  - SNIPPLE_POSTHOG_ENVIRONMENT
+  - SNIPPLE_ANDROID_PACKAGE_NAME
+  - SNIPPLE_ANDROID_PLAY_URL
+  - SNIPPLE_MEDIA_DIR
+  - TMPDIR=/media/tmp
+
+x-server: &server
+  image: ghcr.io/caygnus/snipple-server
+  build:
+    context: ..
+    dockerfile: deploy/server.Dockerfile
+  restart: unless-stopped
+  logging: *logging
+  read_only: true
+
+services:
+  migrate:
+    <<: *server
+    command: [migrate]
+    profiles: [tools]
+    restart: "no"
+    networks: [egress]
+    environment:
+      - SNIPPLE_MIGRATE_DATABASE_URL
+      - SNIPPLE_APP_RW_PASSWORD
+    extra_hosts:
+      - host.docker.internal:host-gateway
+
+  api:
+    <<: *server
+    command: [api]
+    networks: [internal, egress]
+    volumes:
+      - media:/media
+    environment: *app-env
+    extra_hosts:
+      - host.docker.internal:host-gateway
+    deploy:
+      resources:
+        limits: { cpus: "1", memory: 512M }
+
+  worker:
+    <<: *server
+    command: [worker]
+    networks: [internal, egress]
+    volumes:
+      - media:/media
+    environment: *app-env
+    extra_hosts:
+      - host.docker.internal:host-gateway
+    deploy:
+      replicas: 1
+      resources:
+        limits: { cpus: "1", memory: 768M }
+
+  fetcher:
+    image: ghcr.io/caygnus/snipple-fetcher
+    build:
+      context: ..
+      dockerfile: deploy/fetcher.Dockerfile
+      target: final
+      additional_contexts:
+        snipple-server: service:api
+    command: [fetcher]
+    restart: unless-stopped
+    logging: *logging
+    read_only: true
+    networks: [internal, fetchnet]
+    volumes:
+      - media:/media
+    tmpfs:
+      - /tmp:size=256m
+    environment:
+      - SNIPPLE_FETCHER_PORT
+      - SNIPPLE_MEDIA_DIR
+      - HTTP_PROXY=http://egress-proxy:4750
+      - HTTPS_PROXY=http://egress-proxy:4750
+    deploy:
+      resources:
+        limits: { cpus: "2", memory: 1G }
+
+  egress-proxy:
+    image: ghcr.io/caygnus/snipple-egress-proxy
+    build: ./egress-proxy
+    restart: unless-stopped
+    logging: *logging
+    read_only: true
+    networks: [fetchnet, egress]
+    deploy:
+      resources:
+        limits: { cpus: "0.5", memory: 128M }
+
+  caddy:
+    depends_on: [api]
+    image: caddy:2.10-alpine
+    restart: unless-stopped
+    logging: *logging
+    read_only: true
+    networks: [internal, egress]
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      - SITE_DOMAIN
+    volumes:
+      - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    deploy:
+      resources:
+        limits: { cpus: "0.5", memory: 128M }
+
+networks:
+  internal:
+    internal: true
+  fetchnet:
+    internal: true
+  egress: {}
+
+volumes:
+  media:
+  caddy_data:
+  caddy_config:
