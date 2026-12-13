@@ -1,0 +1,7 @@
+<resources>
+    <string name="app_name">Snipple</string>
+    <string name="retry">Try again</string>
+    <string name="copied">Copied</string>
+    <string name="link_no_app">No app can open this link</string>
+    <string name="link_clip_label">Link</string>
+</resources>
