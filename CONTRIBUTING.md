@@ -28,7 +28,7 @@ tests/                 prototype tests: uv run pytest
 
 ## How we work
 
-Pick a ticket whose dependencies are merged and say on an issue that you're taking it. Set up with `mise install && bun install`; each ticket's "done when" command is its check. Write its tests first, finish when its "done when" check passes, and open your pull request as a draft. If a plan and the architecture disagree, the architecture wins. Commit messages follow [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/) (`feat(android): add the share toast`). Two rules never bend: no social-media logins, and secrets never go in git. [AGENTS.md](AGENTS.md) has the full guide, written for coding agents and just as useful for people.
+Pick a ticket whose dependencies are merged and claim it with `bun tooling/tickets/claim.ts <ID>`, so nobody else builds it. Set up with `mise install && bun install`; each ticket's "done when" command is its check. Add tests only when a maintainer asks, finish when the "done when" check passes, and open your pull request ready for review with `Closes #<issue>`. If a plan and the architecture disagree, the architecture wins. Commit messages follow [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/) (`feat(android): add the share toast`). Two rules never bend: no social-media logins, and secrets never go in git. [AGENTS.md](AGENTS.md) has the full guide, written for coding agents and just as useful for people.
 
 ## Good first pieces
 
