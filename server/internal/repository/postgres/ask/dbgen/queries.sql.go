@@ -7,7 +7,65 @@ package dbgen
 
 import (
 	"context"
+
+	"github.com/jackc/pgx/v5/pgtype"
 )
+
+const askItems = `-- name: AskItems :many
+select id, title, author_name, author_handle, platform, saved_at, summary, key_points, note, caption, transcript, ocr_text, page_text
+from app.items
+where id = any($1::text[]) and record_status = 'active'
+`
+
+type AskItemsRow struct {
+	ID           string             `json:"id"`
+	Title        pgtype.Text        `json:"title"`
+	AuthorName   pgtype.Text        `json:"author_name"`
+	AuthorHandle pgtype.Text        `json:"author_handle"`
+	Platform     string             `json:"platform"`
+	SavedAt      pgtype.Timestamptz `json:"saved_at"`
+	Summary      pgtype.Text        `json:"summary"`
+	KeyPoints    []byte             `json:"key_points"`
+	Note         pgtype.Text        `json:"note"`
+	Caption      pgtype.Text        `json:"caption"`
+	Transcript   pgtype.Text        `json:"transcript"`
+	OcrText      pgtype.Text        `json:"ocr_text"`
+	PageText     pgtype.Text        `json:"page_text"`
+}
+
+func (q *Queries) AskItems(ctx context.Context, ids []string) ([]AskItemsRow, error) {
+	rows, err := q.db.Query(ctx, askItems, ids)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []AskItemsRow{}
+	for rows.Next() {
+		var i AskItemsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Title,
+			&i.AuthorName,
+			&i.AuthorHandle,
+			&i.Platform,
+			&i.SavedAt,
+			&i.Summary,
+			&i.KeyPoints,
+			&i.Note,
+			&i.Caption,
+			&i.Transcript,
+			&i.OcrText,
+			&i.PageText,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
 
 const ping = `-- name: Ping :one
 select 1
