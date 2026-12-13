@@ -30,7 +30,9 @@ if (androidCert) {
         target: {
           namespace: "android_app",
           package_name: androidPackage,
-          sha256_cert_fingerprints: [androidCert],
+          sha256_cert_fingerprints: androidCert
+            .split(",")
+            .map((fingerprint) => fingerprint.trim().toUpperCase()),
         },
       },
     ]),

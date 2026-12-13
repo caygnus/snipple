@@ -29,7 +29,7 @@ bunx wrangler dev --cwd apps/edge --var API_ORIGIN:http://localhost:9000   # ano
 | `PUBLIC_API_URL` | the API origin baked into the web app, and the CSP's `connect-src` | `http://localhost:8080` |
 | `SNIPPLE_SUPABASE_URL` | the CSP's `connect-src` | `http://localhost:54321` |
 | `SNIPPLE_POSTHOG_HOST` | the CSP's `connect-src` | `https://eu.i.posthog.com` |
-| `SNIPPLE_ANDROID_PACKAGE_NAME`, `SNIPPLE_ANDROID_CERT_SHA256` | `/.well-known/assetlinks.json`, the same values the API serves; no file when the certificate is unset | `com.caygnus.snipple`, unset |
+| `SNIPPLE_ANDROID_PACKAGE_NAME`, `SNIPPLE_ANDROID_CERT_SHA256` | `/.well-known/assetlinks.json`, the same values the API serves (the certificate value may hold several fingerprints separated by commas); no file when it is unset | `com.caygnus.snipple`, unset |
 
 `_headers` sets HSTS, `nosniff` and `Referrer-Policy: strict-origin-when-cross-origin` everywhere, and a CSP for `/app/*` that allows the app's inline start-up script by hash.
 
@@ -39,6 +39,7 @@ bunx wrangler dev --cwd apps/edge --var API_ORIGIN:http://localhost:9000   # ano
 
 - a push to `main` deploys Worker `snipple-staging` (`--env staging`) automatically, then Worker `snipple` (`--env production`) after the owner approves on the GitHub `production` environment, as for the API (decision 62);
 - a pull request from this repository uploads a preview version of the staging Worker (`wrangler versions upload`, alias `pr-<n>`); live traffic does not change.
+  A preview shows the site and the app's pages, but its API calls and sign-in do not work: the API allows CORS only for the one web origin (decision 58) and Supabase redirects only to the configured URLs, and a preview has its own `workers.dev` origin. Test sign-in on staging.
 
 Hostnames and the API origin are not in this repo: each GitHub environment holds them, and the workflow passes them as `--domain` and `--var API_ORIGIN:…`. The web build is made per environment because the API origin is baked into it.
 
