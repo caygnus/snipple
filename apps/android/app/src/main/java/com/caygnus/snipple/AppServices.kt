@@ -13,6 +13,7 @@ import com.caygnus.snipple.item.ItemsApi
 import com.caygnus.snipple.link.PendingLinks
 import com.caygnus.snipple.platform.PlatformsApi
 import com.caygnus.snipple.platform.PlatformsRepository
+import com.caygnus.snipple.resurface.ResurfaceApi
 import com.caygnus.snipple.search.SearchApi
 import com.caygnus.snipple.server.ServerConnection
 import com.caygnus.snipple.server.ServerSettings
@@ -64,6 +65,8 @@ class AppServices(private val context: Context) {
     }
 
     val items: ItemsApi by lazy { ItemsApi(api) }
+
+    val resurface: ResurfaceApi by lazy { ResurfaceApi(api) }
 
     val search: SearchApi by lazy { SearchApi(api) }
 
