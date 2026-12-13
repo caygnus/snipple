@@ -1,5 +1,3 @@
-// Package notifications is the push interface: one Send for every channel. Each channel's block
-// (fcm, telegram) provides its concrete type, never Sender, so two blocks cannot both provide it.
 package notifications
 
 import "context"
@@ -18,7 +16,6 @@ type Message struct {
 
 type Outcome string
 
-// The outcomes of a send; gone means the address is dead and should be dropped.
 const (
 	OutcomeDelivered Outcome = "delivered"
 	OutcomeGone      Outcome = "gone"

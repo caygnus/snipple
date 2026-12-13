@@ -20,7 +20,6 @@ const (
 	defsRef       = "#/$defs/"
 )
 
-// RegisterSavedPost puts SavedPost in the components: CreateItemRequest flattens it, so no operation names it.
 func RegisterSavedPost(api huma.API) {
 	api.OpenAPI().Components.Schemas.Schema(reflect.TypeFor[sources.SavedPost](), true, "")
 }

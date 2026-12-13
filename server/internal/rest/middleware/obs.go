@@ -61,7 +61,7 @@ func RequestLog(logger *zap.Logger) func(http.Handler) http.Handler {
 
 func newRequestID() string {
 	b := make([]byte, 16)
-	_, _ = rand.Read(b) // never fails on supported platforms
+	_, _ = rand.Read(b)
 
 	return hex.EncodeToString(b)
 }

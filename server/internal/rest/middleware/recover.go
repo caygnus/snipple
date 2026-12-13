@@ -31,7 +31,6 @@ func Recover(an *analytics.Client, logger *zap.Logger) func(http.Handler) http.H
 }
 
 func report(w http.ResponseWriter, r *http.Request, an *analytics.Client, logger *zap.Logger, rec any) {
-	// net/http's own signal to drop the connection, not a failure.
 	if err, ok := rec.(error); ok && errors.Is(err, http.ErrAbortHandler) {
 		panic(rec) //nolint:forbidigo // ErrAbortHandler must keep unwinding
 	}

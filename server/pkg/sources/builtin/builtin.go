@@ -1,5 +1,3 @@
-// Package builtin registers the seven built-in adapters. It sits beside sources, not inside it,
-// because the adapters import sources and Go forbids the cycle.
 package builtin
 
 import (

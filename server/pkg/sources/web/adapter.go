@@ -41,7 +41,7 @@ func Canonicalize(u *url.URL) string {
 
 	out := "https://" + host + strings.TrimRight(u.EscapedPath(), "/")
 	if len(q) > 0 {
-		out += "?" + q.Encode() // Encode sorts by key
+		out += "?" + q.Encode()
 	}
 
 	return out

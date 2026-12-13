@@ -8,7 +8,6 @@ type ListPlatformsInput struct{}
 
 type ListPlatformsOutput struct{ Body []PlatformInfo }
 
-// CreateImportForm is the multipart body: the server sniffs the file's bytes, so there is no content-type restriction.
 type CreateImportForm struct {
 	File     huma.FormFile `form:"file" required:"true" doc:"At most 100 MB: .zip, .json, .ndjson or .csv."`
 	Platform string        `form:"platform" pattern:"^[a-z0-9][a-z0-9-]{0,39}$" doc:"A slug; detected when absent."`

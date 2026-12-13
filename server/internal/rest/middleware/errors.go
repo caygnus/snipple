@@ -13,8 +13,6 @@ import (
 	"github.com/caygnus/snipple/server/internal/reqctx"
 )
 
-// UseErrorShape sends every API error through ierr.Respond; a 5xx is logged and reported, never shown.
-// shortcut: Huma keeps these hooks global, so the last API built wins; fine for one API per process.
 func UseErrorShape(an *analytics.Client, logger *zap.Logger) {
 	huma.NewError = newError
 	huma.NewErrorWithContext = func(ctx huma.Context, status int, msg string, errs ...error) huma.StatusError {

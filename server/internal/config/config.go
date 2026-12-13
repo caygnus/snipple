@@ -20,8 +20,6 @@ var (
 	ErrUnknownMode = errors.New("unknown mode")
 )
 
-// Embedded, not read from disk: each binary runs from its own working directory.
-//
 //go:embed config.yaml
 var defaults []byte
 
@@ -200,7 +198,7 @@ func decodeHook() mapstructure.DecodeHookFunc { //nolint:ireturn // mapstructure
 
 func newValidator() *validator.Validate {
 	validate := validator.New(validator.WithRequiredStructEnabled())
-	// A Decimal is checked (gt=0, ...) through its nearest float, which is exact enough for a limit.
+
 	validate.RegisterCustomTypeFunc(func(v reflect.Value) any {
 		d, _ := reflect.TypeAssert[decimal.Decimal](v)
 
@@ -217,8 +215,6 @@ func newValidator() *validator.Validate {
 	return validate
 }
 
-// bindEnvs binds each leaf key to the variable in its env tag, recording key →
-// variable for errors. Limits have no tag; limits.free.saves is SNIPPLE_LIMIT_FREE_SAVES.
 func bindEnvs(v *viper.Viper, t reflect.Type, prefix string, envs map[string]string) {
 	for field := range t.Fields() {
 		if !field.IsExported() {
@@ -236,7 +232,7 @@ func bindEnvs(v *viper.Viper, t reflect.Type, prefix string, envs map[string]str
 		if env == "" {
 			env = "SNIPPLE_LIMIT_" + strings.ToUpper(strings.NewReplacer("limits.", "", ".", "_").Replace(key))
 		}
-		// BindEnv fails only when given no key.
+
 		_ = v.BindEnv(key, env)
 		envs[key] = env
 	}

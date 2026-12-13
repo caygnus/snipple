@@ -23,8 +23,6 @@ import (
 	"github.com/caygnus/snipple/server/internal/webui"
 )
 
-// HTTP server timeouts: reads are long enough for an upload, and no global body limit applies
-// because each operation caps its own body.
 const (
 	readHeaderTimeout = 5 * time.Second
 	readTimeout       = 60 * time.Second

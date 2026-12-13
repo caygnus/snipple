@@ -16,16 +16,16 @@ type QuotaKind string
 
 type Quota interface {
 	Reserve(ctx context.Context, userID uuid.UUID, kind QuotaKind, n int64) (ok bool, err error)
-	Record(ctx context.Context, userID uuid.UUID, kind QuotaKind, n int64) error // no limit check
+	Record(ctx context.Context, userID uuid.UUID, kind QuotaKind, n int64) error
 }
 
 type CompleteRequest struct {
 	Model, System, Prompt string
-	Images                [][]byte       // JPEG, PNG or WebP bytes, at most 3
-	JSONSchema            map[string]any // nil means plain text
+	Images                [][]byte
+	JSONSchema            map[string]any
 	MaxTokens             int
-	UserID                uuid.UUID // for ai_tokens usage; uuid.Nil is not billed to a user
-	Purpose               string    // understand, rerank or ask: for logs and spend
+	UserID                uuid.UUID
+	Purpose               string
 }
 
 type CompleteResponse struct {
@@ -50,11 +50,8 @@ type AI interface {
 
 var ErrAIDisabled = errors.New("ai disabled")
 
-// ErrAIPermanent wraps a failure retrying cannot fix: invalid output, unsupported audio.
-// A refusal is CompleteResponse.Refused with a nil error.
 var ErrAIPermanent = errors.New("ai permanent failure")
 
-// AIUnavailableError means the spend cap or an open circuit: snooze until RetryAt.
 type AIUnavailableError struct {
 	RetryAt time.Time
 	Reason  string
@@ -80,17 +77,16 @@ type SearchResult struct {
 
 type Searcher interface {
 	Search(ctx context.Context, userID uuid.UUID, p SearchParams) (SearchResult, error)
-	// Related is up to n nearest items saved before itemID (exact cosine); empty when itemID has no embedding yet.
+
 	Related(ctx context.Context, userID uuid.UUID, itemID string, n int) ([]items.Card, error)
 }
 
-// SaveRequest is a save from any caller: CreateItemRequest's fields, plus Note for callers that build no SavedPost note.
 type SaveRequest struct {
 	Post         sources.SavedPost
-	Source       string // app, extension or telegram
+	Source       string
 	ThumbnailURL string
-	Note         string  // non-empty wins over Post.Note
-	CollectionID *string // optional: file the item into this folder
+	Note         string
+	CollectionID *string
 }
 
 type SaveResult struct {
@@ -104,10 +100,9 @@ type ItemSaver interface {
 }
 
 type BillingAccount interface {
-	CancelSubscription(ctx context.Context, userID uuid.UUID) error // idempotent
+	CancelSubscription(ctx context.Context, userID uuid.UUID) error
 }
 
 type TelegramSender interface {
-	// SendToUser is (false, nil) when the user has no linked chat or the bot is off.
 	SendToUser(ctx context.Context, userID uuid.UUID, text string) (sent bool, err error)
 }

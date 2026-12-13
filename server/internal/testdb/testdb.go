@@ -1,5 +1,3 @@
-// Package testdb gives tests a real local Supabase: an app_rw pool, an owner pool for
-// fixtures and real auth users. It never migrates; run bun run db:reset first.
 package testdb
 
 import (
@@ -25,8 +23,8 @@ import (
 const AppRWURL = "postgresql://app_rw:app_rw_local@127.0.0.1:54322/postgres" //nolint:gosec // the fixed local password
 
 type Env struct {
-	Pool        *pgxpool.Pool // app_rw
-	Owner       *pgxpool.Pool // fixtures only
+	Pool        *pgxpool.Pool
+	Owner       *pgxpool.Pool
 	SupabaseURL string
 	AnonKey     string
 	ServiceKey  string

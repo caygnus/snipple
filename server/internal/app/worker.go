@@ -23,7 +23,6 @@ const (
 	periodicWorkers = 2
 )
 
-// gracefulStop lets running jobs finish before they are canceled; the worker's fx stop timeout is 115 s.
 const gracefulStop = 110 * time.Second
 
 func WorkerModule() fx.Option { //nolint:ireturn // fx modules are only available as fx.Option
@@ -79,7 +78,6 @@ func runWorker(p runParams) {
 				}
 			}
 
-			// River refuses to start with no worker; until a lane registers one the process idles.
 			if len(p.Workers) == 0 {
 				p.Logger.Warn("no_workers_registered")
 

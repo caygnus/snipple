@@ -26,7 +26,6 @@ type CreateItemOutput struct {
 	Body   CreateItemResponse
 }
 
-// UploadItemForm is the multipart body: meta is the CreateItemRequest JSON, a text field and not a file.
 type UploadItemForm struct {
 	Meta   string          `form:"meta" required:"true" doc:"CreateItemRequest as JSON."`
 	Audio  huma.FormFile   `form:"audio" contentType:"audio/*,video/mp4" doc:"At most 25 MB."`

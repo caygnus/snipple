@@ -16,7 +16,6 @@ func Open(ctx context.Context, url string) (*pgxpool.Pool, error) {
 		return nil, fmt.Errorf("parse database url: %w", err)
 	}
 
-	// The vector extension lives in schema extensions; RegisterTypes must find its type.
 	cfg.ConnConfig.RuntimeParams["search_path"] = "public, extensions"
 	cfg.AfterConnect = pgxvec.RegisterTypes
 
@@ -28,11 +27,8 @@ func Open(ctx context.Context, url string) (*pgxpool.Pool, error) {
 	return pool, nil
 }
 
-// WithUser runs fn in a transaction scoped to userID: row-level security sees that user
-// and no other. It rolls back on an error or a panic, and panics again.
 func WithUser(ctx context.Context, pool *pgxpool.Pool, userID uuid.UUID, fn func(tx pgx.Tx) error) error {
 	return inTx(ctx, pool, func(tx pgx.Tx) error {
-		// is_local = true: the setting dies with the transaction.
 		if _, err := tx.Exec(ctx, "select set_config('app.user_id', $1, true)", userID.String()); err != nil {
 			return fmt.Errorf("set app.user_id: %w", err)
 		}
@@ -41,8 +37,6 @@ func WithUser(ctx context.Context, pool *pgxpool.Pool, userID uuid.UUID, fn func
 	})
 }
 
-// WithSystem runs fn in a transaction with no user. Only global tables (ai_spend,
-// payment_events), River inserts outside a user and SECURITY DEFINER functions belong here.
 func WithSystem(ctx context.Context, pool *pgxpool.Pool, fn func(tx pgx.Tx) error) error {
 	return inTx(ctx, pool, fn)
 }

@@ -12,7 +12,5 @@ type User struct {
 }
 
 type Repository interface {
-	// EnsureUser creates the user's row on first sight and returns the stored user.
-	// A user with no auth.users row (a deleted account) is ierr.CodeAccountDeleted.
 	EnsureUser(ctx context.Context, user User) (User, error)
 }

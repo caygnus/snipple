@@ -1,5 +1,3 @@
-// Package portstest has fakes of the ports for other lanes' tests: each records its calls in
-// Calls and returns what the test scripted. Set the fields before use and read Calls after the code under test returns.
 package portstest
 
 import (
@@ -80,7 +78,7 @@ type FakeSearcher struct {
 	Results      []ports.SearchResult
 	Err          error
 	RelatedCalls []RelatedCall
-	RelatedCards []items.Card // what Related returns, at most n of them
+	RelatedCards []items.Card
 }
 
 func (f *FakeSearcher) Search(_ context.Context, userID uuid.UUID, p ports.SearchParams) (ports.SearchResult, error) {

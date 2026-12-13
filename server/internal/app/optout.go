@@ -12,7 +12,6 @@ import (
 	"github.com/caygnus/snipple/server/internal/db"
 )
 
-// NewUsageOptOut reads a user's "Share usage data" switch; a user with no row has not opted out.
 func NewUsageOptOut(pool *pgxpool.Pool) analytics.UsageOptOut {
 	return func(ctx context.Context, userID uuid.UUID) (bool, error) {
 		var optedOut bool

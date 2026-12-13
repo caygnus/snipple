@@ -32,7 +32,6 @@ func (s *Store) path(key string) (string, error) {
 
 func (s *Store) Path(key string) (string, error) { return s.path(key) }
 
-// Put writes r to key atomically (temp file, then rename); past maxBytes it fails with ErrTooLarge and leaves nothing.
 func (s *Store) Put(ctx context.Context, key string, r io.Reader, maxBytes int64) (int64, error) {
 	dest, err := s.path(key)
 	if err != nil {
