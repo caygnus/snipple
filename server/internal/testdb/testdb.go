@@ -140,19 +140,8 @@ func (e *Env) NewUser(t *testing.T) User {
 	email := fmt.Sprintf("test-%s@example.test", uuid.NewString()) //nolint:forbidigo // a throwaway email, not an entity id
 	password := uuid.NewString()                                   //nolint:forbidigo // a throwaway password
 
-	var created struct {
-		ID uuid.UUID `json:"id"`
-	}
-
-	e.post(ctx, t, "/auth/v1/admin/users", e.ServiceKey, map[string]any{
-		"email": email, "password": password, "email_confirm": true,
-	}, &created)
-
-	var session struct {
-		AccessToken string `json:"access_token"`
-	}
-
-	e.post(ctx, t, "/auth/v1/token?grant_type=password", e.AnonKey, map[string]any{"email": email, "password": password}, &session)
+	created := post[createUser, userID](ctx, t, e, "/auth/v1/admin/users", e.ServiceKey, createUser{Email: email, Password: password, EmailConfirm: true})
+	session := post[signIn, tokens](ctx, t, e, "/auth/v1/token?grant_type=password", e.AnonKey, signIn{Email: email, Password: password})
 
 	err := db.WithUser(ctx, e.Pool, created.ID, func(tx pgx.Tx) error {
 		_, err := tx.Exec(ctx, "insert into app.users (id, email) values ($1, $2)", created.ID, email)
@@ -166,7 +155,7 @@ func (e *Env) NewUser(t *testing.T) User {
 	return User{ID: created.ID, Email: email, AccessToken: session.AccessToken}
 }
 
-func (e *Env) post(ctx context.Context, t *testing.T, path, key string, body, out any) {
+func post[B, R any](ctx context.Context, t *testing.T, e *Env, path, key string, body B) R {
 	t.Helper()
 
 	raw, err := json.Marshal(body)
@@ -194,7 +183,28 @@ func (e *Env) post(ctx context.Context, t *testing.T, path, key string, body, ou
 		t.Fatalf("post %s: status %d", path, resp.StatusCode)
 	}
 
-	if err := json.NewDecoder(resp.Body).Decode(out); err != nil {
+	var out R
+	if err := json.NewDecoder(resp.Body).Decode(&out); err != nil {
 		t.Fatalf("decode %s: %v", path, err)
 	}
+
+	return out
 }
+
+type (
+	createUser struct {
+		Email        string `json:"email"`
+		Password     string `json:"password"`
+		EmailConfirm bool   `json:"email_confirm"`
+	}
+	signIn struct {
+		Email    string `json:"email"`
+		Password string `json:"password"`
+	}
+	userID struct {
+		ID uuid.UUID `json:"id"`
+	}
+	tokens struct {
+		AccessToken string `json:"access_token"`
+	}
+)
