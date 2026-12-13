@@ -11,6 +11,7 @@ import (
 	"github.com/omkar273/snipple/server/internal/service/ai"
 	"github.com/omkar273/snipple/server/internal/service/billing"
 	"github.com/omkar273/snipple/server/internal/service/items"
+	"github.com/omkar273/snipple/server/internal/service/ops"
 	"github.com/omkar273/snipple/server/internal/service/quota"
 	"github.com/omkar273/snipple/server/internal/service/search"
 	"github.com/omkar273/snipple/server/internal/service/telegram"
@@ -42,8 +43,10 @@ func provideHandlers() []api.Handlers { return nil }
 
 func provideRoutes() []Route { return nil }
 
-func provideWorkers() []WorkerReg { return nil }
+func provideWorkers(p service.Params, n *tgnotify.Sender) []WorkerReg {
+	return []WorkerReg{ops.Register(p, n)}
+}
 
-func providePeriodic() []*river.PeriodicJob { return nil }
+func providePeriodic() []*river.PeriodicJob { return []*river.PeriodicJob{ops.PeriodicJob()} }
 
 func provideBackground() []Background { return nil }
