@@ -1,45 +1,102 @@
 package com.caygnus.snipple
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.viewModels
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.viewModelFactory
+import androidx.lifecycle.viewmodel.initializer
+import androidx.navigation.NavDestination.Companion.hasRoute
+import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import com.caygnus.snipple.auth.AuthPhase
+import com.caygnus.snipple.auth.AuthViewModel
+import com.caygnus.snipple.auth.ServerRoute
+import com.caygnus.snipple.auth.SignInRoute
+import com.caygnus.snipple.auth.WelcomeRoute
+import com.caygnus.snipple.auth.ui.ServerScreen
+import com.caygnus.snipple.auth.ui.SignInScreen
+import com.caygnus.snipple.auth.ui.WelcomeScreen
+import com.caygnus.snipple.link.LinkIntent
+import com.caygnus.snipple.link.LinkTarget
+import com.caygnus.snipple.link.PendingLinks
 import com.caygnus.snipple.ui.theme.SnippleTheme
 import kotlinx.serialization.Serializable
 
 @Serializable
 data object HomeRoute
 
-@Serializable
-data object SignInRoute
-
 class MainActivity : ComponentActivity() {
+    private val services get() = (application as SnippleApplication).services
+
+    private val auth: AuthViewModel by viewModels {
+        viewModelFactory { initializer { AuthViewModel(services.auth, services.connection) } }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
-        installSplashScreen()
+        installSplashScreen().setKeepOnScreenCondition { auth.phase.value == AuthPhase.Loading }
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        services.pendingLinks.restore()
+        if (savedInstanceState == null) handle(intent)
         setContent {
             SnippleTheme {
-                Surface(color = SnippleTheme.colors.surfacePage) { SnippleNavHost() }
+                Surface(color = SnippleTheme.colors.surfacePage) {
+                    if (auth.phase.collectAsStateWithLifecycle().value == AuthPhase.Loading) Box(Modifier.fillMaxSize()) else SnippleNavHost(auth, services.pendingLinks)
+                }
             }
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handle(intent)
+    }
+
+    private fun handle(intent: Intent) {
+        val link = LinkIntent.from(intent) ?: return
+        if (link.target == LinkTarget.Auth) auth.linkReturned(intent) else services.pendingLinks.open(link)
     }
 }
 
 @Composable
-private fun SnippleNavHost() {
+private fun SnippleNavHost(auth: AuthViewModel, pendingLinks: PendingLinks) {
     val navController = rememberNavController()
-    NavHost(navController, startDestination = SignInRoute) {
-        composable<HomeRoute> { Box(Modifier.fillMaxSize()) }
-        composable<SignInRoute> { Box(Modifier.fillMaxSize()) }
+    val phase by auth.phase.collectAsStateWithLifecycle()
+    val start = remember { if (phase == AuthPhase.SignedIn) HomeRoute else if (auth.config.value != null) SignInRoute else WelcomeRoute }
+    LaunchedEffect(phase) { navController.reachSession(phase == AuthPhase.SignedIn) }
+    NavHost(navController, startDestination = start) {
+        composable<HomeRoute> {
+            LaunchedEffect(Unit) { pendingLinks.next.collect(pendingLinks::taken) }
+            Box(Modifier.fillMaxSize())
+        }
+        composable<WelcomeRoute> { WelcomeScreen(onContinue = { navController.navigate(SignInRoute) }) }
+        composable<SignInRoute> { SignInScreen(auth, onOwnServer = { navController.navigate(ServerRoute) }) }
+        composable<ServerRoute> {
+            ServerScreen(auth, onBack = navController::popBackStack, onConnected = { navController.popBackStack(SignInRoute, inclusive = false) })
+        }
+    }
+}
+
+private fun NavHostController.reachSession(signedIn: Boolean) {
+    val onHome = currentDestination?.hasRoute<HomeRoute>() == true
+    when {
+        signedIn && !onHome -> navigate(HomeRoute) { popUpTo(graph.id) { inclusive = true } }
+        !signedIn && onHome -> navigate(SignInRoute) { popUpTo(graph.id) { inclusive = true } }
     }
 }

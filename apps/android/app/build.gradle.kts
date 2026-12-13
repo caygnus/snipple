@@ -30,6 +30,9 @@ android {
         versionName = setting("versionName", "0.0.0-dev")
         buildConfigField("String", "DEFAULT_SERVER_URL", quoted(setting("defaultServerUrl", "https://<api-host>")))
         buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", quoted(setting("googleWebClientId")))
+        val appLinkHost = setting("appLinkHost", "<web-host>")
+        buildConfigField("String", "APP_LINK_HOST", quoted(appLinkHost))
+        manifestPlaceholders["appLinkHost"] = appLinkHost
     }
 
     buildTypes {
