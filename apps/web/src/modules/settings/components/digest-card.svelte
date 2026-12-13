@@ -69,7 +69,7 @@
   </div>
   <p class="text-caption text-text-secondary">
     The web app has no notifications. Your digest goes to Telegram and the
-    Android app.{#if !me.telegram_linked}
-      Link Telegram below to get it here.{/if}
+    Android app.
+    {#if !me.telegram_linked}Link Telegram below to get it here.{/if}
   </p>
 </Card>
