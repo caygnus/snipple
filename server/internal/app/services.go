@@ -5,12 +5,16 @@ import (
 	"go.uber.org/fx"
 
 	"github.com/omkar273/snipple/server/internal/api"
+	accountapi "github.com/omkar273/snipple/server/internal/api/v1/account"
 	askapi "github.com/omkar273/snipple/server/internal/api/v1/ask"
 	itemsapi "github.com/omkar273/snipple/server/internal/api/v1/items"
 	searchapi "github.com/omkar273/snipple/server/internal/api/v1/search"
 	"github.com/omkar273/snipple/server/internal/config"
+	domainaccount "github.com/omkar273/snipple/server/internal/domain/account"
 	"github.com/omkar273/snipple/server/internal/domain/ports"
+	postgresaccount "github.com/omkar273/snipple/server/internal/repository/postgres/account"
 	"github.com/omkar273/snipple/server/internal/service"
+	"github.com/omkar273/snipple/server/internal/service/account"
 	"github.com/omkar273/snipple/server/internal/service/ai"
 	asksvc "github.com/omkar273/snipple/server/internal/service/ask"
 	"github.com/omkar273/snipple/server/internal/service/billing"
@@ -37,6 +41,9 @@ func ServiceModule() fx.Option { //nolint:ireturn // fx modules are only availab
 		fx.Annotate(telegram.NewSender, fx.As(new(ports.TelegramSender))),
 		fx.Annotate(billing.NewAccount, fx.As(new(ports.BillingAccount))),
 
+		fx.Annotate(postgresaccount.New, fx.As(new(domainaccount.Repository))),
+		account.New,
+
 		provideHandlers,
 		provideRoutes,
 		provideWorkers,
@@ -45,11 +52,17 @@ func ServiceModule() fx.Option { //nolint:ireturn // fx modules are only availab
 	))
 }
 
-func provideHandlers(searcher ports.Searcher, saver *items.Saver, asker *asksvc.Service) []api.Handlers {
-	return []api.Handlers{searchapi.Handlers(searcher), itemsapi.Handlers(saver), askapi.Handlers(asker)}
+func provideHandlers(
+	searcher ports.Searcher, saver *items.Saver, accounts *account.Service, cfg *config.Configuration, asker *asksvc.Service,
+) []api.Handlers {
+	return []api.Handlers{
+		searchapi.Handlers(searcher), itemsapi.Handlers(saver), accountapi.Handlers(accounts, cfg), askapi.Handlers(asker),
+	}
 }
 
-func provideRoutes() []Route { return nil }
+func provideRoutes(cfg *config.Configuration) []Route {
+	return []Route{{Pattern: "GET /.well-known/assetlinks.json", Handler: account.AssetLinks(cfg)}}
+}
 
 func provideWorkers(p service.Params, n *tgnotify.Sender) []WorkerReg {
 	return []WorkerReg{ops.Register(p, n)}
