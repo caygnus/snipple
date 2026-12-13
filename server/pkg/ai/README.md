@@ -9,7 +9,12 @@ The one client for the Vercel AI Gateway: Claude (`Complete`, `Understand`), emb
 - `Embed(ctx, model, texts, inputType)`: `POST {base}/v1/embeddings`, 128 inputs per request, 30 s. Every vector must have 1024 dimensions and is normalised to unit length.
 - `Transcribe(ctx, model, audio, mediaType)`: `POST {base}/v4/ai/transcription-model` with `ai-model-id` and `ai-transcription-model-specification-version: 4`, 120 s. `Seconds = ceil(durationInSeconds)`.
 
-Every call with usage adds its cost (USD micros) to `SpendStore.Add` for today, UTC. The kill switch, spend cap and circuit breaker belong to L1-03b; `Config` carries their fields, `ErrDisabled` and `UnavailableError` are declared here.
+Every call with usage adds its cost (USD micros) to `SpendStore.Add` for today, UTC. 
+## Guards
+
+Before every call, in order: `Enabled == false` returns `ErrDisabled` (no request); an open breaker returns `*UnavailableError{RetryAt: openUntil, Reason: "circuit_open"}`; today's spend (UTC) at or above `DailyBudgetUSD` returns `*UnavailableError{RetryAt: next UTC midnight, Reason: "spend_cap"}`. A zero `DailyBudgetUSD` blocks every call. Calls in flight when the cap is reached finish and are counted.
+
+The breaker is per `Client`. Each method call that returns a transient error adds one failure (a `Complete` the SDK retried once is one failure); `BreakerFailures` (default 5) opens it for `BreakerOpen` (default 3 minutes). A success resets the count; permanent errors and refusals change nothing. After the open time the first transient failure reopens it at once and the first success closes it.
 
 ## Error classes
 

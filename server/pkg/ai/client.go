@@ -8,6 +8,7 @@ import (
 	"io"
 	"net/http"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/shopspring/decimal"
@@ -61,6 +62,10 @@ type Client struct {
 	cfg    Config
 	spend  SpendStore
 	prices map[string]Price
+
+	mu        sync.Mutex
+	failures  int
+	openUntil time.Time
 }
 
 func New(cfg Config, spend SpendStore) (*Client, error) {
@@ -93,7 +98,7 @@ func (c *Client) record(ctx context.Context, u Usage) error {
 		return nil
 	}
 
-	return c.spend.Add(ctx, c.cfg.Now().UTC().Truncate(24*time.Hour), u.CostMicros)
+	return c.spend.Add(ctx, c.today(), u.CostMicros)
 }
 
 func (c *Client) usage(model string, in, out int64, seconds int, took time.Duration) Usage {
