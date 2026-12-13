@@ -44,7 +44,12 @@ func main() {
 		os.Exit(1)
 	}
 
-	err = run(os.Args[1], logger)
+	if os.Args[1] == config.ModeMigrate {
+		err = runMigrate(logger)
+	} else {
+		err = run(os.Args[1], logger)
+	}
+
 	if err != nil {
 		// The config error names a variable, never its value.
 		logger.Error("process_crashed", zap.String("mode", os.Args[1]), zap.Error(err))
