@@ -1,0 +1,19 @@
+{
+  "synthetic": true,
+  "business_id": "bus_test",
+  "type": "subscription.updated",
+  "timestamp": "2027-01-15T00:00:00Z",
+  "data": {
+    "payload_type": "Subscription",
+    "subscription_id": "sub_test",
+    "status": "active",
+    "next_billing_date": "2027-02-15T00:00:00Z",
+    "cancel_at_next_billing_date": false,
+    "customer": {
+      "customer_id": "cus_test",
+      "email": "test@example.com",
+      "name": "Test"
+    },
+    "metadata": {}
+  }
+}
