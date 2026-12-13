@@ -23,7 +23,7 @@ Every client needs the server's settings at start, the user's profile, usage and
 - `deleteMe` (`confirm == "DELETE"`, else 422):
   1. List all item and import ids, archived included.
   2. `CancelSubscription` through the `ports.BillingAccount` fx param (never `*billing.Service`) (D16); error → 502 `upstream_failed`.
-  3. `DELETE {SUPABASE_URL}/auth/v1/admin/users/{id}` with the secret key, 10 s timeout; 200/204/404 → ok, else 502 `upstream_failed`. Rows cascade (A-04's `on delete cascade` from `auth.users` to `app.users` to every user table). Then `auth.Forget(userID)`.
+  3. `DELETE {SUPABASE_URL}/auth/v1/admin/users/{id}` with the secret key, 10 s timeout; 200/204/404 → ok, else 502 `upstream_failed`. Rows cascade (A-04's `on delete cascade` from `auth.users` to `app.users` to every user table). Then `verifier.Forget(userID)`.
   4. Delete `items/<id>/` and `imports/<id>/` media (errors logged). 204. Log `account_deleted` with `user_id`, `items`.
 - Retrying `deleteMe` after a partial failure works (idempotent).
 - Tests (deletion tests need the local Supabase and use `portstest.FakeBilling`): `TestGetConfigNoAuth` (with `play_url`), `TestAssetLinks`, `TestGetMeUsage`, `TestUpdateMe` (with `auto_file` round-trip), `TestDeleteMeLocal`, `TestDeleteMeBillingFails`, `TestDeleteMeAdminFails`, `TestIsolationAccount`.
@@ -37,7 +37,7 @@ Every client needs the server's settings at start, the user's profile, usage and
 
 - `ports.BillingAccount` and `portstest.FakeBilling` from A-07 (the real `CancelSubscription` is L7-08's, bound by the Lane 7 module; this ticket does not wait for it).
 - `cfg.PlanLimits`, `cfg.WebAppURL()`, `cfg.BillingEnabled()`, `cfg.PushEnabled()`, `cfg.Supabase`, `cfg.Android` (incl. `PlayURL`), `cfg.Telegram.BotUsername`, `cfg.Server.PublicURL` from A-02.
-- Contract operations from A-03; `app.users`, `app.usage` from A-04; `WithUser`, `testdb` from A-05; `auth.Forget`, 401 `account_deleted` from A-06; `*media.Store` (`Delete(prefix)`), the `routes` group from A-07.
+- Contract operations from A-03; `app.users`, `app.usage` from A-04; `WithUser`, `testdb` from A-05; `verifier.Forget`, 401 `account_deleted` from A-06; `*media.Store` (`Delete(prefix)`), the `routes` group from A-07.
 
 ## Out of scope
 

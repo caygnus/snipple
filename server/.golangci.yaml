@@ -380,6 +380,8 @@ linters:
         - pattern: ^context\.(Background|TODO)$
           pkg: ^context$
           msg: take ctx from the caller
+    ireturn:
+      allow: [anon, error, empty, stdlib, generic]
     funlen:
       lines: 60
       statements: 40

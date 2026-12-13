@@ -16,6 +16,8 @@ import (
 	"github.com/caygnus/snipple/server/internal/auth"
 	"github.com/caygnus/snipple/server/internal/config"
 	"github.com/caygnus/snipple/server/internal/db"
+	domainauth "github.com/caygnus/snipple/server/internal/domain/auth"
+	postgresauth "github.com/caygnus/snipple/server/internal/repository/postgres/auth"
 	"github.com/caygnus/snipple/server/pkg/media"
 	"github.com/caygnus/snipple/server/pkg/sources"
 )
@@ -64,6 +66,7 @@ func CoreModule() fx.Option { //nolint:ireturn // fx modules are only available 
 		fx.Provide(NewUsageOptOut),
 		fx.Provide(newAnalytics),
 		fx.Provide(auth.JWTConfig),
+		fx.Provide(fx.Annotate(postgresauth.New, fx.As(new(domainauth.Repository)))),
 		fx.Provide(auth.NewVerifier),
 	)
 }
