@@ -44,7 +44,9 @@
           "type": "string"
         }
       },
-      "required": ["url"],
+      "required": [
+        "url"
+      ],
       "type": "object"
     },
     "LinkCard": {
@@ -67,7 +69,9 @@
           "type": "string"
         }
       },
-      "required": ["url"],
+      "required": [
+        "url"
+      ],
       "type": "object"
     },
     "MediaHint": {
@@ -93,7 +97,12 @@
           "type": "string"
         },
         "kind": {
-          "enum": ["video", "audio", "image", "document"],
+          "enum": [
+            "video",
+            "audio",
+            "image",
+            "document"
+          ],
           "type": "string"
         },
         "mime_type": {
@@ -115,7 +124,10 @@
           "type": "integer"
         }
       },
-      "required": ["kind", "url"],
+      "required": [
+        "kind",
+        "url"
+      ],
       "type": "object"
     },
     "PostRef": {
@@ -129,7 +141,10 @@
             "$ref": "#/$defs/CaptionTrack"
           },
           "maxItems": 10,
-          "type": ["array", "null"]
+          "type": [
+            "array",
+            "null"
+          ]
         },
         "card": {
           "$ref": "#/$defs/LinkCard"
@@ -163,7 +178,10 @@
             "$ref": "#/$defs/MediaHint"
           },
           "maxItems": 20,
-          "type": ["array", "null"]
+          "type": [
+            "array",
+            "null"
+          ]
         },
         "platform": {
           "pattern": "^[a-z0-9][a-z0-9-]{0,39}$",
@@ -194,7 +212,10 @@
             "type": "string"
           },
           "maxItems": 50,
-          "type": ["array", "null"]
+          "type": [
+            "array",
+            "null"
+          ]
         },
         "text": {
           "maxLength": 200000,
@@ -216,7 +237,9 @@
           "type": "string"
         }
       },
-      "required": ["url"],
+      "required": [
+        "url"
+      ],
       "type": "object"
     }
   },
@@ -232,7 +255,10 @@
         "$ref": "#/$defs/CaptionTrack"
       },
       "maxItems": 10,
-      "type": ["array", "null"]
+      "type": [
+        "array",
+        "null"
+      ]
     },
     "card": {
       "$ref": "#/$defs/LinkCard"
@@ -243,7 +269,10 @@
         "type": "string"
       },
       "maxItems": 20,
-      "type": ["array", "null"]
+      "type": [
+        "array",
+        "null"
+      ]
     },
     "community": {
       "maxLength": 200,
@@ -277,7 +306,10 @@
         "$ref": "#/$defs/MediaHint"
       },
       "maxItems": 20,
-      "type": ["array", "null"]
+      "type": [
+        "array",
+        "null"
+      ]
     },
     "note": {
       "maxLength": 5000,
@@ -319,7 +351,10 @@
         "type": "string"
       },
       "maxItems": 50,
-      "type": ["array", "null"]
+      "type": [
+        "array",
+        "null"
+      ]
     },
     "text": {
       "maxLength": 200000,
@@ -341,7 +376,9 @@
       "type": "string"
     }
   },
-  "required": ["url"],
+  "required": [
+    "url"
+  ],
   "title": "snipple.post.v1",
   "type": "object"
 }

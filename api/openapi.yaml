@@ -3006,33 +3006,33 @@ paths:
       tags:
         - telegram
 x-raw-routes:
-  - auth: none
+  - route: GET /healthz
     lane: A
-    route: GET /healthz
-  - auth: none
+    auth: none
+  - route: GET /platform-icons/{slug}.svg
     lane: "2"
-    route: GET /platform-icons/{slug}.svg
-  - auth: none
+    auth: none
+  - route: GET /c/{slug}
     lane: "6"
-    route: GET /c/{slug}
-  - auth: mcp token
+    auth: none
+  - route: POST /mcp
     lane: "6"
-    route: POST /mcp
-  - auth: mcp token
+    auth: mcp token
+  - route: GET /mcp
     lane: "6"
-    route: GET /mcp
-  - auth: mcp token
+    auth: mcp token
+  - route: DELETE /mcp
     lane: "6"
-    route: DELETE /mcp
-  - auth: none
+    auth: mcp token
+  - route: GET /.well-known/oauth-protected-resource
     lane: "6"
-    route: GET /.well-known/oauth-protected-resource
-  - auth: none
+    auth: none
+  - route: GET /.well-known/oauth-protected-resource/mcp
     lane: "6"
-    route: GET /.well-known/oauth-protected-resource/mcp
-  - auth: none
+    auth: none
+  - route: GET /.well-known/assetlinks.json
     lane: "7"
-    route: GET /.well-known/assetlinks.json
-  - auth: basic
+    auth: none
+  - route: /admin/river/
     lane: C
-    route: /admin/river/
+    auth: basic
