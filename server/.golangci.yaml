@@ -139,7 +139,12 @@ linters:
             - pkg: math/rand$
               desc: use math/rand/v2, or crypto/rand for anything secret
         layers-below-api:
-          files: ["**/internal/service/**", "**/internal/repository/**", "**/internal/domain/**"]
+          files:
+            [
+              "**/internal/service/**",
+              "**/internal/repository/**",
+              "**/internal/domain/**",
+            ]
           deny:
             - pkg: github.com/caygnus/snipple/server/internal/api
               desc: layers import downward only (api, then service, then domain and repository)
