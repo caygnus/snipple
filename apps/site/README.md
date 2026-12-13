@@ -16,6 +16,7 @@ bun run --cwd apps/site check-types  # astro check
 | `src/pricing.ts` | Plan names and limits. The numbers are placeholders until `docs/product.md` sets them (plans README P7). |
 | `src/content/docs/` | Docs pages, one Markdown file each, ordered by `order`. Seeded from `docs/self-host.md` and `docs/faq.md`; the site now owns its copy. |
 | `src/content/blog/` | Posts, one Markdown file each, with a `date`. |
+| `public/` | `og.png` (1200 by 630 share image), `apple-touch-icon.png`, `favicon.svg` and `robots.txt`. The sitemap is built from the pages and content collections by `src/pages/sitemap.xml.ts`. |
 | `src/styles/site.css` | Site styles on top of `@snipple/ui/styles` (brand tokens, Hanken Grotesk). Fraunces italic is bundled here for the quote card. |
 
 Copy and design follow `docs/brand/` (voice, colour, type).

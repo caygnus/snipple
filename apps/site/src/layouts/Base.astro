@@ -8,13 +8,17 @@ interface Props {
   title?: string;
   description?: string;
   active?: string;
+  noindex?: boolean;
 }
 
 const {
   title,
   description = "Remember what they said? That's enough to find the video or post you saved.",
   active,
+  noindex = false,
 } = Astro.props;
+const canonical = new URL(Astro.url.pathname.replace(/(\/index)?\.html$/, ""), Astro.site);
+const image = new URL("/og.png", Astro.site);
 const fullTitle = title ? `${title} · Snipple` : "Snipple: find what you saved";
 ---
 
@@ -25,8 +29,21 @@ const fullTitle = title ? `${title} · Snipple` : "Snipple: find what you saved"
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{fullTitle}</title>
     <meta name="description" content={description} />
-    <link rel="canonical" href={new URL(Astro.url.pathname.replace(/(\/index)?\.html$/, ""), Astro.site)} />
+    <link rel="canonical" href={canonical} />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta name="theme-color" content="#faf9f6" />
+    {noindex && <meta name="robots" content="noindex" />}
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Snipple" />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={image} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="A search for 'that pasta place near the station' returning the line someone said, with the matched words highlighted." />
+    <meta name="twitter:card" content="summary_large_image" />
     <script is:inline>
       try {
         const saved = localStorage.getItem("snipple-theme");
