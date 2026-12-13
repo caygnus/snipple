@@ -1,6 +1,9 @@
 package app
 
 import (
+	"errors"
+
+	"github.com/google/uuid"
 	"github.com/riverqueue/river"
 	"go.uber.org/fx"
 
@@ -17,10 +20,13 @@ import (
 	"github.com/omkar273/snipple/server/internal/service/ai"
 	"github.com/omkar273/snipple/server/internal/service/billing"
 	"github.com/omkar273/snipple/server/internal/service/items"
+	mcptools "github.com/omkar273/snipple/server/internal/service/mcp"
 	"github.com/omkar273/snipple/server/internal/service/ops"
 	"github.com/omkar273/snipple/server/internal/service/quota"
 	"github.com/omkar273/snipple/server/internal/service/search"
 	"github.com/omkar273/snipple/server/internal/service/telegram"
+	"github.com/omkar273/snipple/server/pkg/authjwt"
+	"github.com/omkar273/snipple/server/pkg/mcpgw"
 	tgnotify "github.com/omkar273/snipple/server/pkg/notifications/telegram"
 	"github.com/omkar273/snipple/server/pkg/sources"
 )
@@ -38,6 +44,8 @@ func ServiceModule() fx.Option { //nolint:ireturn // fx modules are only availab
 		items.NewService,
 		func(s *items.Saver) ports.ItemSaver { return s },
 		fx.Annotate(telegram.NewSender, fx.As(new(ports.TelegramSender))),
+		provideMCPConfig,
+		mcptools.NewTools,
 		fx.Annotate(billing.NewAccount, fx.As(new(ports.BillingAccount))),
 
 		fx.Annotate(postgresaccount.New, fx.As(new(domainaccount.Repository))),
@@ -57,8 +65,32 @@ func provideHandlers(
 	return []api.Handlers{searchapi.Handlers(searcher), itemsapi.Handlers(saver, svc), accountapi.Handlers(accounts, cfg)}
 }
 
-func provideRoutes(cfg *config.Configuration) []Route {
-	return []Route{{Pattern: "GET /.well-known/assetlinks.json", Handler: account.AssetLinks(cfg)}}
+var errNotUserToken = errors.New("not a user token")
+
+func provideMCPConfig(cfg *config.Configuration) mcpgw.Config {
+	return mcpgw.Config{
+		ResourceURL:          cfg.Server.PublicURL + "/mcp",
+		AuthorizationServers: []string{cfg.Supabase.URL + "/auth/v1"},
+		ResourceName:         "snipple",
+		ServerName:           "snipple",
+		ServerVersion:        "1.0.0",
+		Accept: func(c authjwt.Claims) error {
+			if _, err := uuid.Parse(c.Subject); err != nil || c.Role != "authenticated" {
+				return errNotUserToken
+			}
+
+			return nil
+		},
+	}
+}
+
+func provideRoutes(cfg *config.Configuration, gw *mcpgw.Gateway) []Route {
+	return []Route{
+		{Pattern: "GET /.well-known/assetlinks.json", Handler: account.AssetLinks(cfg)},
+		{Pattern: "/mcp", Handler: gw.Handler()},
+		{Pattern: "GET /.well-known/oauth-protected-resource", Handler: gw.MetadataHandler()},
+		{Pattern: "GET /.well-known/oauth-protected-resource/mcp", Handler: gw.MetadataHandler()},
+	}
 }
 
 func provideWorkers(p service.Params, n *tgnotify.Sender, reg *sources.Registry) []WorkerReg {
