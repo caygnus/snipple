@@ -97,6 +97,33 @@ linters:
           deny:
             - pkg: reflect
               desc: write the type out, reflection hides it from the compiler
+        no-pgx-in-blocks:
+          files: ["**/pkg/**"]
+          deny:
+            - pkg: github.com/jackc/pgx
+              desc: blocks need no Snipple database; SQL lives in internal/ behind db.WithUser
+            - pkg: github.com/pgvector/pgvector-go
+              desc: blocks need no Snipple database; SQL lives in internal/ behind db.WithUser
+        goose-only-in-db:
+          files: ["$all", "!**/internal/db/**"]
+          deny:
+            - pkg: github.com/pressly/goose
+              desc: call db.Migrate
+        anthropic-only-in-ai:
+          files: ["$all", "!**/pkg/ai/**"]
+          deny:
+            - pkg: github.com/anthropics/anthropic-sdk-go
+              desc: model calls go through pkg/ai
+        dodo-only-in-payments:
+          files: ["$all", "!**/pkg/payments/**"]
+          deny:
+            - pkg: github.com/dodopayments/dodopayments-go
+              desc: payments go through pkg/payments
+        fcm-auth-only-in-notify:
+          files: ["$all", "!**/pkg/notify/**"]
+          deny:
+            - pkg: golang.org/x/oauth2/google
+              desc: the FCM service-account token belongs to pkg/notify
         no-mocks:
           deny:
             - pkg: github.com/stretchr/testify/mock
@@ -313,6 +340,9 @@ linters:
         - pattern: ^uuid\.(New|NewRandom|NewString)$
           pkg: ^github\.com/google/uuid$
           msg: ids are UUIDv7 (decision 32); use uuid.NewV7
+        - pattern: ^os\.(Getenv|LookupEnv|Environ)$
+          pkg: ^os$
+          msg: read settings through internal/config (Viper), which names the variable on error
         - pattern: ^context\.(Background|TODO)$
           pkg: ^context$
           msg: take ctx from the caller
@@ -374,6 +404,9 @@ linters:
         - name: time-equal
   exclusions:
     rules:
+      - path: (internal/(config|testdb)/|_test\.go$)
+        linters: [forbidigo]
+        text: os\.(Getenv|LookupEnv|Environ)
       - path: cmd/.*/main\.go
         linters: [forbidigo]
         text: (os\.Exit|os\.Std(out|err)|context\.Background)
