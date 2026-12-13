@@ -1,11 +1,14 @@
 package fetch
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
+	"path/filepath"
 	"regexp"
 	"time"
 )
@@ -27,6 +30,10 @@ type Server struct {
 }
 
 func NewServer(c Config, r Resolver) *Server {
+	if c.Tools.Run == nil {
+		c.Tools.Run = ExecRun
+	}
+
 	return &Server{cfg: c, res: r, slots: make(chan struct{}, maxSlots), hc: newProxyClient(c.ProxyURL, hopTimeout)}
 }
 
@@ -36,9 +43,9 @@ func (s *Server) Handler() http.Handler {
 		writeJSON(w, http.StatusOK, `{"ok":true}`)
 	})
 	mux.HandleFunc("POST "+pathFetch, s.limited(s.fetch))
-	mux.HandleFunc("POST "+pathPrepare, s.limited(prepare))
+	mux.HandleFunc("POST "+pathPrepare, s.limited(s.prepare))
 	mux.HandleFunc("POST "+pathResolve, s.limited(s.resolve))
-	mux.HandleFunc("POST "+pathCaption, s.limited(caption))
+	mux.HandleFunc("POST "+pathCaption, s.limited(s.caption))
 
 	return mux
 }
@@ -83,20 +90,48 @@ func (s *Server) fetch(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	resp := FetchResponse{FinalURL: req.URL, Platform: target.Platform}
 	if target.HasMedia {
-		notImplemented(w)
-
-		return
+		s.fetchMedia(r.Context(), req, target, &resp)
+	} else {
+		s.addPage(r.Context(), &resp)
 	}
 
-	page, text, finalURL, err := fetchPage(r.Context(), s.hc, req.URL)
+	writeValue(w, resp)
+}
+
+func (s *Server) addPage(ctx context.Context, resp *FetchResponse) {
+	page, text, finalURL, err := fetchPage(ctx, s.hc, resp.FinalURL)
+	if finalURL != "" {
+		resp.FinalURL = finalURL
+	}
+
 	if err != nil {
-		writeValue(w, FetchResponse{FinalURL: finalURL, Platform: target.Platform, Error: errorCode(err)})
+		if len(resp.Entries) == 0 {
+			resp.Kind, resp.Error = "", errorCode(err)
+		}
 
 		return
 	}
 
-	writeValue(w, FetchResponse{FinalURL: finalURL, Platform: target.Platform, Kind: "page", Page: &page, PageText: text})
+	if len(resp.Entries) == 0 {
+		resp.Kind = kindPage
+	}
+
+	resp.Page, resp.PageText = &page, text
+}
+
+func (s *Server) itemDir(id string) string {
+	return filepath.Join(s.cfg.MediaDir, "items", id)
+}
+
+func (s *Server) rel(path string) string {
+	r, err := filepath.Rel(s.cfg.MediaDir, path)
+	if err != nil {
+		return path
+	}
+
+	return filepath.ToSlash(r)
 }
 
 func (s *Server) resolve(w http.ResponseWriter, r *http.Request) {
@@ -121,7 +156,7 @@ func (s *Server) resolve(w http.ResponseWriter, r *http.Request) {
 	writeValue(w, ResolveResponse{FinalURL: finalURL})
 }
 
-func prepare(w http.ResponseWriter, r *http.Request) {
+func (s *Server) prepare(w http.ResponseWriter, r *http.Request) {
 	var req PrepareRequest
 	if !decode(w, r, &req) {
 		return
@@ -133,16 +168,27 @@ func prepare(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	notImplemented(w)
+	dir := s.itemDir(req.ItemID)
+
+	seconds, truncated, err := prepareAudio(r.Context(), s.cfg.Tools, filepath.Join(dir, uploadAudioName), filepath.Join(dir, audioName))
+
+	switch {
+	case errors.Is(err, codeError(ErrUnsupportedMedia)):
+		writeError(w, http.StatusUnprocessableEntity, ErrUnsupportedMedia)
+	case err != nil:
+		writeValue(w, PrepareResponse{Error: errorCode(err)})
+	default:
+		writeValue(w, PrepareResponse{DurationSeconds: seconds, Truncated: truncated})
+	}
 }
 
-func caption(w http.ResponseWriter, r *http.Request) {
+func (s *Server) caption(w http.ResponseWriter, r *http.Request) {
 	var req CaptionRequest
 	if !decode(w, r, &req) {
 		return
 	}
 
-	if req.URL == "" {
+	if u, err := url.Parse(req.URL); err != nil || checkTarget(u) != nil {
 		writeError(w, http.StatusBadRequest, ErrInvalidURL)
 
 		return
@@ -154,7 +200,14 @@ func caption(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	notImplemented(w)
+	text, err := fetchCaption(r.Context(), s.hc, req.URL)
+	if err != nil {
+		writeValue(w, CaptionResponse{Error: errorCode(err)})
+
+		return
+	}
+
+	writeValue(w, CaptionResponse{Text: text})
 }
 
 func decode[T any](w http.ResponseWriter, r *http.Request, v *T) bool {
@@ -169,10 +222,6 @@ func decode[T any](w http.ResponseWriter, r *http.Request, v *T) bool {
 	}
 
 	return true
-}
-
-func notImplemented(w http.ResponseWriter) {
-	writeError(w, http.StatusNotImplemented, "not_implemented")
 }
 
 func writeError(w http.ResponseWriter, status int, code string) {

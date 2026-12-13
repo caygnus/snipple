@@ -24,6 +24,7 @@ import (
 	"github.com/omkar273/snipple/server/internal/service/search"
 	"github.com/omkar273/snipple/server/internal/service/telegram"
 	tgnotify "github.com/omkar273/snipple/server/pkg/notifications/telegram"
+	"github.com/omkar273/snipple/server/pkg/sources"
 )
 
 func ServiceModule() fx.Option { //nolint:ireturn // fx modules are only available as fx.Option
@@ -36,6 +37,7 @@ func ServiceModule() fx.Option { //nolint:ireturn // fx modules are only availab
 		fx.Annotate(quota.New, fx.As(new(ports.Quota))),
 		fx.Annotate(search.NewSearcher, fx.As(new(ports.Searcher))),
 		items.NewSaver,
+		items.NewService,
 		asksvc.New,
 		func(s *items.Saver) ports.ItemSaver { return s },
 		fx.Annotate(telegram.NewSender, fx.As(new(ports.TelegramSender))),
@@ -53,10 +55,11 @@ func ServiceModule() fx.Option { //nolint:ireturn // fx modules are only availab
 }
 
 func provideHandlers(
-	searcher ports.Searcher, saver *items.Saver, accounts *account.Service, cfg *config.Configuration, asker *asksvc.Service,
+	searcher ports.Searcher, saver *items.Saver, svc *items.Service, accounts *account.Service, cfg *config.Configuration,
+	asker *asksvc.Service,
 ) []api.Handlers {
 	return []api.Handlers{
-		searchapi.Handlers(searcher), itemsapi.Handlers(saver), accountapi.Handlers(accounts, cfg), askapi.Handlers(asker),
+		searchapi.Handlers(searcher), itemsapi.Handlers(saver, svc), accountapi.Handlers(accounts, cfg), askapi.Handlers(asker),
 	}
 }
 
@@ -64,8 +67,8 @@ func provideRoutes(cfg *config.Configuration) []Route {
 	return []Route{{Pattern: "GET /.well-known/assetlinks.json", Handler: account.AssetLinks(cfg)}}
 }
 
-func provideWorkers(p service.Params, n *tgnotify.Sender) []WorkerReg {
-	return []WorkerReg{ops.Register(p, n)}
+func provideWorkers(p service.Params, n *tgnotify.Sender, reg *sources.Registry) []WorkerReg {
+	return []WorkerReg{ops.Register(p, n), items.RegisterDeepen(p.Pool, reg)}
 }
 
 func providePeriodic() []*river.PeriodicJob { return []*river.PeriodicJob{ops.PeriodicJob()} }

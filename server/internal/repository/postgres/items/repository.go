@@ -141,3 +141,108 @@ func LinkFolders(ctx context.Context, tx pgx.Tx, userID uuid.UUID, itemID string
 
 	return q.LinkFolders(ctx, dbgen.LinkFoldersParams{FolderIds: lo.Uniq(folderIDs), ItemID: itemID, UserID: userID}) //nolint:wrapcheck // an unclassified database error is a generic 500
 }
+
+func ListItemIDs(ctx context.Context, tx pgx.Tx, userID uuid.UUID, f domain.ListFilter) ([]domain.Cursor, error) {
+	p := dbgen.ListItemIDsParams{
+		UserID: userID, Platforms: lo.Ternary(f.Platforms == nil, []string{}, f.Platforms), Author: f.Author, Tag: f.Tag,
+		CollectionID: f.CollectionID, FromAt: timestamptz(f.From), ToAt: timestamptz(f.To),
+		Statuses: lo.Ternary(f.Statuses == nil, []string{}, f.Statuses), Oldest: f.Oldest,
+		RowLimit: int32(f.Limit), //nolint:gosec // the service clamps the limit to at most 101
+	}
+
+	if f.Opened != nil {
+		p.Opened = pgtype.Bool{Bool: *f.Opened, Valid: true}
+	}
+
+	if f.After != nil {
+		p.CursorSavedAt, p.CursorID = timestamptz(&f.After.SavedAt), f.After.ID
+	}
+
+	rows, err := dbgen.New(tx).ListItemIDs(ctx, p)
+	if err != nil {
+		return nil, err //nolint:wrapcheck // an unclassified database error is a generic 500
+	}
+
+	return lo.Map(rows, func(r dbgen.ListItemIDsRow, _ int) domain.Cursor {
+		return domain.Cursor{SavedAt: r.SavedAt.Time, ID: r.ID}
+	}), nil
+}
+
+func timestamptz(t *time.Time) pgtype.Timestamptz {
+	if t == nil {
+		return pgtype.Timestamptz{}
+	}
+
+	return pgtype.Timestamptz{Time: *t, Valid: true}
+}
+
+func Detail(ctx context.Context, tx pgx.Tx, card domain.Card) (domain.Detail, error) {
+	q := dbgen.New(tx)
+
+	r, err := q.ItemDetail(ctx, card.ID)
+	if err != nil {
+		return domain.Detail{}, err //nolint:wrapcheck // an unclassified database error is a generic 500
+	}
+
+	folders, err := q.ItemFolders(ctx, card.ID)
+	if err != nil {
+		return domain.Detail{}, err //nolint:wrapcheck // see above
+	}
+
+	d := domain.Detail{
+		Card: card, CanonicalURL: r.CanonicalUrl, Source: r.Source, ExternalID: r.ExternalID.String,
+		PublishedAt: optionalTime(r.PublishedAt), EditedAt: optionalTime(r.EditedAt), SummaryOriginal: r.SummaryOriginal.String,
+		Language: r.Language.String, ContentType: r.ContentType.String, Structured: r.Structured, Caption: r.Caption.String,
+		PageText: r.PageText.String, Transcript: r.Transcript.String, OCRText: r.OcrText.String, Error: r.Error.String,
+		CreatedAt: r.CreatedAt.Time, Subtype: r.Subtype.String, SourceSummary: r.SourceSummary.String,
+		SourceTags: r.SourceTags, Community: r.Community.String, SiteName: r.SiteName.String, TextPartial: r.TextPartial,
+		Folders: lo.Map(folders, func(f dbgen.ItemFoldersRow, _ int) domain.Folder {
+			return domain.Folder{ID: f.ID, Name: f.Name, Origin: f.Origin}
+		}),
+	}
+
+	if err := errors.Join(decode(r.Extra, &d.Extra), decode(r.KeyPoints, &d.KeyPoints), decode(r.Relations, &d.Relations)); err != nil {
+		return domain.Detail{}, err
+	}
+
+	return d, nil
+}
+
+func decode[T any](raw []byte, into *T) error {
+	if len(raw) == 0 {
+		return nil
+	}
+
+	return json.Unmarshal(raw, into) //nolint:wrapcheck // a malformed stored column is a generic 500
+}
+
+func UpdateNote(ctx context.Context, tx pgx.Tx, id, note string) (hasEmbedding bool, err error) { //nolint:nonamedreturns // the name says what the bool means
+	return dbgen.New(tx).UpdateNote(ctx, dbgen.UpdateNoteParams{ID: id, Note: pgtype.Text{String: note, Valid: note != ""}}) //nolint:wrapcheck // pgx.ErrNoRows is mapped by the service
+}
+
+func ArchiveItem(ctx context.Context, tx pgx.Tx, id string) (bool, error) {
+	n, err := dbgen.New(tx).ArchiveItem(ctx, id)
+
+	return n > 0, err //nolint:wrapcheck // an unclassified database error is a generic 500
+}
+
+func OpenItem(ctx context.Context, tx pgx.Tx, id string) (domain.DeepenTarget, error) {
+	r, err := dbgen.New(tx).OpenItem(ctx, id)
+
+	return domain.DeepenTarget{ID: r.ID, Platform: r.Platform, Depth: r.Depth, Status: r.Status}, err //nolint:wrapcheck // pgx.ErrNoRows is mapped by the service
+}
+
+func LockDeepenTargets(ctx context.Context, tx pgx.Tx, userID uuid.UUID, ids []string) ([]domain.DeepenTarget, error) {
+	rows, err := dbgen.New(tx).LockDeepenTargets(ctx, dbgen.LockDeepenTargetsParams{Ids: ids, UserID: userID})
+	if err != nil {
+		return nil, err //nolint:wrapcheck // an unclassified database error is a generic 500
+	}
+
+	return lo.Map(rows, func(r dbgen.LockDeepenTargetsRow, _ int) domain.DeepenTarget {
+		return domain.DeepenTarget{ID: r.ID, Platform: r.Platform, Depth: r.Depth, Status: r.Status}
+	}), nil
+}
+
+func MarkDeepenQueued(ctx context.Context, tx pgx.Tx, id string) error {
+	return dbgen.New(tx).MarkDeepenQueued(ctx, id) //nolint:wrapcheck // an unclassified database error is a generic 500
+}
