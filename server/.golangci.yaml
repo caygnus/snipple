@@ -1,0 +1,386 @@
+version: "2"
+linters:
+  default: standard
+  enable:
+    # Correctness
+    - asasalint
+    - asciicheck
+    - bidichk
+    - bodyclose
+    - containedctx
+    - contextcheck
+    - durationcheck
+    - errchkjson
+    - errorlint
+    - exhaustive
+    - fatcontext
+    - forcetypeassert
+    - gochecksumtype
+    - gocheckcompilerdirectives
+    - gosec
+    - makezero
+    - musttag
+    - nosprintfhostport
+    - nilerr
+    - nilnesserr
+    - nilnil
+    - noctx
+    - recvcheck
+    - reassign
+    - rowserrcheck
+    - sqlclosecheck
+    # House conventions: AGENTS.md and the go-port design
+    - depguard
+    - err113
+    - errname
+    - forbidigo
+    - gochecknoglobals
+    - gochecknoinits
+    - godot
+    - gomoddirectives
+    - goprintffuncname
+    - godox
+    - iface
+    - inamedparam
+    - iotamixing
+    - ireturn
+    - loggercheck
+    - nolintlint
+    - nonamedreturns
+    # Slop: dead weight, needless code, code too big to read
+    - cyclop
+    - dogsled
+    - dupl
+    - dupword
+    - funlen
+    - gocognit
+    - goconst
+    - gocritic
+    - interfacebloat
+    - misspell
+    - nakedret
+    - nestif
+    - nlreturn
+    - predeclared
+    - revive
+    - unconvert
+    - unparam
+    - wastedassign
+    - whitespace
+    # Tests
+    - testifylint
+    - thelper
+    # Modern standard library
+    - canonicalheader
+    - copyloopvar
+    - exptostd
+    - intrange
+    - mirror
+    - modernize
+    - perfsprint
+    - usestdlibvars
+    - usetesting
+  settings:
+    cyclop:
+      max-complexity: 10
+    depguard:
+      rules:
+        one-logger:
+          files: ["$all", "!**/cmd/*/main.go"]
+          deny:
+            - pkg: log$
+              desc: use the zap logger from main
+            - pkg: log/slog
+              desc: use the zap logger from main
+        reflect-only-in-config:
+          files: ["$all", "!**/internal/config/**"]
+          deny:
+            - pkg: reflect
+              desc: write the type out, reflection hides it from the compiler
+        no-mocks:
+          deny:
+            - pkg: github.com/stretchr/testify/mock
+              desc: tests run against real services, not mocks
+            - pkg: github.com/golang/mock
+              desc: tests run against real services, not mocks
+            - pkg: go.uber.org/mock
+              desc: tests run against real services, not mocks
+        stdlib-first:
+          deny:
+            - pkg: github.com/pkg/errors
+              desc: use errors and fmt.Errorf with %w
+            - pkg: math/rand$
+              desc: use math/rand/v2, or crypto/rand for anything secret
+        pkg-not-internal:
+          files: ["**/pkg/**"]
+          deny:
+            - pkg: github.com/caygnus/snipple/server/internal
+              desc: blocks are generic and never import the Snipple domain
+        block-authjwt:
+          files: ["**/pkg/authjwt/**"]
+          deny:
+            - pkg: github.com/caygnus/snipple/server/pkg/mcpgw
+              desc: blocks do not import each other (only mcpgw may import authjwt)
+            - pkg: github.com/caygnus/snipple/server/pkg/fetch
+              desc: blocks do not import each other (only mcpgw may import authjwt)
+            - pkg: github.com/caygnus/snipple/server/pkg/sources
+              desc: blocks do not import each other (only mcpgw may import authjwt)
+            - pkg: github.com/caygnus/snipple/server/pkg/ai
+              desc: blocks do not import each other (only mcpgw may import authjwt)
+            - pkg: github.com/caygnus/snipple/server/pkg/hybridsearch
+              desc: blocks do not import each other (only mcpgw may import authjwt)
+            - pkg: github.com/caygnus/snipple/server/pkg/notify
+              desc: blocks do not import each other (only mcpgw may import authjwt)
+            - pkg: github.com/caygnus/snipple/server/pkg/payments
+              desc: blocks do not import each other (only mcpgw may import authjwt)
+            - pkg: github.com/caygnus/snipple/server/pkg/media
+              desc: blocks do not import each other (only mcpgw may import authjwt)
+        block-mcpgw:
+          files: ["**/pkg/mcpgw/**"]
+          deny:
+            - pkg: github.com/caygnus/snipple/server/pkg/fetch
+              desc: blocks do not import each other (only mcpgw may import authjwt)
+            - pkg: github.com/caygnus/snipple/server/pkg/sources
+              desc: blocks do not import each other (only mcpgw may import authjwt)
+            - pkg: github.com/caygnus/snipple/server/pkg/ai
+              desc: blocks do not import each other (only mcpgw may import authjwt)
+            - pkg: github.com/caygnus/snipple/server/pkg/hybridsearch
+              desc: blocks do not import each other (only mcpgw may import authjwt)
+            - pkg: github.com/caygnus/snipple/server/pkg/notify
+              desc: blocks do not import each other (only mcpgw may import authjwt)
+            - pkg: github.com/caygnus/snipple/server/pkg/payments
+              desc: blocks do not import each other (only mcpgw may import authjwt)
+            - pkg: github.com/caygnus/snipple/server/pkg/media
+              desc: blocks do not import each other (only mcpgw may import authjwt)
+        block-fetch:
+          files: ["**/pkg/fetch/**"]
+          deny:
+            - pkg: github.com/caygnus/snipple/server/pkg/authjwt
+              desc: blocks do not import each other (only mcpgw may import authjwt)
+            - pkg: github.com/caygnus/snipple/server/pkg/mcpgw
+              desc: blocks do not import each other (only mcpgw may import authjwt)
+            - pkg: github.com/caygnus/snipple/server/pkg/sources
+              desc: blocks do not import each other (only mcpgw may import authjwt)
+            - pkg: github.com/caygnus/snipple/server/pkg/ai
+              desc: blocks do not import each other (only mcpgw may import authjwt)
+            - pkg: github.com/caygnus/snipple/server/pkg/hybridsearch
+              desc: blocks do not import each other (only mcpgw may import authjwt)
+            - pkg: github.com/caygnus/snipple/server/pkg/notify
+              desc: blocks do not import each other (only mcpgw may import authjwt)
+            - pkg: github.com/caygnus/snipple/server/pkg/payments
+              desc: blocks do not import each other (only mcpgw may import authjwt)
+            - pkg: github.com/caygnus/snipple/server/pkg/media
+              desc: blocks do not import each other (only mcpgw may import authjwt)
+        block-sources:
+          files: ["**/pkg/sources/**"]
+          deny:
+            - pkg: github.com/caygnus/snipple/server/pkg/authjwt
+              desc: blocks do not import each other (only mcpgw may import authjwt)
+            - pkg: github.com/caygnus/snipple/server/pkg/mcpgw
+              desc: blocks do not import each other (only mcpgw may import authjwt)
+            - pkg: github.com/caygnus/snipple/server/pkg/fetch
+              desc: blocks do not import each other (only mcpgw may import authjwt)
+            - pkg: github.com/caygnus/snipple/server/pkg/ai
+              desc: blocks do not import each other (only mcpgw may import authjwt)
+            - pkg: github.com/caygnus/snipple/server/pkg/hybridsearch
+              desc: blocks do not import each other (only mcpgw may import authjwt)
+            - pkg: github.com/caygnus/snipple/server/pkg/notify
+              desc: blocks do not import each other (only mcpgw may import authjwt)
+            - pkg: github.com/caygnus/snipple/server/pkg/payments
+              desc: blocks do not import each other (only mcpgw may import authjwt)
+            - pkg: github.com/caygnus/snipple/server/pkg/media
+              desc: blocks do not import each other (only mcpgw may import authjwt)
+        block-ai:
+          files: ["**/pkg/ai/**"]
+          deny:
+            - pkg: github.com/caygnus/snipple/server/pkg/authjwt
+              desc: blocks do not import each other (only mcpgw may import authjwt)
+            - pkg: github.com/caygnus/snipple/server/pkg/mcpgw
+              desc: blocks do not import each other (only mcpgw may import authjwt)
+            - pkg: github.com/caygnus/snipple/server/pkg/fetch
+              desc: blocks do not import each other (only mcpgw may import authjwt)
+            - pkg: github.com/caygnus/snipple/server/pkg/sources
+              desc: blocks do not import each other (only mcpgw may import authjwt)
+            - pkg: github.com/caygnus/snipple/server/pkg/hybridsearch
+              desc: blocks do not import each other (only mcpgw may import authjwt)
+            - pkg: github.com/caygnus/snipple/server/pkg/notify
+              desc: blocks do not import each other (only mcpgw may import authjwt)
+            - pkg: github.com/caygnus/snipple/server/pkg/payments
+              desc: blocks do not import each other (only mcpgw may import authjwt)
+            - pkg: github.com/caygnus/snipple/server/pkg/media
+              desc: blocks do not import each other (only mcpgw may import authjwt)
+        block-hybridsearch:
+          files: ["**/pkg/hybridsearch/**"]
+          deny:
+            - pkg: github.com/caygnus/snipple/server/pkg/authjwt
+              desc: blocks do not import each other (only mcpgw may import authjwt)
+            - pkg: github.com/caygnus/snipple/server/pkg/mcpgw
+              desc: blocks do not import each other (only mcpgw may import authjwt)
+            - pkg: github.com/caygnus/snipple/server/pkg/fetch
+              desc: blocks do not import each other (only mcpgw may import authjwt)
+            - pkg: github.com/caygnus/snipple/server/pkg/sources
+              desc: blocks do not import each other (only mcpgw may import authjwt)
+            - pkg: github.com/caygnus/snipple/server/pkg/ai
+              desc: blocks do not import each other (only mcpgw may import authjwt)
+            - pkg: github.com/caygnus/snipple/server/pkg/notify
+              desc: blocks do not import each other (only mcpgw may import authjwt)
+            - pkg: github.com/caygnus/snipple/server/pkg/payments
+              desc: blocks do not import each other (only mcpgw may import authjwt)
+            - pkg: github.com/caygnus/snipple/server/pkg/media
+              desc: blocks do not import each other (only mcpgw may import authjwt)
+        block-notify:
+          files: ["**/pkg/notify/**"]
+          deny:
+            - pkg: github.com/caygnus/snipple/server/pkg/authjwt
+              desc: blocks do not import each other (only mcpgw may import authjwt)
+            - pkg: github.com/caygnus/snipple/server/pkg/mcpgw
+              desc: blocks do not import each other (only mcpgw may import authjwt)
+            - pkg: github.com/caygnus/snipple/server/pkg/fetch
+              desc: blocks do not import each other (only mcpgw may import authjwt)
+            - pkg: github.com/caygnus/snipple/server/pkg/sources
+              desc: blocks do not import each other (only mcpgw may import authjwt)
+            - pkg: github.com/caygnus/snipple/server/pkg/ai
+              desc: blocks do not import each other (only mcpgw may import authjwt)
+            - pkg: github.com/caygnus/snipple/server/pkg/hybridsearch
+              desc: blocks do not import each other (only mcpgw may import authjwt)
+            - pkg: github.com/caygnus/snipple/server/pkg/payments
+              desc: blocks do not import each other (only mcpgw may import authjwt)
+            - pkg: github.com/caygnus/snipple/server/pkg/media
+              desc: blocks do not import each other (only mcpgw may import authjwt)
+        block-payments:
+          files: ["**/pkg/payments/**"]
+          deny:
+            - pkg: github.com/caygnus/snipple/server/pkg/authjwt
+              desc: blocks do not import each other (only mcpgw may import authjwt)
+            - pkg: github.com/caygnus/snipple/server/pkg/mcpgw
+              desc: blocks do not import each other (only mcpgw may import authjwt)
+            - pkg: github.com/caygnus/snipple/server/pkg/fetch
+              desc: blocks do not import each other (only mcpgw may import authjwt)
+            - pkg: github.com/caygnus/snipple/server/pkg/sources
+              desc: blocks do not import each other (only mcpgw may import authjwt)
+            - pkg: github.com/caygnus/snipple/server/pkg/ai
+              desc: blocks do not import each other (only mcpgw may import authjwt)
+            - pkg: github.com/caygnus/snipple/server/pkg/hybridsearch
+              desc: blocks do not import each other (only mcpgw may import authjwt)
+            - pkg: github.com/caygnus/snipple/server/pkg/notify
+              desc: blocks do not import each other (only mcpgw may import authjwt)
+            - pkg: github.com/caygnus/snipple/server/pkg/media
+              desc: blocks do not import each other (only mcpgw may import authjwt)
+        block-media:
+          files: ["**/pkg/media/**"]
+          deny:
+            - pkg: github.com/caygnus/snipple/server/pkg/authjwt
+              desc: blocks do not import each other (only mcpgw may import authjwt)
+            - pkg: github.com/caygnus/snipple/server/pkg/mcpgw
+              desc: blocks do not import each other (only mcpgw may import authjwt)
+            - pkg: github.com/caygnus/snipple/server/pkg/fetch
+              desc: blocks do not import each other (only mcpgw may import authjwt)
+            - pkg: github.com/caygnus/snipple/server/pkg/sources
+              desc: blocks do not import each other (only mcpgw may import authjwt)
+            - pkg: github.com/caygnus/snipple/server/pkg/ai
+              desc: blocks do not import each other (only mcpgw may import authjwt)
+            - pkg: github.com/caygnus/snipple/server/pkg/hybridsearch
+              desc: blocks do not import each other (only mcpgw may import authjwt)
+            - pkg: github.com/caygnus/snipple/server/pkg/notify
+              desc: blocks do not import each other (only mcpgw may import authjwt)
+            - pkg: github.com/caygnus/snipple/server/pkg/payments
+              desc: blocks do not import each other (only mcpgw may import authjwt)
+    errcheck:
+      check-type-assertions: true
+    exhaustive:
+      default-signifies-exhaustive: true
+    forbidigo:
+      analyze-types: true
+      forbid:
+        - pattern: ^http\.DefaultClient$
+          pkg: ^net/http$
+          msg: build a client with a timeout
+        - pattern: ^os\.Exit$
+          pkg: ^os$
+          msg: only main exits
+        - pattern: ^(panic|print|println)$
+          pkg: ^$
+          msg: return an error, or log with the zap logger
+        - pattern: ^fmt\.Print(f|ln)?$
+          pkg: ^fmt$
+          msg: log with the zap logger
+        - pattern: ^os\.(Stdout|Stderr)$
+          pkg: ^os$
+          msg: log with the zap logger; only main owns stdout
+        - pattern: ^context\.(Background|TODO)$
+          pkg: ^context$
+          msg: take ctx from the caller
+    funlen:
+      lines: 60
+      statements: 40
+    staticcheck:
+      checks: [all, -ST1000]
+    misspell:
+      locale: US
+    gocognit:
+      min-complexity: 15
+    gocritic:
+      enabled-tags: [diagnostic, style, performance]
+      disabled-checks: [hugeParam, whyNoLint]
+    godox:
+      keywords: [TODO, FIXME, BUG, HACK, XXX, NOTE]
+    govet:
+      enable-all: true
+      disable: [fieldalignment, shadow]
+    nakedret:
+      max-func-lines: 0
+    nestif:
+      min-complexity: 4
+    nolintlint:
+      require-explanation: true
+      require-specific: true
+    revive:
+      rules:
+        - name: bare-return
+        - name: confusing-results
+        - name: context-as-argument
+        - name: context-keys-type
+        - name: deep-exit
+        - name: defer
+        - name: early-return
+        - name: empty-block
+        - name: error-naming
+        - name: error-return
+        - name: error-strings
+        - name: errorf
+        - name: identical-branches
+        - name: if-return
+        - name: import-shadowing
+        - name: indent-error-flow
+        - name: modifies-value-receiver
+        - name: range-val-address
+        - name: redefines-builtin-id
+        - name: superfluous-else
+        - name: unexported-return
+        - name: unnecessary-stmt
+        - name: unreachable-code
+        - name: unused-parameter
+        - name: unused-receiver
+        - name: use-any
+        - name: useless-break
+        - name: var-declaration
+        - name: package-naming
+        - name: time-equal
+  exclusions:
+    rules:
+      - path: cmd/.*/main\.go
+        linters: [forbidigo]
+        text: (os\.Exit|os\.Std(out|err)|context\.Background)
+      - path: cmd/.*/main\.go
+        linters: [revive]
+        text: deep-exit
+formatters:
+  enable:
+    - gofumpt
+    - goimports
+  settings:
+    goimports:
+      local-prefixes: [github.com/caygnus/snipple/server]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0

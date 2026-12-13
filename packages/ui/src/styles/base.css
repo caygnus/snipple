@@ -1,0 +1,21 @@
+@layer base {
+  * {
+    @apply border-border caret-brand selection:bg-brand/20;
+  }
+
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    @apply bg-primary-900 font-sans text-primary-100 antialiased;
+    line-height: 1.5;
+    text-rendering: optimizeLegibility;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+  }
+}

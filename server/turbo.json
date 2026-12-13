@@ -1,0 +1,25 @@
+{
+  "$schema": "https://turborepo.dev/schema.json",
+  "extends": ["//"],
+  "tasks": {
+    "check-types": {
+      "inputs": [
+        "**/*.go",
+        "go.mod",
+        "go.sum",
+        ".golangci.yaml",
+        "package.json",
+        "$TURBO_ROOT$/mise.toml"
+      ]
+    },
+    "test": {
+      "inputs": [
+        "**/*.go",
+        "go.mod",
+        "go.sum",
+        "package.json",
+        "$TURBO_ROOT$/mise.toml"
+      ]
+    }
+  }
+}

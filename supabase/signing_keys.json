@@ -1,0 +1,17 @@
+[
+  {
+    "kty": "EC",
+    "kid": "0240f441-7a54-4579-ad29-e63eb22da2e2",
+    "use": "sig",
+    "key_ops": [
+      "sign",
+      "verify"
+    ],
+    "alg": "ES256",
+    "ext": true,
+    "d": "1dF8M9fpwzsHtB7i3bAA0KLeVtAbvBcIvMPotC4RRUg",
+    "crv": "P-256",
+    "x": "hpljsh_Bv9nu2xjWj0Og7jMio5KEuXUF3XjE2PuvsxM",
+    "y": "ARqTM0XIYMTGPPIzp797ue0G3OYNDacASxZ_zaOQzvI"
+  }
+]
