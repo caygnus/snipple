@@ -92,10 +92,10 @@ We never ask for your password, and we can't lock you in.
 Snipple plugs into your AI assistant, so you can ask it about everything you've saved. "Make a shopping list from the pasta reels I saved" works in Claude, ChatGPT and Claude Code.
 
 ```sh
-claude mcp add --transport http snipple https://snipple.caygnus.com/mcp
+claude mcp add --transport http snipple https://<api-host>/mcp
 ```
 
-Then run `/mcp` in Claude Code and choose Snipple to sign in. In claude.ai, add it under Settings → Connectors → Add custom connector; in ChatGPT, add it as a custom connector. Either way, use `https://snipple.caygnus.com/mcp` (or `https://<your-domain>/mcp` if you self-host) and sign in. The connector only reads: it can search your saves and open one, never change or delete anything.
+Then run `/mcp` in Claude Code and choose Snipple to sign in. In claude.ai, add it under Settings → Connectors → Add custom connector; in ChatGPT, add it as a custom connector. Either way, use `https://<api-host>/mcp` (or `https://<your-domain>/mcp` if you self-host) and sign in. The connector only reads: it can search your saves and open one, never change or delete anything.
 
 ## Snipple vs your Saved tabs
 

@@ -33,7 +33,7 @@ When someone connects Claude or ChatGPT to Snipple, Supabase's OAuth server send
 
 - `modules/oauth/lib/consent.ts`: `AuthorizationDetails`, `ConsentView`, `authorizationId`, `consentView`, `scopeLabels`, `decide`.
 - `modules/oauth/consent-page.svelte`, route `routes/(app)/oauth/consent/+page.svelte`.
-- The authorization URL `https://<domain>/oauth/consent` that Supabase is configured with (C-04, A-12).
+- The authorization URL `https://<domain>/app/oauth/consent` that Supabase is configured with (C-04, A-12).
 
 ## Uses
 

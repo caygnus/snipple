@@ -35,7 +35,7 @@ New personal Play accounts need a 14-day closed test with 12+ testers before pro
 - App Links (D41): copy the Play App Signing key's SHA-256 (Play Console → App integrity) into Infisical `SNIPPLE_ANDROID_CERT_SHA256`, next to the upload key's, and redeploy.
 - Google sign-in in the Play build: in the Google Cloud project that holds the web client id, add an Android OAuth client for `com.caygnus.snipple` with the Play App Signing key's SHA-1. Add the same SHA-1 to the Firebase Android app. Credential Manager with the web client id still needs an Android client that matches the installed app's signature.
 - On a phone with the Play build:
-  - `https://snipple.caygnus.com/items/<id>` tapped in a chat opens the app on that item;
+  - `https://<web-host>/app/items/<id>` tapped in a chat opens the app on that item;
   - Google sign-in works.
 
 ## Gives
@@ -60,7 +60,7 @@ New personal Play accounts need a 14-day closed test with 12+ testers before pro
 ## Done when
 
 - The closed test is submitted with its tester list, in review or published. Google's review can take longer than day 2; record the date.
-- `adb shell pm get-app-links com.caygnus.snipple` on a phone with the internal-test build shows `snipple.caygnus.com: verified`. This works only after the redeploy that carries the Play key, and once Android's verification has run.
+- `adb shell pm get-app-links com.caygnus.snipple` on a phone with the internal-test build shows `<web-host>: verified`. This works only after the redeploy that carries the Play key, and once Android's verification has run.
 - Google sign-in succeeds in that build.
 
 ## Read first

@@ -35,31 +35,31 @@ Split from C-04 · Depends on: C-02, C-04d · Blocks: C-03, C-04b, C-04c, C-05, 
   - Auth providers:
     - Google, as C-01 Step 6b set it up.
     - Email, which serves magic links and password sign-in: "Confirm email" on, rate limits at defaults.
-  - Site URL `https://snipple.caygnus.com`. Redirect URLs:
-    - web: `https://snipple.caygnus.com/**`;
+  - Site URL `https://<web-host>/app`. Redirect URLs:
+    - web: `https://<web-host>/app/**`;
     - Android: `snipple://**`;
     - the dev Chrome extension: `https://<dev-id>.chromiumapp.org/**`;
     - Firefox: `https://<hash>.extensions.allizom.org/**` (L5-03 posts both values; C-08c adds the store-assigned Chrome id).
-  - If S1 was go: OAuth 2.1 server on, dynamic client registration on, authorization URL `https://snipple.caygnus.com/oauth/consent`.
+  - If S1 was go: OAuth 2.1 server on, dynamic client registration on, authorization URL `https://<web-host>/app/oauth/consent`.
   - Re-run A-09's anon test against the hosted project with its anon key: `cd server && SUPABASE_URL=https://<ref>.supabase.co SUPABASE_ANON_KEY=… go test ./internal/db/ -run Anon -count=1` (the test reads the URL and key from env when set).
 - [ ] **Step 3b: Benchmark account.** C-06b's account must not hit the free plan's `LIMIT_FREE_SAVES` (100 a month), so it goes on the paid plan by SQL.
   1. Supabase dashboard → Authentication → Users → Add user → Create new user: the email `<integration owner's address with +bench>` and a password from `openssl rand -base64 24`, with "Auto Confirm User" on. No mail is sent.
-  2. Infisical `prod`, folder `/bench`: `SNIPPLE_URL=https://snipple.caygnus.com`, `SNIPPLE_EMAIL`, `SNIPPLE_PASSWORD`. `.kamal/secrets` exports the root folder only, so the containers never see these.
+  2. Infisical `prod`, folder `/bench`: `SNIPPLE_URL=https://<api-host>`, `SNIPPLE_EMAIL`, `SNIPPLE_PASSWORD`. `.kamal/secrets` exports the root folder only, so the containers never see these.
   3. Sign in once so the app row exists:
      `TOKEN=$(curl -s "https://<ref>.supabase.co/auth/v1/token?grant_type=password" -H "apikey: $SUPABASE_ANON_KEY" -H 'content-type: application/json' -d "{\"email\":\"$SNIPPLE_EMAIL\",\"password\":\"$SNIPPLE_PASSWORD\"}" | jq -r .access_token)`
-     then `curl -s https://snipple.caygnus.com/v1/me -H "Authorization: Bearer $TOKEN"`.
+     then `curl -s https://<api-host>/v1/me -H "Authorization: Bearer $TOKEN"`.
   4. As owner: `psql "$MIGRATE_DATABASE_URL" -c "update app.users set plan = 'paid', paid_until = '2099-12-31' where id = (select id from auth.users where email = '<bench email>')"`.
      - A far-future `paid_until` keeps the user out of `app.users_due_billing_sync()` (L7-01), so the daily sync never downgrades it.
      - L7-03's `IsPaid` returns true.
   5. Check: `GET /v1/me` → `plan: "paid"`, `usage.limits.saves: 2000`.
 - [ ] **Step 4: Smoke.**
-  - `curl -sI https://snipple.caygnus.com/` → 200, `content-type: text/html`.
-  - `curl -s https://snipple.caygnus.com/healthz` → `{"ok":true}`.
-  - `curl -s -w '\n%{http_code}' https://snipple.caygnus.com/v1/nope` → JSON `{"code":…}` with 404, not the web app's HTML.
-  - `curl -s https://snipple.caygnus.com/.well-known/oauth-protected-resource` → JSON naming `<SUPABASE_URL>/auth/v1`.
+  - `curl -sI https://snipple.caygnus.com/` and `https://<web-host>/app/` → 200, `content-type: text/html` (the edge Worker, L4B-17; its own deploy, so this only checks it is up).
+  - `curl -s https://<api-host>/healthz` → `{"ok":true}`.
+  - `curl -s -w '\n%{http_code}' https://<api-host>/v1/nope` → JSON `{"code":…}` with 404.
+  - `curl -s https://<api-host>/.well-known/oauth-protected-resource` → JSON naming `<SUPABASE_URL>/auth/v1`.
   - `curl -s https://snipple.caygnus.com/.well-known/assetlinks.json` → JSON with `com.caygnus.snipple` and the fingerprints in `SNIPPLE_ANDROID_CERT_SHA256` (D41).
-  - `curl -s https://snipple.caygnus.com/v1/config | jq -r .play_url` → the Play URL above.
-  - `curl -s -o /dev/null -w '%{http_code}' https://snipple.caygnus.com/v1/items` → 401.
+  - `curl -s https://<api-host>/v1/config | jq -r .play_url` → the Play URL above.
+  - `curl -s -o /dev/null -w '%{http_code}' https://<api-host>/v1/items` → 401.
   - `kamal app details` shows one `worker` and one `fetcher` container, and `api` healthy behind kamal-proxy.
 
 **Done when:**

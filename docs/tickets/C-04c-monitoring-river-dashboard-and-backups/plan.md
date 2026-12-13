@@ -36,15 +36,15 @@ Split from C-04 · Depends on: C-04a · Blocks: C-05, C-09 · Size: 1.25 h · Ow
   - `TestBasicAuthDisabled`: password `""`, any credentials → 404, and `next` is never called.
   Then `cd server && go test ./internal/service/admin/ -count=1` → FAIL, implement → PASS. Add `admin.Module` to the api mode list. `cd server && go test ./cmd/... -run 'TestModesResolve|TestWorkerPeriodicKinds' -count=1` → PASS.
 - [ ] **Step 2: River dashboard live.** Set `ADMIN_PASSWORD` in Infisical `prod` (`openssl rand -base64 24`), then merge the PR; the deploy job ships it. Check:
-  - `curl -s -o /dev/null -w '%{http_code}' https://snipple.caygnus.com/admin/river/` → 401;
-  - `curl -s -u admin:$ADMIN_PASSWORD -o /dev/null -w '%{http_code}' https://snipple.caygnus.com/admin/river/` → 200;
+  - `curl -s -o /dev/null -w '%{http_code}' https://<api-host>/admin/river/` → 401;
+  - `curl -s -u admin:$ADMIN_PASSWORD -o /dev/null -w '%{http_code}' https://<api-host>/admin/river/` → 200;
   - the page lists the job kinds.
 - [ ] **Step 3: PostHog project settings** (EU project, architecture decision 35):
   - Session replay is off in the project settings.
   - Sign in as the loadcheck user from C-04b. Turn "Share usage data" off in web Settings, then save one item. PostHog's Activity view shows no event for that user's id afterwards.
   The `item_saved` check and the first server error in Error tracking are C-03 Step 8.
 - [ ] **Step 4: Uptime and operator alerts.**
-  - UptimeRobot: an HTTP(s) monitor on `https://snipple.caygnus.com/healthz`, interval 5 min, alert contact = the operator's email.
+  - UptimeRobot: an HTTP(s) monitor on `https://<api-host>/healthz`, interval 5 min, alert contact = the operator's email.
   - Set `OPERATOR_TELEGRAM_CHAT_ID` in Infisical `prod` (the operator's chat id with the bot) and redeploy ("Change an env value and redeploy", `deploy/README.md`).
   - Note the current `AI_DAILY_BUDGET_USD`, set it to `0.000001`, and redeploy. Lane 3's `ops_alerts` runs on start and every 5 min. Within 10 min the operator's chat gets the spend alert (today's `app.ai_spend` already exceeds that budget after any save; if it is 0, save one URL first).
   - Restore the noted value and redeploy.

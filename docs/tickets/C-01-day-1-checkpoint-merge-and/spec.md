@@ -31,7 +31,7 @@ On the evening of day 1 the integration owner merges every lane branch that is g
 - Run `cd server && go test ./cmd/... -run TestWorkerPeriodicKinds -count=1` once and record the output in `checkpoint-day1.md`. It is red until every lane merges. It may fail only on periodic kinds owned by lanes that did not merge; a missing kind from a merged lane means that merge is reverted.
 - First VPS and Kamal setup, once, from the integration owner's machine with A-10's `config/deploy.yml` and `.kamal/secrets`. Staging and production share this VPS as two Kamal destinations (decision 62); C-04a adds the destination files, so here set up the host for both and deploy staging only:
   - VPS in the Supabase projects' region, firewall 22, 80, 443 only, RAM for both environments (≥ 4 GB);
-  - DNS A/AAAA for the production host `snipple.caygnus.com` and the staging host `staging.snipple.caygnus.com`;
+  - DNS A/AAAA for the API hosts, production `<api-host>` and one for staging (names kept out of the repo), DNS-only so kamal-proxy gets its own certificates; the web hosts are the Cloudflare edge Worker's (L4B-17, decision 63), not the VPS;
   - two Supabase projects, `snipple-staging` and `snipple`, and two Infisical environments, `staging` and `prod`, each holding every `deploy/.env.example` variable for its own project;
   - images built and pushed to GHCR tagged with the commit SHA;
   - `kamal setup` for the staging service; production stays undeployed until C-04a's pipeline and the owner's approval.
@@ -49,7 +49,7 @@ On the evening of day 1 the integration owner merges every lane branch that is g
 - `docs/plans/checkpoint-day1.md`: what merged, what didn't and why, known gaps, the `TestWorkerPeriodicKinds` output.
 - `deploy/README.md` (operator runbook, first sections): VPS provider and region, first setup, manual deploy, "Change an env value and redeploy". C-04a–c add the rest.
 - The VPS with Kamal set up, Infisical `staging` and `prod` filled, DNS live for both hosts.
-- A staging instance at `https://staging.snipple.caygnus.com`, on its own Supabase project, that day-2 lane testing uses (L4A-16, L5-10, L2-13a–c).
+- A staging API (and, once L4B-17 is deployed, a staging web app), on its own Supabase project, that day-2 lane testing uses (L4A-16, L5-10, L2-13a–c).
 
 ## Uses
 

@@ -33,7 +33,7 @@ C-01 set up the VPS and deployed staging by hand. From now on, every green merge
 - Supabase hosted settings:
   - Data API exposed schemas: `public`, `graphql_public` only;
   - Google provider and email (magic link), with "Confirm email" on;
-  - Site URL and redirect URLs for web (the app host, `https://app.snipple.caygnus.com`, decision 58 and L4B-17), Android and both extensions (C-08c adds the store-assigned Chrome id later);
+  - Site URL and redirect URLs for web (the web app's base URL, `https://<web-host>/app` on production and the same path on the staging host for the staging project; decision 63), Android and both extensions (C-08c adds the store-assigned Chrome id later);
   - OAuth 2.1 server and dynamic registration, if S1 was go.
   - Re-run A-09's anon test against the hosted project.
 - The benchmark account (for C-06b) is a hosted user on the paid plan, set by SQL as owner (`plan = 'paid'`, `paid_until = '2099-12-31'`):
@@ -41,8 +41,8 @@ C-01 set up the VPS and deployed staging by hand. From now on, every green merge
   - Its credentials go in Infisical `prod` under the folder `/bench` (`SNIPPLE_URL`, `SNIPPLE_EMAIL`, `SNIPPLE_PASSWORD`). That folder is not exported to the containers.
   - The free plan's 100 saves a month would stop the 200-post ingest.
 - Smoke:
-  - `/` → 200 HTML; `/healthz` → `{"ok":true}`; `/v1/nope` → JSON 404, not HTML;
-  - `/.well-known/oauth-protected-resource` and `/.well-known/assetlinks.json` → JSON;
+  - against the API host (`https://<api-host>`, and the staging API host for staging): `/healthz` → `{"ok":true}`; `/v1/nope` → JSON 404;
+  - `/.well-known/oauth-protected-resource` → JSON;
   - `/v1/config` has `play_url`; `/v1/items` without a token → 401;
   - one `worker`, one `fetcher`, and `api` healthy.
 

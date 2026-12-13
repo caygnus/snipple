@@ -18,7 +18,7 @@ A live instance must tell the operator when it is down or overspending, let them
 ## What it must do
 
 - PostHog (EU project, decision 35): session replay is off in the project settings. Turning "Share usage data" off for a test user stops their events. The `item_saved` and error-tracking checks need real traffic and are C-03's.
-- UptimeRobot HTTP monitor on `https://snipple.caygnus.com/healthz` every 5 min, alerting the operator's email.
+- UptimeRobot HTTP monitor on `https://<api-host>/healthz` every 5 min, alerting the operator's email.
 - `OPERATOR_TELEGRAM_CHAT_ID` set. Confirm Lane 3's `ops_alerts` fires: set `AI_DAILY_BUDGET_USD=0.000001` in Infisical `prod`, redeploy, wait for the alert, then restore the value and redeploy.
 - River dashboard at `/admin/river/`, served by the api through a Phase C-owned `server/internal/app/services.go`:
   - `admin.Module`, an `app.Route` wrapping `riverqueue.com/riverui` v0.23.0, added to the api mode list in `cmd/snipple/modes.go`;
@@ -49,7 +49,7 @@ A live instance must tell the operator when it is down or overspending, let them
 ## Done when
 
 - `cd server && go test ./internal/service/admin/ ./cmd/... -count=1` passes.
-- `curl -s -o /dev/null -w '%{http_code}' https://snipple.caygnus.com/admin/river/` → 401, and with `-u admin:$ADMIN_PASSWORD` → 200.
+- `curl -s -o /dev/null -w '%{http_code}' https://<api-host>/admin/river/` → 401, and with `-u admin:$ADMIN_PASSWORD` → 200.
 - UptimeRobot shows the monitor up.
 - The `ops_alerts` message arrived and `AI_DAILY_BUDGET_USD` is back at its earlier value.
 - `crontab -l` on the VPS shows the `15 3 * * *` line.
