@@ -12,7 +12,6 @@ import (
 
 	"github.com/go-playground/validator/v10"
 	"github.com/go-viper/mapstructure/v2"
-	"github.com/shopspring/decimal"
 	"github.com/spf13/viper"
 )
 
@@ -89,11 +88,11 @@ type Fetcher struct {
 
 // AI is the Vercel AI Gateway and the model for each job.
 type AI struct {
-	Enabled        bool            `env:"SNIPPLE_AI_ENABLED" mapstructure:"enabled"`
-	GatewayBaseURL string          `env:"SNIPPLE_AI_GATEWAY_BASE_URL" mapstructure:"gateway_base_url"`
-	GatewayAPIKey  string          `env:"SNIPPLE_AI_GATEWAY_API_KEY" mapstructure:"gateway_api_key"`
-	DailyBudgetUSD decimal.Decimal `env:"SNIPPLE_AI_DAILY_BUDGET_USD" mapstructure:"daily_budget_usd" validate:"gt=0"`
-	Models         Models          `mapstructure:"models"`
+	Enabled        bool    `env:"SNIPPLE_AI_ENABLED" mapstructure:"enabled"`
+	GatewayBaseURL string  `env:"SNIPPLE_AI_GATEWAY_BASE_URL" mapstructure:"gateway_base_url"`
+	GatewayAPIKey  string  `env:"SNIPPLE_AI_GATEWAY_API_KEY" mapstructure:"gateway_api_key"`
+	DailyBudgetUSD float64 `env:"SNIPPLE_AI_DAILY_BUDGET_USD" mapstructure:"daily_budget_usd" validate:"gt=0"`
+	Models         Models  `mapstructure:"models"`
 }
 
 // Models names the model for each AI job.
@@ -192,7 +191,7 @@ func New() (*Configuration, error) {
 	bindEnvs(v, reflect.TypeFor[Configuration](), "", envs)
 
 	cfg := Configuration{v: v, envs: envs}
-	if err := v.Unmarshal(&cfg, viper.DecodeHook(decodeHook())); err != nil {
+	if err := v.Unmarshal(&cfg); err != nil {
 		if decodeErr, ok := errors.AsType[*mapstructure.DecodeError](err); ok {
 			return nil, fmt.Errorf("%w: %s has the wrong type", ErrInvalidEnv, envs[decodeErr.Name()])
 		}
@@ -217,24 +216,9 @@ func New() (*Configuration, error) {
 	return &cfg, nil
 }
 
-// decodeHook is Viper's defaults plus text-unmarshaled values such as decimal.Decimal.
-func decodeHook() mapstructure.DecodeHookFunc { //nolint:ireturn // mapstructure returns its hook as an interface
-	return mapstructure.ComposeDecodeHookFunc(
-		mapstructure.StringToTimeDurationHookFunc(),
-		mapstructure.StringToSliceHookFunc(","),
-		mapstructure.TextUnmarshallerHookFunc(),
-	)
-}
-
 // newValidator names a field by its variable, or by its key where it has none (the limits).
 func newValidator() *validator.Validate {
 	validate := validator.New(validator.WithRequiredStructEnabled())
-	// A Decimal is checked (gt=0, ...) through its nearest float, which is exact enough for a limit.
-	validate.RegisterCustomTypeFunc(func(v reflect.Value) any {
-		d, _ := reflect.TypeAssert[decimal.Decimal](v)
-
-		return d.InexactFloat64()
-	}, decimal.Decimal{})
 	validate.RegisterTagNameFunc(func(field reflect.StructField) string {
 		if env := field.Tag.Get("env"); env != "" {
 			return env
@@ -255,7 +239,7 @@ func bindEnvs(v *viper.Viper, t reflect.Type, prefix string, envs map[string]str
 		}
 
 		key := prefix + field.Tag.Get("mapstructure")
-		if field.Type.Kind() == reflect.Struct && field.Type != reflect.TypeFor[decimal.Decimal]() {
+		if field.Type.Kind() == reflect.Struct {
 			bindEnvs(v, field.Type, key+".", envs)
 
 			continue

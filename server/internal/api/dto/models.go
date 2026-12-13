@@ -139,7 +139,7 @@ type Filters struct {
 // SearchResult is one hit.
 type SearchResult struct {
 	Item  ItemCard `json:"item"`
-	Score float64  `json:"score"` //nolint:forbidigo // a relevance rank, not an exact value
+	Score float64  `json:"score"`
 }
 
 // SearchResponse is the hits and the mode that produced them.

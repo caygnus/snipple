@@ -50,7 +50,7 @@ type MediaHint struct {
 	MimeType     string  `json:"mime_type,omitempty" maxLength:"100"`
 	Width        int     `json:"width,omitempty" minimum:"1"`
 	Height       int     `json:"height,omitempty" minimum:"1"`
-	Duration     float64 `json:"duration,omitempty" minimum:"0" doc:"Seconds."` //nolint:forbidigo // the snipple.post.v1 format carries fractional seconds
+	Duration     float64 `json:"duration,omitempty" minimum:"0" doc:"Seconds."`
 	ThumbnailURL string  `json:"thumbnail_url,omitempty" maxLength:"2048"`
 }
 

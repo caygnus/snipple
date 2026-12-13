@@ -365,15 +365,6 @@ linters:
         - pattern: ^ulid\.(Make|New|MustNew)$
           pkg: ^github\.com/oklog/ulid
           msg: make entity ids with types.GenerateUIDWithPrefix (decision 55)
-        - pattern: ^float(32|64)$
-          pkg: ^$
-          msg: use decimal.Decimal (shopspring/decimal) for money and exact values; a real exception takes a nolint with its reason
-        - pattern: ^math\.(Round|RoundToEven|Floor|Ceil|Trunc|Mod|Pow)$
-          pkg: ^math$
-          msg: use decimal.Decimal methods, not float math
-        - pattern: ^strconv\.(ParseFloat|FormatFloat)$
-          pkg: ^strconv$
-          msg: parse and print exact values with decimal.NewFromString and Decimal.String
         - pattern: ^os\.(Getenv|LookupEnv|Environ)$
           pkg: ^os$
           msg: read settings through internal/config (Viper), which names the variable on error
