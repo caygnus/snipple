@@ -173,6 +173,9 @@ data class CreateItemResponse(val item: ItemCard, val duplicate: Boolean, val re
 data class ItemPage(val items: List<ItemCard> = emptyList(), @SerialName("next_cursor") val nextCursor: String? = null)
 
 @Serializable
+data class OpenItemResult(val item: ItemCard, val deepening: Boolean)
+
+@Serializable
 private data class UpdateNoteRequest(val note: String)
 
 @Serializable
@@ -193,6 +196,12 @@ data class BulkRequest(
 data class BulkResult(val done: Int, @SerialName("reminder_ids") val reminderIds: List<String> = emptyList())
 
 class ItemsApi(private val api: ApiClient) {
+    suspend fun get(id: String): ItemDetail = api.get("/v1/items/$id")
+
+    suspend fun open(id: String): OpenItemResult = api.post("/v1/items/$id/open", JsonObject(emptyMap()))
+
+    suspend fun delete(id: String) = api.delete("/v1/items/$id")
+
     suspend fun updateNote(id: String, note: String): ItemCard = api.patch("/v1/items/$id", UpdateNoteRequest(note))
 
     suspend fun list(filters: Filters, cursor: String?, limit: Int = PAGE_SIZE): ItemPage =

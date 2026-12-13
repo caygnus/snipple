@@ -36,7 +36,10 @@ import com.caygnus.snipple.auth.ui.WelcomeScreen
 import com.caygnus.snipple.find.FindViewModel
 import com.caygnus.snipple.home.HomeRoute
 import com.caygnus.snipple.home.ui.HomeScreen
+import com.caygnus.snipple.item.ItemRoute
+import com.caygnus.snipple.item.ItemViewModel
 import com.caygnus.snipple.item.LibraryViewModel
+import com.caygnus.snipple.item.ui.ItemScreen
 import com.caygnus.snipple.link.LinkIntent
 import com.caygnus.snipple.link.LinkTarget
 import com.caygnus.snipple.ui.theme.SnippleTheme
@@ -86,7 +89,12 @@ private fun SnippleNavHost(auth: AuthViewModel, services: AppServices) {
             LaunchedEffect(Unit) { services.pendingLinks.next.collect(services.pendingLinks::taken) }
             val find = viewModel { FindViewModel(services.search, services.items, services.recentFinds) }
             val library = viewModel { LibraryViewModel(services.items) }
-            HomeScreen(entry.toRoute<HomeRoute>().tab, find, library, services.platforms.platforms, onOpen = {})
+            HomeScreen(entry.toRoute<HomeRoute>().tab, find, library, services.platforms.platforms, onOpen = { navController.navigate(ItemRoute(it)) })
+        }
+        composable<ItemRoute> { entry ->
+            val item = viewModel { ItemViewModel(entry.toRoute<ItemRoute>().id, services.items, services.resurface, services.connection.config) }
+            val platforms by services.platforms.platforms.collectAsStateWithLifecycle()
+            ItemScreen(item, platforms, onBack = navController::popBackStack, onOpen = { navController.navigate(ItemRoute(it)) })
         }
         composable<WelcomeRoute> { WelcomeScreen(onContinue = { navController.navigate(SignInRoute) }) }
         composable<SignInRoute> { SignInScreen(auth, onOwnServer = { navController.navigate(ServerRoute) }) }
@@ -97,7 +105,7 @@ private fun SnippleNavHost(auth: AuthViewModel, services: AppServices) {
 }
 
 private fun NavHostController.reachSession(signedIn: Boolean) {
-    val onHome = currentDestination?.hasRoute<HomeRoute>() == true
+    val onHome = currentDestination?.hasRoute<HomeRoute>() == true || currentDestination?.hasRoute<ItemRoute>() == true
     when {
         signedIn && !onHome -> navigate(HomeRoute()) { popUpTo(graph.id) { inclusive = true } }
         !signedIn && onHome -> navigate(SignInRoute) { popUpTo(graph.id) { inclusive = true } }
