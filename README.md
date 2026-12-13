@@ -23,7 +23,7 @@
   <a href="#bring-your-saves-to-claude-and-chatgpt"><b>Claude &amp; ChatGPT</b></a> ·
   <a href="docs/self-host.md"><b>Self-host</b></a> ·
   <a href="docs/faq.md"><b>Questions</b></a> ·
-  <a href="#documentation"><b>Docs</b></a> ·
+  <a href="#find-your-way-around"><b>Docs</b></a> ·
   <a href="CONTRIBUTING.md"><b>Contribute</b></a>
 </p>
 
@@ -116,37 +116,55 @@ Then run `/mcp` in Claude Code and choose Snipple to sign in. In claude.ai, add 
 
 Snipple is open source under AGPL-3.0, and the whole stack runs on your own server with Docker Compose: bring a Supabase project and an AI Gateway key. [Self-hosting guide →](docs/self-host.md)
 
-## Documentation
+## Find your way around
 
-Everything we know is in [`docs/`](docs/). Start from what you want to do.
+Pick the line that sounds like you.
 
-| I want to… | Read |
-|---|---|
-| Use Snipple, or check what it does with my data | [FAQ](docs/faq.md) · [what we build and why](docs/product.md) |
-| Run my own copy | [Self-hosting guide](docs/self-host.md) |
-| Deploy, roll back or run the hosted service | [Operator guide](deploy/README.md) |
-| Understand how it's built, and why | [Architecture](docs/architecture.md), with its numbered decision log |
-| See the build order and what's left | [Roadmap](docs/roadmap.md) · [ticket board](docs/tickets/README.md) · [plans](docs/plans/README.md) |
-| Call the API | [`api/openapi.yaml`](api/openapi.yaml) |
-| Design a screen or write copy | [Brand book](docs/brand/README.md) |
-| See the evidence behind a decision | [Research](docs/research/) |
-| Check how search is measured | [Benchmark](bench/README.md) · [protocol](bench/PROTOCOL.md) |
-| Report a security problem | [SECURITY.md](SECURITY.md) |
-| Work as a coding agent | [AGENTS.md](AGENTS.md) |
+- **I want to use it.** [FAQ](docs/faq.md): what Snipple does, what it does with your data, and what it costs. [What we build and why](docs/product.md) is the longer story.
+- **I want to run my own.** [Self-hosting guide](docs/self-host.md): Docker Compose, your own Supabase project and AI key. No quotas.
+- **I want to help build it.** Read in this order: [CONTRIBUTING](CONTRIBUTING.md) (how we work, 2 minutes), the [ticket board](docs/tickets/README.md) (every piece of work, with its spec and "done when" check), then the [architecture](docs/architecture.md), whose numbered decision log says why things are the way they are. Coding agents start at [AGENTS.md](AGENTS.md).
+- **I run the hosted service.** [Operator guide](deploy/README.md): how it deploys, who approves production, how to roll back, where secrets live.
+- **I design or write for it.** [Brand book](docs/brand/README.md): voice, colour, type and every component.
+- **I want proof it works.** [Search benchmark](bench/README.md) and its [protocol](bench/PROTOCOL.md); the [research](docs/research/) behind each decision.
+
+Calling the API? The contract is [`api/openapi.yaml`](api/openapi.yaml). Found a security problem? See [SECURITY.md](SECURITY.md).
 
 ## How it fits together
 
-```text
- Android app · web app · browser extension · Telegram bot · MCP (Claude, ChatGPT)
-                              │  one REST API  (api/openapi.yaml)
-                              ▼
-                 Go server:  api · worker · fetcher
-                    │                        │  only exit: an egress proxy
-                    ▼                        ▼
-        Supabase (Postgres, Auth)     the sites you save from
+Save from anywhere, search in one place. Every app talks to one server, and the server does the slow work in the background.
+
+```mermaid
+flowchart LR
+    subgraph clients["Where you save and search"]
+        android["Android app"]
+        web["Web app"]
+        ext["Browser extension"]
+        tg["Telegram bot"]
+        ai["Claude, ChatGPT<br/>(MCP, read only)"]
+    end
+
+    subgraph server["Snipple server (Go)"]
+        api["api<br/>one REST API"]
+        worker["worker<br/>transcribes, summarises<br/>and indexes"]
+        fetcher["fetcher<br/>downloads the post,<br/>kept isolated"]
+    end
+
+    db[("Supabase<br/>Postgres and sign-in")]
+    sites(["The sites you<br/>save from"])
+
+    android --> api
+    web --> api
+    ext --> api
+    tg --> api
+    ai --> api
+    api --> db
+    api -. queues a save .-> worker
+    worker --> db
+    worker --> fetcher
+    fetcher -- "only exit: an egress proxy" --> sites
 ```
 
-One Go server, many clients. The hosted service runs on a VPS with Kamal, and the web app and marketing site are static pages on Cloudflare. [How it deploys →](deploy/README.md) · [Why →](docs/architecture.md)
+The hosted service runs the server on a VPS, and the web app and website are static pages on Cloudflare, so they stay up when the server is down. [How it deploys](deploy/README.md) · [Why it's built this way](docs/architecture.md)
 
 ## Where it stands
 
