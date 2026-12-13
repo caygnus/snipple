@@ -48,7 +48,9 @@ func ServiceModule() fx.Option { //nolint:ireturn // fx modules are only availab
 		fx.Annotate(telegram.NewSender, fx.As(new(ports.TelegramSender))),
 		provideMCPConfig,
 		mcptools.NewTools,
-		fx.Annotate(billing.NewAccount, fx.As(new(ports.BillingAccount))),
+		billing.NewAccount,
+		func(s *billing.Service) ports.BillingAccount { return s },
+		billing.PaymentsConfig,
 
 		fx.Annotate(postgresaccount.New, fx.As(new(domainaccount.Repository))),
 		account.New,
