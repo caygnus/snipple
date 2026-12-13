@@ -11,6 +11,7 @@ import (
 	"github.com/omkar273/snipple/server/internal/api"
 	accountapi "github.com/omkar273/snipple/server/internal/api/v1/account"
 	askapi "github.com/omkar273/snipple/server/internal/api/v1/ask"
+	billingapi "github.com/omkar273/snipple/server/internal/api/v1/billing"
 	collectionsapi "github.com/omkar273/snipple/server/internal/api/v1/collections"
 	exportapi "github.com/omkar273/snipple/server/internal/api/v1/export"
 	itemsapi "github.com/omkar273/snipple/server/internal/api/v1/items"
@@ -83,7 +84,7 @@ func provideHandlers(
 ) []api.Handlers {
 	return []api.Handlers{
 		searchapi.Handlers(searcher), itemsapi.Handlers(saver, svc), accountapi.Handlers(accounts, cfg), askapi.Handlers(asker), exportapi.Handlers(exporter),
-		collectionsapi.Handlers(folders), billing.Handlers(bill, rc),
+		collectionsapi.Handlers(folders), billingapi.Handlers(bill, rc),
 	}
 }
 
