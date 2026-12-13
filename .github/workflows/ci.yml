@@ -12,6 +12,35 @@ concurrency:
 permissions: {}
 
 jobs:
+  changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      go: ${{ steps.paths.outputs.go }}
+      gen: ${{ steps.paths.outputs.gen }}
+      ts: ${{ steps.paths.outputs.ts }}
+      images: ${{ steps.paths.outputs.images }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - id: paths
+        env:
+          BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || github.event.before }}
+        run: |
+          if files=$(git diff --name-only "$BASE...HEAD" 2>/dev/null); then all=false; else all=true; fi
+          infra='^(\.github/|package\.json|bun\.lock|bunfig\.toml|turbo\.json|mise\.toml|\.oxlintrc\.json)'
+          hit() { [ "$all" = true ] || grep -qE "$infra|$1" <<<"$files" && echo true || echo false; }
+          {
+            echo "go=$(hit '^(server/|supabase/|tooling/go-)')"
+            echo "gen=$(hit '^(server/|api/|packages/)')"
+            echo "ts=$(hit '^(apps/|packages/|api/)')"
+            echo "images=$(hit '^(deploy/|server/)')"
+          } | tee -a "$GITHUB_OUTPUT"
+
   lint:
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -29,6 +58,8 @@ jobs:
       - run: bun run check-types:ts
 
   go-lint:
+    needs: changes
+    if: needs.changes.outputs.go == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
@@ -45,6 +76,8 @@ jobs:
       - run: bun run check-types:go
 
   gen:
+    needs: changes
+    if: needs.changes.outputs.gen == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
@@ -61,6 +94,8 @@ jobs:
       - run: bun run gen:check
 
   ts-test:
+    needs: changes
+    if: needs.changes.outputs.ts == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
@@ -76,6 +111,8 @@ jobs:
       - run: bun run test:ts
 
   go-test:
+    needs: changes
+    if: needs.changes.outputs.go == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
@@ -95,17 +132,18 @@ jobs:
 
   ci:
     if: always()
-    needs: [lint, go-lint, gen, ts-test, go-test]
+    needs: [changes, lint, go-lint, gen, ts-test, go-test]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions: {}
     env:
       NEEDS: ${{ toJSON(needs) }}
     steps:
-      - run: jq -e 'all(.[]; .result == "success")' <<<"$NEEDS"
+      - run: jq -e 'all(.[]; .result == "success" or .result == "skipped")' <<<"$NEEDS"
 
   server-tests-full:
-    if: github.event_name == 'push'
+    needs: changes
+    if: github.event_name == 'push' && needs.changes.outputs.go == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
@@ -124,6 +162,8 @@ jobs:
         working-directory: server
 
   images:
+    needs: changes
+    if: needs.changes.outputs.images == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
