@@ -9,3 +9,44 @@
 :root[data-theme="dark"] {
   color-scheme: dark;
 }
+
+@theme {
+  --color-surface-page: light-dark(#faf9f6, #151412);
+  --color-surface-raised: light-dark(#ffffff, #1f1e1b);
+  --color-text-primary: light-dark(#1c1b18, #f2f0ea);
+  --color-text-secondary: light-dark(#6b6862, #a8a49c);
+  --color-line: light-dark(#e8e6e1, #34322e);
+  --color-action-primary-bg: light-dark(#1c1b18, #f2f0ea);
+  --color-action-primary-text: light-dark(#ffffff, #151412);
+  --color-mark: light-dark(#ffe14d, #ffe14d);
+  --color-highlight-bg: light-dark(#fff1a6, #5a4b0e);
+  --color-highlight-text: light-dark(#1c1b18, #f2f0ea);
+  --color-accent-text: light-dark(#8a5a00, #ffe14d);
+  --color-focus-ring: light-dark(#1c1b18, #f2f0ea);
+  --color-danger: light-dark(#b3261e, #f2b8b5);
+
+  --font-sans:
+    "Hanken Grotesk Variable", "Noto Sans Devanagari", system-ui, sans-serif;
+
+  --text-display: 2.5rem;
+  --text-display--line-height: 2.75rem;
+  --text-display--letter-spacing: -0.03em;
+  --text-display--font-weight: 800;
+  --text-title: 1.75rem;
+  --text-title--line-height: 2rem;
+  --text-title--letter-spacing: -0.03em;
+  --text-title--font-weight: 700;
+  --text-heading: 1.125rem;
+  --text-heading--line-height: 1.5rem;
+  --text-heading--letter-spacing: -0.01em;
+  --text-heading--font-weight: 600;
+  --text-body: 1rem;
+  --text-body--line-height: 1.5rem;
+  --text-body--font-weight: 400;
+  --text-label: 0.9375rem;
+  --text-label--line-height: 1.25rem;
+  --text-label--font-weight: 600;
+  --text-caption: 0.8125rem;
+  --text-caption--line-height: 1.125rem;
+  --text-caption--font-weight: 500;
+}
