@@ -129,6 +129,9 @@ type AppItem struct {
 	UpdatedAt       pgtype.Timestamptz `json:"updated_at"`
 	Metadata        []byte             `json:"metadata"`
 	SearchTsv       interface{}        `json:"search_tsv"`
+	SavesChargedAt  pgtype.Timestamptz `json:"saves_charged_at"`
+	AudioChargedAt  pgtype.Timestamptz `json:"audio_charged_at"`
+	UnderstoodDepth pgtype.Text        `json:"understood_depth"`
 }
 
 type AppItemEmbedding struct {

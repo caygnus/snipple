@@ -9,7 +9,7 @@ import (
 )
 
 type Querier interface {
-	Ping(ctx context.Context) (int32, error)
+	CardsByIDs(ctx context.Context, ids []string) ([]CardsByIDsRow, error)
 }
 
 var _ Querier = (*Queries)(nil)
