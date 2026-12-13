@@ -5,23 +5,7 @@ import (
 
 	"github.com/caygnus/snipple/server/internal/app"
 	"github.com/caygnus/snipple/server/internal/config"
-	"github.com/caygnus/snipple/server/internal/service/account"
-	"github.com/caygnus/snipple/server/internal/service/ai"
-	"github.com/caygnus/snipple/server/internal/service/ask"
-	"github.com/caygnus/snipple/server/internal/service/billing"
-	"github.com/caygnus/snipple/server/internal/service/collections"
-	"github.com/caygnus/snipple/server/internal/service/export"
 	"github.com/caygnus/snipple/server/internal/service/fetcher"
-	"github.com/caygnus/snipple/server/internal/service/imports"
-	"github.com/caygnus/snipple/server/internal/service/items"
-	"github.com/caygnus/snipple/server/internal/service/mcp"
-	"github.com/caygnus/snipple/server/internal/service/ops"
-	"github.com/caygnus/snipple/server/internal/service/pipeline"
-	"github.com/caygnus/snipple/server/internal/service/public"
-	"github.com/caygnus/snipple/server/internal/service/quota"
-	"github.com/caygnus/snipple/server/internal/service/resurface"
-	"github.com/caygnus/snipple/server/internal/service/search"
-	"github.com/caygnus/snipple/server/internal/service/telegram"
 	aiblock "github.com/caygnus/snipple/server/pkg/ai"
 	"github.com/caygnus/snipple/server/pkg/authjwt"
 	fetchblock "github.com/caygnus/snipple/server/pkg/fetch"
@@ -42,21 +26,12 @@ func blockModules() []fx.Option {
 	}
 }
 
-// domainModules are the lanes' modules: a lane adds its parts to its own and never edits this list.
-func domainModules() []fx.Option {
-	return []fx.Option{
-		ai.Module(), quota.Module(), search.Module(), items.Module(), pipeline.Module(), export.Module(), account.Module(),
-		fetcher.Module(), imports.Module(), telegram.Module(), ops.Module(), mcp.Module(), ask.Module(), resurface.Module(),
-		collections.Module(), public.Module(), billing.Module(),
-	}
-}
-
 func apiOptions() []fx.Option {
-	return append(append([]fx.Option{app.ConfigModule(config.ModeAPI), app.CoreModule(), app.HTTPModule()}, blockModules()...), domainModules()...)
+	return append([]fx.Option{app.ConfigModule(config.ModeAPI), app.CoreModule(), app.HTTPModule(), app.ServiceModule()}, blockModules()...)
 }
 
 func workerOptions() []fx.Option {
-	return append(append([]fx.Option{app.ConfigModule(config.ModeWorker), app.CoreModule(), app.WorkerModule()}, blockModules()...), domainModules()...)
+	return append([]fx.Option{app.ConfigModule(config.ModeWorker), app.CoreModule(), app.WorkerModule(), app.ServiceModule()}, blockModules()...)
 }
 
 // fetcherOptions has no database and no secrets.

@@ -20,16 +20,16 @@ import (
 	"github.com/caygnus/snipple/server/pkg/sources"
 )
 
-// Route is a plain http.Handler a lane mounts on the shared mux; group "routes".
+// Route is a plain http.Handler a lane mounts on the shared mux.
 type Route struct {
 	Pattern string
 	Handler http.Handler
 }
 
-// WorkerReg registers a lane's River workers; group "workers".
+// WorkerReg registers a lane's River workers.
 type WorkerReg func(*river.Workers)
 
-// Background is a service that starts and stops with the app; group "background".
+// Background is a service that starts and stops with the app.
 type Background interface {
 	Start(ctx context.Context) error
 	Stop(ctx context.Context) error
