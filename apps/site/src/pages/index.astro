@@ -192,21 +192,29 @@ const tiles = {
           <Quote scroll tone="t4" pad="md" pre="…roast the whole head of " hit="garlic" post=" first, then squeeze it into the butter." title="What's your best garlic bread trick?" where="Reddit · in a comment" />
         </div>
       </div>
-      <div class="g2 feat-grid">
-        {features.map((f) => (
+      <div class="card rise fc-lead">
+        <div class="fl-text">
+          <Icon name="ccard" />
+          <h3>{features[0].title}</h3>
+          <p class="lead">{features[0].body}</p>
+          <div class="fl-chip"><span class="chip on">0:14</span><span class="cap">Tap the time to open the video right there</span></div>
+        </div>
+        <figure class="card qc cp-lg big fl-card">
+          <div class="lrow"><div class="thumb t2" aria-hidden="true"></div><div><div class="ft">Compound interest in 60 seconds</div><div class="cap">YouTube · Money in Minutes</div></div></div>
+          <Trow t="0:08">Say you put a thousand into a plain savings account.</Trow>
+          <Trow t="0:11">So you put in a thousand, right?</Trow>
+          <Trow t="0:14" on>“That's <span class="mk">compound interest</span>: your money starts making its own money.”</Trow>
+          <Trow t="0:17">And the earlier you start, the bigger it gets.</Trow>
+          <Trow t="0:21">Ten years in, the gap is already hard to ignore.</Trow>
+        </figure>
+      </div>
+      <div class="feat-grid">
+        {features.slice(1).map((f) => (
           <div class="card rise fc">
             <Icon name={f.key} />
             <h3>{f.title}</h3>
             <p>{f.body}</p>
             <div class="fc-vis">
-              {f.key === "ccard" && (
-                <figure class="card qc cp-lg big">
-                  <div class="lrow"><div class="thumb t2" aria-hidden="true"></div><div><div class="ft">Compound interest in 60 seconds</div><div class="cap">YouTube · Money in Minutes</div></div></div>
-                  <Trow t="0:11">So you put in a thousand, right?</Trow>
-                  <Trow t="0:14" on>“That's <span class="mk">compound interest</span>: your money starts making its own money.”</Trow>
-                  <Trow t="0:17">And the earlier you start, the bigger it gets.</Trow>
-                </figure>
-              )}
               {f.key === "imp" && (
                 <div class="well col12">
                   <div class="kv"><b>Instagram</b><span>1,240 of 2,000</span></div>
