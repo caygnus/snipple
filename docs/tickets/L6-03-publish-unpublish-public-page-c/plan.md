@@ -12,9 +12,9 @@
 Depends on: L6-02a · Blocks: L6-11 · Parallel with: L6-01, L6-04, L6-06, L6-07 · Size: 2 h · Features: F17
 
 **Files:**
-- Modify: `server/internal/collections/{handlers.go,queries.sql,handlers_test.go}`.
-- Create: `server/internal/public/{page.go,page.html,queries.sql,page_test.go}`.
-- Modify: `server/internal/public/module.go`; regenerate `public/dbgen/`.
+- Modify: `server/internal/service/collections/{handlers.go,queries.sql,handlers_test.go}`.
+- Create: `server/internal/service/public/{page.go,page.html,queries.sql,page_test.go}`.
+- Modify: `server/internal/service/public/module.go`; regenerate `public/dbgen/`.
 
 **Interfaces:**
 - `PublishCollection` is idempotent. If `public_slug` is null, it sets `public_slug = strings.ToLower(rand.Text())` and `published_at = now()`; otherwise it returns the existing slug. `UnpublishCollection` sets both to null and returns 200 `Collection` (no `public_slug`, no `public_url`). Publishing again later gives a new slug, so old links stay dead. Both load the collection under RLS with `record_status = 'active'` (404 otherwise) and return it through L6-02a's row mapper, `outcomes` included.
@@ -40,6 +40,6 @@ Depends on: L6-02a · Blocks: L6-11 · Parallel with: L6-01, L6-04, L6-06, L6-07
   - `TestPublicPageEmptyCollection`: a published collection with no items → 200; the body contains the collection name and `Nothing here yet`, and has no `<a href`.
   - `TestArchivedPublicPage`: archive one of 2 items → the page lists 1; archive the link instead → the same; archive the collection → 404.
   - `TestPublicPageIsolation`: B's unpublished collection → 404. A's page doesn't list B's items.
-- [ ] **Step 2:** FAIL. **Step 3:** Implement. **Step 4:** `cd server && go test ./internal/public/ ./internal/collections/ -count=1` → PASS.
+- [ ] **Step 2:** FAIL. **Step 3:** Implement. **Step 4:** `cd server && go test ./internal/service/public/ ./internal/service/collections/ -count=1` → PASS.
 
-**Done when:** `cd server && go test ./internal/public/ ./internal/collections/ -run 'PublicPage|Publish' -count=1` → `ok` for both packages. The C-02 public-page gate stays `cd server && go test ./internal/public/ -run 'PublicPage' -count=1`.
+**Done when:** `cd server && go test ./internal/service/public/ ./internal/service/collections/ -run 'PublicPage|Publish' -count=1` → `ok` for both packages. The C-02 public-page gate stays `cd server && go test ./internal/service/public/ -run 'PublicPage' -count=1`.

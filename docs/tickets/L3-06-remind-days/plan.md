@@ -13,9 +13,9 @@
 Depends on: L3-05a, L3-05b · Blocks: L3-10 · Parallel with: L3-07a, L3-07b, L3-08 · Size: 1.5 h · Features: F13
 
 **Files**
-- Create `server/internal/telegram/remind.go`, `server/internal/telegram/remind_test.go`.
-- Modify `server/internal/telegram/handler.go` (delete L3-05a's stub `remind`; `Handle` already routes `/remind` to it).
-- Modify `server/internal/telegram/queries.sql`:
+- Create `server/internal/service/telegram/remind.go`, `server/internal/service/telegram/remind_test.go`.
+- Modify `server/internal/service/telegram/handler.go` (delete L3-05a's stub `remind`; `Handle` already routes `/remind` to it).
+- Modify `server/internal/repository/telegram/queries.sql`:
   - `-- name: InsertReminder :one` `insert into app.reminders (user_id, item_id, due_at) values (app.current_user_id(), @item_id, @due_at) returning id, due_at;` → `InsertReminder(ctx, arg InsertReminderParams{ItemID uuid.UUID; DueAt pgtype.Timestamptz}) (InsertReminderRow, error)`.
   - `-- name: UserTimezone :one` `select timezone from app.users where id = app.current_user_id();` → `UserTimezone(ctx) (string, error)`.
 
@@ -38,4 +38,4 @@ Depends on: L3-05a, L3-05b · Blocks: L3-10 · Parallel with: L3-07a, L3-07b, L3
   - `TestRemindDateInUserTimezone`: user timezone `Asia/Kolkata`, clock fixed at `2026-12-13T20:00:00Z`, `/remind 1` → the reply contains `"Tue 15 Dec"`. In Kolkata the due time is 01:30 on the 15th. The test sets `h.now = func() time.Time { return time.Date(2026, 12, 13, 20, 0, 0, 0, time.UTC) }`.
 - [ ] **Step 2:** FAIL. **Step 3:** Implement. **Step 4:** PASS.
 
-**Done when:** `cd server && go test ./internal/telegram/ -run Remind -count=1` passes.
+**Done when:** `cd server && go test ./internal/service/telegram/ -run Remind -count=1` passes.

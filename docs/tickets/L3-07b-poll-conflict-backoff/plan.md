@@ -13,7 +13,7 @@
 Depends on: L3-07a · Blocks: L3-10 · Parallel with: L3-06, L3-08, L3-09 · Size: 1 h · Features: F01
 
 **Files**
-- Modify `server/internal/telegram/poller.go`, `server/internal/telegram/poller_test.go` (created in L3-07a).
+- Modify `server/internal/service/telegram/poller.go`, `server/internal/service/telegram/poller_test.go` (created in L3-07a).
 
 **Interfaces** (consumes the poller, `newPollerWithURL` and `onError` from L3-07a)
 - **409 Conflict** (another poller is active, normally the old worker during a Kamal deploy):
@@ -36,7 +36,7 @@ Depends on: L3-07a · Blocks: L3-10 · Parallel with: L3-06, L3-08, L3-09 · Siz
     - The recorded `waits` are 3 values, each within ±20 % of 10, 20 and 40 ms.
     - There are 3 `telegram_poll_conflict` warn entries, 0 `error`-level entries, and `recTracker.Errors` is empty.
     - Pin the production defaults in the same test: `newConflictClient().base == 5*time.Second` and `.cap == 60*time.Second`.
-- [ ] **Step 2:** `go test ./internal/telegram/ -run 'PollConflict' -count=1` → FAIL.
-- [ ] **Step 3:** Implement. **Step 4:** PASS, and L3-07a's `go test ./internal/telegram/ -run 'Loop|PollRecovers|Stop|ErrorsHandler|NoMessageText|BotOff' -count=1` stays green.
+- [ ] **Step 2:** `go test ./internal/service/telegram/ -run 'PollConflict' -count=1` → FAIL.
+- [ ] **Step 3:** Implement. **Step 4:** PASS, and L3-07a's `go test ./internal/service/telegram/ -run 'Loop|PollRecovers|Stop|ErrorsHandler|NoMessageText|BotOff' -count=1` stays green.
 
-**Done when:** `cd server && go test ./internal/telegram/ -run 'PollConflict' -count=1` passes.
+**Done when:** `cd server && go test ./internal/service/telegram/ -run 'PollConflict' -count=1` passes.

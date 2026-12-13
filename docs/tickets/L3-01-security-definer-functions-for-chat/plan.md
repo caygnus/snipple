@@ -14,10 +14,10 @@ Depends on: A-GATE · Blocks: L3-02, L3-03b, L3-05a · Parallel with: L3-04 · S
 
 **Files**
 - Create `server/internal/db/migrations/00300_telegram_functions.sql`.
-- Modify `server/internal/telegram/queries.sql` (replace the `Ping` placeholder).
-- Test `server/internal/telegram/sql_test.go`.
+- Modify `server/internal/repository/telegram/queries.sql` (replace the `Ping` placeholder).
+- Test `server/internal/service/telegram/sql_test.go`.
 
-**Interfaces.** Produces these queries, generated into `internal/telegram/dbgen`. A-05's `sqlc.yaml` overrides only `uuid` and `vector`, so a nullable `bigint` is `pgtype.Int8` and a `timestamptz` is `pgtype.Timestamptz`; two or more parameters come wrapped in a `<Name>Params` struct (sqlc's default). `sqlc.yaml` is not changed.
+**Interfaces.** Produces these queries, generated into `internal/repository/telegram/dbgen`. A-05's `sqlc.yaml` overrides only `uuid` and `vector`, so a nullable `bigint` is `pgtype.Int8` and a `timestamptz` is `pgtype.Timestamptz`; two or more parameters come wrapped in a `<Name>Params` struct (sqlc's default). `sqlc.yaml` is not changed.
 - `-- name: UserForChat :one` `select app.user_for_telegram_chat(@chat_id::bigint) as user_id;` → `UserForChat(ctx, chatID int64) (uuid.NullUUID, error)`.
 - `-- name: RedeemLinkCode :one` `select app.redeem_telegram_link_code(@code::text, @chat_id::bigint) as user_id;` → `RedeemLinkCode(ctx, arg RedeemLinkCodeParams{Code string; ChatID int64}) (uuid.NullUUID, error)`.
 - `-- name: ChatForUser :one` `select telegram_chat_id from app.users where id = @id;` → `ChatForUser(ctx, id uuid.UUID) (pgtype.Int8, error)`. `Valid == false` means no linked chat.
@@ -64,8 +64,8 @@ drop function app.user_for_telegram_chat(bigint);
   - `TestRedeemMovesChat`: chat 777 linked to A, then B redeems with 777 → `UserForChat(777)` = B and A's `telegram_chat_id` is NULL.
   - `TestUserForUnknownChat` → NULL.
   - `TestIsolationClearChatOnlyMine`: B linked to chat 888; `ClearChat(B)` run inside `WithUser(A)` returns nil (`:exec` reports no row count), and B's `telegram_chat_id`, read afterwards through `Env.Owner`, is still 888.
-- [ ] **Step 2:** `bun run db:reset && cd server && go test ./internal/telegram/ -run 'Redeem|UserFor|Isolation' -count=1` → FAIL.
+- [ ] **Step 2:** `bun run db:reset && cd server && go test ./internal/service/telegram/ -run 'Redeem|UserFor|Isolation' -count=1` → FAIL.
 - [ ] **Step 3:** Write the migration and the queries, then `bun run gen`.
 - [ ] **Step 4:** PASS. Also run A-09's `TestSecurityDefinerFunctionsLocked`, which covers both new functions with no edits.
 
-**Done when:** `cd server && go test ./internal/telegram/ ./internal/db/ -run 'Redeem|UserFor|Isolation|SecurityDefiner' -count=1` passes.
+**Done when:** `cd server && go test ./internal/service/telegram/ ./internal/db/ -run 'Redeem|UserFor|Isolation|SecurityDefiner' -count=1` passes.

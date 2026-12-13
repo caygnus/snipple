@@ -11,7 +11,7 @@
 ### L6-09a: Digest item picking
 Split from L6-09 (sending is L6-09b, the read and opened endpoints L6-09c). Depends on: L6-08a · Blocks: L6-09b · Parallel with: L6-02a … L6-06, L6-09c · Size: 1 h · Features: F13
 
-**Files:** create `server/internal/resurface/{pick.go,pick_test.go,digest_test.go}`; modify `server/internal/resurface/queries.sql`.
+**Files:** create `server/internal/service/resurface/{pick.go,pick_test.go,digest_test.go}`; modify `server/internal/repository/resurface/queries.sql`.
 
 **Interfaces:**
 - `pick(cands []candidate, now time.Time, w weights, r *rand.Rand, n int) []uuid.UUID`, where `candidate{ID uuid.UUID; SavedAt time.Time; Opened bool; Related float64}` (`math/rand/v2`).
@@ -44,6 +44,6 @@ order by i.id;
   - `TestDigestCandidates`: excludes an item saved 2 days ago, an unprocessed item and an item in a 3-week-old digest. Includes an item from a 9-week-old digest. An item with no embedding has `related = 0`.
   - `TestDigestWeightsFlag`: `parseWeights("0,0,0")` → `weights{0,0,0}` and `weight(c, now, …)` = 1 for X and Y above; `parseWeights("1.5,0,3")` → `weights{1.5,0,3}`; `"x"`, `"1,2"`, `"-1,1,1"`, `"11,1,1"` and `""` → `defaultWeights`.
   - `TestArchivedItemNotInDigest`: an archived item that would otherwise qualify never appears in `DigestCandidates`.
-- [ ] **Step 2:** `cd server && go tool sqlc generate && go test ./internal/resurface/ -run 'Pick|DigestCandidates|DigestWeightsFlag|ArchivedItemNotInDigest' -count=1` → FAIL. **Step 3:** Implement. **Step 4:** Run again → PASS.
+- [ ] **Step 2:** `cd server && go tool sqlc generate && go test ./internal/service/resurface/ -run 'Pick|DigestCandidates|DigestWeightsFlag|ArchivedItemNotInDigest' -count=1` → FAIL. **Step 3:** Implement. **Step 4:** Run again → PASS.
 
-**Done when:** `cd server && go test ./internal/resurface/ -run 'Pick|DigestCandidates|DigestWeightsFlag|ArchivedItemNotInDigest' -count=1` → `ok`.
+**Done when:** `cd server && go test ./internal/service/resurface/ -run 'Pick|DigestCandidates|DigestWeightsFlag|ArchivedItemNotInDigest' -count=1` → `ok`.

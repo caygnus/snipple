@@ -43,7 +43,7 @@ Rerank asks Claude to reorder the top hybrid results. It is a benchmark mode: th
 
 ## Done when
 
-`cd server && go test ./internal/search/ -run Rerank -count=1` → `ok`.
+`cd server && go test ./internal/service/search/ -run Rerank -count=1` → `ok`.
 
 ## Read first
 

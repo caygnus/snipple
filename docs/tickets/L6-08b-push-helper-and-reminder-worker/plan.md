@@ -11,7 +11,7 @@
 ### L6-08b: Push helper and reminder worker
 Split from L6-08 (the endpoints are L6-08a). Depends on: L6-08a, L6-07 · Blocks: L6-09b · Parallel with: L6-09a, L6-09c · Size: 1.5 h · Features: F13
 
-**Files:** create `server/internal/resurface/{notify.go,reminder_worker.go,reminder_test.go}`; modify `server/internal/resurface/{queries.sql,module.go}`; regenerate `dbgen/`.
+**Files:** create `server/internal/service/resurface/{notify.go,reminder_worker.go,reminder_test.go}`; modify `server/internal/service/resurface/{queries.sql,module.go}`; regenerate `dbgen/`.
 
 **Interfaces:**
 - `fcmConfig(cfg *config.Configuration) fcm.Config`: `ProjectID` = A-02's `push.firebase_project_id` and `ServiceAccountJSON` = `push.service_account_json` when `push.mode == "on"` and the JSON is non-empty; otherwise `fcm.Config{}` (so `fcm.New` returns `(nil, nil)`). A-02 requires the JSON only for the worker, so the api process with `PUSH=on` and no JSON still starts.
@@ -37,6 +37,6 @@ Split from L6-08 (the endpoints are L6-08a). Depends on: L6-08a, L6-07 · Blocks
   - `TestArchivedReminderNotSent`: a reminder archived by `deleteReminder`, and another whose item is archived → 0 FCM calls, 0 Telegram calls, nil error.
   - `TestArchivedDeviceNotPushed`: an archived device row → the next reminder makes 0 FCM calls; reactivated by `registerDevice` → pushed. A `gone` outcome archives the row (not deleted).
   - `TestSendReminderGivesUpAfter5`: FCM 503; call the worker directly: `(&SendReminderWorker{…}).Work(ctx, &river.Job[jobs.SendReminder]{JobRow: &rivertype.JobRow{Attempt: 5, MaxAttempts: 5}, Args: jobs.SendReminder{UserID: u, ReminderID: r}})` → nil error, `sent_at` set, and a zap observer entry `reminder_send_failed`. The same with `Attempt: 1` → non-nil error and `sent_at` still null.
-- [ ] **Step 2:** FAIL. **Step 3:** Implement. **Step 4:** `cd server && go test ./internal/resurface/ -count=1` → PASS; `go test ./cmd/snipple -run TestModesResolve` → PASS.
+- [ ] **Step 2:** FAIL. **Step 3:** Implement. **Step 4:** `cd server && go test ./internal/service/resurface/ -count=1` → PASS; `go test ./cmd/snipple -run TestModesResolve` → PASS.
 
-**Done when:** `cd server && go test ./internal/resurface/ -run 'SendReminder|FCMConfig|ArchivedReminderNotSent|ArchivedDeviceNotPushed' -count=1` → `ok`.
+**Done when:** `cd server && go test ./internal/service/resurface/ -run 'SendReminder|FCMConfig|ArchivedReminderNotSent|ArchivedDeviceNotPushed' -count=1` → `ok`.

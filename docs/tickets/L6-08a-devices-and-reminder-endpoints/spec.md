@@ -45,7 +45,7 @@ People set a one-off reminder on a save ("show me this again in 3 days"), and th
 
 ## Done when
 
-`cd server && go test ./internal/resurface/ -run 'CreateReminder|RegisterDevice|ArchivedReminderNotListed|UnregisterDeviceArchives' -count=1` → `ok`.
+`cd server && go test ./internal/service/resurface/ -run 'CreateReminder|RegisterDevice|ArchivedReminderNotListed|UnregisterDeviceArchives' -count=1` → `ok`.
 
 ## Read first
 

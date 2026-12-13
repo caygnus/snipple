@@ -13,7 +13,7 @@ Depends on: L2-07 · Blocks: L2-13a · Parallel with: L2-01…L2-06, L2-08…L2-
 
 Architecture decision 39 (Kamal) means a redeploy can briefly run two workers. Pacing state therefore lives in Postgres, so two workers never double-hit a platform. The rules stay pure and generic in `pkg/fetch`; the store lives in the domain.
 
-**Files** Create `server/pkg/fetch/{pacing.go,pacing_test.go}`, `server/internal/fetcher/{pacing.go,pacing_test.go}`, and add queries to `server/internal/fetcher/queries.sql`.
+**Files** Create `server/pkg/fetch/{pacing.go,pacing_test.go}`, `server/internal/service/fetcher/{pacing.go,pacing_test.go}`, and add queries to `server/internal/repository/fetcher/queries.sql`.
 
 **Interfaces:**
 
@@ -27,7 +27,7 @@ func Block(s State, now time.Time) (next State, until time.Time)             // 
 func OK(s State) State                                                       // Backoff = 0
 const InFlightHold = 200 * time.Second // Serial acquire reserves now+InFlightHold+Max, so a crashed fetch frees itself
 
-// internal/fetcher: the store over app.fetch_pacing (WithSystem)
+// internal/service/fetcher: the store over app.fetch_pacing (WithSystem)
 type Pacing struct{ pool *pgxpool.Pool; now func() time.Time; live sync.Map /* key → liveWaitUntil time.Time */ }
 func NewPacing(pool *pgxpool.Pool) *Pacing // now = time.Now; Release gets u from math/rand/v2's rand.Float64 (goroutine-safe), so Pacing holds no *rand.Rand
 func (p *Pacing) Acquire(ctx context.Context, key string, g fetch.Gap, live bool) (release func(ok bool), wait time.Duration, err error)
@@ -53,11 +53,11 @@ func (p *Pacing) Paused(ctx context.Context) (map[string]bool, error) // select 
     - `TestSerialHold`: a second acquire before release is refused; with no release, it succeeds after `InFlightHold + Max`.
     - `TestBlockBackoff`: 30, 60, 120, 240, 480, 960, 1440, 1440 min; `OK` resets to 30.
     - `TestUnpaced`.
-  - `internal/fetcher` (`testdb`):
+  - `internal/service/fetcher` (`testdb`):
     - `TestPacingSharedAcrossWorkers`: two `Pacing` values on two pools, 10 concurrent acquires of `instagram` → exactly 1 ok.
     - `TestPacingSurvivesRestart`: `Block` with store A; a new store B sees `Paused()["instagram"]` and refuses.
     - `TestLiveBeforeImport` (same process): a serial key held by an earlier acquire; a live acquire is refused with wait `w`; a non-live acquire right after is refused with wait ≥ `w + 5 s` and leaves the row unchanged; once the fake clock passes `liveWaitUntil + 5 s` and the row allows it, the non-live acquire succeeds.
     - `TestFetchPacingNoRLS`: `app_rw` can select and update without `WithUser`.
 - [ ] Step 2: FAIL. **Step 3:** Implement. **Step 4:** PASS.
 
-**Done when:** `cd server && go test ./pkg/fetch/ ./internal/fetcher/ -run 'AcquireGap|AcquireRespectsPause|SerialHold|Backoff|Unpaced|Pacing|LiveBefore' -count=1` → `ok`.
+**Done when:** `cd server && go test ./pkg/fetch/ ./internal/service/fetcher/ -run 'AcquireGap|AcquireRespectsPause|SerialHold|Backoff|Unpaced|Pacing|LiveBefore' -count=1` → `ok`.

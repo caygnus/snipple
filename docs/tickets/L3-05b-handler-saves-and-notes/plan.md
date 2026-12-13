@@ -13,8 +13,8 @@
 Depends on: L3-04, L3-05a · Blocks: L3-06, L3-07a · Parallel with: L3-03a, L3-03b, L3-08 · Size: 1.5 h · Features: F01
 
 **Files**
-- Modify `server/internal/telegram/handler.go`, `server/internal/telegram/handler_test.go` (created in L3-05a).
-- Modify `server/internal/telegram/queries.sql` (add `LastItem` and `AppendNote`).
+- Modify `server/internal/service/telegram/handler.go`, `server/internal/service/telegram/handler_test.go` (created in L3-05a).
+- Modify `server/internal/repository/telegram/queries.sql` (add `LastItem` and `AppendNote`).
 
 **Interfaces**
 - Consumes `Handler`, `Incoming` and `Handle` from L3-05a, and `extractURLs` from L3-04.
@@ -47,7 +47,7 @@ Depends on: L3-04, L3-05a · Blocks: L3-06, L3-07a · Parallel with: L3-03a, L3-
   - `TestPanicRepliesOnlyToLinked`: `FakeSaver{PanicOn: "https://a.com/boom"}`, message `https://a.com/boom` → linked chat gets `"Something went wrong saving that, try again"`; an unlinked chat gets `linkText`; `recTracker.Errors` has one entry `{"component": "telegram_handler"}` (from the linked chat only).
   - `TestIsolationNoteOnlyOwnItems`: B has a newer item than A → A's note lands on A's item.
   - `TestArchivedNewestItemSkippedForNote`: A has item `Old` (active) and a newer item `New` (archived) → `"Note added to: Old"`, and `New`'s note is unchanged. If every item is archived → `"No saves yet. Send me a link first."`
-- [ ] **Step 2:** `go test ./internal/telegram/ -run 'Saves|Duplicate|Bad|Unsaveable|Note|Panic|Isolation|Archived' -count=1` → FAIL.
+- [ ] **Step 2:** `go test ./internal/service/telegram/ -run 'Saves|Duplicate|Bad|Unsaveable|Note|Panic|Isolation|Archived' -count=1` → FAIL.
 - [ ] **Step 3:** Implement. **Step 4:** PASS.
 
-**Done when:** `cd server && go test ./internal/telegram/ -run 'Saves|Duplicate|Bad|Unsaveable|Note|Panic|Isolation|Archived' -count=1` passes.
+**Done when:** `cd server && go test ./internal/service/telegram/ -run 'Saves|Duplicate|Bad|Unsaveable|Note|Panic|Isolation|Archived' -count=1` passes.

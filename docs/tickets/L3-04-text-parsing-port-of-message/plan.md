@@ -12,7 +12,7 @@
 
 Depends on: A-GATE · Blocks: L3-05a, L3-05b · Parallel with: L3-01, L3-02, L3-03a, L3-03b · Size: 1.25 h · Features: F01
 
-**Files:** Create `server/internal/telegram/text.go`, `server/internal/telegram/text_test.go`.
+**Files:** Create `server/internal/service/telegram/text.go`, `server/internal/service/telegram/text_test.go`.
 
 **Interfaces** (pure functions, no I/O):
 - `messageText(m *models.Message) string`. Uses `Text`, or `Caption` when `Text` is empty. Appends the `URL` of every entity of type `text_link` from `Entities`, or from `CaptionEntities` when `Entities` is empty. Joins with a space and trims.
@@ -28,4 +28,4 @@ Depends on: A-GATE · Blocks: L3-05a, L3-05b · Parallel with: L3-01, L3-02, L3-
   - `TestParseCommand`: `/find@snipple_bot stripe` → `("/find", "stripe")`. `/find\nstripe` → `("/find", "stripe")`. `/settings` → `("/settings", "")`. `hello` → `ok=false`.
 - [ ] **Step 2:** FAIL. **Step 3:** Implement. **Step 4:** PASS.
 
-**Done when:** `cd server && go test ./internal/telegram/ -run 'MessageText|ExtractURLs|ParseCommand'` passes.
+**Done when:** `cd server && go test ./internal/service/telegram/ -run 'MessageText|ExtractURLs|ParseCommand'` passes.

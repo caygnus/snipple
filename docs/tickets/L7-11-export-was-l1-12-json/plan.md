@@ -13,8 +13,8 @@
 Depends on: A-GATE · Blocks: L7-09 · Parallel with: L7-10, L7-12 · Size: 1 h · Features: F16
 
 **Files**
-- Create: `server/internal/export/export.go`, `server/internal/export/export_test.go`, `server/internal/export/isolation_test.go`
-- Modify: `server/internal/export/queries.sql`, `server/internal/export/module.go`
+- Create: `server/internal/service/export/export.go`, `server/internal/service/export/export_test.go`, `server/internal/service/export/isolation_test.go`
+- Modify: `server/internal/repository/export/queries.sql`, `server/internal/service/export/module.go`
 
 **Interfaces**
 - `huma.StreamResponse`; headers `Content-Type` (`application/json` / `text/csv; charset=utf-8`), `Content-Disposition: attachment; filename="snipple-export-<YYYY-MM-DD>.<json|csv>"`, `Cache-Control: no-store`.
@@ -25,6 +25,6 @@ Depends on: A-GATE · Blocks: L7-09 · Parallel with: L7-10, L7-12 · Size: 1 h 
 - [ ] Step 1: failing tests: `TestExportJSONStreams` (1,200 items → valid JSON, 1,200 items, collections with `item_ids`, header `attachment`); `TestExportCSV` (`encoding/csv` re-read: header matches, a multi-line transcript round-trips, Devanagari intact, `extra` re-parses as the stored JSON); `TestCSVNeutralisesFormulas` (captions `=HYPERLINK("http://x")`, `+1`, `-2`, `@SUM(A1)`, `\tx` → each cell starts with `'`); `TestArchivedNotExported` (archived item, collection and link absent from JSON and CSV); `TestIsolationExport` (A's export contains none of B's ids or text in either format).
 - [ ] Step 2: FAIL. Step 3: implement. Step 4: PASS.
 
-**Done when:** `cd server && go test ./internal/export/ -count=1` → `ok`.
+**Done when:** `cd server && go test ./internal/service/export/ -count=1` → `ok`.
 
-Note: Lane 7 owns `server/internal/export/` from A-GATE. It reads the Phase A schema with its own queries and maps rows to `contract.Item` itself, so it needs no Lane 1 code; the D43 columns are all in A-04.
+Note: Lane 7 owns `server/internal/service/export/` from A-GATE. It reads the Phase A schema with its own queries and maps rows to `contract.Item` itself, so it needs no Lane 1 code; the D43 columns are all in A-04.

@@ -26,7 +26,7 @@ Users own their saves and can take them anywhere (F16). This ticket streams ever
 
 ## Gives
 
-- The `exportData` handler (`GET /v1/export?format=json|csv`, frozen in A-03) in `server/internal/export/`, with its own queries in `queries.sql`.
+- The `exportData` handler (`GET /v1/export?format=json|csv`, frozen in A-03) in `server/internal/service/export/`, with its own queries in `queries.sql`.
 - Nothing other tickets call.
 
 ## Uses
@@ -43,7 +43,7 @@ Users own their saves and can take them anywhere (F16). This ticket streams ever
 
 ## Done when
 
-`cd server && go test ./internal/export/ -count=1` → `ok`.
+`cd server && go test ./internal/service/export/ -count=1` → `ok`.
 
 ## Read first
 

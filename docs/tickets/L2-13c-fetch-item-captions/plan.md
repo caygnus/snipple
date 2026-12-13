@@ -11,7 +11,7 @@
 ### L2-13c: `fetch_item` worker: captions before transcription
 Split from L2-13 (part 3 of 3). Depends on: L2-13a · Blocks: L2-14 · Parallel with: L2-13b · Size: 0.5 h · Features: F02
 
-**Files** Modify `server/internal/fetcher/{worker.go,worker_test.go}` (created in L2-13a).
+**Files** Modify `server/internal/service/fetcher/{worker.go,worker_test.go}` (created in L2-13a).
 
 **Interfaces:** uses `client.Caption` (L2-01's `CaptionRequest`/`CaptionResponse`) and L2-13a's fetcher path and outcome tx.
 
@@ -22,4 +22,4 @@ Split from L2-13 (part 3 of 3). Depends on: L2-13a · Blocks: L2-14 · Parallel 
   - `TestFetchCaptionsBeforeTranscription`: a youtube `Want:"media"` whose entry has an `en-orig` track → `/caption` called once with that URL; `transcript` = its text, `language "en"`, `caption_hints` stored, `ProcessItem{full}`. A failing `/caption` → `transcript` null, still `ProcessItem{full}`. An item that already has a transcript → no `/caption` call. A `Want:"metadata"` fetch → no `/caption` call.
 - [ ] Step 2: FAIL. **Step 3:** Implement. **Step 4:** PASS.
 
-**Done when:** `cd server && go test ./internal/fetcher/ -run 'FetchCaptionsBeforeTranscription' -count=1` → `ok`.
+**Done when:** `cd server && go test ./internal/service/fetcher/ -run 'FetchCaptionsBeforeTranscription' -count=1` → `ok`.

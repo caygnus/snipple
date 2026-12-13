@@ -45,7 +45,7 @@ People find saves by describing what they half remember, in English or in Hindi 
 
 ## Done when
 
-`cd server && go test ./internal/search/ -count=1` → `ok`.
+`cd server && go test ./internal/service/search/ -count=1` → `ok`.
 
 ## Read first
 

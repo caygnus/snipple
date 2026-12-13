@@ -43,7 +43,7 @@ Tapping the digest notification opens a screen that lists that week's saves, and
 
 ## Done when
 
-`cd server && go test ./internal/resurface/ -run 'GetLatestDigest|DigestIsolation|ArchivedItemDropped' -count=1` → `ok`.
+`cd server && go test ./internal/service/resurface/ -run 'GetLatestDigest|DigestIsolation|ArchivedItemDropped' -count=1` → `ok`.
 
 ## Read first
 

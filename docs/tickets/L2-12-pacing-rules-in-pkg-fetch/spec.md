@@ -22,7 +22,7 @@ All users share one server IP, so fetching too fast gets every user blocked by I
 - A serial key holds one fetch in flight. A serial acquire reserves `now + InFlightHold (200 s) + Max`, so a crashed fetch frees its slot without a busy flag; `release` rewrites it to `now + uniform(Min, Max)`.
 - A block pauses the key for 30 min, doubling to 24 h (30, 60, 120, 240, 480, 960, 1440 min); a success resets it.
 - A zero (unpaced) `Gap` skips the table.
-- The store in `internal/fetcher` runs each call as one short `db.WithSystem` tx: insert the row if missing, `select … for update`, apply the rule, `update`. The row lock is never held while fetching.
+- The store in `internal/service/fetcher` runs each call as one short `db.WithSystem` tx: insert the row if missing, `select … for update`, apply the rule, `update`. The row lock is never held while fetching.
 - Keys are `<slug>` and `<slug>:meta`, stored in the `platform` column.
 - A refused live call records a per-process hint `liveWaitUntil = now + wait` for that key; a non-live call on that key before `liveWaitUntil + 5 s` is refused with `wait = liveWaitUntil + 5 s − now` without touching the table; after that the row rule applies. Live calls ignore the hint. (Known shortcut: per process only.)
 - Ten concurrent acquires from two pools → exactly one succeeds. A block survives a restart.
@@ -30,7 +30,7 @@ All users share one server IP, so fetching too fast gets every user blocked by I
 ## Gives
 
 - `pkg/fetch`: `Gap`, `State`, `Acquire`, `Release`, `Block`, `OK`, `InFlightHold`.
-- `internal/fetcher`: `NewPacing(pool *pgxpool.Pool) *Pacing` (exported for L2-14's module and L2-15's lane test) and `Pacing` with `Acquire(ctx, key, g, live) (release func(ok bool), wait, err)`, `Block(ctx, key) (until, backoff, err)`, `Paused(ctx) (map[string]bool, error)`.
+- `internal/service/fetcher`: `NewPacing(pool *pgxpool.Pool) *Pacing` (exported for L2-14's module and L2-15's lane test) and `Pacing` with `Acquire(ctx, key, g, live) (release func(ok bool), wait, err)`, `Block(ctx, key) (until, backoff, err)`, `Paused(ctx) (map[string]bool, error)`.
 
 ## Uses
 
@@ -45,7 +45,7 @@ All users share one server IP, so fetching too fast gets every user blocked by I
 
 ## Done when
 
-`cd server && go test ./pkg/fetch/ ./internal/fetcher/ -run 'AcquireGap|AcquireRespectsPause|SerialHold|Backoff|Unpaced|Pacing|LiveBefore' -count=1` → `ok`.
+`cd server && go test ./pkg/fetch/ ./internal/service/fetcher/ -run 'AcquireGap|AcquireRespectsPause|SerialHold|Backoff|Unpaced|Pacing|LiveBefore' -count=1` → `ok`.
 
 ## Read first
 

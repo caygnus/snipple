@@ -47,7 +47,7 @@ func (c *Client) Embed(ctx context.Context, model string, texts []string, inputT
 func (c *Client) Transcribe(ctx context.Context, model string, audio []byte, mediaType string) (Transcript, error)
 var ErrDisabled, ErrPermanent error
 type UnavailableError struct{ RetryAt time.Time; Reason string } // "spend_cap" | "circuit_open"
-var Module = fx.Module("ai", fx.Provide(New)) // Config and SpendStore come from the app (internal/ai)
+var Module = fx.Module("ai", fx.Provide(New)) // Config and SpendStore come from the app (internal/service/ai)
 ```
 
 This part declares every type above (including `ErrDisabled` and `UnavailableError`, in `errors.go`); L1-03b makes the guard return them.

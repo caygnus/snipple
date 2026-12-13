@@ -75,7 +75,7 @@ graph LR
   L703[L7-03 billing.IsPaid] --> L02
   G --> L04[L6-04 Ask]
   G --> L05[L6-05 pkg/mcpgw]
-  L05 --> L06[L6-06 internal/mcp tools]
+  L05 --> L06[L6-06 internal/service/mcp tools]
   G --> L07[L6-07 pkg/notify/fcm]
   L01 --> L08a[L6-08a device + reminder endpoints]
   L08a --> L08b[L6-08b push helper + reminder worker]
@@ -108,7 +108,7 @@ Each ticket is its own folder under [docs/tickets/](../tickets/README.md): `spec
 | [L6-03](../tickets/L6-03-publish-unpublish-public-page-c/spec.md) | Publish, unpublish, public page `/c/{slug}` | 2.0 h | L6-02a |
 | [L6-04](../tickets/L6-04-ask/spec.md) | Ask | 2.5 h | A-GATE, L1-15 |
 | [L6-05](../tickets/L6-05-pkg-mcpgw-block-oauth-protected/spec.md) | `pkg/mcpgw` block (OAuth-protected MCP server) | 2.0 h | A-GATE |
-| [L6-06](../tickets/L6-06-internal-mcp-snipple-tools-on/spec.md) | `internal/mcp`: Snipple tools on the gateway | 2.25 h | L6-05, L1-15 |
+| [L6-06](../tickets/L6-06-internal-mcp-snipple-tools-on/spec.md) | `internal/service/mcp`: Snipple tools on the gateway | 2.25 h | L6-05, L1-15 |
 | [L6-07](../tickets/L6-07-pkg-notify-fcm-block/spec.md) | `pkg/notify/fcm` block | 1.5 h | A-GATE |
 | [L6-08a](../tickets/L6-08a-devices-and-reminder-endpoints/spec.md) | Devices and reminder endpoints | 1.25 h | L6-01, L1-01 |
 | [L6-08b](../tickets/L6-08b-push-helper-and-reminder-worker/spec.md) | Push helper and reminder worker | 1.5 h | L6-08a, L6-07 |

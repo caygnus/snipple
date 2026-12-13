@@ -11,7 +11,7 @@
 ### L6-04: Ask
 Depends on: A-GATE, L1-15 (`textclean.Clean`) · Blocks: L6-11 · Parallel with: L6-01, L6-02a, L6-02b, L6-06, L6-07 · Size: 2.5 h · Features: F11
 
-**Files:** create `server/internal/ask/{ask.go,prompt.go,queries.sql,ask_test.go,prompt_test.go,testapi_test.go}`; modify `server/internal/ask/module.go`.
+**Files:** create `server/internal/service/ask/{ask.go,prompt.go,queries.sql,ask_test.go,prompt_test.go,testapi_test.go}`; modify `server/internal/service/ask/module.go`.
 
 **Interfaces:**
 - Consumes `ports.Searcher`, `ports.AI`, `ports.Quota`, `*analytics.Client` (A-02) and `textclean.Clean` (L1-15).
@@ -54,6 +54,6 @@ Depends on: A-GATE, L1-15 (`textclean.Clean`) · Blocks: L6-11 · Parallel with:
   - `TestAskNeverLogsQuestion`: zap observer; question `"secret-question-42"` → no log entry field or message contains it.
   - `TestAskValidation` (humatest): a 501-rune question → 422; an empty question → 422.
   - `TestAskHostileInput` (humatest): question `"\u0000"` and question `"   "` → 200, `answer = ""`, `citations = []`, `fallback_results = []`; 0 FakeSearcher calls, 0 reserves, 0 AI calls.
-- [ ] **Step 2:** FAIL. **Step 3:** Implement. **Step 4:** `cd server && go test ./internal/ask/ -count=1` → PASS; `TestModesResolve` → PASS.
+- [ ] **Step 2:** FAIL. **Step 3:** Implement. **Step 4:** `cd server && go test ./internal/service/ask/ -count=1` → PASS; `TestModesResolve` → PASS.
 
-**Done when:** `cd server && go test ./internal/ask/ -count=1` → `ok`.
+**Done when:** `cd server && go test ./internal/service/ask/ -count=1` → `ok`.

@@ -38,7 +38,7 @@ Overview: [docs/plans/lane-1-server-core.md](../plans/lane-1-server-core.md)
 | [L1-02](L1-02-atomic-quota-reservation/spec.md) | Atomic quota reservation | 1.5 h | L1-01 | no |
 | [L1-03a](L1-03a-pkg-ai-gateway-client/spec.md) | `pkg/ai` block: Gateway client and prices | 1.75 h | A-GATE | yes |
 | [L1-03b](L1-03b-pkg-ai-spend-cap-breaker/spec.md) | `pkg/ai` block: spend cap, kill switch, breaker | 1 h | L1-03a | no |
-| [L1-04](L1-04-internal-ai-domain-adapter-ports/spec.md) | `internal/ai` domain adapter (ports.AI) | 1 h | L1-03a, L1-03b, L1-02 | no |
+| [L1-04](L1-04-internal-ai-domain-adapter-ports/spec.md) | `internal/service/ai` domain adapter (ports.AI) | 1 h | L1-03a, L1-03b, L1-02 | no |
 | [L1-05](L1-05-createitem-and-itemsaver-saveurl/spec.md) | createItem and ItemSaver.SaveURL | 2.5 h | L1-01 | no |
 | [L1-06](L1-06-uploaditem-multipart/spec.md) | uploadItem (multipart) | 1.25 h | L1-05 | no |
 | [L1-07a](L1-07a-item-reads-open-deepen/spec.md) | Item reads, note, delete, open, transcribe, deepen_item | 2 h | L1-05 | no |
@@ -190,7 +190,7 @@ Overview: [docs/plans/lane-6-find-resurface.md](../plans/lane-6-find-resurface.m
 | [L6-03](L6-03-publish-unpublish-public-page-c/spec.md) | Publish, unpublish, public page `/c/{slug}` | 2 h | L6-02a | no |
 | [L6-04](L6-04-ask/spec.md) | Ask | 2.5 h | A-GATE, L1-15 | no |
 | [L6-05](L6-05-pkg-mcpgw-block-oauth-protected/spec.md) | `pkg/mcpgw` block (OAuth-protected MCP server) | 2 h | A-GATE | yes |
-| [L6-06](L6-06-internal-mcp-snipple-tools-on/spec.md) | `internal/mcp`: Snipple tools on the gateway | 2.25 h | L6-05, L1-15 | no |
+| [L6-06](L6-06-internal-mcp-snipple-tools-on/spec.md) | `internal/service/mcp`: Snipple tools on the gateway | 2.25 h | L6-05, L1-15 | no |
 | [L6-07](L6-07-pkg-notify-fcm-block/spec.md) | `pkg/notify/fcm` block | 1.5 h | A-GATE | yes |
 | [L6-08a](L6-08a-devices-and-reminder-endpoints/spec.md) | Devices and reminder endpoints | 1.25 h | L6-01, L1-01 | no |
 | [L6-08b](L6-08b-push-helper-and-reminder-worker/spec.md) | Push helper and reminder worker | 1.5 h | L6-08a, L6-07 | no |

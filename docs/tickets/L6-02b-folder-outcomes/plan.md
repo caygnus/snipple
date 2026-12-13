@@ -11,7 +11,7 @@
 ### L6-02b: Folder outcomes (shopping list, map)
 Split from L6-02 (CRUD and items are in L6-02a). Depends on: L6-02a, L7-03 (`billing.IsPaid`) · Blocks: L6-11 · Size: 1.25 h · Features: F17
 
-**Files:** create `server/internal/collections/outcome.go`, `server/internal/collections/outcome_test.go`; modify `server/internal/collections/{queries.sql,module.go}`; regenerate `server/internal/collections/dbgen/`.
+**Files:** create `server/internal/service/collections/outcome.go`, `server/internal/service/collections/outcome_test.go`; modify `server/internal/service/collections/{queries.sql,module.go}`; regenerate `server/internal/repository/collections/dbgen/`.
 
 **Interfaces:**
 - `collections.NewOutcome(pool *pgxpool.Pool, bill *billing.Service) contract.Handlers` sets only `GetFolderOutcome` (A-03's `getFolderOutcome`), so `collections.New` (L6-02a) keeps its signature; `module.go` adds `fx.Provide(fx.Annotate(NewOutcome, fx.ResultTags(`group:"handlers"`)))` and `contract.Merge` joins the two field-wise. Tests use L6-02a's `newTestAPI` with `NewOutcome`'s handlers.
@@ -50,8 +50,8 @@ Split from L6-02 (CRUD and items are in L6-02a). Depends on: L6-02a, L7-03 (`bil
   - `TestMapUrlsChunked`: 25 `structured.places` entries across 3 items → 3 URLs, all 25 names present across them; each URL has one `destination` and at most 9 `waypoints` entries. `mapsURLs` with 10 places → 1 URL, with 11 → 2. An entry with only `city: "Pune", country: "India"` → `address = "Pune, India"`, `quantities = []`, `item_ids` = its item.
   - `TestOutcomePaidOnly`: billing on, free user, folder with 4 recipe items holding 12 distinct ingredients and 3 places → 402, body `code = "paid_feature"`, `kinds = ["shopping_list","map"]`, `counts = {ingredients: 12, recipes: 4, places: 3}`, and no `items` key. Billing on, `plan = 'paid'`, `paid_until` = now + 1 day → 200. Billing off, free user → 200.
   - `TestOutcomeIsolation`: A asks for B's folder id → 404 (even with billing on and A free); an archived folder → 404; an archived item's ingredients are not in the list or the counts.
-- [ ] **Step 2:** `cd server && go tool sqlc generate && go test ./internal/collections/ -run 'ShoppingList|SplitQuantity|Singular|MapUrls|Outcome' -count=1` → FAIL.
+- [ ] **Step 2:** `cd server && go tool sqlc generate && go test ./internal/service/collections/ -run 'ShoppingList|SplitQuantity|Singular|MapUrls|Outcome' -count=1` → FAIL.
 - [ ] **Step 3:** Implement the query and handler.
-- [ ] **Step 4:** Run again → PASS; `go test ./internal/collections/ -count=1` → PASS.
+- [ ] **Step 4:** Run again → PASS; `go test ./internal/service/collections/ -count=1` → PASS.
 
-**Done when:** `cd server && go test ./internal/collections/ -run 'ShoppingList|SplitQuantity|Singular|MapUrls|Outcome' -count=1` → `ok`.
+**Done when:** `cd server && go test ./internal/service/collections/ -run 'ShoppingList|SplitQuantity|Singular|MapUrls|Outcome' -count=1` → `ok`.

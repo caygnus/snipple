@@ -13,8 +13,8 @@
 Depends on: L7-01 (`paid_until`, `GetBillingUser` for `IsPaid`), L7-02a, L7-02b · Blocks: L6-02b, L7-04, L7-05a, L7-06, L7-08 · Size: 1.25 h · Features: billing
 
 **Files**
-- Create: `server/internal/billing/service.go`, `server/internal/billing/account.go` (stub, see below), `server/internal/billing/decide.go`, `server/internal/billing/decide_test.go`, `server/internal/billing/ispaid.go`, `server/internal/billing/ispaid_test.go`, `server/internal/billing/helpers_test.go`
-- Modify: `server/internal/billing/module.go`
+- Create: `server/internal/service/billing/service.go`, `server/internal/service/billing/account.go` (stub, see below), `server/internal/service/billing/decide.go`, `server/internal/service/billing/decide_test.go`, `server/internal/service/billing/ispaid.go`, `server/internal/service/billing/ispaid_test.go`, `server/internal/service/billing/helpers_test.go`
+- Modify: `server/internal/service/billing/module.go`
 
 **Interfaces**
 - Produces:
@@ -55,8 +55,8 @@ Only `active` ever extends `paid_until`, so a subscription that never paid stays
   Also `TestIsPaid` (table, `s.now` fixed at `now`): billing off (`newServiceForTest(…, enabled=false)`), user `plan = 'free'` → `true`; billing on, `plan = 'paid'`, `paid_until = next` → `true`; billing on, `plan = 'paid'`, `paid_until = past` → `false`; billing on, `plan = 'free'`, `paid_until` null → `false`.
 
   Also `TestPaymentsConfigFromConfig`: `DODO_PAYMENTS_ENVIRONMENT=live_mode` → `Environment == "live_mode"`, keys copied.
-- [ ] Step 2: `cd server && go test ./internal/billing/ -run 'Decide|PaymentsConfig|IsPaid' -count=1` → FAIL.
+- [ ] Step 2: `cd server && go test ./internal/service/billing/ -run 'Decide|PaymentsConfig|IsPaid' -count=1` → FAIL.
 - [ ] Step 3: implement.
 - [ ] Step 4: run → PASS. `go test ./cmd/snipple -run TestModesResolve` → PASS.
 
-**Done when:** `cd server && go test ./internal/billing/ -run 'Decide|PaymentsConfig|IsPaid' -count=1 && go test ./cmd/snipple -run TestModesResolve` → `ok` twice.
+**Done when:** `cd server && go test ./internal/service/billing/ -run 'Decide|PaymentsConfig|IsPaid' -count=1 && go test ./cmd/snipple -run TestModesResolve` → `ok` twice.

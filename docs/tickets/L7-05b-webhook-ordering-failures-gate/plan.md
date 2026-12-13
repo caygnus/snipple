@@ -13,7 +13,7 @@
 Split from L7-05. Depends on: L7-05a · Blocks: L7-09 · Parallel with: L7-04, L7-06, L7-07 · Size: 1.25 h · Features: billing
 
 **Files**
-- Modify: `server/internal/billing/apply.go` (stale-subscription guard), `server/internal/billing/webhook_test.go`; `server/internal/billing/webhook.go` only if a test below shows a gap (all from L7-05a)
+- Modify: `server/internal/service/billing/apply.go` (stale-subscription guard), `server/internal/service/billing/webhook_test.go`; `server/internal/service/billing/webhook.go` only if a test below shows a gap (all from L7-05a)
 
 **Interfaces**
 - Consumes (L7-05a): `func (s *Service) dodoWebhook(rc *river.Client[pgx.Tx]) ...`, `func (s *Service) applySubscription(...)`, the `DodoWebhook` handler field. Produces nothing new.
@@ -44,8 +44,8 @@ Algorithm and `applySubscription` as in L7-05a; this part adds step 2 of `applyS
     2. `SetSubscription("sub_1", {ID: "sub_1", CustomerID: "cus_1", Status: on_hold}, {ID: "sub_1", CustomerID: "cus_1", Status: active, PeriodEnd: 2027-02-15})`: the first `GET` returns `on_hold`, every later one `active`.
     3. Two goroutines deliver at once: `subscription.on_hold` (`wh_c1`) and `subscription.active` (`wh_c2`), both for `sub_1`; wait for both.
     4. Expect both 200, `GET` count 2, two `payment_events` rows, final `subscription_status='active'`, `plan='paid'`, `paid_until=2027-02-15`. The fetch happens after the row lock, so the second locker fetches `active` and commits last.
-- [ ] Step 2: `cd server && go test ./internal/billing/ -run 'TestWebhook(OutOfOrderEndsInDodoState|ProviderDown500|DeletedUserIgnored|OldSubscriptionIgnored|ConcurrentDeliveriesSerialised)' -count=1` → FAIL (at least `TestWebhookOldSubscriptionIgnored` until the guard exists).
+- [ ] Step 2: `cd server && go test ./internal/service/billing/ -run 'TestWebhook(OutOfOrderEndsInDodoState|ProviderDown500|DeletedUserIgnored|OldSubscriptionIgnored|ConcurrentDeliveriesSerialised)' -count=1` → FAIL (at least `TestWebhookOldSubscriptionIgnored` until the guard exists).
 - [ ] Step 3: implement the stale-subscription guard in `apply.go`; fix `webhook.go` where a test shows a gap.
-- [ ] Step 4: `cd server && go test ./internal/billing/ -run 'Webhook|IsolationWebhook' -count=1` → PASS; then, once, the same command with `-race -count=3` → PASS (a flake check for the concurrency test; the gate below stays `-count=1`, as C-02 runs it).
+- [ ] Step 4: `cd server && go test ./internal/service/billing/ -run 'Webhook|IsolationWebhook' -count=1` → PASS; then, once, the same command with `-race -count=3` → PASS (a flake check for the concurrency test; the gate below stays `-count=1`, as C-02 runs it).
 
-**Done when:** `cd server && go test ./pkg/payments/... -count=1 && go test ./internal/billing/ -run 'TestWebhook|TestIsolation' -race -count=1` → `ok` twice. This is the C-02 payments gate.
+**Done when:** `cd server && go test ./pkg/payments/... -count=1 && go test ./internal/service/billing/ -run 'TestWebhook|TestIsolation' -race -count=1` → `ok` twice. This is the C-02 payments gate.

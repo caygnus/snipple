@@ -13,8 +13,8 @@
 Depends on: A-GATE · Blocks: L7-03, L7-04, L7-05a, L7-06 · Parallel with: L7-02a, L7-02b · Size: 1.5 h · Features: billing
 
 **Files**
-- Create: `server/internal/db/migrations/00700_billing.sql`, `server/internal/billing/sql_test.go`
-- Modify: `server/internal/billing/queries.sql` (replace the `Ping` placeholder), regenerated `server/internal/billing/dbgen/*`
+- Create: `server/internal/db/migrations/00700_billing.sql`, `server/internal/service/billing/sql_test.go`
+- Modify: `server/internal/repository/billing/queries.sql` (replace the `Ping` placeholder), regenerated `server/internal/repository/billing/dbgen/*`
 
 **Interfaces**
 - Produces:
@@ -74,8 +74,8 @@ All eleven queries (nullable columns come back as `pgtype.Text` / `pgtype.Timest
   - `TestUpdatePlanEmptyIsNull`: inside `WithUser(A)` and then `WithUser(B)`, `UpdatePlan("free", "", "", "", pgtype.Timestamptz{})` → no error for either (no unique clash), and the owner pool reads `subscription_status`, `dodo_subscription_id`, `dodo_customer_id` and `paid_until` as NULL for both.
 
   The anon/authenticated lock is covered by A-09's catalog test.
-- [ ] Step 2: `cd server && go test ./internal/billing/ -run 'UserForDodo|UsersWith|UsersDue|IsolationOverQuota|UpdatePlanEmpty' -count=1` → FAIL.
+- [ ] Step 2: `cd server && go test ./internal/service/billing/ -run 'UserForDodo|UsersWith|UsersDue|IsolationOverQuota|UpdatePlanEmpty' -count=1` → FAIL.
 - [ ] Step 3: write the migration and `queries.sql`; `bun run db:reset && bun run gen`.
 - [ ] Step 4: run again → PASS. `go test ./internal/db/ -run SecurityDefiner -count=1` → PASS.
 
-**Done when:** `cd server && go test ./internal/billing/ ./internal/db/ -run 'UserForDodo|UsersWith|UsersDue|IsolationOverQuota|UpdatePlanEmpty|SecurityDefiner' -count=1` → `ok` for both packages.
+**Done when:** `cd server && go test ./internal/service/billing/ ./internal/db/ -run 'UserForDodo|UsersWith|UsersDue|IsolationOverQuota|UpdatePlanEmpty|SecurityDefiner' -count=1` → `ok` for both packages.

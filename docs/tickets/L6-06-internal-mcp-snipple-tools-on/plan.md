@@ -1,17 +1,17 @@
-# L6-06: `internal/mcp`: Snipple tools on the gateway Implementation Plan
+# L6-06: `internal/service/mcp`: Snipple tools on the gateway Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** `internal/mcp`: Snipple tools on the gateway
+**Goal:** `internal/service/mcp`: Snipple tools on the gateway
 
 **Spec:** [spec.md](spec.md); lane rules in [docs/plans/lane-6-find-resurface.md](../../plans/lane-6-find-resurface.md) ("Global Constraints" apply to this ticket).
 
 ---
 
-### L6-06: `internal/mcp`: Snipple tools on the gateway
+### L6-06: `internal/service/mcp`: Snipple tools on the gateway
 Depends on: L6-05, L1-15 (`textclean.Clean`) · Blocks: L6-10, L6-11 · Parallel with: L6-01 … L6-04, L6-07 · Size: 2.25 h · Features: F12
 
-**Files:** create `server/internal/mcp/{tools.go,queries.sql,tools_test.go}`; modify `server/internal/mcp/module.go`; regenerate `server/internal/mcp/dbgen/`.
+**Files:** create `server/internal/service/mcp/{tools.go,queries.sql,tools_test.go}`; modify `server/internal/service/mcp/module.go`; regenerate `server/internal/repository/mcp/dbgen/`.
 
 **Interfaces:**
 - `mcp.NewTools(s ports.Searcher, pool *pgxpool.Pool, cfg *config.Configuration, an *analytics.Client, logger *zap.Logger) mcpgw.Tools`.
@@ -49,6 +49,6 @@ Depends on: L6-05, L1-15 (`textclean.Clean`) · Blocks: L6-10, L6-11 · Parallel
   - `TestMCPRejectsNonUserToken`: a token with `client_id` but `role = anon` or `sub = "not-a-uuid"` → 401.
   - `TestMCPBadInput`: `platform: "My Space!"` → tool error; `from: "yesterday"` → tool error; `query: "\u0000"` → no tool error, 0 hits, and FakeSearcher recorded no call.
   - `TestProtectedResourceMetadata`: both paths → 200; `authorization_servers[0] == cfg.Supabase.URL + "/auth/v1"`; `resource` ends with `/mcp`.
-- [ ] **Step 2:** FAIL. **Step 3:** Implement. **Step 4:** `cd server && go test ./internal/mcp/ -count=1` → PASS; `TestModesResolve` → PASS.
+- [ ] **Step 2:** FAIL. **Step 3:** Implement. **Step 4:** `cd server && go test ./internal/service/mcp/ -count=1` → PASS; `TestModesResolve` → PASS.
 
-**Done when:** `cd server && go test ./internal/mcp/ -count=1` → `ok`.
+**Done when:** `cd server && go test ./internal/service/mcp/ -count=1` → `ok`.

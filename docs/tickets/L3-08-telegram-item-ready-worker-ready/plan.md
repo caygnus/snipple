@@ -13,9 +13,9 @@
 Depends on: L3-03a, L3-03b · Blocks: L3-10 · Parallel with: L3-05a, L3-05b, L3-06, L3-07a, L3-07b, L3-09 · Size: 2 h · Features: F01, F14
 
 **Files**
-- Create `server/internal/telegram/ready.go`, `server/internal/telegram/ready_test.go`.
-- Modify `server/internal/telegram/queries.sql`: `-- name: ItemForReply :one` `select id, url, coalesce(title, '')::text as title, coalesce(summary, '')::text as summary, tags, status, coalesce(error, '')::text as error, (processed_at is not null)::boolean as processed from app.items where id = @id and record_status = 'active';` → `ItemForReplyRow{ID uuid.UUID; Url string; Title string; Summary string; Tags []string; Status string; Error string; Processed bool}`. The casts keep every field a plain Go type, so tests build rows by hand without `pgtype`. (`url`, `tags` and `status` are `not null`, A-04.)
-- Modify `server/internal/telegram/module.go` (an `app.WorkerReg` into group `"workers"`).
+- Create `server/internal/service/telegram/ready.go`, `server/internal/service/telegram/ready_test.go`.
+- Modify `server/internal/repository/telegram/queries.sql`: `-- name: ItemForReply :one` `select id, url, coalesce(title, '')::text as title, coalesce(summary, '')::text as summary, tags, status, coalesce(error, '')::text as error, (processed_at is not null)::boolean as processed from app.items where id = @id and record_status = 'active';` → `ItemForReplyRow{ID uuid.UUID; Url string; Title string; Summary string; Tags []string; Status string; Error string; Processed bool}`. The casts keep every field a plain Go type, so tests build rows by hand without `pgtype`. (`url`, `tags` and `status` are `not null`, A-04.)
+- Modify `server/internal/service/telegram/module.go` (an `app.WorkerReg` into group `"workers"`).
 
 **Interfaces**
 - `type readyWorker struct { river.WorkerDefaults[jobs.TelegramItemReady]; ... }`.
@@ -45,7 +45,7 @@ Depends on: L3-03a, L3-03b · Blocks: L3-10 · Parallel with: L3-05a, L3-05b, L3
   - `TestReadySendErrorRetries`: the fake returns 500 → `Work` returns a non-nil error.
   - `TestIsolationReadyOtherUsersItem`: args `{UserID: A, ItemID: B's item}` → 0 sends, nil error.
   - `TestArchivedItemNoReadyReply`: a `ready` item archived before the job runs → 0 sends, nil error.
-- [ ] **Step 2:** `go test ./internal/telegram/ -run 'Ready|Isolation|Archived' -count=1` → FAIL.
+- [ ] **Step 2:** `go test ./internal/service/telegram/ -run 'Ready|Isolation|Archived' -count=1` → FAIL.
 - [ ] **Step 3:** Implement. **Step 4:** PASS.
 
 **Done when:** the Step 2 command passes.

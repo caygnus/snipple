@@ -40,7 +40,7 @@ One Haiku call turns a post into an English title, summary, tags, on-screen text
 
 ## Done when
 
-`cd server && go test ./internal/pipeline/ -run 'UnderstandOutput|UnderstandSchema|PromptWraps|PromptTrim|EmbedText' -count=1` → `ok`.
+`cd server && go test ./internal/service/pipeline/ -run 'UnderstandOutput|UnderstandSchema|PromptWraps|PromptTrim|EmbedText' -count=1` → `ok`.
 
 ## Read first
 

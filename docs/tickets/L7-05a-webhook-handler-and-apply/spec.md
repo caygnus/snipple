@@ -51,7 +51,7 @@ After a user pays, Dodo tells us by webhook. This part takes a signed event, ask
 
 ## Done when
 
-`cd server && go test ./internal/billing/ -run 'TestWebhook(BadSignature|StaleTimestamp|ReplayAppliedOnce|CheckoutActivePaidAndRequeue|MetadataFallback|PaymentFailedRefetches|UnknownTypeRecorded|UnknownCustomer|BillingOff404)|TestIsolationWebhook' -count=1` → `ok`.
+`cd server && go test ./internal/service/billing/ -run 'TestWebhook(BadSignature|StaleTimestamp|ReplayAppliedOnce|CheckoutActivePaidAndRequeue|MetadataFallback|PaymentFailedRefetches|UnknownTypeRecorded|UnknownCustomer|BillingOff404)|TestIsolationWebhook' -count=1` → `ok`.
 
 ## Read first
 

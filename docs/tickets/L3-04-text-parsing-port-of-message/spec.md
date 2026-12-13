@@ -46,7 +46,7 @@ The bot has to read links out of forwarded posts, captions and hidden text links
 
 ## Done when
 
-`cd server && go test ./internal/telegram/ -run 'MessageText|ExtractURLs|ParseCommand'` passes.
+`cd server && go test ./internal/service/telegram/ -run 'MessageText|ExtractURLs|ParseCommand'` passes.
 
 ## Read first
 

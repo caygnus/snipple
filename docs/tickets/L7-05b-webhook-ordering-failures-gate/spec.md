@@ -43,7 +43,7 @@ Dodo retries and reorders webhooks, and a user can re-subscribe or delete their 
 
 ## Done when
 
-`cd server && go test ./pkg/payments/... -count=1 && go test ./internal/billing/ -run 'TestWebhook|TestIsolation' -race -count=1` → `ok` twice. This is the C-02 payments gate.
+`cd server && go test ./pkg/payments/... -count=1 && go test ./internal/service/billing/ -run 'TestWebhook|TestIsolation' -race -count=1` → `ok` twice. This is the C-02 payments gate.
 
 ## Read first
 

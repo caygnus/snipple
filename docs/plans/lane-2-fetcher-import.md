@@ -9,8 +9,8 @@
   - `pkg/fetch` is a generic, snipple-free fetcher: proxy-only HTTP client, readability page text, yt-dlp/ffmpeg runners, outcome classification, generic pacing rules (pure functions), the `/fetch`, `/prepare` and `/resolve` handlers, and their client.
   - Each built-in `pkg/sources/<slug>` adapter gains the capabilities it can offer: `ExportParser`, `MetadataSource` and `FetchPolicy`, all emitting `sources.SavedPost`. `sources.ParsePostFile` reads `snipple.post.v1` files.
 - **Domain:**
-  - `internal/fetcher` holds the `fetch_item` and `media_sweep` workers, plus `fetcher.ServerModule`, which turns registry adapters into `pkg/fetch` targets.
-  - `internal/imports` holds the import operations, `listPlatforms` and the icon route, and the `import_file` and `import_tick` workers.
+  - `internal/service/fetcher` holds the `fetch_item` and `media_sweep` workers, plus `fetcher.ServerModule`, which turns registry adapters into `pkg/fetch` targets.
+  - `internal/service/imports` holds the import operations, `listPlatforms` and the icon route, and the `import_file` and `import_tick` workers.
   - Domain code sees only `SavedPost` and adapter capabilities, never a platform name.
   - Cross-user picking goes through two `SECURITY DEFINER` functions in block 00200. Item status follows Phase A's lifecycle contract.
 
@@ -48,7 +48,7 @@
 - Media files go through `pkg/media.Store` (`Put`, `Open`, `Path`, `Delete`, `Sweep`). `pkg/fetch` gets a plain directory path from `Store.Path`.
 - Ids are created with `uuid.NewV7()` (D11).
 - Soft delete (decision 37):
-  - Every read in `internal/fetcher` and `internal/imports` filters `record_status = 'active'`.
+  - Every read in `internal/service/fetcher` and `internal/service/imports` filters `record_status = 'active'`.
   - README D37: an import restores an archived item whose canonical URL it contains (`record_status = 'active'`), the same as a manual re-save. The item's content and status are kept, and it counts as `restored`, not skipped.
   - Archived collections and archived collection links stay archived. Export collections reuse an active collection with the same name, else create a new one.
 - `fetcher` mode reads only `MEDIA_DIR`, `FETCHER_PORT` and `EGRESS_PROXY_URL`. It has no DB and no secrets.
@@ -234,4 +234,4 @@ None.
 - **(Handled: Lane 2's migration 00200, L2-07, adds them.) No `fetch_attempts` or `import_picked_at` in A-04.** architecture.md's data model lists both columns on `items`, but A-04 doesn't create them. Lane 2 adds them in 00200. If Phase A adds them first, 00200 drops its `alter table` and keeps the index and functions.
 - **(Resolved: A-03 now says `<slug>-export`.) `imports.format` values.** A-03's example is `instagram-saved-v2`, a per-dialect value, but A-08's `ExportParser` has no method that reports a dialect. Lane 2 writes `<slug>-export` until the interface grows one.
 - **(Resolved 2026-12-13: Phase A now lists `entries`, `page` and `/caption`.) Fetcher internal API response.** Phase A's lifecycle contract lists `POST /fetch` → `{…, title, description, uploader, upload_date, duration_seconds, thumbnail_url, …}`. Lane 2 replaces `title`, `description`, `uploader`, `upload_date` and `thumbnail_url` with `entries` (raw yt-dlp JSON, mapped by the adapter, L2-16) and `page` (readability metadata), and adds `POST /caption {url, item_id}` → `{text, error}` (L2-01). Lane 2 is the only caller, so nothing else changes, but Phase A's list should be updated.
-- **Blocks can't log with zap.** A-08's `FetchPolicy.Blocked` returns only a bool, and "blocks depend only on stdlib and their own third-party package" means `pkg/fetch` can't use zap. So `pkg/fetch` reports `block_reason` as `platform_block` or `rate_limited`, and logging happens in `internal/fetcher`.
+- **Blocks can't log with zap.** A-08's `FetchPolicy.Blocked` returns only a bool, and "blocks depend only on stdlib and their own third-party package" means `pkg/fetch` can't use zap. So `pkg/fetch` reports `block_reason` as `platform_block` or `rate_limited`, and logging happens in `internal/service/fetcher`.

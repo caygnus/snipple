@@ -50,7 +50,7 @@ A cancelled user stays paid until the period they paid for ends, and then must t
 
 ## Done when
 
-`cd server && go test ./internal/billing/ -run 'DailyAt|MonthlyReset|LapseSync|PeriodicJobsShape' -count=1 && go test ./cmd/snipple -run TestModesResolve` → `ok` twice.
+`cd server && go test ./internal/service/billing/ -run 'DailyAt|MonthlyReset|LapseSync|PeriodicJobsShape' -count=1 && go test ./cmd/snipple -run TestModesResolve` → `ok` twice.
 
 ## Read first
 

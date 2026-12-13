@@ -36,7 +36,7 @@ Two outside services are unproven: the Vercel AI Gateway (understand, embeddings
 
 - `docs/research/s1-results.md` with:
   - Gateway model ids (embed and transcribe become `config.yaml` defaults);
-  - prices for `internal/ai`'s price table;
+  - prices for `internal/service/ai`'s price table;
   - the client-id claim name (confirms or corrects `auth.ClientIDClaim`);
   - the OAuth go/no-go.
 

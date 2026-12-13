@@ -48,7 +48,7 @@ Hosted users have monthly (and, on Paid, daily) limits on saves, audio seconds a
 
 ## Done when
 
-`cd server && go test -race ./internal/quota/ -count=1` → `ok` (all tests). This ticket's `Concurrent` and `Isolation` tests are part of `GATE_QUOTA_COMMAND`, defined once in L1-14.
+`cd server && go test -race ./internal/service/quota/ -count=1` → `ok` (all tests). This ticket's `Concurrent` and `Isolation` tests are part of `GATE_QUOTA_COMMAND`, defined once in L1-14.
 
 ## Read first
 

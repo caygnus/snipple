@@ -29,7 +29,7 @@ Owner: integration owner (D45). Written as a second author, as an independent ch
 ## Gives
 
 - Docker targets `ssrf-build` and `ssrf-gate` of `deploy/fetcher.Dockerfile`.
-- `deploy/egress-proxy/compose.ssrf.yaml`, `server/internal/fetcher/ssrfgate/gate_test.go` (tag `ssrfgate`), `server/internal/fetcher/ssrfgate/ssrfhost/main.go`.
+- `deploy/egress-proxy/compose.ssrf.yaml`, `server/internal/service/fetcher/ssrfgate/gate_test.go` (tag `ssrfgate`), `server/internal/service/fetcher/ssrfgate/ssrfhost/main.go`.
 - The gate command, used as Phase C's `GATE_SSRF_COMMAND`:
   `docker compose --env-file deploy/.env.example -f deploy/compose.yaml -f deploy/egress-proxy/compose.ssrf.yaml --profile ssrf run --rm --build ssrf-gate`
 

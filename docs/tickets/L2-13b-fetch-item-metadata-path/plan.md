@@ -11,7 +11,7 @@
 ### L2-13b: `fetch_item` worker: `MetadataSource` path
 Split from L2-13 (part 2 of 3). Depends on: L2-13a (the A-08 `MetadataSource` interface with a fake source in tests; Lane 7's real adapters, L7-12, arrive at C-01) · Blocks: L2-14 · Parallel with: L2-13c · Size: 0.5 h · Features: F02
 
-**Files** Modify `server/internal/fetcher/{worker.go,worker_test.go,queries.sql}` (created in L2-13a).
+**Files** Modify `server/internal/service/fetcher/{worker.go,worker_test.go,queries.sql}` (created in L2-13a).
 
 **Interfaces:** a helper on `FetchWorker` that reads the capability by type assertion:
 - `metaSource(slug) (sources.MetadataSource, bool)`
@@ -33,4 +33,4 @@ It writes with L2-13a's `writePost` and acquires through L2-13a's pacing step.
   - `TestFetchNoMetadataFallsBack`: `Lookup` returns `sources.ErrNoMetadata` → 3 single `FetchItem`s inserted, the 3 items `queued` with `fetch_attempts 0`, and `fakemeta:meta` paused.
 - [ ] Step 2: FAIL. **Step 3:** Implement. **Step 4:** PASS.
 
-**Done when:** `cd server && go test ./internal/fetcher/ -run 'FetchMetadataSourceBatch|FetchNoMetadataFallsBack' -count=1` → `ok`.
+**Done when:** `cd server && go test ./internal/service/fetcher/ -run 'FetchMetadataSourceBatch|FetchNoMetadataFallsBack' -count=1` → `ok`.

@@ -39,7 +39,7 @@ When a user edits a note, or the embedding model changes, the stored vectors go 
 
 ## Done when
 
-`cd server && go test ./internal/pipeline/ -run Reembed -count=1` → `ok`.
+`cd server && go test ./internal/service/pipeline/ -run Reembed -count=1` → `ok`.
 
 ## Read first
 

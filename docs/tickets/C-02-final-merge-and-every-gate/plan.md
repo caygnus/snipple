@@ -29,9 +29,9 @@ Depends on: C-01, L1-14, L2-06, L2-15, L3-10, L4A-17, L4B-13, L5-10, L6-11, L7-0
 | Soft delete: every read query filters archived rows | `cd server && go test ./internal/db/ -run 'SoftDelete|QueriesFilterArchived' -count=1 && go test ./internal/... -run Archived -count=1` | Phase A (A-09), every server lane |
 | Block boundaries (no `pkg` → `internal`, no block → block) | `cd server && golangci-lint run ./...` (depguard) | Phase A (A-01) |
 | SSRF suite (proxy, redirects, rebinding, schemes, yt-dlp generic, ffmpeg playlists) | `docker compose --env-file deploy/.env.example -f deploy/compose.yaml -f deploy/egress-proxy/compose.ssrf.yaml --profile ssrf run --rm --build ssrf-gate` | Lane 2 |
-| Quota concurrency, spend cap, kill switch, circuit breaker | `cd server && go test -race ./internal/quota/ -run 'Concurrent' -count=1 && go test -race ./pkg/ai/ -count=1` | Lane 1 |
-| Payment webhook (Dodo): signature, stale timestamp, replay, reordering | `cd server && go test ./pkg/payments/... -count=1 && go test ./internal/billing/ -run 'TestWebhook|TestIsolation' -race -count=1` | Lane 7 |
-| Public page shows only title, summary, note, link | `cd server && go test ./internal/public/ -run 'PublicPage' -count=1` | Lane 6 |
+| Quota concurrency, spend cap, kill switch, circuit breaker | `cd server && go test -race ./internal/service/quota/ -run 'Concurrent' -count=1 && go test -race ./pkg/ai/ -count=1` | Lane 1 |
+| Payment webhook (Dodo): signature, stale timestamp, replay, reordering | `cd server && go test ./pkg/payments/... -count=1 && go test ./internal/service/billing/ -run 'TestWebhook|TestIsolation' -race -count=1` | Lane 7 |
+| Public page shows only title, summary, note, link | `cd server && go test ./internal/service/public/ -run 'PublicPage' -count=1` | Lane 6 |
 
 - [ ] **Step 4: Full suites.** Run `bun run ci` without `--affected` (`turbo run check-types test --filter='!android'`) and the Android unit tests locally (`turbo run test --filter=android`; push CI has no Android build, decision 31). Then run `cd server && go test -race ./... -count=1`. Both Docker images build: the `images` job is green on the PR. Paste the results into the PR description.
 - [ ] **Step 5: Clean-up.** `git rm -r spikes/` (the S1 and S3 throwaway code from A-12 and A-13; results stay in `docs/research/`), committed on `phase-c-merge`.

@@ -49,7 +49,7 @@ People group saves into Folders (called `collections` in the API) and later shar
 
 ## Done when
 
-`cd server && go test ./internal/collections/ -run 'Collection|AddRemoveItems|ArchivedItemNotCounted|OriginReturned' -count=1` → `ok`.
+`cd server && go test ./internal/service/collections/ -run 'Collection|AddRemoveItems|ArchivedItemNotCounted|OriginReturned' -count=1` → `ok`.
 
 ## Read first
 

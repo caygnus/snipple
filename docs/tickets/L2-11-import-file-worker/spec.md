@@ -31,7 +31,7 @@ After an upload, the user expects every saved link to show up at once, with the 
 
 - `limitFS` (an `fs.FS` over a zip or a single file) and `errExportTooLarge`.
 - `clampPost(p sources.SavedPost) sources.SavedPost`.
-- `ImportFileWorker` for `jobs.ImportFile`, plus its queries in `internal/imports/queries.sql`.
+- `ImportFileWorker` for `jobs.ImportFile`, plus its queries in `internal/repository/imports/queries.sql`.
 
 ## Uses
 
@@ -46,7 +46,7 @@ After an upload, the user expects every saved link to show up at once, with the 
 
 ## Done when
 
-`cd server && go test ./internal/imports/ -run 'LimitFS|ImportFile|ImportPostFile|Archived' -count=1` → `ok`.
+`cd server && go test ./internal/service/imports/ -run 'LimitFS|ImportFile|ImportPostFile|Archived' -count=1` → `ok`.
 
 ## Read first
 

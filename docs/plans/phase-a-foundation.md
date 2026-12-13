@@ -4,7 +4,7 @@
 
 **Goal:** Everything the seven Phase B lanes build against: the kip-style toolchain and repo layout, the frozen API contract as Huma types, every table with real RLS, the `WithUser` helper, auth, job kinds, cross-lane interfaces, an empty `fx.Module` per lane already listed in the binary, Compose, CI, and the S1/S3 spikes.
 
-**Architecture:** One Go module (`server/`), one binary with modes `api | worker | fetcher | migrate | openapi`, wired with `go.uber.org/fx`. Code is layered as in architecture.md "Blocks and layers" (decision 33): generic blocks in `server/pkg/<block>` (`authjwt`, `mcpgw`, `fetch`, `sources`, `ai`, `hybridsearch`, `notify`, `payments`, `media`), the Snipple domain in `server/internal/`, and the platform-neutral `SavedPost` format (decision 34) as the only shape that enters the backend. Phase A writes every shared file: the Huma contract package (`internal/contract`: request/response types and one `huma.Operation` per endpoint, registered with 501 stubs until a lane supplies the handler), `cmd/snipple`, `internal/{app,auth,config,db,jobs,ports,urls,testdb}`, `sqlc.yaml`, migrations `00001-00099`, and an empty `fx.Module` for each lane package, so lanes only fill in their own directories and never edit wiring. Patterns follow the team's kip backend (`/Users/omkar/src-code/kip/backend`: `internal/config`, `cmd/api/main.go`, `internal/api/{router,errors}.go`).
+**Architecture:** One Go module (`server/`), one binary with modes `api | worker | fetcher | migrate | openapi`, wired with `go.uber.org/fx`. Code is layered as in architecture.md "Blocks and layers" (decision 33): generic blocks in `server/pkg/<block>` (`authjwt`, `mcpgw`, `fetch`, `sources`, `ai`, `hybridsearch`, `notify`, `payments`, `media`), the Snipple domain in `server/internal/`, and the platform-neutral `SavedPost` format (decision 34) as the only shape that enters the backend. Phase A writes every shared file: the Huma contract package (`internal/api`: request/response types and one `huma.Operation` per endpoint, registered with 501 stubs until a lane supplies the handler), `cmd/snipple`, `internal/{app,auth,config,db,testdb,urls}`, `internal/domain/{jobs,ports}`, `internal/rest/middleware`, `sqlc.yaml`, migrations `00001-00099`, and an empty `fx.Module` for each lane package, so lanes only fill in their own directories and never edit wiring. Patterns follow the team's kip backend (`/Users/omkar/src-code/kip/backend`: `internal/config`, `cmd/api/main.go`, `internal/api/{router,errors}.go`).
 
 **Tech Stack:** versions as pinned in architecture.md "Tools and packages": Go 1.27.1 (mise), fx v1.24.0, Huma v2.41.0 + humago, Viper v1.21.0 + embedded `config.yaml` + validator v10.30.6, zap v1.28.0, pgx v5.13.0, sqlc v1.31.1, goose v3.30.2, pgvector-go v0.4.1, River v0.51.2, jwx v3.5.1, posthog-go v1.44.1 (errors, product events, flags; architecture decision 35); mise, bun workspaces, Turborepo 2.11.14, oxlint/oxfmt, openapi-typescript + openapi-fetch; Supabase CLI; Docker Compose, Caddy 2, smokescreen; Infisical (hosted secrets).
 
@@ -24,7 +24,7 @@
 - Logging: zap production JSON to stdout, one logger built in `main` and supplied to fx; `snake_case` event names; never log tokens, keys, emails, captions, transcripts, notes, Ask questions or full item URLs (architecture "Logging").
 - 5xx response bodies are generic; detail goes to the log under the request's `request_id` (kip `hideServerErrors`).
 - Go module path: `github.com/caygnus/snipple/server`.
-- Blocks (`pkg/*`) never import `internal/*` or Snipple types, and don't import each other (only `pkg/mcpgw` may import `pkg/authjwt`); `depguard` in `.golangci.yaml` enforces it (A-01). Each block has its own `fx.Module`, README and tests that need no Snipple database. Domain code reaches blocks through `internal/ports` or a thin adapter in its own package.
+- Blocks (`pkg/*`) never import `internal/*` or Snipple types, and don't import each other (only `pkg/mcpgw` may import `pkg/authjwt`); `depguard` in `.golangci.yaml` enforces it (A-01). Each block has its own `fx.Module`, README and tests that need no Snipple database. Domain code reaches blocks through `internal/domain/ports` or a thin adapter in its own package.
 - Soft delete (architecture decision 37): `items`, `collections`, `collection_items`, `imports`, `reminders` and `devices` have `record_status` (`active` | `archived`). Delete means archive; nothing is purged. Every read query filters `record_status = 'active'` (lists, search, Ask, MCP, digests, related, public pages, export, workers picking work); a query that must see archived rows says so with a `-- reads-archived: <reason>` comment (A-09 checks). Account deletion still erases everything through the auth cascade.
 - Core code never branches on a platform name (decision 34): platform-specific behaviour lives in a `pkg/sources/<platform>` adapter or in `items.extra`; core asks the adapter's capabilities (`sources.Info.HasMedia`, `FetchPolicy`).
 - After A-14 the files listed under "Shared files" change only through the integration owner.
@@ -88,11 +88,11 @@ The roadmap runs Phase A as one session; the tracks show what can overlap if a s
 | `pkg/fetch` | block | empty module skeleton | Lane 2 |
 | `pkg/mcpgw` | block | empty module skeleton | Lane 6 |
 | `pkg/payments` | block | empty module skeleton | Lane 7 |
-| `internal/{items,pipeline,search,quota,export,account,ai}` | domain | module skeletons | Lane 1 (`internal/ai` is the domain adapter over `pkg/ai`: spend store on `app.ai_spend`, usage recording, `ports.AI`) |
+| `internal/{items,pipeline,search,quota,export,account,ai}` | domain | module skeletons | Lane 1 (`internal/service/ai` is the domain adapter over `pkg/ai`: spend store on `app.ai_spend`, usage recording, `ports.AI`) |
 | `internal/{fetcher,imports}` | domain | module skeletons | Lane 2 |
 | `internal/{telegram,ops}` | domain | module skeletons | Lane 3 |
 | `internal/{mcp,ask,resurface,collections,public}` | domain | module skeletons | Lane 6 |
-| `internal/billing` | domain | module skeleton | Lane 7 |
+| `internal/service/billing` | domain | module skeleton | Lane 7 |
 
 ## Shared files (owned by the integration owner after A-14)
 

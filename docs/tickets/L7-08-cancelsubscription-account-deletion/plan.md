@@ -13,8 +13,8 @@
 Depends on: L7-03 · Blocks: L7-09 · Parallel with: L7-04 … L7-07 · Size: 0.5 h · Features: billing
 
 **Files**
-- Modify: `server/internal/billing/account.go` (replace L7-03's stub `CancelSubscription`)
-- Create: `server/internal/billing/account_test.go`
+- Modify: `server/internal/service/billing/account.go` (replace L7-03's stub `CancelSubscription`)
+- Create: `server/internal/service/billing/account_test.go`
 
 **Interfaces**
 - Produces: `func (s *Service) CancelSubscription(ctx context.Context, userID uuid.UUID) error`, which satisfies `ports.BillingAccount`.
@@ -37,8 +37,8 @@ Behaviour (D16):
   - `TestCancelBillingOff`: nil, 0 calls.
   - `TestCancelProviderDown`: `Fail("GET", "/subscriptions", 503, 2)` (both attempts of one call) → non-nil error, `PATCH` count 0.
   - `TestCancelSubscriptionGone`: `GET` 404 → nil.
-- [ ] Step 2: `cd server && go test ./internal/billing/ -run Cancel -count=1` → FAIL.
+- [ ] Step 2: `cd server && go test ./internal/service/billing/ -run Cancel -count=1` → FAIL.
 - [ ] Step 3: implement.
 - [ ] Step 4: run → PASS.
 
-**Done when:** `cd server && go test ./internal/billing/ -run Cancel -count=1` → `ok`.
+**Done when:** `cd server && go test ./internal/service/billing/ -run Cancel -count=1` → `ok`.

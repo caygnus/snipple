@@ -48,7 +48,7 @@ Items a free user saves past the limit wait as `over_quota`. When the user upgra
 
 ## Done when
 
-`cd server && go test ./internal/billing/ -run 'Requeue|Archived' -count=1` → `ok`.
+`cd server && go test ./internal/service/billing/ -run 'Requeue|Archived' -count=1` → `ok`.
 
 ## Read first
 

@@ -15,7 +15,7 @@ Depends on: L7-04, L7-05b, L7-06, L7-07, L7-08, L7-10, L7-11, L7-12 · Blocks: C
 Roadmap: "A free user hits the limit and items wait as `over_quota`; a Dodo test-mode upgrade lifts it; webhook signature, replay and reordering tests pass."
 
 **Files**
-- Create: `server/internal/billing/lane_done_test.go`
+- Create: `server/internal/service/billing/lane_done_test.go`
 
 - [ ] Step 1: `TestLaneDoneOverQuotaUpgradeRequeues`, end to end inside the package:
   1. A free user from `env.NewUser(t)`, which has an email, so `createCheckoutSession` against `dodotest` creates and stores `dodo_customer_id` (with no email, checkout skips the customer step).
@@ -24,7 +24,7 @@ Roadmap: "A free user hits the limit and items wait as `over_quota`; a Dodo test
   4. Run the inserted `requeue_over_quota` job with `rivertest.NewWorker(t, riverpgxv5.New(env.Pool), &river.Config{Schema: "river"}, &requeueWorker{s: s})` (`s.afterBatch` nil; the worker gets its client from the job context) → both items `queued`, 2 `process_item` jobs.
   5. Deliver `subscription.expired`, with the fake returning `expired` and `paid_until` already passed → `plan='free'`.
 - [ ] Step 2: run the gate and both packages:
-  `cd server && go test ./pkg/payments/... ./internal/billing/... ./internal/account/... ./internal/export/... -count=1 -race && go test ./pkg/sources/... -run 'Lookup|NoKey|Quota|OEmbed' -count=1 && go test ./internal/billing/ -run 'TestWebhook|TestIsolation' -count=1 && go test ./internal/db/ -run SecurityDefiner -count=1 && go test ./cmd/snipple -run TestModesResolve && golangci-lint run ./pkg/payments/... ./internal/billing/...`
+  `cd server && go test ./pkg/payments/... ./internal/service/billing/... ./internal/service/account/... ./internal/service/export/... -count=1 -race && go test ./pkg/sources/... -run 'Lookup|NoKey|Quota|OEmbed' -count=1 && go test ./internal/service/billing/ -run 'TestWebhook|TestIsolation' -count=1 && go test ./internal/db/ -run SecurityDefiner -count=1 && go test ./cmd/snipple -run TestModesResolve && golangci-lint run ./pkg/payments/... ./internal/service/billing/...`
   `TestWorkerPeriodicKinds` is not in this command: it stays red until every lane's periodic job is merged; C-01 and C-02 run it.
 - [ ] Step 3 (owner-run, not part of Done when): manual smoke, Runbook part 1 steps 1-6, locally. It needs the owner's Dodo test-mode account: the product id (`DODO_PRODUCT_ID`), a test API key (`DODO_PAYMENTS_API_KEY`), and the Dodo CLI logged in for `dodo wh listen` (its secret → `DODO_PAYMENTS_WEBHOOK_KEY`). The builder hands the owner the branch; if the owner shares the signed sample bodies from the dashboard's **Send example**, they replace L7-02a's synthetic fixtures.
 

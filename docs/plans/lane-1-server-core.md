@@ -86,7 +86,7 @@ graph LR
   G --> L03[L1-03a/b pkg/ai block]
   G --> L15[L1-15 pkg/hybridsearch block]
   L01 --> L02[L1-02 quota]
-  L03 --> L04[L1-04 internal/ai adapter]
+  L03 --> L04[L1-04 internal/service/ai adapter]
   L02 --> L04
   L01 --> L05[L1-05 createItem + SaveURL]
   L05 --> L06[L1-06 uploadItem]
@@ -119,7 +119,7 @@ Each ticket is its own folder under [docs/tickets/](../tickets/README.md): `spec
 | [L1-02](../tickets/L1-02-atomic-quota-reservation/spec.md) | Atomic quota reservation | 1.5 h | L1-01 |
 | [L1-03a](../tickets/L1-03a-pkg-ai-gateway-client/spec.md) | `pkg/ai` block: Gateway client and prices | 1.75 h | A-GATE |
 | [L1-03b](../tickets/L1-03b-pkg-ai-spend-cap-breaker/spec.md) | `pkg/ai` block: spend cap, kill switch, breaker | 1.0 h | L1-03a |
-| [L1-04](../tickets/L1-04-internal-ai-domain-adapter-ports/spec.md) | `internal/ai` domain adapter (ports.AI) | 1.0 h | L1-03a, L1-03b, L1-02 |
+| [L1-04](../tickets/L1-04-internal-ai-domain-adapter-ports/spec.md) | `internal/service/ai` domain adapter (ports.AI) | 1.0 h | L1-03a, L1-03b, L1-02 |
 | [L1-05](../tickets/L1-05-createitem-and-itemsaver-saveurl/spec.md) | createItem and ItemSaver.SaveURL | 2.5 h | L1-01 |
 | [L1-06](../tickets/L1-06-uploaditem-multipart/spec.md) | uploadItem (multipart) | 1.25 h | L1-05 |
 | [L1-07a](../tickets/L1-07a-item-reads-open-deepen/spec.md) | Item reads, note, delete, open, transcribe, deepen_item | 2.0 h | L1-05 |

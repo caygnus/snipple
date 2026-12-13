@@ -45,7 +45,7 @@ Imports bring in thousands of links from many users at once. The worker must pic
 
 ## Done when
 
-`bun run db:reset && cd server && go test ./internal/imports/ -run 'NextImport|FinishImports|ArchivedItemsNotPicked|ImportFunctions'` → `ok` (on a fresh database).
+`bun run db:reset && cd server && go test ./internal/service/imports/ -run 'NextImport|FinishImports|ArchivedItemsNotPicked|ImportFunctions'` → `ok` (on a fresh database).
 
 ## Read first
 

@@ -22,7 +22,7 @@ Billing needs a few columns, functions and queries before any handler can run. T
   - `app.user_for_dodo_customer(text)` finds the user for a Dodo customer id.
   - `app.users_with_live_over_quota()` lists users with active, non-import `over_quota` items (D14).
   - `app.users_due_billing_sync()` lists `paid` users whose `paid_until` is null or past.
-- Write the sqlc queries in `server/internal/billing/queries.sql` (replacing the `Ping` placeholder) and regenerate `dbgen`.
+- Write the sqlc queries in `server/internal/repository/billing/queries.sql` (replacing the `Ping` placeholder) and regenerate `dbgen`.
 - Every query that reads or updates `app.items` filters `record_status = 'active'` (architecture decision 37).
 - `OverQuotaBatch` pages by `id` (keyset) with `for update skip locked`, so one run sees each item once.
 - Every query has its SQL in the plan, including `GetBillingUser` (the `GetBillingUserForUpdate` select without the lock), `SetCustomerIfNull` (returns the stored id), `PaymentEventSeen` (`bool`) and the three function wrappers.
@@ -48,7 +48,7 @@ Billing needs a few columns, functions and queries before any handler can run. T
 
 ## Done when
 
-`cd server && go test ./internal/billing/ ./internal/db/ -run 'UserForDodo|UsersWith|UsersDue|IsolationOverQuota|UpdatePlanEmpty|SecurityDefiner' -count=1` → `ok` for both packages.
+`cd server && go test ./internal/service/billing/ ./internal/db/ -run 'UserForDodo|UsersWith|UsersDue|IsolationOverQuota|UpdatePlanEmpty|SecurityDefiner' -count=1` → `ok` for both packages.
 
 ## Read first
 

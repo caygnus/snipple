@@ -36,7 +36,7 @@ Other parts of the server send to a user, not to a chat id. This adapter looks u
 
 ## Uses
 
-- `*tgnotify.Sender`, `tgnotify.New`, `tgnotify.Config` (and its provider in `internal/telegram/module.go`) and the `telegramtest` fake API from L3-03a; `tgnotify.Module` from the A-07 mode list.
+- `*tgnotify.Sender`, `tgnotify.New`, `tgnotify.Config` (and its provider in `internal/service/telegram/module.go`) and the `telegramtest` fake API from L3-03a; `tgnotify.Module` from the A-07 mode list.
 - `ChatForUser`, `ClearChat`, `RedeemLinkCode` (in the relink test) from L3-01.
 - `ports.TelegramSender`, `notify` types from A-07; `db.WithUser`, `testdb` from A-05; config from A-02.
 
@@ -48,7 +48,7 @@ Other parts of the server send to a user, not to a chat id. This adapter looks u
 
 ## Done when
 
-`cd server && go test ./internal/telegram/ -run 'SendToUser|SendToChat|Relink' -count=1 && go test ./cmd/snipple/ -run TestModesResolve` passes.
+`cd server && go test ./internal/service/telegram/ -run 'SendToUser|SendToChat|Relink' -count=1 && go test ./cmd/snipple/ -run TestModesResolve` passes.
 
 ## Read first
 

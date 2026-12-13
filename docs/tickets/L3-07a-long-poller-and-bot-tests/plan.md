@@ -13,8 +13,8 @@
 Depends on: L3-03a, L3-03b, L3-05a, L3-05b · Blocks: L3-07b, L3-10 · Parallel with: L3-06, L3-08, L3-09 · Size: 2 h · Features: F01
 
 **Files**
-- Create `server/internal/telegram/poller.go`, `server/internal/telegram/poller_test.go`.
-- Modify `server/internal/telegram/module.go`.
+- Create `server/internal/service/telegram/poller.go`, `server/internal/service/telegram/poller_test.go`.
+- Modify `server/internal/service/telegram/module.go`.
 
 **Interfaces**
 - `newPoller(cfg *config.Configuration, h *Handler, s *Sender, an *analytics.Client, logger *zap.Logger) app.Background` returns `newPollerWithURL(cfg, h, s, an, logger, "")`. Provided with `fx.Provide(fx.Annotate(newPoller, fx.ResultTags(`group:"background"`)))` in `module.go`. Only `app.WorkerModule` consumes that group, so fx never builds the poller in api mode. `*Handler` (L3-05a) and `*Sender` (L3-03b) are already provided there.
@@ -46,7 +46,7 @@ Depends on: L3-03a, L3-03b, L3-05a, L3-05b · Blocks: L3-07b, L3-10 · Parallel 
   - `TestNoMessageTextInLogs`: after a link update and a note update, no log field contains `a.com` or the note text.
   - `TestLoopIgnoresGroupChat`: an update with `chat.type = "group"` from linked user 1 containing `https://a.com/x` → the fake's `Sent()` is empty and the saver has 0 calls.
   - `TestBotOffStartsNothing`: token `""` → `Start` returns nil and the fake got 0 requests.
-- [ ] **Step 2:** `go test ./internal/telegram/ -run 'Loop|PollRecovers|Stop|ErrorsHandler|NoMessageText|BotOff' -count=1` → FAIL.
+- [ ] **Step 2:** `go test ./internal/service/telegram/ -run 'Loop|PollRecovers|Stop|ErrorsHandler|NoMessageText|BotOff' -count=1` → FAIL.
 - [ ] **Step 3:** Implement. **Step 4:** PASS. `go test ./cmd/snipple/ -run TestModesResolve` stays green.
 
-**Done when:** `cd server && go test ./internal/telegram/ -run 'Loop|PollRecovers|Stop|ErrorsHandler|NoMessageText|BotOff' -count=1 && go test ./cmd/snipple/ -run TestModesResolve` passes.
+**Done when:** `cd server && go test ./internal/service/telegram/ -run 'Loop|PollRecovers|Stop|ErrorsHandler|NoMessageText|BotOff' -count=1 && go test ./cmd/snipple/ -run TestModesResolve` passes.

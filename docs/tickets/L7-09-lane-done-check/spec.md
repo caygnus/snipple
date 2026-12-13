@@ -16,7 +16,7 @@ Before Lane 7 merges at C-01, the team needs proof that the roadmap promise hold
 
 ## What it must do
 
-- `TestLaneDoneOverQuotaUpgradeRequeues`, inside `internal/billing`:
+- `TestLaneDoneOverQuotaUpgradeRequeues`, inside `internal/service/billing`:
   1. A free user from `env.NewUser(t)` (it has an email, which checkout needs to create the customer) whose `dodo_customer_id` is set through `createCheckoutSession` against `dodotest`.
   2. Two items inserted as owner with `status='over_quota'` and a caption (stands in for Lane 1's pipeline until C-01).
   3. A signed `subscription.active` through `humatest` → 200, `plan='paid'`.

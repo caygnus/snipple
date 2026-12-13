@@ -1,6 +1,6 @@
 ---
 id: L1-04
-title: "`internal/ai` domain adapter (ports.AI)"
+title: "`internal/service/ai` domain adapter (ports.AI)"
 lane: lane-1-server-core
 size_h: 1.0
 waits_for: [L1-03a, L1-03b, L1-02]
@@ -8,7 +8,7 @@ blocks: [L1-08b, L1-10, L1-14]
 features: []
 ---
 
-# L1-04: `internal/ai` domain adapter (ports.AI)
+# L1-04: `internal/service/ai` domain adapter (ports.AI)
 
 ## Why
 
@@ -43,7 +43,7 @@ The generic `pkg/ai` block knows nothing about Snipple. This adapter connects it
 
 ## Done when
 
-`cd server && go test ./internal/ai/ -count=1 && go test ./cmd/snipple/ -run TestModesResolve` → `ok`.
+`cd server && go test ./internal/service/ai/ -count=1 && go test ./cmd/snipple/ -run TestModesResolve` → `ok`.
 
 ## Read first
 

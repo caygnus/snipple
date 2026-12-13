@@ -30,7 +30,7 @@ During a Kamal deploy the old and new workers overlap for up to 120 s, and Teleg
 
 ## Gives
 
-- `conflictClient` and `newConflictClient()` inside `internal/telegram`. Nothing other tickets use.
+- `conflictClient` and `newConflictClient()` inside `internal/service/telegram`. Nothing other tickets use.
 
 ## Uses
 
@@ -45,7 +45,7 @@ During a Kamal deploy the old and new workers overlap for up to 120 s, and Teleg
 
 ## Done when
 
-`cd server && go test ./internal/telegram/ -run 'PollConflict' -count=1` passes.
+`cd server && go test ./internal/service/telegram/ -run 'PollConflict' -count=1` passes.
 
 ## Read first
 

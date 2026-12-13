@@ -46,7 +46,7 @@ People want to ask a question of their saves ("which paneer recipe had the cashe
 
 ## Done when
 
-`cd server && go test ./internal/ask/ -count=1` → `ok`.
+`cd server && go test ./internal/service/ask/ -count=1` → `ok`.
 
 ## Read first
 

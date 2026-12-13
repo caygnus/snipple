@@ -52,7 +52,7 @@ This is what turns the handler into a running bot: the worker long-polls Telegra
 
 ## Done when
 
-`cd server && go test ./internal/telegram/ -run 'Loop|PollRecovers|Stop|ErrorsHandler|NoMessageText|BotOff' -count=1 && go test ./cmd/snipple/ -run TestModesResolve` passes.
+`cd server && go test ./internal/service/telegram/ -run 'Loop|PollRecovers|Stop|ErrorsHandler|NoMessageText|BotOff' -count=1 && go test ./cmd/snipple/ -run TestModesResolve` passes.
 
 ## Read first
 

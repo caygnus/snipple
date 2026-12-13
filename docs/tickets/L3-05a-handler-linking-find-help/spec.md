@@ -54,7 +54,7 @@ The bot now serves many users, so each message must first be tied to the right a
 
 ## Done when
 
-`cd server && go test ./internal/telegram/ -run 'Stranger|Start|Group|Find|Help|Unknown' -count=1 && go test ./cmd/snipple/ -run TestModesResolve` passes.
+`cd server && go test ./internal/service/telegram/ -run 'Stranger|Start|Group|Find|Help|Unknown' -count=1 && go test ./cmd/snipple/ -run TestModesResolve` passes.
 
 ## Read first
 

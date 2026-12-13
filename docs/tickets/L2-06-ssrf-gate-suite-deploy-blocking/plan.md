@@ -11,12 +11,12 @@
 ### L2-06: SSRF gate suite (deploy-blocking)
 **Owner: integration owner (D45), day 2 morning on the C-01 checkpoint.** Depends on: L2-05 · Blocks: C-02 · Parallel with: L2-07…L2-14 · Size: 2 h · Features: F02
 
-**Files** Modify `deploy/fetcher.Dockerfile` (from L2-05). Create `deploy/egress-proxy/compose.ssrf.yaml`, `server/internal/fetcher/ssrfgate/gate_test.go` (build tag `ssrfgate`) and `server/internal/fetcher/ssrfgate/ssrfhost/main.go`.
+**Files** Modify `deploy/fetcher.Dockerfile` (from L2-05). Create `deploy/egress-proxy/compose.ssrf.yaml`, `server/internal/service/fetcher/ssrfgate/gate_test.go` (build tag `ssrfgate`) and `server/internal/service/fetcher/ssrfgate/ssrfhost/main.go`.
 
 **`deploy/fetcher.Dockerfile` stages** (insert after `runtime`, before `final`; `final` stays last so a plain `docker build` still gives the fetcher):
 1. `ssrf-build`: `FROM build`.
-   - `go test -c -tags ssrfgate -o /ssrf.test ./internal/fetcher/ssrfgate`.
-   - `go build -o /ssrfhost ./internal/fetcher/ssrfgate/ssrfhost`.
+   - `go test -c -tags ssrfgate -o /ssrf.test ./internal/service/fetcher/ssrfgate`.
+   - `go build -o /ssrfhost ./internal/service/fetcher/ssrfgate/ssrfhost`.
 2. `ssrf-gate`: `FROM runtime`, `COPY --from=ssrf-build /ssrf.test /ssrfhost /`, `ENTRYPOINT ["/ssrf.test","-test.v","-test.count=1"]`.
 
 **How it runs.** The hosted deploy uses Kamal (decision 39): the `fetcher` role runs with `options: network: fetchnet`, and smokescreen is the `egress-proxy` accessory (Phase A `config/deploy.yml`). That is the same topology as Compose, with the same images, networks and proxy flags, so the gate stays a Compose override for CI. It is with profile `ssrf`, layered on the real `deploy/compose.yaml`, so the production fetcher and proxy services are what get tested.

@@ -15,7 +15,7 @@ Depends on: A-GATE · Blocks: L3-03b, L3-07a, L3-08, L3-09 · Parallel with: L3-
 **Files**
 - Block (create): `server/pkg/notify/telegram/{telegram.go,README.md,telegram_test.go}` and `server/pkg/notify/telegram/telegramtest/{fakeapi.go,fakeapi_test.go}`.
 - Block (modify): `server/pkg/notify/telegram/module.go`, A-07's empty skeleton that `cmd/snipple/modes.go` already lists in api and worker modes (as `notify/fcm` is for L6-07).
-- Domain (modify): `server/internal/telegram/module.go`, one provide for `tgnotify.Config`.
+- Domain (modify): `server/internal/service/telegram/module.go`, one provide for `tgnotify.Config`.
 
 **Interfaces: the block** (package `telegram`; domain code imports it as `tgnotify`; no Snipple imports):
 - `type Config struct{ Token, ServerURL string }`. An empty `Token` means disabled. An empty `ServerURL` means the library default, `https://api.telegram.org`.
@@ -31,9 +31,9 @@ Depends on: A-GATE · Blocks: L3-03b, L3-07a, L3-08, L3-09 · Parallel with: L3-
   - Anything else (429, 5xx, transport) → `(failed, err)`. The error text has the token replaced by `<token>`, because the library masks the token only inside `*url.Error`.
 - `CapText(s string) string` and `const MaxText = 4000`. Cuts at 4000 UTF-16 units without splitting a rune (count with `utf16.RuneLen`), matching legacy `MAX_REPLY` and staying under Telegram's 4096-unit limit.
 - `var Module = fx.Module("notify-telegram", fx.Provide(New))`. Per the Phase A rule, it provides only the concrete `*telegram.Sender` and never `notify.Sender`, so fx never sees two providers of one interface (Lane 6's block provides `*fcm.Sender`). Consumers take `*tgnotify.Sender` and keep it behind their own local interfaces. The mode list (A-07) owns `Module`; no Lane 3 module adds it a second time, or fx fails on a duplicate `*tgnotify.Sender`.
-- The caller supplies `Config`: add `fx.Provide(func(cfg *config.Configuration) tgnotify.Config { return tgnotify.Config{Token: cfg.Telegram.BotToken} })` to `internal/telegram/module.go`. It lands here, not in L3-03b, because L3-09's `ops` also takes `*tgnotify.Sender` and waits only for this ticket.
+- The caller supplies `Config`: add `fx.Provide(func(cfg *config.Configuration) tgnotify.Config { return tgnotify.Config{Token: cfg.Telegram.BotToken} })` to `internal/service/telegram/module.go`. It lands here, not in L3-03b, because L3-09's `ops` also takes `*tgnotify.Sender` and waits only for this ticket.
 - `golangci-lint`: A-01's `depguard` rule forbids one block importing another, but packages inside one block are fine (its plan names `pkg/notify/fcm` → `pkg/notify`), so `pkg/notify/telegram` → `pkg/notify` needs no exception.
-- `telegramtest.New(t testing.TB, token string) *API` is an `httptest.Server` serving `/bot<token>/<method>`, exported so `internal/telegram` reuses it.
+- `telegramtest.New(t testing.TB, token string) *API` is an `httptest.Server` serving `/bot<token>/<method>`, exported so `internal/service/telegram` reuses it.
   - `getUpdates` returns updates queued with `QueueUpdates(...models.Update)` once. When the queue is empty, it waits 50 ms and returns `[]`.
   - `sendMessage` records `Sent{ChatID int64; Text string; HasParseMode bool}`. The body is read by `Content-Type`: `multipart/form-data` (what go-telegram/bot v1.31.1 sends) and `application/x-www-form-urlencoded` through `r.FormValue("chat_id")` / `r.FormValue("text")`, with `HasParseMode` true when the form has a `parse_mode` key; `application/json` by decoding `{chat_id int64; text string; parse_mode string}`, with `HasParseMode` true when `parse_mode != ""`.
   - Also: `FailNext(method string, status int, description string, retryAfter int)` (call it n times to fail the next n calls; a failed call is not recorded in `Sent()`), `HoldPolls(d time.Duration)` (an empty `getUpdates` waits in `select` on `time.After(d)` and `r.Context().Done()`, like a real long poll), `PollsCancelled() int` (how many held `getUpdates` ended because `r.Context().Done()` fired; an atomic counter), `Sent() []Sent`, `Calls(method string) int` and `URL() string`.

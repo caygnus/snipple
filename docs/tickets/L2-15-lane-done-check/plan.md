@@ -13,7 +13,7 @@ Depends on: L2-14, L7-12 (L2-06's gate is checked again at C-02) · Size: 1 h ·
 
 Roadmap: "SSRF tests pass (private IPs, redirects, rebinding, ffmpeg playlists refused); the four parsers pass fixtures for both Instagram dialects; a 300-link export becomes searchable from metadata with live progress; live saves jump the queue".
 
-**Files** Create `server/internal/imports/lanedone_test.go` (`package imports`: an internal test, so it builds the unexported import handlers and workers directly; it imports `internal/fetcher` for `NewPacing` and `NewFetchWorker`, test only and no cycle, since `fetcher` doesn't import `imports`).
+**Files** Create `server/internal/service/imports/lanedone_test.go` (`package imports`: an internal test, so it builds the unexported import handlers and workers directly; it imports `internal/service/fetcher` for `NewPacing` and `NewFetchWorker`, test only and no cycle, since `fetcher` doesn't import `imports`).
 
 - [ ] Step 1: `TestLaneDone300LinkImport`.
   - **Setup.**
@@ -34,10 +34,10 @@ Roadmap: "SSRF tests pass (private IPs, redirects, rebinding, ffmpeg playlists r
     - Within 60 s, A is `done` with `total 300`, `searchable 290`, `failed 10`, `waiting 0`, and B is `done` with `searchable 20`.
     - The live item is processed before at least 100 of A's items, and B's first item before A's 100th.
     - Two `import_finished` events reach the fake PostHog.
-- [ ] Step 2: `cd server && go test ./internal/imports/ -run TestLaneDone300LinkImport -count=1` → PASS.
+- [ ] Step 2: `cd server && go test ./internal/service/imports/ -run TestLaneDone300LinkImport -count=1` → PASS.
 - [ ] Step 3: Run the parser commands from L2-08 and L2-16 → PASS, both Instagram dialects included.
 - [ ] Step 4: Run the SSRF gate command from L2-06 if the integration owner has merged it → PASS; otherwise it runs at C-02.
-- [ ] Step 5: `cd server && go test ./pkg/fetch/... ./pkg/sources/... ./internal/fetcher/... ./internal/imports/... -count=1 && go test ./internal/... -run 'Isolation|Archived' -count=1 && golangci-lint run ./pkg/...` → `ok`, with no depguard violation.
+- [ ] Step 5: `cd server && go test ./pkg/fetch/... ./pkg/sources/... ./internal/service/fetcher/... ./internal/service/imports/... -count=1 && go test ./internal/... -run 'Isolation|Archived' -count=1 && golangci-lint run ./pkg/...` → `ok`, with no depguard violation.
 
 **Done when:** Steps 2-5 pass.
 

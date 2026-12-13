@@ -16,7 +16,7 @@ Before Lane 1 merges at the day-1 checkpoint (C-01), one test proves the whole p
 
 ## What it must do
 
-- `TestLaneDoneReelToSearch`: real `pkg/ai` client and `internal/ai` adapter against an `httptest` Gateway (`/v1/messages`, `/v1/embeddings`, `/v4/ai/transcription-model`); real quota, items and search; Lane 2 simulated.
+- `TestLaneDoneReelToSearch`: real `pkg/ai` client and `internal/service/ai` adapter against an `httptest` Gateway (`/v1/messages`, `/v1/embeddings`, `/v4/ai/transcription-model`); real quota, items and search; Lane 2 simulated.
   - The fake Gateway is specified in the plan: scripted Hindi transcript and understand JSON, embeddings from the same SHA-256 rule as `portstest.FakeAI`.
   - `uploadItem` with synthetic files the test builds in memory (an MP4 `ftyp` header plus padding as audio, a 1×1 JPEG from `image/jpeg` as the frame) → `FetchItem{Want:"prepare"}` inserted. No recordings and no key are needed.
   - The test plays Lane 2: copies `upload-audio` to `audio.m4a`, sets `audio_seconds = 10` and status `queued`, then runs `processWorker`.

@@ -11,7 +11,7 @@
 ### L2-13a: `fetch_item` worker: fetcher path and outcomes
 Split from L2-13 (part 1 of 3). Depends on: L2-01, L2-07, L2-12, L2-16 · Blocks: L2-13b, L2-13c, L2-14 · Parallel with: L2-02…L2-06, L2-11 · Size: 2.25 h · Features: F02
 
-**Files** Create `server/internal/fetcher/{worker.go,worker_test.go,queries.sql}`.
+**Files** Create `server/internal/service/fetcher/{worker.go,worker_test.go,queries.sql}`.
 
 **Interfaces:** `FetchWorker{river.WorkerDefaults[jobs.FetchItem]; GapFor func(slug string) fetch.Gap; pool *pgxpool.Pool; client *fetch.Client; reg *sources.Registry; pacing *Pacing; hc *http.Client; an *analytics.Client; logger *zap.Logger}`, with a 6 min timeout, built by `NewFetchWorker(pool *pgxpool.Pool, client *fetch.Client, reg *sources.Registry, pacing *Pacing, hc *http.Client, an *analytics.Client, logger *zap.Logger) *FetchWorker` (exported: L2-14's module and L2-15's lane test call it). `GapFor` is nil in production, which means `policyGap`; tests set it to `func(string) fetch.Gap { return fetch.Gap{Max: time.Nanosecond} }`, which is not the zero `Gap`, so the table is used and pauses still apply, but is not serial and waits at most 1 ns. Per-call timeouts come from `fetch.Client` (L2-01); the worker sets none. Helpers that read capabilities by type assertion:
 - `policyGap(slug) fetch.Gap`: from `FetchPolicy.Pace()` with `Serial: true`, else the zero `Gap`
@@ -78,7 +78,7 @@ Split from L2-13 (part 1 of 3). Depends on: L2-01, L2-07, L2-12, L2-16 · Blocks
   - `TestArchivedItemSkippedByFetch`: an archived item → nil, no fetcher call.
   - `TestFetchRerunIsSafe`: run the same job twice after it succeeded → the second run changes nothing, inserts no second `ProcessItem` and makes no `Acquire` (the `app.fetch_pacing` row is unchanged). A run killed mid-fetch (context cancelled) and rescued → it completes with `fetch_attempts 2`.
   - `TestFetchIsolation`: B's UserID with A's item → nil, A unchanged.
-  - `TestNoPlatformNamesInInternal`: a grep of `internal/fetcher` and `internal/imports` non-test `.go` files finds none of `"instagram"`, `"tiktok"`, `"youtube"`, `"linkedin"`, `"reddit"`, `"x"`.
+  - `TestNoPlatformNamesInInternal`: a grep of `internal/service/fetcher` and `internal/service/imports` non-test `.go` files finds none of `"instagram"`, `"tiktok"`, `"youtube"`, `"linkedin"`, `"reddit"`, `"x"`.
 - [ ] Step 2: FAIL. **Step 3:** Implement. **Step 4:** PASS.
 
-**Done when:** `cd server && go test ./internal/fetcher/ -run 'Fetch|ShortLink|Archived|NoPlatformNames|TelegramFinal|GoneAfterSave' -count=1` → `ok`.
+**Done when:** `cd server && go test ./internal/service/fetcher/ -run 'Fetch|ShortLink|Archived|NoPlatformNames|TelegramFinal|GoneAfterSave' -count=1` → `ok`.

@@ -49,7 +49,7 @@ After a link is saved from Telegram, the user gets a second reply once processin
 
 ## Done when
 
-`cd server && go test ./internal/telegram/ -run 'Ready|Isolation|Archived' -count=1` passes.
+`cd server && go test ./internal/service/telegram/ -run 'Ready|Isolation|Archived' -count=1` passes.
 
 ## Read first
 

@@ -13,8 +13,8 @@
 Depends on: L7-05a, L7-06 · Blocks: L7-09 · Parallel with: L7-08 · Size: 1.75 h · Features: billing
 
 **Files**
-- Create: `server/internal/billing/periodic.go`, `server/internal/billing/periodic_test.go`
-- Modify: `server/internal/billing/module.go`. Add `var periodicOption = fx.Provide(fx.Annotate(periodicJobs, fx.ResultTags(`group:"periodic,flatten"`)))` and include it in the module: a single `*river.PeriodicJob`, or the group without `flatten`, is silently ignored (Phase A pins this; `TestPeriodicJobsShape` checks it here, `TestWorkerPeriodicKinds` in C-01/C-02). Add the worker into `"workers"`.
+- Create: `server/internal/service/billing/periodic.go`, `server/internal/service/billing/periodic_test.go`
+- Modify: `server/internal/service/billing/module.go`. Add `var periodicOption = fx.Provide(fx.Annotate(periodicJobs, fx.ResultTags(`group:"periodic,flatten"`)))` and include it in the module: a single `*river.PeriodicJob`, or the group without `flatten`, is silently ignored (Phase A pins this; `TestPeriodicJobsShape` checks it here, `TestWorkerPeriodicKinds` in C-01/C-02). Add the worker into `"workers"`.
 
 **Interfaces**
 - Produces:
@@ -48,8 +48,8 @@ Depends on: L7-05a, L7-06 · Blocks: L7-09 · Parallel with: L7-08 · Size: 1.75
   - `TestLapseSyncKeepsRenewed`: B is `paid`, `active`, `sub_B`, `paid_until = now() - interval '1 hour'`; the fake returns `active` with period end `time.Now().Add(30*24*time.Hour)` → still `paid`, `paid_until` moved to that end.
   - `TestLapseSyncBillingOffSkips`: billing off, a due user exists → `Work` → 0 provider calls.
   - `TestPeriodicJobsShape`: `fx.New(periodicOption, fx.Invoke(fx.Annotate(func(js []*river.PeriodicJob) { got = js }, fx.ParamTags(`group:"periodic"`))))` → `len(got) == 1`; `args, _ := monthlyResetArgs()` → `args.Kind() == "monthly_quota_reset"`.
-- [ ] Step 2: `cd server && go test ./internal/billing/ -run 'DailyAt|MonthlyReset|LapseSync|PeriodicJobsShape' -count=1` → FAIL.
+- [ ] Step 2: `cd server && go test ./internal/service/billing/ -run 'DailyAt|MonthlyReset|LapseSync|PeriodicJobsShape' -count=1` → FAIL.
 - [ ] Step 3: implement.
 - [ ] Step 4: run → PASS. `go test ./cmd/snipple -run TestModesResolve` → PASS. Do not run `TestWorkerPeriodicKinds` here: it needs every lane's periodic job and stays red until C-01/C-02 run it.
 
-**Done when:** `cd server && go test ./internal/billing/ -run 'DailyAt|MonthlyReset|LapseSync|PeriodicJobsShape' -count=1 && go test ./cmd/snipple -run TestModesResolve` → `ok` twice.
+**Done when:** `cd server && go test ./internal/service/billing/ -run 'DailyAt|MonthlyReset|LapseSync|PeriodicJobsShape' -count=1 && go test ./cmd/snipple -run TestModesResolve` → `ok` twice.

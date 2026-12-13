@@ -43,7 +43,7 @@ Many YouTube videos already have a caption track in their own language. Using it
 
 ## Done when
 
-`cd server && go test ./internal/fetcher/ -run 'FetchCaptionsBeforeTranscription' -count=1` → `ok`.
+`cd server && go test ./internal/service/fetcher/ -run 'FetchCaptionsBeforeTranscription' -count=1` → `ok`.
 
 ## Read first
 
