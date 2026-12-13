@@ -11,7 +11,7 @@
     "test": "turbo run test",
     "ci": "bun run format:check && bun run lint && bun run gen:check && TURBO_SCM_BASE=origin/main turbo run check-types test --affected --filter='!android'",
     "db:reset": "supabase db reset && bun run --cwd server migrate:local",
-    "up": "echo 'up: added by A-10' && exit 1"
+    "up": "docker compose -f deploy/compose.yaml --profile tools run --rm migrate && docker compose -f deploy/compose.yaml up --build -d"
   },
   "devDependencies": {
     "@types/bun": "1.4.4",

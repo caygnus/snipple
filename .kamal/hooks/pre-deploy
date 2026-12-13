@@ -1,0 +1,11 @@
+#!/bin/sh
+set -eu
+
+ssh "$DEPLOY_USER@$DEPLOY_HOST" '
+  docker network inspect fetchnet >/dev/null 2>&1 || docker network create --internal fetchnet
+  docker network connect --alias snipple-egress-proxy fetchnet snipple-egress-proxy 2>/dev/null || true
+'
+
+exec infisical run --env=prod --projectId="$INFISICAL_PROJECT_ID" -- \
+  docker run --rm -e SNIPPLE_MIGRATE_DATABASE_URL -e SNIPPLE_APP_RW_PASSWORD \
+  "ghcr.io/caygnus/snipple-server:$KAMAL_VERSION" migrate
