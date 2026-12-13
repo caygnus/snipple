@@ -1,0 +1,39 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+# Only settings that differ from CodeRabbit's defaults. Every feature here is in the free open-source plan;
+# paid integrations (Jira, Linear) stay off.
+language: en-US
+early_access: true
+reviews:
+  profile: assertive
+  poem: false
+  review_details: true
+  auto_apply_labels: true
+  fail_commit_status: true
+  auto_approvals:
+    enabled: true
+  auto_review:
+    enabled: true
+    drafts: true
+    auto_pause_after_reviewed_commits: 0 # agents push many fix commits; keep reviewing every one
+  path_filters:
+    - "!**/dbgen/**" # sqlc output; review the .sql queries instead
+    - "!bun.lock"
+  finishing_touches:
+    simplify:
+      enabled: true
+  pre_merge_checks:
+    title:
+      mode: error
+      requirements: "Conventional Commits: `type(scope): summary` or `type: summary`, lowercase imperative summary, no trailing period. Types: feat, fix, docs, refactor, test, perf, build, ci, chore, revert. Scopes: server, fetcher, android, web, extension, telegram, mcp, db, deploy, bench, brand, plans. `!` marks a breaking change. Skip this check for PRs opened by bots such as Dependabot."
+  merge_risk_instructions: "Higher risk: migrations under server/internal/db/migrations, auth and JWT code (pkg/authjwt, internal/auth), billing and quota, the fetcher and egress proxy, deploy config (config/deploy.yml, deploy/, .kamal), the public API contract (api/openapi.yaml, api/schemas). Lower risk: docs/, tickets and plans."
+  security_risk_instructions: "Internet-facing: the Go api server and the fetcher, which downloads user-supplied URLs through an egress proxy (SSRF risk). All tables live in the private `app` schema; only the Go server talks to Postgres, and row access is per user. Supabase Auth issues the JWTs. Never ask users for social-media logins or cookies. Secrets live in Infisical and .env, never in git. Public folder pages may show only the owner's text and our summaries, never other people's transcripts, captions or thumbnails."
+knowledge_base:
+  code_guidelines:
+    enabled: true
+    filePatterns:
+      - "AGENTS.md"
+issue_enrichment:
+  auto_enrich:
+    enabled: true
+  labeling:
+    auto_apply_labels: true

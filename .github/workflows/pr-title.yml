@@ -8,6 +8,7 @@ permissions: {}
 
 jobs:
   conventional-commits:
+    if: github.event.pull_request.user.type != 'Bot'
     runs-on: ubuntu-latest
     permissions:
       pull-requests: read
