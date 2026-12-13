@@ -15,7 +15,7 @@ export interface Runtime {
 let memo: Promise<Runtime> | undefined;
 
 const build = async (): Promise<Runtime> => {
-  const serverUrl = location.origin;
+  const serverUrl = import.meta.env.PUBLIC_API_URL ?? location.origin;
   const config = await unwrap(
     createApiClient(serverUrl, async () => {
       await Promise.resolve();
