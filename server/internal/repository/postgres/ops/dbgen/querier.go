@@ -10,6 +10,7 @@ import (
 
 type Querier interface {
 	Ping(ctx context.Context) (int32, error)
+	SpendToday(ctx context.Context) (int64, error)
 }
 
 var _ Querier = (*Queries)(nil)

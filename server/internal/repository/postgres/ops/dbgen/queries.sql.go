@@ -19,3 +19,14 @@ func (q *Queries) Ping(ctx context.Context) (int32, error) {
 	err := row.Scan(&column_1)
 	return column_1, err
 }
+
+const spendToday = `-- name: SpendToday :one
+select coalesce((select usd_micros from app.ai_spend where day = (now() at time zone 'utc')::date), 0)::bigint
+`
+
+func (q *Queries) SpendToday(ctx context.Context) (int64, error) {
+	row := q.db.QueryRow(ctx, spendToday)
+	var column_1 int64
+	err := row.Scan(&column_1)
+	return column_1, err
+}
