@@ -359,9 +359,12 @@ linters:
         - pattern: ^os\.(Stdout|Stderr)$
           pkg: ^os$
           msg: log with the zap logger; only main owns stdout
-        - pattern: ^uuid\.(New|NewRandom|NewString|NewV6|NewV7)$
+        - pattern: ^uuid\.(New|NewRandom|NewString)$
           pkg: ^github\.com/google/uuid$
-          msg: make ids with internal/ids (decision 55)
+          msg: make entity ids with types.GenerateUIDWithPrefix (decision 55)
+        - pattern: ^ulid\.(Make|New|MustNew)$
+          pkg: ^github\.com/oklog/ulid
+          msg: make entity ids with types.GenerateUIDWithPrefix (decision 55)
         - pattern: ^os\.(Getenv|LookupEnv|Environ)$
           pkg: ^os$
           msg: read settings through internal/config (Viper), which names the variable on error
@@ -426,9 +429,9 @@ linters:
         - name: time-equal
   exclusions:
     rules:
-      - path: (internal/ids/|_test\.go$)
+      - path: (internal/types/uid\.go$|_test\.go$)
         linters: [forbidigo]
-        text: uuid\.
+        text: (uuid|ulid)\.
       - path: (internal/(config|testdb)/|_test\.go$)
         linters: [forbidigo]
         text: os\.(Getenv|LookupEnv|Environ)

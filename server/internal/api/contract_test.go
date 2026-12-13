@@ -17,8 +17,8 @@ import (
 	"github.com/caygnus/snipple/server/internal/api"
 	"github.com/caygnus/snipple/server/internal/api/dto"
 	ierr "github.com/caygnus/snipple/server/internal/errors"
-	"github.com/caygnus/snipple/server/internal/ids"
 	"github.com/caygnus/snipple/server/internal/reqctx"
+	"github.com/caygnus/snipple/server/internal/types"
 )
 
 var errDB = errors.New("db password=x")
@@ -99,7 +99,7 @@ func TestHandlerErrorKeepsItsCode(t *testing.T) {
 		},
 	})
 
-	resp := ta.Get("/v1/items/" + ids.New(ids.Item))
+	resp := ta.Get("/v1/items/" + types.GenerateUIDWithPrefix(types.PrefixItem))
 	require.Equal(t, http.StatusNotFound, resp.Code)
 	assert.Equal(t, "collection_not_found", errorBody(t, resp.Body.Bytes()).Code)
 
@@ -116,6 +116,6 @@ func TestHandlerErrorKeepsItsCode(t *testing.T) {
 func TestAnIDOfAnotherKindIsRefused(t *testing.T) {
 	ta, _ := newAPI(t, api.Handlers{})
 
-	assert.Equal(t, http.StatusUnprocessableEntity, ta.Get("/v1/items/"+ids.New(ids.Folder)).Code)
-	assert.Equal(t, http.StatusNotImplemented, ta.Get("/v1/items/"+ids.New(ids.Item)).Code)
+	assert.Equal(t, http.StatusUnprocessableEntity, ta.Get("/v1/items/"+types.GenerateUIDWithPrefix(types.PrefixFolder)).Code)
+	assert.Equal(t, http.StatusNotImplemented, ta.Get("/v1/items/"+types.GenerateUIDWithPrefix(types.PrefixItem)).Code)
 }

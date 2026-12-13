@@ -23,7 +23,7 @@ Seven lanes build at once against one frozen API. The contract is Go code with H
 - `ServerConfig` has `play_url` (string, optional, empty when unset); Lane 7's `getConfig` (L7-10) fills it from config key `android.play_url` (A-02).
 - Security `bearer` on every operation except `getConfig`, `listPlatforms` and `dodoWebhook`.
 - Body caps: 1 MB default, `uploadItem` 42 MB, `createImport` 100 MB, `dodoWebhook` 64 KB.
-- Conventions: base path `/v1`; ids `<prefix>_<uuidv7>` strings with a per-kind pattern (decision 55; user ids stay `format: uuid`); UTC `date-time`; `cursor` + `limit` (default 30, max 100) → `next_cursor`; every JSON field `snake_case`.
+- Conventions: base path `/v1`; ids `<prefix>_<ulid>` strings with a per-kind pattern (decision 55; user ids stay `format: uuid`); UTC `date-time`; `cursor` + `limit` (default 30, max 100) → `next_cursor`; every JSON field `snake_case`.
 - A missing handler answers `501` with code `not_implemented`.
 - Two lanes setting the same handler make `Merge` fail and name the operation.
 - Every error body is `{status, code, message, errors}` (`ierr.APIError`); a handler's `ierr.New` keeps its code, even on a 5xx such as `upstream_failed`. `code` defaults to the snake-case status text.
@@ -37,7 +37,7 @@ Seven lanes build at once against one frozen API. The contract is Go code with H
 
 - Per operation: `dto.<Op>Input`, `dto.<Op>Output`, `api.<Op>Op() huma.Operation` (functions in `internal/api`, not vars: `gochecknoglobals`); `api.OperationIDs()`.
 - `type api.Handlers struct` (one field per operationId; in `internal/api`, so `api/v1/<feature>` handlers built from their service by fx fill it, as Flexprice's handlers are), `api.Merge(parts []Handlers) (Handlers, error)`, `api.Register(api huma.API, h Handlers)`, `api.NewAPI(mux *http.ServeMux, an *analytics.Client, logger *zap.Logger) huma.API`.
-- `ierr.APIError`, `ierr.New(code ierr.Code, hint string) *ierr.Error` and the code registry (`internal/errors`), the id kinds (`internal/ids`, `dto.ID[Kind]`), and every shared schema (`ItemCard`, `Item`, `Me`, `ServerConfig`, `FolderOutcome`, `OutcomeItem`, …).
+- `ierr.APIError`, `ierr.New(code ierr.Code, hint string) *ierr.Error` and the code registry (`internal/errors`), the id prefixes (`internal/types/uid.go`, `dto.ID[Kind]`), and every shared schema (`ItemCard`, `Item`, `Me`, `ServerConfig`, `FolderOutcome`, `OutcomeItem`, …).
 - The `openapi` mode, `api/openapi.yaml`, `api/schemas/saved-post.v1.json`.
 - `@snipple/api-client`: `createApiClient(baseUrl, getAccessToken)` and the `components["schemas"]` types.
 
