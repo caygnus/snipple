@@ -19,11 +19,14 @@ const (
 )
 
 func (c *Client) Understand(ctx context.Context, r Request) (Response, error) {
+	if err := c.admit(ctx); err != nil {
+		return Response{}, err
+	}
 	if r.JSONSchema == nil {
 		return Response{}, fmt.Errorf("%w: understand", errBadRequest)
 	}
 
-	return c.Complete(ctx, r)
+	return c.run(ctx, r)
 }
 
 func messageParams(r Request) anthropic.MessageNewParams {
@@ -54,6 +57,21 @@ func messageParams(r Request) anthropic.MessageNewParams {
 }
 
 func (c *Client) Complete(ctx context.Context, r Request) (Response, error) {
+	if err := c.admit(ctx); err != nil {
+		return Response{}, err
+	}
+
+	return c.run(ctx, r)
+}
+
+func (c *Client) run(ctx context.Context, r Request) (Response, error) {
+	resp, err := c.complete(ctx, r)
+	c.settle(err, resp.Refused)
+
+	return resp, err
+}
+
+func (c *Client) complete(ctx context.Context, r Request) (Response, error) {
 	params := messageParams(r)
 
 	client := anthropic.NewClient(

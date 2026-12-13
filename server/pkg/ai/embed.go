@@ -29,6 +29,16 @@ type embedResponse struct {
 }
 
 func (c *Client) Embed(ctx context.Context, model string, texts []string, inputType string) ([][]float32, Usage, error) { //nolint:forbidigo // embedding vectors are floats
+	if err := c.admit(ctx); err != nil {
+		return nil, Usage{}, err
+	}
+	vectors, total, err := c.embed(ctx, model, texts, inputType)
+	c.settle(err, false)
+
+	return vectors, total, err
+}
+
+func (c *Client) embed(ctx context.Context, model string, texts []string, inputType string) ([][]float32, Usage, error) { //nolint:forbidigo // embedding vectors are floats
 	var (
 		vectors [][]float32 //nolint:forbidigo // embedding vectors are floats
 		total   Usage

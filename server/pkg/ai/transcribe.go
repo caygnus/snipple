@@ -22,6 +22,16 @@ type transcribeResponse struct {
 }
 
 func (c *Client) Transcribe(ctx context.Context, model string, audio []byte, mediaType string) (Transcript, error) {
+	if err := c.admit(ctx); err != nil {
+		return Transcript{}, err
+	}
+	t, err := c.transcribe(ctx, model, audio, mediaType)
+	c.settle(err, false)
+
+	return t, err
+}
+
+func (c *Client) transcribe(ctx context.Context, model string, audio []byte, mediaType string) (Transcript, error) {
 	headers := map[string]string{
 		"ai-model-id": model,
 		"ai-transcription-model-specification-version": "4",
