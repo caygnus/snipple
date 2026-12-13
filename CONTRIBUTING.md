@@ -1,5 +1,7 @@
 # Contributing to Snipple
 
+By taking part you agree to the [code of conduct](CODE_OF_CONDUCT.md).
+
 | Where | Best for |
 |---|---|
 | [Issues](https://github.com/omkar273/snipple/issues) | Bugs, ideas, and telling us which app you save from most |
