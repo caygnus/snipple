@@ -127,6 +127,7 @@ PR #207 adds `.coderabbit.yaml`. Points that matter for an autonomous loop:
   - Learnings are repo-local on public repos.
   - The owner curates them at app.coderabbit.ai [cr-learnings].
 - **Rate limit.** The free open-source plan caps reviews per hour. On 2026-12-14, PR #215 got "Review limit reached… Next included review available in 55 minutes" instead of a review. Parallel agents will queue behind each other. An agent that sees this note waits until the time it gives, then comments `@coderabbitai review`; it doesn't merge without the review [cr-ratelimits].
+- **A green status is not a review.** On 2026-12-14 the `CodeRabbit` status was SUCCESS on PRs #215 and #216 while CodeRabbit had only posted "Review limit reached" (#215) or "Review skipped: auto reviews are disabled on base branches other than the default branch" (#216). The ruleset's required `CodeRabbit` check therefore doesn't prove a review happened, and the thread count is vacuously zero. Open every PR against `main`: stacked PRs are skipped, and merging the stack's base retargets the next PR only after the first merges. #215 and #216 were merged without a CodeRabbit review at the owner's instruction.
 - **Commands:** `@coderabbitai review`, `full review`, `pause`, `resume` and `resolve` [cr-commands]. An agent must never use `resolve` to skip fixes.
 - **How an agent knows the review is done:**
   1. The `CodeRabbit` status on the head commit is no longer pending.
