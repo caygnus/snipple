@@ -61,6 +61,6 @@ Someone who arrives at `snipple.caygnus.com` from an ad, video or link should le
 
 - Lane overview: [docs/plans/lane-4b-web.md](../../plans/lane-4b-web.md)
 - Plan: [plan.md](plan.md)
-- [docs/architecture.md](../../architecture.md): "Web app (`apps/web`, SvelteKit)"; decisions 39 (the Go `api` serves the web app), 51 (one route at `/`).
+- [docs/architecture.md](../../architecture.md): "Web app (`apps/web`, SvelteKit)"; decisions 60 (the web app is hosted separately), 51 (one route at `/`).
 - [docs/plans/README.md](../../plans/README.md): D47.
 - [docs/brand/journeys.md](../../brand/journeys.md) "Journeys" (J14) and "Web (`snipple.caygnus.com`)"; [docs/brand/voice.md](../../brand/voice.md) "Tone rules", "Tagline"; [docs/brand/strategy.md](../../brand/strategy.md) (the line); [docs/brand/design-language.md](../../brand/design-language.md) "Page rules"; [docs/brand/colour.md](../../brand/colour.md) "Tokens (Marker, the default theme)".

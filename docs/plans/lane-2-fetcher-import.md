@@ -215,7 +215,7 @@ Earlier requests were accepted and are now in Phase A: TikTok `tiktokv.com` with
 
 1. **`pkg/sources` core: `var ErrNoMetadata = errors.New("sources: metadata source unavailable")`.** A `MetadataSource` returns it when it can't answer right now (YouTube with no API key, or quota exhausted). Without it, the worker could only tell "unavailable" from "failed" by naming a platform.
 2. **`pkg/sources` config for the YouTube key.** `builtin.Module()` (`pkg/sources/builtin`; `builtin.NewRegistry(cfg sources.Config) *sources.Registry`) takes a `sources.Config{YouTubeAPIKey string}` and passes it to `youtube.New(key)`; `internal/app` supplies it from `youtube.api_key`. A-08's `MetadataSource.Lookup` signature has no place for credentials, and a block can't read Snipple config.
-3. **Caddyfile: add `/platform-icons/*`** to the `reverse_proxy … api:8080` list. Without it, `PlatformInfo.icon_url` hits the SPA fallback and returns `index.html`.
+3. **Caddyfile: add `/platform-icons/*`** to the `reverse_proxy … api:8080` list. Without it, `PlatformInfo.icon_url` hits the `api`'s JSON 404.
 4. **Lane 2 writes `pkg/sources/postfile.go`**, a new core file, as the coordinator asked. The integration owner reviews it as a core change.
 5. **`pkg/sources` core: the optional capability `FetchMapper{ MapFetch(base SavedPost, entries []json.RawMessage) (SavedPost, error) }`** (L2-16). yt-dlp's info dict means different things per extractor (Instagram's `uploader` is the display name, TikTok's the handle), so the mapping is adapter knowledge, and `pkg/fetch` can't import `pkg/sources`. Applied to Phase A A-08 and the Fetcher internal API on 2026-12-13.
 
