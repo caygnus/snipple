@@ -16,15 +16,15 @@ Depends on: L3-01, L3-03a · Blocks: L3-07a, L3-08 · Parallel with: L3-02, L3-0
 - Domain (create): `server/internal/service/telegram/sender.go`, `server/internal/service/telegram/sender_test.go`.
 - Domain (modify): `server/internal/service/telegram/module.go`.
 
-**Interfaces consumed from L3-03a:** `*tgnotify.Sender` (`Send`, `Enabled`), `tgnotify.New`, `tgnotify.Config` (already provided in `module.go` by L3-03a), `telegramtest.New` (tests) (package `pkg/notify/telegram`). From L3-01: `ChatForUser` (returns `pgtype.Int8`), `ClearChat`.
+**Interfaces consumed from L3-03a:** `*tgnotify.Sender` (`Send`, `Enabled`), `tgnotify.New`, `tgnotify.Config` (already provided in `module.go` by L3-03a), `telegramtest.New` (tests) (package `pkg/notifications/telegram`). From L3-01: `ChatForUser` (returns `pgtype.Int8`), `ClearChat`.
 
 **Interfaces: the domain adapter** (`internal/service/telegram`)
-- `type notifier interface{ Send(ctx context.Context, to notify.Recipient, m notify.Message) (notify.Outcome, error); Enabled() bool }`.
+- `type notifier interface{ Send(ctx context.Context, to notifications.Recipient, m notifications.Message) (notifications.Outcome, error); Enabled() bool }`.
 - `NewSender(cfg *config.Configuration, pool *pgxpool.Pool, n *tgnotify.Sender, logger *zap.Logger) *Sender`. This is the frozen constructor name; its body is `return newSender(cfg, pool, n, logger)`.
-- `newSender(cfg *config.Configuration, pool *pgxpool.Pool, n notifier, logger *zap.Logger) *Sender`. Tests call it with `fakeNotifier{enabled bool; outcome notify.Outcome; err error; got []notify.Recipient; msgs []notify.Message}` (in `sender_test.go`).
+- `newSender(cfg *config.Configuration, pool *pgxpool.Pool, n notifier, logger *zap.Logger) *Sender`. Tests call it with `fakeNotifier{enabled bool; outcome notifications.Outcome; err error; got []notifications.Recipient; msgs []notifications.Message}` (in `sender_test.go`).
 - `(*Sender) SendToUser(ctx, userID uuid.UUID, text string) (sent bool, err error)`. It reads `ChatForUser` inside `WithUser(userID)`.
   - Not enabled, or `!chat.Valid` → `(false, nil)`.
-  - Otherwise `Send(notify.Recipient{Channel: "telegram", Address: strconv.FormatInt(chat.Int64, 10)}, notify.Message{Body: text})`:
+  - Otherwise `Send(notifications.Recipient{Channel: "telegram", Address: strconv.FormatInt(chat.Int64, 10)}, notifications.Message{Body: text})`:
     - `delivered` → `(true, nil)`.
     - `gone` → `ClearChat`, log `telegram_chat_cleared` with `user_id` → `(false, nil)`.
     - `failed` → `(false, err)` so River retries.

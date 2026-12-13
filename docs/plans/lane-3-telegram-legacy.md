@@ -6,16 +6,16 @@ The file name says "legacy" because the lane once also imported the old bot's `d
 
 **Goal:** Port the Python bot (`savebench/bot.py`, with `tests/test_bot.py` as the behaviour spec) to a multi-user Go long-poller in the worker. Add Telegram account linking, the "ready" reply, `/remind`, `ports.TelegramSender`, and operator alerts.
 
-**Architecture:** Every outgoing message goes through the generic block `pkg/notify/telegram`. It implements `notify.Sender` over the Bot API's `sendMessage`, and it imports nothing from snipple. The domain package `internal/service/telegram` holds three pieces. The first is a `Sender` adapter: `ports.TelegramSender` maps a user to their chat and clears the chat when the block reports `gone`. The second is a `Handler` that turns one incoming message into one reply, using `ports.ItemSaver`, `ports.Searcher` and two SECURITY DEFINER functions. The third is a `poller` (`app.Background`) that runs `go-telegram/bot`'s long-poll loop. It exists only in worker mode, which has exactly one replica. `internal/service/ops` is a 5-minute River periodic job. It reads River's job table and `app.ai_spend` and messages the operator's chat through the block directly.
+**Architecture:** Every outgoing message goes through the generic block `pkg/notifications/telegram`. It implements `notifications.Sender` over the Bot API's `sendMessage`, and it imports nothing from snipple. The domain package `internal/service/telegram` holds three pieces. The first is a `Sender` adapter: `ports.TelegramSender` maps a user to their chat and clears the chat when the block reports `gone`. The second is a `Handler` that turns one incoming message into one reply, using `ports.ItemSaver`, `ports.Searcher` and two SECURITY DEFINER functions. The third is a `poller` (`app.Background`) that runs `go-telegram/bot`'s long-poll loop. It exists only in worker mode, which has exactly one replica. `internal/service/ops` is a 5-minute River periodic job. It reads River's job table and `app.ai_spend` and messages the operator's chat through the block directly.
 
 **Tech Stack:** Go 1.27.1, `github.com/go-telegram/bot` v1.31.1, `github.com/riverqueue/river` v0.51.2 (+ `rivertest`), `go.uber.org/fx` v1.24.0, `go.uber.org/zap` v1.28.0, `github.com/danielgtaylor/huma/v2` v2.41.0 (`humatest`), pgx v5, sqlc, goose v3, stdlib (`crypto/rand`, `regexp`, `unicode/utf16`, `net/http/httptest`).
 
-**Spec:** `savebench/bot.py`, `tests/test_bot.py`, `savebench/ingest.py` (reply wording); `docs/plans/phase-a-foundation.md` (A-02 config `telegram.*`, `search.default_mode`, `ai.daily_budget_usd`; A-03 `createTelegramLinkCode`, `unlinkTelegram`, `TelegramLinkCode`; A-04 `app.users.telegram_chat_id`, `app.telegram_link_codes`, `app.reminders`, `app.ai_spend`, SECURITY DEFINER rule; A-07 `jobs.TelegramItemReady`, `jobs.OpsAlerts`, `jobs.SendReminder`, `ports.*`, `pkg/notify`, `app.Background`; A-08 `pkg/sources`; "Block and package ownership"; item lifecycle contract); `docs/architecture.md` (Blocks and layers, Platform-neutral data layer, Worker, Telegram bot, Push notifications "Self-host", Logging, Infrastructure "Alerts"); `docs/roadmap.md` Lane 3; `docs/plans/phase-c-integrate-ship.md` C-01 Step 5, C-03 Path 3, C-04 Step 4, C-07.
+**Spec:** `savebench/bot.py`, `tests/test_bot.py`, `savebench/ingest.py` (reply wording); `docs/plans/phase-a-foundation.md` (A-02 config `telegram.*`, `search.default_mode`, `ai.daily_budget_usd`; A-03 `createTelegramLinkCode`, `unlinkTelegram`, `TelegramLinkCode`; A-04 `app.users.telegram_chat_id`, `app.telegram_link_codes`, `app.reminders`, `app.ai_spend`, SECURITY DEFINER rule; A-07 `jobs.TelegramItemReady`, `jobs.OpsAlerts`, `jobs.SendReminder`, `ports.*`, `pkg/notifications`, `app.Background`; A-08 `pkg/sources`; "Block and package ownership"; item lifecycle contract); `docs/architecture.md` (Blocks and layers, Platform-neutral data layer, Worker, Telegram bot, Push notifications "Self-host", Logging, Infrastructure "Alerts"); `docs/roadmap.md` Lane 3; `docs/plans/phase-c-integrate-ship.md` C-01 Step 5, C-03 Path 3, C-04 Step 4, C-07.
 
 ## Global Constraints
 
-- Directories: `server/pkg/notify/telegram/` (block, including `telegramtest/`), `server/internal/service/telegram/`, `server/internal/service/ops/`, migrations `server/internal/db/migrations/00300-00399`. Nothing else.
-- Block rules (decision 33, enforced by `depguard`): `pkg/notify/telegram` never imports `internal/*` or Snipple types. Its only imports are the stdlib, `go-telegram/bot`, `fx` and the `pkg/notify` interface types. It has its own `Config`, `fx.Module`, README, and tests that need no database.
+- Directories: `server/pkg/notifications/telegram/` (block, including `telegramtest/`), `server/internal/service/telegram/`, `server/internal/service/ops/`, migrations `server/internal/db/migrations/00300-00399`. Nothing else.
+- Block rules (decision 33, enforced by `depguard`): `pkg/notifications/telegram` never imports `internal/*` or Snipple types. Its only imports are the stdlib, `go-telegram/bot`, `fx` and the `pkg/notifications` interface types. It has its own `Config`, `fx.Module`, README, and tests that need no database.
 - Links: parse with `*sources.Registry.Parse` (`pkg/sources`, A-08; the registry comes from `builtin.Module`). Platforms are free-text slugs, and no Lane 3 code branches on one. No reply shows the author, so the `ItemCard.author` object `{name, handle, url}` doesn't touch reply text.
 - Link code: 8 characters from `[A-Z2-9]`, valid 15 min, single use (A-03).
 - Reply cap: 4000 characters, as legacy `MAX_REPLY`. Counted in UTF-16 units, because Telegram's hard limit is 4096 UTF-16 units.
@@ -50,7 +50,7 @@ The file name says "legacy" because the lane once also imported the old bot's `d
 | F14 Related older saves shown on save (Telegram rendering only; Lane 1 owns `Related`) | L3-08 |
 | Not a feature: Telegram account linking | L3-01, L3-02, L3-05a/b |
 | Not a feature: operator alerts | L3-09 |
-| Not a feature: block `pkg/notify/telegram` and `ports.TelegramSender` (Lane 6 digests and reminders, and the self-host channel when `PUSH=off`) | L3-03a/b |
+| Not a feature: block `pkg/notifications/telegram` and `ports.TelegramSender` (Lane 6 digests and reminders, and the self-host channel when `PUSH=off`) | L3-03a/b |
 
 ## What this lane needs from others
 
@@ -64,7 +64,7 @@ The file name says "legacy" because the lane once also imported the old bot's `d
 | Lane 6 calling `SendToUser` for digests and reminders | Lane 6 (they use `portstest.FakeTelegram`) | Nothing needed. The real path is checked in C-03 Path 6 |
 | Settings screen: "Link Telegram" (calls `createTelegramLinkCode`, opens `deep_link`) and "Unlink" | Lane 4a/4b | `humatest` |
 | `ServerConfig.telegram_bot_username`, `Me.telegram_linked` | Lane 1 (`getConfig`, `getMe`) | Not needed by this lane |
-| Contract types, `jobs`, `ports`, `db.WithUser`/`WithSystem`, `testdb`, `pkg/sources` (`*sources.Registry` from `builtin.Module` in `pkg/sources/builtin`), `pkg/notify` types, config, the `*river.Client[pgx.Tx]` in worker and api modes | Phase A | Present from A-GATE |
+| Contract types, `jobs`, `ports`, `db.WithUser`/`WithSystem`, `testdb`, `pkg/sources` (`*sources.Registry` from `builtin.Module` in `pkg/sources/builtin`), `pkg/notifications` types, config, the `*river.Client[pgx.Tx]` in worker and api modes | Phase A | Present from A-GATE |
 
 ## Ticket graph
 
@@ -73,7 +73,7 @@ graph LR
   G[A-GATE] --> L01[L3-01 SQL functions]
   G --> L04[L3-04 text parsing]
   L01 --> L02[L3-02 link-code operations]
-  L01 --> L03[L3-03a/b notify/telegram block + Sender]
+  L01 --> L03[L3-03a/b notifications/telegram block + Sender]
   L01 --> L05[L3-05a/b message handler]
   L04 --> L05
   L05 --> L06[L3-06 /remind]
@@ -100,7 +100,7 @@ Each ticket is its own folder under [docs/tickets/](../tickets/README.md): `spec
 |---|---|---|---|
 | [L3-01](../tickets/L3-01-security-definer-functions-for-chat/spec.md) | SECURITY DEFINER functions for chat lookup and code redemption | 1.5 h | A-GATE |
 | [L3-02](../tickets/L3-02-createtelegramlinkcode-and-unlinktelegram/spec.md) | `createTelegramLinkCode` and `unlinkTelegram` | 1.5 h | L3-01 |
-| [L3-03a](../tickets/L3-03a-notify-telegram-block/spec.md) | Block `pkg/notify/telegram` | 2.0 h | A-GATE |
+| [L3-03a](../tickets/L3-03a-notify-telegram-block/spec.md) | Block `pkg/notifications/telegram` | 2.0 h | A-GATE |
 | [L3-03b](../tickets/L3-03b-telegram-sender-adapter/spec.md) | The `ports.TelegramSender` adapter | 1.0 h | L3-01, L3-03a |
 | [L3-04](../tickets/L3-04-text-parsing-port-of-message/spec.md) | Text parsing (port of `message_text`, `URL_RE`, command split) | 1.25 h | A-GATE |
 | [L3-05a](../tickets/L3-05a-handler-linking-find-help/spec.md) | Message handler: linking, strangers, groups, `/find`, help | 1.5 h | L3-01, L3-04 |

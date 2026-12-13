@@ -4,7 +4,7 @@
 
 **Goal:** Ask your saves with citations, read-only search over MCP for Claude and ChatGPT, the weekly digest and reminders over FCM push and Telegram, and public folders at `/c/<slug>`.
 
-**Architecture:** Two generic blocks (decision 33), each with its own `fx.Module`, README and database-free tests: `pkg/mcpgw`, an OAuth-protected MCP server over `pkg/authjwt`; and `pkg/notify/fcm`, a `notify.Sender` for FCM HTTP v1. Five domain packages fill their Phase A modules: `ask` and `collections` supply `api.Handlers`; `resurface` supplies handlers, three River workers and the hourly periodic job, and builds the push payload; `mcp` implements `mcpgw.Tools` and mounts the gateway; `public` supplies a raw route. Product events go through `(*analytics.Client).Track`, with the client passed into each constructor that emits one, and deletes archive rows (decision 37). Search, AI and quota come only through `ports.Searcher`, `ports.AI` and `ports.Quota`, and Telegram through `ports.TelegramSender`. Cross-user work goes only through two SECURITY DEFINER functions in block 00600 (three if S1 is no-go) and the Phase A view `app.public_collection_items`.
+**Architecture:** Two generic blocks (decision 33), each with its own `fx.Module`, README and database-free tests: `pkg/mcpgw`, an OAuth-protected MCP server over `pkg/authjwt`; and `pkg/notifications/fcm`, a `notifications.Sender` for FCM HTTP v1. Five domain packages fill their Phase A modules: `ask` and `collections` supply `api.Handlers`; `resurface` supplies handlers, three River workers and the hourly periodic job, and builds the push payload; `mcp` implements `mcpgw.Tools` and mounts the gateway; `public` supplies a raw route. Product events go through `(*analytics.Client).Track`, with the client passed into each constructor that emits one, and deletes archive rows (decision 37). Search, AI and quota come only through `ports.Searcher`, `ports.AI` and `ports.Quota`, and Telegram through `ports.TelegramSender`. Cross-user work goes only through two SECURITY DEFINER functions in block 00600 (three if S1 is no-go) and the Phase A view `app.public_collection_items`.
 
 **Tech Stack:** Go 1.27.1, Huma v2.41.0 (humatest), fx, pgx v5 + sqlc, goose, River v0.51.2 (+ `rivertest`), `github.com/modelcontextprotocol/go-sdk` v1.9.1 (`mcp`), `golang.org/x/oauth2` v0.38.0 (`google`), zap, `internal/analytics` (PostHog, Phase A), jwx v3 (test token signing only), stdlib `html/template`, `crypto/rand`, `math/rand/v2`, `crypto/sha256`.
 
@@ -21,7 +21,7 @@
 - Public slug: `strings.ToLower(rand.Text())` from `crypto/rand`, which gives 26 characters of `[a-z2-7]` (128 bits). The page is `html/template` with no JS and reads only from `app.public_collection_items`.
 - Entity ids are `<prefix>_<ulid>` strings (README D11, decision 55): new tables have a `text` id with no default, and Go code that mints an id uses `types.GenerateUIDWithPrefix(types.Prefix<Kind>)`, never `uuid.New*`. Secrets stay fully random from `crypto/rand`: public slugs and API tokens are never ids. ULIDs carry their creation time and are partly guessable, so every id-based lookup still relies on RLS (Review Focus 1).
 - Never log: Ask questions, MCP queries, FCM tokens, API tokens, public slugs, item titles, URLs or text. Log `user_id`, `item_id`, `digest_id`, `reminder_id`, `device_id`, counts and outcomes.
-- Blocks: `pkg/mcpgw` imports only the stdlib, go-sdk and `pkg/authjwt`; `pkg/notify/fcm` imports only the stdlib, `golang.org/x/oauth2` and its own interface package `pkg/notify`. Neither imports `internal/*` or Snipple types, nor logs (depguard, A-01).
+- Blocks: `pkg/mcpgw` imports only the stdlib, go-sdk and `pkg/authjwt`; `pkg/notifications/fcm` imports only the stdlib, `golang.org/x/oauth2` and its own interface package `pkg/notifications`. Neither imports `internal/*` or Snipple types, nor logs (depguard, A-01).
 - Platforms are free-text slugs `^[a-z0-9][a-z0-9-]{0,39}$` (decision 34). No code in this lane branches on a platform name. `ItemCard.author` is `Author{id?, name?, handle?, url?, avatar_url?}` (README D43); this lane passes on only `{name, handle, url}`.
 - Soft delete (decision 37): `deleteCollection`, `removeCollectionItem`, `deleteReminder` and `unregisterDevice` set `record_status = 'archived'`, as does an FCM `gone` outcome. Every read in this lane filters `record_status = 'active'` on `items`, `collections`, `collection_items`, `reminders` and `devices`, which A-09's `TestQueriesFilterArchived` checks. Each package has `TestArchived…` tests.
 - Analytics (decision 35): `an.Track` on the `*analytics.Client` that `ask.New`, `mcp.NewTools`, `resurface.NewHandlers` and the resurface notifier take as a parameter right before `logger` (tests pass `analytics.Nop()`, or `analytics.New` against a fake PostHog server to assert an event), with only the frozen events and props: `ask {result_count, fell_back}`, `mcp_tool_called {tool}`, `digest_sent {item_count, channels}`, `digest_opened {}`, `reminder_set {source}`, `reminder_sent {channel}`. Never content.
@@ -52,7 +52,7 @@
 |---|---|---|
 | `contract` types, `Handlers` fields (`Ask`, `ListCollections` … `UnregisterDevice`), `ierr.New` | Phase A A-03 | (frozen at A-GATE) |
 | `pkg/authjwt` (`Verifier.Verify` → `Claims` with `ClientID`, `Role`, `Subject`); `auth.UserID`, `auth.WithUserID` for REST | Phase A A-06 | (frozen) |
-| `pkg/notify` (`Sender`, `Recipient`, `Message`, `Outcome`); `mcpgw` and `notify/fcm` skeleton modules listed in api and worker modes | Phase A A-07 | (frozen) |
+| `pkg/notifications` (`Sender`, `Recipient`, `Message`, `Outcome`); `mcpgw` and `notifications/fcm` skeleton modules listed in api and worker modes | Phase A A-07 | (frozen) |
 | `*analytics.Client` (`Track`, `FlagString`), `analytics.Nop()` | Phase A A-02 | a no-op client (empty `posthog.key`) |
 | `items.Cards` (L1-01); `textclean.Clean` (L1-15) | Lane 1 | none: L6-08a waits for L1-01, L6-04 and L6-06 wait for L1-15 |
 | `db.WithUser`, `db.WithSystem`, `testdb.New`, `Env.NewUser`, `Env.Owner` | Phase A A-05 | (frozen) |
@@ -76,7 +76,7 @@ graph LR
   G --> L04[L6-04 Ask]
   G --> L05[L6-05 pkg/mcpgw]
   L05 --> L06[L6-06 internal/service/mcp tools]
-  G --> L07[L6-07 pkg/notify/fcm]
+  G --> L07[L6-07 pkg/notifications/fcm]
   L01 --> L08a[L6-08a device + reminder endpoints]
   L08a --> L08b[L6-08b push helper + reminder worker]
   L07 --> L08b
@@ -109,7 +109,7 @@ Each ticket is its own folder under [docs/tickets/](../tickets/README.md): `spec
 | [L6-04](../tickets/L6-04-ask/spec.md) | Ask | 2.5 h | A-GATE, L1-15 |
 | [L6-05](../tickets/L6-05-pkg-mcpgw-block-oauth-protected/spec.md) | `pkg/mcpgw` block (OAuth-protected MCP server) | 2.0 h | A-GATE |
 | [L6-06](../tickets/L6-06-internal-mcp-snipple-tools-on/spec.md) | `internal/service/mcp`: Snipple tools on the gateway | 2.25 h | L6-05, L1-15 |
-| [L6-07](../tickets/L6-07-pkg-notify-fcm-block/spec.md) | `pkg/notify/fcm` block | 1.5 h | A-GATE |
+| [L6-07](../tickets/L6-07-pkg-notify-fcm-block/spec.md) | `pkg/notifications/fcm` block | 1.5 h | A-GATE |
 | [L6-08a](../tickets/L6-08a-devices-and-reminder-endpoints/spec.md) | Devices and reminder endpoints | 1.25 h | L6-01, L1-01 |
 | [L6-08b](../tickets/L6-08b-push-helper-and-reminder-worker/spec.md) | Push helper and reminder worker | 1.5 h | L6-08a, L6-07 |
 | [L6-09a](../tickets/L6-09a-digest-item-picking/spec.md) | Digest item picking | 1.0 h | L6-08a |

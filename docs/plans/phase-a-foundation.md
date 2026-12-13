@@ -83,7 +83,7 @@ The roadmap runs Phase A as one session; the tracks show what can overlap if a s
 | `pkg/sources` (core: `SavedPost`, `Adapter` and capability interfaces, `Registry`, `Parse`) | block | complete (A-08) | integration owner; Lane 2 adds `postfile.go` (`ParsePostFile` for `snipple.post.v1` JSON/NDJSON), reviewed by the integration owner |
 | `pkg/sources/{instagram,tiktok,youtube,linkedin,x,reddit,web}` | block | `Adapter` part: `Info`, `Match`, `Canonical` (A-08) | Lane 2 adds `ExportParser`, `FetchPolicy`; Lane 7 adds `MetadataSource` (L7-12, D45) |
 | `pkg/media` | block | complete: `Store` with `Put`, `Open`, `Delete`, `Sweep` over a directory (A-07) | integration owner |
-| `pkg/notify` | block | the `Sender` interface and types only (A-07) | `pkg/notify/fcm`: Lane 6; `pkg/notify/telegram`: Lane 3 |
+| `pkg/notifications` | block | the `Sender` interface and types only (A-07) | `pkg/notifications/fcm`: Lane 6; `pkg/notifications/telegram`: Lane 3 |
 | `pkg/ai`, `pkg/hybridsearch` | block | empty module skeleton | Lane 1 |
 | `pkg/fetch` | block | empty module skeleton | Lane 2 |
 | `pkg/mcpgw` | block | empty module skeleton | Lane 6 |
@@ -96,7 +96,7 @@ The roadmap runs Phase A as one session; the tracks show what can overlap if a s
 
 ## Shared files (owned by the integration owner after A-14)
 
-`mise.toml`, root `package.json`, `turbo.json`, `.oxlintrc.json`, `.golangci.yaml`, `api/openapi.yaml` (generated), `server/go.mod`, `server/package.json`, `server/sqlc.yaml`, `server/cmd/snipple/*`, `server/internal/{app,auth,config,contract,db,jobs,ports,testdb}/*`, `server/pkg/{authjwt,media}/*`, `server/pkg/sources/*.go` (core only; adapters' extra files belong to Lane 2), `server/pkg/notify/*.go` (interface only), `api/schemas/saved-post.v1.json` (generated), `server/internal/db/migrations/000*`, `packages/api-client/*` (generated; `packages/ui` belongs to Lane 4b), `deploy/compose.yaml`, `deploy/caddy/Caddyfile`, `deploy/.env.example`, `.github/workflows/*`.
+`mise.toml`, root `package.json`, `turbo.json`, `.oxlintrc.json`, `.golangci.yaml`, `api/openapi.yaml` (generated), `server/go.mod`, `server/package.json`, `server/sqlc.yaml`, `server/cmd/snipple/*`, `server/internal/{app,auth,config,contract,db,jobs,ports,testdb}/*`, `server/pkg/{authjwt,media}/*`, `server/pkg/sources/*.go` (core only; adapters' extra files belong to Lane 2), `server/pkg/notifications/*.go` (interface only), `api/schemas/saved-post.v1.json` (generated), `server/internal/db/migrations/000*`, `packages/api-client/*` (generated; `packages/ui` belongs to Lane 4b), `deploy/compose.yaml`, `deploy/caddy/Caddyfile`, `deploy/.env.example`, `.github/workflows/*`.
 
 ## Item lifecycle contract (Lanes 1, 2, 3, 6, 7 build against this)
 
@@ -176,7 +176,7 @@ Each ticket is its own folder under [docs/tickets/](../tickets/README.md): `spec
 | [A-04](../tickets/A-04-migrations-and-the-migrate-mode/spec.md) | Migrations and the `migrate` mode | 1.0 h | A-02 |
 | [A-05](../tickets/A-05-withuser-sqlc-layout-test-harness/spec.md) | `WithUser`, sqlc layout, test harness | 0.75 h | A-04 |
 | [A-06](../tickets/A-06-auth/spec.md) | Auth | 0.75 h | A-03, A-05 |
-| [A-07a](../tickets/A-07a-job-kinds-ports-media-notify/spec.md) | Job kinds, ports, media and notify | 1.0 h | A-03, A-05 |
+| [A-07a](../tickets/A-07a-job-kinds-ports-media-notify/spec.md) | Job kinds, ports, media and notifications | 1.0 h | A-03, A-05 |
 | [A-07b](../tickets/A-07b-lane-modules-http-worker-wiring/spec.md) | Lane modules, HTTP and worker wiring, modes | 1.25 h | A-06, A-07a |
 | [A-08](../tickets/A-08-platform-sources-core-pkg-sources/spec.md) | Platform sources core (`pkg/sources`) | 1.25 h | A-01 |
 | [A-09](../tickets/A-09-isolation-tests-deploy-gate/spec.md) | Isolation tests (deploy gate) | 0.75 h | A-04, A-05 |

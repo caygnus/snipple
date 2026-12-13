@@ -18,7 +18,7 @@ Before Lane 6 merges into the checkpoint, the team needs proof that the roadmap'
 
 - "claude.ai and ChatGPT search saves over MCP": `go test ./pkg/mcpgw/` and the `MCPSearchSaves|MCPRejectsNonUserToken|ProtectedResourceMetadata` tests in `internal/service/mcp`. On S1 no-go also run `-run Token`.
 - "Ask cites items": `AskCitesItems|AskFallsBack|AskOverQuota` in `internal/service/ask`.
-- "Digest and reminders fire": `go test ./pkg/notify/fcm/` and `DigestFiresEndToEnd|SendReminderDelivers` in `internal/service/resurface`.
+- "Digest and reminders fire": `go test ./pkg/notifications/fcm/` and `DigestFiresEndToEnd|SendReminderDelivers` in `internal/service/resurface`.
 - Hostile input: `AskHostileInput` in `internal/service/ask` and `MCPBadInput` in `internal/service/mcp` (a NUL-only question or query → 200 or 0 hits).
 - "A public folder shows title, summary, note and link only": `-run PublicPage` in `internal/service/public`.
 - Lane-wide: all lane packages and `TestModesResolve` in `./cmd/snipple/` (not the whole package: `TestWorkerPeriodicKinds` stays red until every lane merges, and C-01/C-02 run it); every `Isolation|Archived` test in `./internal/...`; A-09's `RLS|SecurityDefiner|Anon|PublicView|QueriesFilterArchived`; `golangci-lint` on the lane's packages. Exact command in the plan.
