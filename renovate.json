@@ -1,0 +1,16 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:best-practices"],
+  "schedule": ["before 6am on monday"],
+  "minimumReleaseAge": "3 days",
+  "postUpdateOptions": ["gomodTidy"],
+  "lockFileMaintenance": { "enabled": true },
+  "packageRules": [
+    { "matchUpdateTypes": ["major"], "enabled": false },
+    { "matchFileNames": ["server/**"], "groupName": "server" },
+    { "matchFileNames": ["apps/web/**"], "groupName": "web" },
+    { "matchFileNames": ["apps/extension/**"], "groupName": "extension" },
+    { "matchFileNames": ["apps/android/**"], "groupName": "android" },
+    { "matchFileNames": ["mise.toml"], "groupName": "toolchain" }
+  ]
+}
