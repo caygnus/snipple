@@ -36,40 +36,29 @@ Split from C-04 · Depends on: C-04a · Blocks: C-05, C-09 · Size: 1.25 h · Ow
   - `TestBasicAuthDisabled`: password `""`, any credentials → 404, and `next` is never called.
   Then `cd server && go test ./internal/service/admin/ -count=1` → FAIL, implement → PASS. Add `admin.Module` to the api mode list. `cd server && go test ./cmd/... -run 'TestModesResolve|TestWorkerPeriodicKinds' -count=1` → PASS.
 - [ ] **Step 2: River dashboard live.** Set `ADMIN_PASSWORD` in Infisical `prod` (`openssl rand -base64 24`), then merge the PR; the deploy job ships it. Check:
-  - `curl -s -o /dev/null -w '%{http_code}' https://<api-host>/admin/river/` → 401;
-  - `curl -s -u admin:$ADMIN_PASSWORD -o /dev/null -w '%{http_code}' https://<api-host>/admin/river/` → 200;
+  - the admin route answers 401 without credentials and 200 with `admin` and `ADMIN_PASSWORD`;
   - the page lists the job kinds.
 - [ ] **Step 3: PostHog project settings** (EU project, architecture decision 35):
   - Session replay is off in the project settings.
-  - Sign in as the loadcheck user from C-04b. Turn "Share usage data" off in web Settings, then save one item. PostHog's Activity view shows no event for that user's id afterwards.
+  - Sign in as the load-check test user from C-04b. Turn "Share usage data" off in web Settings, then save one item. PostHog's Activity view shows no event for that user's id afterwards.
   The `item_saved` check and the first server error in Error tracking are C-03 Step 8.
 - [ ] **Step 4: Uptime and operator alerts.**
   - UptimeRobot: an HTTP(s) monitor on `https://<api-host>/healthz`, interval 5 min, alert contact = the operator's email.
   - Set `OPERATOR_TELEGRAM_CHAT_ID` in Infisical `prod` (the operator's chat id with the bot) and redeploy ("Change an env value and redeploy", `deploy/README.md`).
   - Note the current `AI_DAILY_BUDGET_USD`, set it to `0.000001`, and redeploy. Lane 3's `ops_alerts` runs on start and every 5 min. Within 10 min the operator's chat gets the spend alert (today's `app.ai_spend` already exceeds that budget after any save; if it is 0, save one URL first).
   - Restore the noted value and redeploy.
-- [ ] **Step 5: Backups, one-time setup.**
-  1. Cloudflare dashboard → R2: create bucket `snipple-backups` (private). Create an R2 API token with "Object Read & Write" on that bucket only.
-  2. On the VPS, run `docker run --rm -it -v rclone-config:/config/rclone rclone/rclone config` and answer:
-     - new remote `r2`;
-     - storage `s3`, provider `Cloudflare`;
-     - `env_auth` false; access key id and secret from the token;
-     - endpoint `https://<account-id>.r2.cloudflarestorage.com`; `acl` private.
-     Check: `docker run --rm -v rclone-config:/config/rclone rclone/rclone lsd r2:` lists `snipple-backups`.
-  3. Install the Infisical CLI on the VPS. Create a machine identity `snipple-vps-backup` with read access to `prod`. Write its `INFISICAL_CLIENT_ID`, `INFISICAL_CLIENT_SECRET` and `INFISICAL_PROJECT_ID` to `/root/.infisical-backup.env` (mode 600).
-  4. `scp deploy/backup.sh root@<VPS>:/opt/snipple/backup.sh && ssh root@<VPS> chmod 700 /opt/snipple/backup.sh`.
+- [ ] **Step 5: Backups, one-time setup.** Create a private bucket in off-site object storage and a token limited to that bucket. On the VPS, configure the copy tool's remote with that token, install the Infisical CLI, and give the host a machine identity with read access to `prod`, its credentials in a root-only file. Put `deploy/backup.sh` on the host, root-only. Names, paths and commands are in the owner's private notes (`.scratch/`, never committed); the repo does not hold them. Check the tool can list the bucket.
 - [ ] **Step 6: `deploy/backup.sh`** (`set -euo pipefail`; reads `MIGRATE_DATABASE_URL` from env):
   - `PG=postgres:$(docker run --rm postgres:17 psql "$MIGRATE_DATABASE_URL" -tAc 'show server_version_num' | cut -c1-2)`. The client major matches the hosted server.
   - `D=$(date -u +%F)`.
-  - `docker run --rm $PG pg_dump "$MIGRATE_DATABASE_URL" -Fc -n app -T app.goose_db_version | docker run --rm -i -v rclone-config:/config/rclone rclone/rclone rcat r2:snipple-backups/app-$D.dump`
-  - `docker run --rm $PG pg_dump "$MIGRATE_DATABASE_URL" -Fc --data-only -t auth.users | docker run --rm -i -v rclone-config:/config/rclone rclone/rclone rcat r2:snipple-backups/auth-users-$D.dump`
+  - `docker run --rm $PG pg_dump "$MIGRATE_DATABASE_URL" -Fc -n app -T app.goose_db_version | <copy tool> rcat <bucket>/app-$D.dump`
+  - `docker run --rm $PG pg_dump "$MIGRATE_DATABASE_URL" -Fc --data-only -t auth.users | <copy tool> rcat <bucket>/auth-users-$D.dump`
     D33 asked for `auth.users` because without it a restore fails the `app.users` foreign key. It is a separate dump because `pg_dump` ignores `-n` whenever `-t` is given. `goose_db_version` is left out because restores run `migrate` first.
-  - `docker run --rm -v rclone-config:/config/rclone rclone/rclone delete --min-age 30d r2:snipple-backups`
-  - Root crontab:
-    `15 3 * * * . /root/.infisical-backup.env && INFISICAL_TOKEN=$(infisical login --method=universal-auth --client-id="$INFISICAL_CLIENT_ID" --client-secret="$INFISICAL_CLIENT_SECRET" --silent --plain) infisical run --env=prod --projectId="$INFISICAL_PROJECT_ID" -- /opt/snipple/backup.sh >> /var/log/snipple-backup.log 2>&1`
-  - Run that line once by hand. `docker run --rm -v rclone-config:/config/rclone rclone/rclone ls r2:snipple-backups` lists today's `app-<date>.dump` and `auth-users-<date>.dump`.
+  - `<copy tool> delete --min-age 30d <bucket>`
+  - A nightly scheduled job on the host (early morning UTC) that logs in to Infisical with the host's identity and runs the script; the exact line is in the owner's private notes (`.scratch/`, never committed).
+  - Run the scheduled command once by hand; the bucket lists today's `app-<date>.dump` and `auth-users-<date>.dump`.
 - [ ] **Step 7: Restore test** (operator's laptop, with the repo checked out at the SHA `kamal app version` prints).
-  1. Copy both dumps down: `ssh root@<VPS> 'docker run --rm -v rclone-config:/config/rclone rclone/rclone cat r2:snipple-backups/app-<date>.dump' > app.dump`, and the same for `auth-users-<date>.dump`.
+  1. Copy both dumps down: the copy tool on the host (`cat <bucket>/app-<date>.dump > app.dump`), and the same for `auth-users-<date>.dump`.
   2. `supabase db reset && bun run --cwd server migrate:local`. This gives a fresh local Supabase with the same schema.
   3. `L=postgresql://supabase_admin:postgres@127.0.0.1:54322/postgres` (the local superuser; `--disable-triggers` needs it).
   4. `pg_restore --data-only --disable-triggers --no-owner -d $L auth-users.dump`, then `pg_restore --data-only --disable-triggers --no-owner -d $L app.dump`. `auth.users` goes first; disabling triggers stops `auth.users` triggers from creating `app.users` rows twice.
@@ -82,6 +71,6 @@ Split from C-04 · Depends on: C-04a · Blocks: C-05, C-09 · Size: 1.25 h · Ow
 - The Step 2 curls give 401 and 200.
 - UptimeRobot shows the monitor up.
 - The `ops_alerts` message arrived and `AI_DAILY_BUDGET_USD` is back at its noted value.
-- `crontab -l` on the VPS shows the `15 3 * * *` line.
-- Today's two dumps are in `r2:snipple-backups`.
+- The host's scheduled job list shows the nightly backup.
+- Today's two dumps are in `<bucket>`.
 - The Step 7 row counts match.

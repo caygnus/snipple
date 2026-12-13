@@ -20,21 +20,21 @@ A live instance must tell the operator when it is down or overspending, let them
 - PostHog (EU project, decision 35): session replay is off in the project settings. Turning "Share usage data" off for a test user stops their events. The `item_saved` and error-tracking checks need real traffic and are C-03's.
 - UptimeRobot HTTP monitor on `https://<api-host>/healthz` every 5 min, alerting the operator's email.
 - `OPERATOR_TELEGRAM_CHAT_ID` set. Confirm Lane 3's `ops_alerts` fires: set `AI_DAILY_BUDGET_USD=0.000001` in Infisical `prod`, redeploy, wait for the alert, then restore the value and redeploy.
-- River dashboard at `/admin/river/`, served by the api through a Phase C-owned `server/internal/app/services.go`:
+- River dashboard on an admin route, served by the api through a Phase C-owned `server/internal/app/services.go`:
   - `admin.Module`, an `app.Route` wrapping `riverqueue.com/riverui` v0.23.0, added to the api mode list in `cmd/snipple/modes.go`;
   - in-app basic auth: user `admin`, password `ADMIN_PASSWORD`, both compared with `crypto/subtle.ConstantTimeCompare`;
   - 404 when `ADMIN_PASSWORD` is empty (self-host default).
-- Backups: `deploy/backup.sh` writes two dumps to R2 (`r2:snipple-backups`), one of schema `app` (without `app.goose_db_version`) and one of `auth.users` data (D33).
+- Backups: `deploy/backup.sh` writes two dumps to off-site object storage, one of schema `app` (without `app.goose_db_version`) and one of `auth.users` data (D33).
   - They are two dumps because `pg_dump` ignores `-n` when `-t` is given: the single `-n app -t auth.users` command dumps only `auth.users`.
-  - Nightly from root's crontab at `15 3 * * *` (UTC) under Infisical, keeping 30 days.
-  - The R2 bucket, its API token and the `rclone-config` volume are made once in this ticket.
+  - Nightly from a scheduled job on the host, under Infisical, with a retention window.
+  - The bucket, its API token and the host's credentials are made once in this ticket; their names and commands stay in the owner's private notes (`.scratch/`, never committed).
 - Run `deploy/backup.sh` once by hand. Restore that dump into a fresh local Supabase with the exact commands in the plan; row counts match hosted.
 
 ## Gives
 
 - `server/internal/app/services.go`, `server/internal/service/admin/auth.go`, `server/internal/service/admin/auth_test.go`; `riverqueue.com/riverui v0.23.0` in `server/go.mod`/`go.sum`; `admin.Module` in the api mode list in `server/cmd/snipple/modes.go`.
 - `deploy/backup.sh`; `deploy/README.md` sections "Monitoring", "River dashboard", "Backups" (setup, cron line) and "Restore" (the commands below).
-- UptimeRobot monitor, `ops_alerts` confirmed, root crontab entry on the VPS.
+- UptimeRobot monitor, `ops_alerts` confirmed, the scheduled backup job on the VPS.
 
 ## Uses
 
@@ -49,11 +49,11 @@ A live instance must tell the operator when it is down or overspending, let them
 ## Done when
 
 - `cd server && go test ./internal/service/admin/ ./cmd/... -count=1` passes.
-- `curl -s -o /dev/null -w '%{http_code}' https://<api-host>/admin/river/` → 401, and with `-u admin:$ADMIN_PASSWORD` → 200.
+- The admin route answers 401 without credentials and 200 with them.
 - UptimeRobot shows the monitor up.
 - The `ops_alerts` message arrived and `AI_DAILY_BUDGET_USD` is back at its earlier value.
-- `crontab -l` on the VPS shows the `15 3 * * *` line.
-- Today's two dumps are listed by `rclone ls r2:snipple-backups`.
+- The host's scheduled job list shows the nightly backup.
+- Today's two dumps are listed in the bucket.
 - The restore test's row counts match hosted.
 
 ## Read first

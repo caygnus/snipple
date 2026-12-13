@@ -26,11 +26,10 @@ Split from C-04 · Depends on: C-04a · Blocks: C-09 · Size: 0.75 h · Owner: i
   - `TestRunSendsToken`: the server records `Authorization` on `/v1/items` → `Bearer tok`, and on `/healthz` → empty.
   - `TestRunConnectionError`: a closed server URL → `errors > 0`.
 - [ ] **Step 2:** `cd server && go test ./cmd/loadcheck/ -count=1` → FAIL, then implement → PASS.
-- [ ] **Step 3: Test user.** Supabase dashboard → Authentication → Users → Add user: the email `<integration owner's address with +loadcheck>` and a password from `openssl rand -base64 24`, with "Auto Confirm User" on. Store both in Infisical `prod` folder `/loadcheck` as `SNIPPLE_EMAIL` and `SNIPPLE_PASSWORD`. Mint a token before each run (Supabase's default token lifetime of 1 h covers a 180 s run):
-  `export SNIPPLE_TOKEN=$(curl -s "https://<ref>.supabase.co/auth/v1/token?grant_type=password" -H "apikey: $SUPABASE_ANON_KEY" -H 'content-type: application/json' -d "{\"email\":\"$SNIPPLE_EMAIL\",\"password\":\"$SNIPPLE_PASSWORD\"}" | jq -r .access_token)`
+- [ ] **Step 3: Test user.** Create a dedicated test user in the Supabase dashboard (auto-confirmed, random password), keep its credentials only in Infisical, and mint a token before each run (the default token lifetime covers a 180 s run) into `SNIPPLE_TOKEN`. The exact commands are in the owner's private notes (`.scratch/`, never committed).
 - [ ] **Step 4: Deploy under load** (architecture decision 39).
   1. Note the running version: `PREV=$(kamal app version)` (C-04a's merge SHA).
-  2. Give the worker jobs to be busy with: save 3 public YouTube links as the loadcheck user with `curl -s -X POST https://<api-host>/v1/items -H "Authorization: Bearer $SNIPPLE_TOKEN" -H 'content-type: application/json' -d '{"url":"<link>"}'`, and note the 3 item ids.
+  2. Give the worker jobs to be busy with: save 3 public YouTube links as the test user through `POST /v1/items`, and note the 3 item ids.
   3. Start `cd server && go run ./cmd/loadcheck -url https://<api-host> -c 20 -d 180s`.
   4. Within 10 s, deploy a new build. That is the next merge to `main` through `deploy.yml`. If none is waiting, use "Change an env value and redeploy" from `deploy/README.md` with no value changed (`kamal deploy --skip-push --version=$PREV`), which swaps every container the same way.
   5. Pass when all of these hold:

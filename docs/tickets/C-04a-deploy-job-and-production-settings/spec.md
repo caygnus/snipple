@@ -21,7 +21,7 @@ C-01 set up the VPS and deployed staging by hand. From now on, every green merge
   - **Staging** (GitHub environment `staging`, runs automatically): `migrate-staging` runs `snipple migrate` from the new server digest with Infisical `staging` owner credentials; `deploy-staging` runs `kamal deploy -d staging --skip-push --version=<sha>` (and `kamal accessory reboot` for `fetcher`/`egress-proxy` only when their digest changed); `smoke-staging` runs the smoke list below against the staging host.
   - **Production** (GitHub environment `production`, required reviewer: the owner, `main` only): `migrate-production` `needs: smoke-staging` and waits for the owner's approval before it starts; then `deploy-production` with `-d production`, then `smoke-production`. Without approval nothing in production changes; the images are already pushed and signed.
 - One deploy per environment at a time: `concurrency: {group: deploy-<env>, cancel-in-progress: false}`.
-- Infisical login uses GitHub OIDC (`infisical login --method=oidc-auth`), a separate machine identity per environment, each allowed only its own environment; no Infisical client secret is stored. The SSH deploy key is the only Actions secret, scoped to the two environments.
+- Infisical login uses GitHub OIDC (`infisical login --method=oidc-auth`), a separate machine identity per environment, each allowed only its own environment; no Infisical client secret is stored. The SSH deploy key is an environment secret, scoped to the two environments.
 - Kamal 2.12.0 is installed on the runner with `gem install kamal -v 2.12.0`, next to the Infisical CLI.
 - `config/deploy.yml` keeps what is shared; `config/deploy.staging.yml` and `config/deploy.production.yml` set the host, the service name (`snipple-staging`, `snipple`), the `fetchnet` network name, the `media` volume name and the resource limits. Staging's limits are low enough that production keeps its full budget.
 - `.github/workflows/rollback.yml` (`workflow_dispatch`): inputs `environment` (`staging` or `production`) and `version` (a commit SHA whose images exist, checked against `^[0-9a-f]{40}$`); runs in that GitHub environment (so production rollback also needs approval); `kamal rollback -d <env> <version>`; no build, no migration. Migrations are additive (C-02), so an older version runs on the newer schema.
@@ -38,7 +38,7 @@ C-01 set up the VPS and deployed staging by hand. From now on, every green merge
   - Re-run A-09's anon test against the hosted project.
 - The benchmark account (for C-06b) is a hosted user on the paid plan, set by SQL as owner (`plan = 'paid'`, `paid_until = '2099-12-31'`):
   - The dashboard creates it with a password, auto-confirmed.
-  - Its credentials go in Infisical `prod` under the folder `/bench` (`SNIPPLE_URL`, `SNIPPLE_EMAIL`, `SNIPPLE_PASSWORD`). That folder is not exported to the containers.
+  - Its credentials go in Infisical `prod`, in a folder that is not exported to the containers.
   - The free plan's 100 saves a month would stop the 200-post ingest.
 - Smoke:
   - against the API host (`https://<api-host>`, and the staging API host for staging): `/healthz` → `{"ok":true}`; `/v1/nope` → JSON 404;
@@ -53,7 +53,7 @@ C-01 set up the VPS and deployed staging by hand. From now on, every green merge
 - Multi-arch (`linux/amd64`, `linux/arm64`) images in GHCR, and `config/deploy.yml` `builder.arch: [amd64, arm64]` so a manual `kamal deploy` builds both too.
 - `deploy/README.md` sections "Deploy job", "Rollback" (`kamal rollback <previous sha>`), "Logs" (`kamal app logs --roles=<role>`).
 - The hosted instance with production settings, deploying itself from `main`.
-- The paid benchmark account and its credentials in Infisical `/bench`.
+- The paid benchmark account and its credentials in Infisical.
 
 ## Uses
 
