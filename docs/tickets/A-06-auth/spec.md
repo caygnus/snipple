@@ -25,7 +25,7 @@ Every request must prove who the user is. App session tokens work only on the RE
 - Operations whose `Security` names `bearer` go through the Huma middleware. Failure is `401` with code `unauthorized`. On success it also writes the user id into A-02's `reqctx.Info`, so the request log line carries `user_id`.
 - Raw routes answer `401` with the same JSON body as Huma routes: `{"status":401,"code":"unauthorized","message":"unauthorized"}`.
 - A `401` on an MCP raw route carries `WWW-Authenticate: Bearer resource_metadata="<PUBLIC_URL>/.well-known/oauth-protected-resource"`.
-- A deleted user's still-valid token gets `401` `account_deleted`. `auth.Forget` drops the user from the per-process cache.
+- A deleted user's still-valid token gets `401` `account_deleted`. `verifier.Forget` drops the user from the per-process cache.
 - No-auth operations (for example `GET /v1/config`) are reached without a token.
 
 ## Gives
@@ -36,7 +36,7 @@ Every request must prove who the user is. App session tokens work only on the RE
 - `auth.Kind` (`auth.KindApp`, `auth.KindMCP`), `auth.ClientIDClaim = "client_id"`.
 - `(*auth.Verifier).Verify(ctx, bearer string, kind Kind) (uuid.UUID, error)`.
 - `auth.HumaMiddleware(api huma.API, v *Verifier) func(huma.Context, func(huma.Context))`, `(*Verifier).HTTPMiddleware(kind Kind, next http.Handler) http.Handler`.
-- `auth.Forget(userID uuid.UUID)`, `auth.UserID(ctx)`, `auth.ClientID(ctx)`, `auth.WithUserID(ctx, id)`.
+- `(*auth.Verifier).Forget(userID uuid.UUID)`, `auth.UserID(ctx)`, `auth.ClientID(ctx)`, `auth.WithUserID(ctx, id)`.
 
 ## Uses
 
@@ -51,7 +51,7 @@ Every request must prove who the user is. App session tokens work only on the RE
 
 - Wiring the middleware into the api mode: A-07.
 - The `/mcp` endpoint and protected-resource metadata: L6-05, L6-06.
-- `deleteMe`, which calls `auth.Forget`: L7-10.
+- `deleteMe`, which calls `verifier.Forget`: L7-10.
 
 ## Done when
 

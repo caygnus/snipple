@@ -8,14 +8,12 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5/pgxpool"
 	"go.uber.org/fx"
 	"go.uber.org/zap"
 
 	"github.com/caygnus/snipple/server/internal/config"
 	domain "github.com/caygnus/snipple/server/internal/domain/auth"
 	ierr "github.com/caygnus/snipple/server/internal/errors"
-	postgres "github.com/caygnus/snipple/server/internal/repository/postgres/auth"
 	"github.com/caygnus/snipple/server/pkg/authjwt"
 )
 
@@ -36,12 +34,10 @@ const ClientIDClaim = "client_id"
 type Verifier struct {
 	jwt       *authjwt.Verifier
 	users     domain.Repository
+	seen      sync.Map
 	logger    *zap.Logger
 	publicURL string
 }
-
-// seen is the users this process already ensured; Forget drops one (account deletion).
-var seen sync.Map //nolint:gochecknoglobals // one API process, one cache; deleteMe calls Forget
 
 // JWTConfig is the block's config for the Supabase project.
 func JWTConfig(cfg *config.Configuration) authjwt.Config {
@@ -53,7 +49,7 @@ func JWTConfig(cfg *config.Configuration) authjwt.Config {
 }
 
 // NewVerifier builds the verifier; its JWKS refresh stops with the app.
-func NewVerifier(lc fx.Lifecycle, cfg *config.Configuration, pool *pgxpool.Pool, logger *zap.Logger) (*Verifier, error) {
+func NewVerifier(lc fx.Lifecycle, cfg *config.Configuration, users domain.Repository, logger *zap.Logger) (*Verifier, error) {
 	ctx, cancel := context.WithCancel(context.Background()) //nolint:forbidigo // the cache outlives start-up and stops with the app
 	lc.Append(fx.Hook{OnStop: func(context.Context) error {
 		cancel()
@@ -68,7 +64,7 @@ func NewVerifier(lc fx.Lifecycle, cfg *config.Configuration, pool *pgxpool.Pool,
 		return nil, err //nolint:wrapcheck // authjwt names the failing step
 	}
 
-	return &Verifier{jwt: jwt, users: postgres.New(pool), logger: logger, publicURL: cfg.Server.PublicURL}, nil
+	return &Verifier{jwt: jwt, users: users, logger: logger, publicURL: cfg.Server.PublicURL}, nil
 }
 
 // Verify returns the user a bearer token belongs to, creating their app.users row on first sight.
@@ -101,9 +97,9 @@ func (v *Verifier) verify(ctx context.Context, bearer string, kind Kind) (uuid.U
 	return userID, claims.ClientID, nil
 }
 
-// ensureUser creates the user once per process; a deleted account comes back as account_deleted.
+// ensureUser creates the user once per verifier; a deleted account comes back as account_deleted.
 func (v *Verifier) ensureUser(ctx context.Context, userID uuid.UUID, email string) error {
-	if _, ok := seen.Load(userID); ok {
+	if _, ok := v.seen.Load(userID); ok {
 		return nil
 	}
 
@@ -111,13 +107,13 @@ func (v *Verifier) ensureUser(ctx context.Context, userID uuid.UUID, email strin
 		return err //nolint:wrapcheck // the repository classifies its errors
 	}
 
-	seen.Store(userID, struct{}{})
+	v.seen.Store(userID, struct{}{})
 
 	return nil
 }
 
-// Forget drops a user from the per-process cache, so their next request checks the account again.
-func Forget(userID uuid.UUID) { seen.Delete(userID) }
+// Forget drops a user from the verifier's cache, so their next request checks the account again.
+func (v *Verifier) Forget(userID uuid.UUID) { v.seen.Delete(userID) }
 
 type (
 	userKey   struct{}

@@ -8,7 +8,7 @@
 
 **Tech Stack:** Go 1.27.1, fx, Huma v2 (humago, `huma.MultipartFormFiles`, `huma.StreamResponse`, `humatest`), pgx v5, sqlc, pgvector-go, River + `rivertest`, `github.com/anthropics/anthropic-sdk-go/v2` v2.21.0, plain `net/http` for embeddings and transcription, `golang.org/x/time/rate`, zap (domain only); blocks from Phase A: `pkg/sources`, `pkg/media`; stdlib `encoding/csv`, `net/http.DetectContentType`, `time/tzdata`, `runtime/debug`.
 
-**Spec:** `docs/plans/phase-a-foundation.md` ("Block and package ownership", A-03 schemas and operations incl. `SavedPost`, A-04 tables, A-05 `WithUser`/`WithSystem`/`testdb`, A-06 `auth.Forget`, A-07 jobs/ports/modules and `pkg/media`, A-08 `pkg/sources`, "Item lifecycle contract", "Media volume"); `docs/architecture.md` (Blocks and layers, Platform-neutral data layer, Processing pipeline, AI failure handling, Search, Billing and quotas, Account deletion, Logging, Tools and packages, decisions 8-10, 17, 22, 33, 34); `docs/roadmap.md` Lane 1; legacy behaviour `snipple/{search,store,summarize,embed,ingest}.py`, `tests/test_{search,store,ingest,summarize}.py`.
+**Spec:** `docs/plans/phase-a-foundation.md` ("Block and package ownership", A-03 schemas and operations incl. `SavedPost`, A-04 tables, A-05 `WithUser`/`WithSystem`/`testdb`, A-06 `verifier.Forget`, A-07 jobs/ports/modules and `pkg/media`, A-08 `pkg/sources`, "Item lifecycle contract", "Media volume"); `docs/architecture.md` (Blocks and layers, Platform-neutral data layer, Processing pipeline, AI failure handling, Search, Billing and quotas, Account deletion, Logging, Tools and packages, decisions 8-10, 17, 22, 33, 34); `docs/roadmap.md` Lane 1; legacy behaviour `snipple/{search,store,summarize,embed,ingest}.py`, `tests/test_{search,store,ingest,summarize}.py`.
 
 ## Global Constraints
 
@@ -68,7 +68,7 @@
 | `jobs.*` args (`ProcessItem.Live`, `MaxAttempts` 6), `ports.*`, `portstest` fakes, fx groups, `*river.Client[pgx.Tx]` in api and worker graphs | A-07 | — |
 | `pkg/media.Store` (`Put`, `Path`, `Delete`) | A-07 | — (complete in Phase A; tests use `media.New(t.TempDir())`) |
 | `pkg/sources`: `SavedPost`, `*Registry` (`Parse`, `Normalize`, `Lookup`), adapters' `Info().HasMedia` | A-08 | — |
-| `auth.UserID(ctx)`, `auth.Forget(userID)` | A-06 | `auth.WithUserID` in tests |
+| `auth.UserID(ctx)`, `verifier.Forget(userID)` | A-06 | `auth.WithUserID` in tests |
 | `fetch_item` worker: writes `items/<id>/audio.m4a`, `frame-N.*`, `page_text`, **`items.audio_seconds` whenever it writes audio**, metadata, status `queued`, enqueues `process_item{full}` | Lane 2 | Tests write fixture files through `media.Store`, set the row by owner pool, call the worker directly; `rivertest.RequireInserted` for `FetchItem`. If `audio_seconds` is null the pipeline reserves 600 s and logs `audio_seconds_missing` (warn). |
 | Items columns `fetch_attempts`, `import_picked_at` (Lane 2, migration 00200) | Lane 2 | Nothing: regenerate sqlc at merge |
 | `telegram_item_ready` worker; Lane 3 calls `ports.ItemSaver.SaveURL` | Lane 3 | `rivertest.RequireInserted[jobs.TelegramItemReady]` |
