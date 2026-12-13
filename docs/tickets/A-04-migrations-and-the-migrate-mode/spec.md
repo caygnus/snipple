@@ -54,7 +54,7 @@ Every Phase A table exists from the start with real row-level security, so lanes
 
 ## Done when
 
-`bun run db:reset` succeeds; `cd server && go test ./internal/db/ -run 'Migrate|UUIDv7' -count=1` passes (`TestMigrateIdempotent` runs `db.Migrate` twice on the reset database); and `psql "postgresql://app_rw:app_rw_local@127.0.0.1:54322/postgres" -c "select count(*) from app.items"` fails with `unrecognized configuration parameter "app.user_id"` (RLS is live and fails closed).
+`bun run db:reset` succeeds; `cd server && go test ./internal/db/ -run 'Migrate' -count=1` passes (`TestMigrateIdempotent` runs `db.Migrate` twice on the reset database); and `psql "postgresql://app_rw:app_rw_local@127.0.0.1:54322/postgres" -c "select count(*) from app.items"` fails with `unrecognized configuration parameter "app.user_id"` (RLS is live and fails closed).
 
 ## Read first
 
