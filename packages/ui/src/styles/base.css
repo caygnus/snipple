@@ -1,6 +1,6 @@
 @layer base {
   * {
-    @apply border-border caret-brand selection:bg-brand/20;
+    @apply border-line caret-text-primary selection:bg-highlight-bg selection:text-highlight-text;
   }
 
   html {
@@ -8,7 +8,7 @@
   }
 
   body {
-    @apply bg-primary-900 font-sans text-primary-100 antialiased;
+    @apply bg-surface-page font-sans text-text-primary antialiased;
     line-height: 1.5;
     text-rendering: optimizeLegibility;
   }

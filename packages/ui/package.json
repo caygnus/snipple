@@ -15,14 +15,23 @@
     "**/*.css"
   ],
   "scripts": {
-    "check-types": "tsc --noEmit"
+    "check-types": "svelte-check --tsconfig ./tsconfig.json --fail-on-warnings"
   },
   "dependencies": {
+    "@fontsource-variable/hanken-grotesk": "5.3.1",
+    "@fontsource/noto-sans-devanagari": "5.3.2",
     "bits-ui": "2.24.1",
     "class-variance-authority": "0.7.1"
   },
   "devDependencies": {
+    "@lucide/svelte": "1.89.0",
     "@types/bun": "1.4.5",
+    "svelte": "5.60.2",
+    "svelte-check": "4.7.9",
     "typescript": "6.0.3"
+  },
+  "peerDependencies": {
+    "@lucide/svelte": "1.89.0",
+    "svelte": "5.60.2"
   }
 }
