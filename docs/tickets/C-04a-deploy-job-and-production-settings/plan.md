@@ -1,4 +1,4 @@
-# C-04a: Deploy job and production settings Implementation Plan
+# C-04a: Staging and production deploy pipeline, and production settings Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
@@ -8,38 +8,23 @@
 
 ---
 
-### C-04a: Deploy job and production settings
+### C-04a: Staging and production deploy pipeline, and production settings
 
-Split from C-04 · Depends on: C-02 · Blocks: C-03, C-04b, C-04c, C-05, C-06b, C-07, C-08a · Size: 1 h · Owner: integration owner
+Split from C-04 · Depends on: C-02, C-04d · Blocks: C-03, C-04b, C-04c, C-05, C-06b, C-07, C-08a · Size: 1.5 h · Owner: integration owner
 
 **Files:** Create: `.github/workflows/deploy.yml`. Modify: `deploy/README.md` (add "Deploy job", "Rollback", "Logs"). The change goes to `main` by PR (branch protection from C-02).
 
-- [ ] **Step 1: Deploy job.** Write `.github/workflows/deploy.yml`:
-  - Trigger: `on: workflow_run: {workflows: [<the name: of .github/workflows/ci.yml>], types: [completed], branches: [main]}`.
-  - Job `deploy`, `runs-on: ubuntu-24.04`, with:
-    - `if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.event == 'push'`;
-    - `concurrency: {group: deploy, cancel-in-progress: false}`;
-    - `permissions: {contents: read, packages: write}`;
-    - `env: SHA: ${{ github.event.workflow_run.head_sha }}`.
-  - Steps:
-    1. `actions/checkout` with `ref: ${{ env.SHA }}`.
-    2. `docker/login-action` to `ghcr.io` with `GITHUB_TOKEN`.
-    3. `docker/setup-qemu-action` and `docker/setup-buildx-action`, then build and push both images as multi-arch tags `:$SHA` (D58). The Go stages cross-compile on the runner's platform; only the fetcher's download-and-copy stages run under emulation:
-       - `docker buildx build --platform linux/amd64,linux/arm64 -f deploy/server.Dockerfile -t ghcr.io/omkar273/snipple-server:$SHA --push .`
-       - `docker buildx build --platform linux/amd64,linux/arm64 -f deploy/fetcher.Dockerfile --target final -t ghcr.io/omkar273/snipple-fetcher:$SHA --push .`
-       - The same for `deploy/egress-proxy` → `ghcr.io/omkar273/snipple-egress-proxy:$SHA`.
-       - In `config/deploy.yml`, set `builder: arch: [amd64, arm64]` so a manual `kamal deploy` builds both as well.
-    4. `ruby/setup-ruby` (Ruby 3.4), then `gem install kamal -v 2.12.0`. Kamal's Docker image is not used: it has no `infisical` binary, and `.kamal/secrets` calls `infisical export`.
-    5. Install the Infisical CLI from Infisical's apt repository. Then set `INFISICAL_TOKEN` in `$GITHUB_ENV` from `infisical login --method=universal-auth --client-id=${{ secrets.INFISICAL_CLIENT_ID }} --client-secret=${{ secrets.INFISICAL_CLIENT_SECRET }} --silent --plain`.
-    6. `webfactory/ssh-agent` with `secrets.KAMAL_SSH_PRIVATE_KEY`, plus `ssh-keyscan <VPS IP from deploy/README.md> >> ~/.ssh/known_hosts`.
-    7. `kamal deploy --skip-push --version=$SHA`.
-  - The pre-deploy hook (A-10) runs `migrate` with the owner credentials only; a failed migration aborts before any container changes. Rollback is `kamal rollback <previous sha>`: migrations are additive, and C-02 refuses one that is not.
-  - Actions secrets to add: `KAMAL_SSH_PRIVATE_KEY` (a deploy key in the VPS's `root` `authorized_keys`), `INFISICAL_CLIENT_ID` and `INFISICAL_CLIENT_SECRET` (a machine identity with read access to `prod`).
-  - `deploy/README.md` gains three sections:
-    - "Deploy job": what triggers it, and where its logs are.
-    - "Rollback": `kamal rollback <previous sha>`, where the SHAs come from `kamal app containers` or the GHCR tags.
-    - "Logs": `kamal app logs --roles=api|worker|fetcher`.
-- [ ] **Step 2: Production values.** In Infisical `prod`, set three values:
+- [ ] **Step 1: Destinations.** Split `config/deploy.yml` into the shared file plus `config/deploy.staging.yml` (`service: snipple-staging`, staging host, `fetchnet-staging`, volume `media-staging`, limits api 256 MB, worker 384 MB, fetcher 512 MB, proxy 64 MB, CPU 0.5 each) and `config/deploy.production.yml` (`service: snipple`, production host, `fetchnet`, `media`, the A-10 limits). `.kamal/secrets.staging` and `.kamal/secrets.production` run `infisical export --env=staging|prod`. The pre-deploy hook takes the network name from the destination.
+- [ ] **Step 2: Pipeline jobs.** In `.github/workflows/deploy.yml`, after C-04d's `digests`:
+  - `migrate-staging` (`environment: staging`, `needs: digests`) → `deploy-staging` → `smoke-staging`;
+  - `migrate-production` (`environment: production`, `needs: smoke-staging`) → `deploy-production` → `smoke-production`.
+  - Each `migrate-*`: Infisical OIDC login for that environment, then `docker run --rm -e SNIPPLE_MIGRATE_DATABASE_URL -e SNIPPLE_APP_RW_PASSWORD <server digest> migrate`.
+  - Each `deploy-*`: `ruby/setup-ruby`, `gem install kamal -v 2.12.0`, Infisical CLI, `webfactory/ssh-agent` with `secrets.KAMAL_SSH_PRIVATE_KEY`, `ssh-keyscan`, then `kamal deploy -d <env> --skip-push --version=$SHA`; `kamal accessory reboot fetcher -d <env>` / `egress-proxy` only when that digest differs from the running one.
+  - Each `smoke-*`: the Step 4 checks against that environment's host; a failure fails the run and is visible on the commit.
+  - `permissions: {contents: read, id-token: write}` per job; `concurrency: {group: deploy-<env>, cancel-in-progress: false}`.
+- [ ] **Step 3: GitHub environments.** `staging`: deployment branches `main` only. `production`: required reviewer the owner, deployment branches `main` only. Environment secrets: `KAMAL_SSH_PRIVATE_KEY` in both. Infisical: one machine identity per environment with OIDC auth bound to `repo:omkar273/snipple:environment:<env>`.
+- [ ] **Step 3b: Rollback.** `.github/workflows/rollback.yml` as in the spec, plus `deploy/README.md` sections "Deploy pipeline", "Approve a production deploy", "Rollback", "Logs" (`kamal app logs -d <env> --roles=api|worker|fetcher`).
+- [ ] **Step 4a: Production values.** In Infisical `prod`, set three values:
   - `POSTHOG_ENVIRONMENT=production`.
   - `SNIPPLE_ANDROID_PLAY_URL=https://play.google.com/store/apps/details?id=com.caygnus.snipple` (config `android.play_url`, read by L7-10's `getConfig` into `ServerConfig.play_url`; the page shows the app to testers once C-08b's closed test is live).
   - `SNIPPLE_ANDROID_CERT_SHA256` = the upload key's SHA-256 from L4A-15 (C-08b adds the Play App Signing key's).
@@ -78,7 +63,8 @@ Split from C-04 · Depends on: C-02 · Blocks: C-03, C-04b, C-04c, C-05, C-06b, 
   - `kamal app details` shows one `worker` and one `fetcher` container, and `api` healthy behind kamal-proxy.
 
 **Done when:**
-- Merging this ticket's PR runs `deploy.yml` green with no manual step, and `kamal app version` prints the merge commit's SHA.
+- Merging this ticket's PR deploys to staging with no manual step (`kamal app version -d staging` prints the merge SHA), then waits on the `production` environment; after the owner approves, `kamal app version -d production` prints the same SHA.
+- `rollback.yml` with `environment: staging` and the previous SHA rolls staging back.
 - `docker buildx imagetools inspect ghcr.io/omkar273/snipple-server:<sha>` (and `snipple-fetcher`, `snipple-egress-proxy`) lists both `linux/amd64` and `linux/arm64`.
 - Every Step 4 check passes.
 - The Step 3 anon test passes against the hosted project.
