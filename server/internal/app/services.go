@@ -4,8 +4,10 @@ import (
 	"errors"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/riverqueue/river"
 	"go.uber.org/fx"
+	"go.uber.org/zap"
 
 	"github.com/omkar273/snipple/server/internal/api"
 	accountapi "github.com/omkar273/snipple/server/internal/api/v1/account"
@@ -32,6 +34,7 @@ import (
 	"github.com/omkar273/snipple/server/internal/service/items"
 	mcptools "github.com/omkar273/snipple/server/internal/service/mcp"
 	"github.com/omkar273/snipple/server/internal/service/ops"
+	"github.com/omkar273/snipple/server/internal/service/public"
 	"github.com/omkar273/snipple/server/internal/service/quota"
 	"github.com/omkar273/snipple/server/internal/service/search"
 	"github.com/omkar273/snipple/server/internal/service/telegram"
@@ -105,12 +108,13 @@ func provideMCPConfig(cfg *config.Configuration) mcpgw.Config {
 	}
 }
 
-func provideRoutes(cfg *config.Configuration, gw *mcpgw.Gateway) []Route {
+func provideRoutes(cfg *config.Configuration, gw *mcpgw.Gateway, pool *pgxpool.Pool, logger *zap.Logger) []Route {
 	return []Route{
 		{Pattern: "GET /.well-known/assetlinks.json", Handler: account.AssetLinks(cfg)},
 		{Pattern: "/mcp", Handler: gw.Handler()},
 		{Pattern: "GET /.well-known/oauth-protected-resource", Handler: gw.MetadataHandler()},
 		{Pattern: "GET /.well-known/oauth-protected-resource/mcp", Handler: gw.MetadataHandler()},
+		{Pattern: "GET /c/{slug}", Handler: public.NewHandler(pool, logger)},
 	}
 }
 

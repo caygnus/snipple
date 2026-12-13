@@ -54,6 +54,28 @@ func (r *Repository) Rename(ctx context.Context, userID uuid.UUID, id, name stri
 	})
 }
 
+func (r *Repository) Publish(ctx context.Context, userID uuid.UUID, id, slug string) (domain.Collection, error) {
+	return r.write(ctx, userID, id, func(q *dbgen.Queries) error {
+		n, err := q.PublishCollection(ctx, dbgen.PublishCollectionParams{ID: id, Slug: slug})
+		if err != nil {
+			return err //nolint:wrapcheck // an unclassified database error is a generic 500
+		}
+
+		return foundOne(n)
+	})
+}
+
+func (r *Repository) Unpublish(ctx context.Context, userID uuid.UUID, id string) (domain.Collection, error) {
+	return r.write(ctx, userID, id, func(q *dbgen.Queries) error {
+		n, err := q.UnpublishCollection(ctx, id)
+		if err != nil {
+			return err //nolint:wrapcheck // an unclassified database error is a generic 500
+		}
+
+		return foundOne(n)
+	})
+}
+
 func (r *Repository) Archive(ctx context.Context, userID uuid.UUID, id string) error {
 	return r.exec(ctx, userID, func(q *dbgen.Queries) error {
 		n, err := q.ArchiveCollection(ctx, id)
