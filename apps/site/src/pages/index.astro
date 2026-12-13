@@ -81,8 +81,8 @@ const tiles = {
           </div>
         ))}
       </div>
-      <div class="demo">
-        <div class="phone">
+      <div class="demo" role="img" aria-label="Animated example: a half-remembered phrase typed into Snipple returns the saved video at the line where it was said, with the matched words highlighted.">
+        <div class="phone" aria-hidden="true">
           <div class="loop" style="--d:15s">
             <div class="lay l1"><Found k="funds" big pad="lg" phone /></div>
             <div class="lay l2"><Found k="pasta" big pad="lg" phone /></div>
@@ -135,7 +135,7 @@ const tiles = {
             </div>
           ))}
         </div>
-        <div class="panel">
+        <div class="panel" aria-hidden="true">
           <div class="lay l1">
             <div class="col16">
               <div class="lrow post">
@@ -185,7 +185,7 @@ const tiles = {
           <h2>{second}</h2>
           <p class="lead">Everything you saved, on every app, answers to the same search. The rest is there when you want it.</p>
         </div>
-        <div class="stack">
+        <div class="stack" aria-hidden="true">
           <Search text="that garlic trick" />
           <div class="cap stack-cap">3 saves, from 3 apps</div>
           <Quote scroll tone="t1" pad="md" pre="Yes, I'm " hit="burning the garlic" post=" on purpose. Trust me." title="Garlic oil noodles" where="TikTok · said at 0:31" />
@@ -200,7 +200,7 @@ const tiles = {
           <p class="lead">{features[0].body}</p>
           <div class="fl-chip"><span class="chip on">0:14</span><span class="cap">Tap the time to open the video right there</span></div>
         </div>
-        <figure class="card qc cp-lg big fl-card">
+        <figure class="card qc cp-lg big fl-card" aria-hidden="true">
           <div class="lrow"><div class="thumb t2" aria-hidden="true"></div><div><div class="ft">Compound interest in 60 seconds</div><div class="cap">YouTube · Money in Minutes</div></div></div>
           <Trow t="0:08">Say you put a thousand into a plain savings account.</Trow>
           <Trow t="0:11">So you put in a thousand, right?</Trow>
@@ -215,7 +215,7 @@ const tiles = {
             <Icon name={f.key} />
             <h3>{f.title}</h3>
             <p>{f.body}</p>
-            <div class="fc-vis">
+            <div class="fc-vis" aria-hidden="true">
               {f.key === "imp" && (
                 <div class="well col12">
                   <div class="kv"><b>Instagram</b><span>1,240 of 2,000</span></div>

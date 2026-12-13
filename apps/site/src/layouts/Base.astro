@@ -48,6 +48,7 @@ const fullTitle = title ? `${title} · Snipple` : "Snipple: find what you saved"
       try {
         const saved = localStorage.getItem("snipple-theme");
         if (saved === "dark" || saved === "light") document.documentElement.dataset.theme = saved;
+        if (localStorage.getItem("snipple-motion") === "off") document.documentElement.dataset.motion = "off";
       } catch {
         document.documentElement.dataset.theme = "light";
       }
@@ -55,8 +56,9 @@ const fullTitle = title ? `${title} · Snipple` : "Snipple: find what you saved"
     </script>
   </head>
   <body>
+    <a class="skip" href="#main">Skip to content</a>
     <Header active={active} />
-    <main>
+    <main id="main" tabindex="-1">
       <slot />
     </main>
     <Footer />
@@ -75,7 +77,23 @@ const fullTitle = title ? `${title} · Snipple` : "Snipple: find what you saved"
             button.setAttribute("aria-checked", String(root.dataset.theme === "dark"));
           }
         };
+        const syncMotion = () => {
+          for (const button of document.querySelectorAll(".motion-toggle")) {
+            button.setAttribute("aria-pressed", String(root.dataset.motion === "off"));
+          }
+        };
         document.addEventListener("click", (event) => {
+          if (event.target.closest(".motion-toggle")) {
+            if (root.dataset.motion === "off") delete root.dataset.motion;
+            else root.dataset.motion = "off";
+            try {
+              localStorage.setItem("snipple-motion", root.dataset.motion === "off" ? "off" : "on");
+            } catch {
+              syncMotion();
+            }
+            syncMotion();
+            return;
+          }
           if (!event.target.closest(".theme-toggle")) return;
           const next = root.dataset.theme === "dark" ? "light" : "dark";
           root.dataset.theme = next;
@@ -87,6 +105,7 @@ const fullTitle = title ? `${title} · Snipple` : "Snipple: find what you saved"
           sync();
         });
         sync();
+        syncMotion();
       }
     </script>
   </body>
