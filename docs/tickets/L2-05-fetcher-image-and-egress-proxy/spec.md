@@ -14,7 +14,7 @@ features: [F02]
 
 The fetcher runs untrusted downloads, so it ships in its own minimal image with pinned, checksummed tools, and all its traffic goes through an egress proxy that refuses private addresses. This ticket finishes both images from the Phase A skeletons.
 
-Owner: integration owner (D45). Runs on day 1 once L2-04 is merged to the lane branch.
+Owner: integration owner (D45). Runs on day 1 once L2-04 is merged to `main`.
 
 ## What it must do
 

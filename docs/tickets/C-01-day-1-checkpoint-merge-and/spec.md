@@ -10,6 +10,8 @@ features: []
 
 # C-01: Day-1 checkpoint merge, first VPS setup and staging deploy
 
+**After D57:** there are no lane branches. Every lane ticket is already on `main` through its own PR, so read "merge the lane branches" below as "check the lane tickets are merged to `main`"; the rest of this ticket runs on `main`.
+
 ## Why
 
 On the evening of day 1 the integration owner merges every lane branch that is green and deploys it as an unannounced staging instance. The Android app, web app and extension then test against real endpoints on day 2 morning (D2). Lanes that are not green wait for C-02. Nothing hosted exists before this ticket, so it also sets up the VPS and Kamal once, from A-10's config, and deploys by hand; C-04a later automates the deploy and C-04b/C-04c harden production.

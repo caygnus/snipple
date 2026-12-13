@@ -1,5 +1,7 @@
 # C-01: Day-1 checkpoint merge, first VPS setup and staging deploy Implementation Plan
 
+**After D57:** there are no lane branches. Every lane ticket is already on `main` through its own PR, so read "merge the lane branches" below as "check the lane tickets are merged to `main`"; the rest of this ticket runs on `main`.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Day-1 checkpoint merge, first VPS and Kamal setup, staging deploy
