@@ -8,7 +8,7 @@ export interface Plan {
 export const plans: Plan[] = [
   {
     name: "Free",
-    price: "Free",
+    price: "Nothing to pay",
     blurb: "A free plan you can actually use.",
     limits: [
       "50 saves a month",
@@ -28,7 +28,7 @@ export const plans: Plan[] = [
   },
   {
     name: "Self-host",
-    price: "Free",
+    price: "Free, on your server",
     blurb:
       "Run it on your own server. No quotas; only the daily spend cap you set applies.",
     limits: ["Unlimited saves", "Your own AI key", "Open source, AGPL-3.0"],

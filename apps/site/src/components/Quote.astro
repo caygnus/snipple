@@ -1,0 +1,26 @@
+---
+interface Props {
+  pre: string;
+  hit: string;
+  post: string;
+  title: string;
+  where: string;
+  tone: string;
+  big?: boolean;
+  pad?: "sm" | "md" | "lg";
+  live?: boolean;
+  scroll?: boolean;
+}
+const { pre, hit, post, title, where, tone, big = false, pad = "md", live = false, scroll = false } = Astro.props;
+---
+
+<figure class:list={["card qc", `cp-${pad}`, { big, pp: live, rise: scroll }]}>
+  <blockquote>“{pre}<span class:list={["mk", { mk2: live, wipe: scroll }]}>{hit}</span>{post}”</blockquote>
+  <figcaption>
+    <div class={`thumb ${tone}`} aria-hidden="true"></div>
+    <div>
+      <div class="ft">{title}</div>
+      <div class="cap">{where}</div>
+    </div>
+  </figcaption>
+</figure>

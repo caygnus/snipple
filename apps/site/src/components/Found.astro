@@ -1,0 +1,22 @@
+---
+import Quote from "./Quote.astro";
+import Search from "./Search.astro";
+
+const saves = {
+  funds: { query: "the guy explaining index funds", pre: "…and that's why you ", hit: "start with index funds", post: ", not stocks.", title: "Index funds in 60 seconds", where: "YouTube · said at 0:14", tone: "t2" },
+  pasta: { query: "that pasta place near the station", pre: "It's ", hit: "two minutes from the station", post: ", and the cacio e pepe is the one to order.", title: "Five pasta places worth the queue", where: "Instagram · said at 0:22", tone: "t4" },
+  garlic: { query: "burning the garlic on purpose", pre: "Yes, I'm ", hit: "burning the garlic", post: " on purpose. Trust me.", title: "Garlic oil noodles", where: "TikTok · said at 0:31", tone: "t1" },
+};
+interface Props {
+  k: keyof typeof saves;
+  big?: boolean;
+  pad?: "sm" | "md" | "lg";
+}
+const { k, big = false, pad = "md" } = Astro.props;
+const { query, ...q } = saves[k];
+---
+
+<div class="found">
+  <Search text={query} live />
+  <Quote {...q} big={big} pad={pad} live />
+</div>
