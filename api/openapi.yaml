@@ -1,0 +1,3038 @@
+components:
+  schemas:
+    APIError:
+      additionalProperties: false
+      properties:
+        code:
+          type: string
+        errors:
+          items:
+            $ref: "#/components/schemas/ErrorDetail"
+          type:
+            - array
+            - "null"
+        message:
+          type: string
+        status:
+          format: int64
+          type: integer
+      required:
+        - status
+        - code
+        - message
+      type: object
+    AddCollectionItemsInputBody:
+      additionalProperties: false
+      properties:
+        item_ids:
+          items:
+            format: uuid
+            type: string
+          maxItems: 200
+          minItems: 1
+          type:
+            - array
+            - "null"
+      required:
+        - item_ids
+      type: object
+    AskInputBody:
+      additionalProperties: false
+      properties:
+        filters:
+          $ref: "#/components/schemas/Filters"
+        question:
+          maxLength: 500
+          minLength: 1
+          type: string
+      required:
+        - question
+      type: object
+    AskResponse:
+      additionalProperties: false
+      properties:
+        answer:
+          type: string
+        citations:
+          items:
+            $ref: "#/components/schemas/Citation"
+          type:
+            - array
+            - "null"
+        fallback_results:
+          items:
+            $ref: "#/components/schemas/ItemCard"
+          type:
+            - array
+            - "null"
+        fell_back:
+          type: boolean
+        over_quota:
+          type: boolean
+      required:
+        - answer
+        - citations
+        - fallback_results
+        - fell_back
+        - over_quota
+      type: object
+    Author:
+      additionalProperties: false
+      properties:
+        avatar_url:
+          description: A fetch hint; only the fetcher loads it.
+          maxLength: 2048
+          type: string
+        handle:
+          maxLength: 100
+          type: string
+        id:
+          description: The platform's stable account id.
+          maxLength: 200
+          type: string
+        name:
+          maxLength: 300
+          type: string
+        url:
+          maxLength: 2048
+          type: string
+      type: object
+    BulkItemsInputBody:
+      additionalProperties: false
+      properties:
+        action:
+          enum:
+            - archive
+            - restore
+            - remind
+            - move
+          type: string
+        collection_id:
+          description: For move.
+          format: uuid
+          type: string
+        days:
+          description: For remind.
+          format: int64
+          maximum: 365
+          minimum: 1
+          type: integer
+        item_ids:
+          items:
+            format: uuid
+            type: string
+          maxItems: 200
+          minItems: 1
+          type:
+            - array
+            - "null"
+      required:
+        - item_ids
+        - action
+      type: object
+    BulkItemsOutputBody:
+      additionalProperties: false
+      properties:
+        done:
+          format: int64
+          type: integer
+        reminder_ids:
+          items:
+            format: uuid
+            type: string
+          type:
+            - array
+            - "null"
+      required:
+        - done
+        - reminder_ids
+      type: object
+    CaptionTrack:
+      additionalProperties: false
+      properties:
+        auto:
+          type: boolean
+        language:
+          description: BCP 47.
+          maxLength: 35
+          type: string
+        url:
+          maxLength: 2048
+          type: string
+      required:
+        - url
+      type: object
+    Citation:
+      additionalProperties: false
+      properties:
+        item:
+          $ref: "#/components/schemas/ItemCard"
+        "n":
+          format: int64
+          type: integer
+      required:
+        - "n"
+        - item
+      type: object
+    Collection:
+      additionalProperties: false
+      properties:
+        created_at:
+          format: date-time
+          type: string
+        id:
+          format: uuid
+          type: string
+        item_count:
+          format: int64
+          type: integer
+        name:
+          maxLength: 100
+          minLength: 1
+          type: string
+        origin:
+          enum:
+            - user
+            - auto
+            - import
+          type: string
+        public_slug:
+          type: string
+        public_url:
+          type: string
+      required:
+        - id
+        - name
+        - origin
+        - item_count
+        - created_at
+      type: object
+    CollectionName:
+      additionalProperties: false
+      properties:
+        name:
+          maxLength: 100
+          minLength: 1
+          type: string
+      required:
+        - name
+      type: object
+    CreateItemRequest:
+      additionalProperties: false
+      properties:
+        author:
+          $ref: "#/components/schemas/Author"
+        captions:
+          items:
+            $ref: "#/components/schemas/CaptionTrack"
+          maxItems: 10
+          type:
+            - array
+            - "null"
+        card:
+          $ref: "#/components/schemas/LinkCard"
+        collection_id:
+          format: uuid
+          type: string
+        collections:
+          items:
+            maxLength: 100
+            type: string
+          maxItems: 20
+          type:
+            - array
+            - "null"
+        community:
+          maxLength: 200
+          type: string
+        edited_at:
+          format: date-time
+          type: string
+        external_id:
+          maxLength: 200
+          type: string
+        extra:
+          additionalProperties: {}
+          type: object
+        in_reply_to:
+          $ref: "#/components/schemas/PostRef"
+        kind:
+          pattern: ^[a-z][a-z0-9_-]{0,29}$
+          type: string
+        language:
+          maxLength: 35
+          type: string
+        media:
+          items:
+            $ref: "#/components/schemas/MediaHint"
+          maxItems: 20
+          type:
+            - array
+            - "null"
+        note:
+          maxLength: 5000
+          type: string
+        platform:
+          pattern: ^[a-z0-9][a-z0-9-]{0,39}$
+          type: string
+        published_at:
+          format: date-time
+          type: string
+        quote:
+          $ref: "#/components/schemas/PostRef"
+        saved_at:
+          format: date-time
+          type: string
+        sensitive:
+          type: boolean
+        site_name:
+          maxLength: 200
+          type: string
+        source:
+          default: app
+          enum:
+            - app
+            - extension
+            - telegram
+          type: string
+        subtype:
+          pattern: ^[a-z][a-z0-9_-]{0,29}$
+          type: string
+        summary:
+          maxLength: 2000
+          type: string
+        tags:
+          items:
+            maxLength: 100
+            type: string
+          maxItems: 50
+          type:
+            - array
+            - "null"
+        text:
+          maxLength: 200000
+          type: string
+        text_partial:
+          type: boolean
+        thumbnail_url:
+          maxLength: 2048
+          type: string
+        title:
+          maxLength: 500
+          type: string
+        transcript:
+          maxLength: 200000
+          type: string
+        url:
+          maxLength: 2048
+          type: string
+      required:
+        - url
+      type: object
+    CreateItemResponse:
+      additionalProperties: false
+      properties:
+        duplicate:
+          type: boolean
+        item:
+          $ref: "#/components/schemas/ItemCard"
+        requeued:
+          type: boolean
+        restored:
+          type: boolean
+      required:
+        - item
+        - duplicate
+        - requeued
+        - restored
+      type: object
+    CreateReminderInputBody:
+      additionalProperties: false
+      properties:
+        days:
+          format: int64
+          maximum: 365
+          minimum: 1
+          type: integer
+        due_at:
+          format: date-time
+          type: string
+        item_id:
+          format: uuid
+          type: string
+      required:
+        - item_id
+      type: object
+    DeleteMeInputBody:
+      additionalProperties: false
+      properties:
+        confirm:
+          enum:
+            - DELETE
+          type: string
+      required:
+        - confirm
+      type: object
+    Digest:
+      additionalProperties: false
+      properties:
+        id:
+          format: uuid
+          type: string
+        items:
+          items:
+            $ref: "#/components/schemas/ItemCard"
+          type:
+            - array
+            - "null"
+        sent_at:
+          format: date-time
+          type: string
+      required:
+        - id
+        - sent_at
+        - items
+      type: object
+    DigestSettings:
+      additionalProperties: false
+      properties:
+        day:
+          description: 0 is Sunday.
+          format: int64
+          maximum: 6
+          minimum: 0
+          type: integer
+        enabled:
+          type: boolean
+        hour:
+          format: int64
+          maximum: 23
+          minimum: 0
+          type: integer
+      required:
+        - enabled
+        - day
+        - hour
+      type: object
+    DigestStruct:
+      additionalProperties: false
+      properties:
+        day:
+          format: int64
+          maximum: 6
+          minimum: 0
+          type: integer
+        enabled:
+          type: boolean
+        hour:
+          format: int64
+          maximum: 23
+          minimum: 0
+          type: integer
+      type: object
+    ErrorDetail:
+      additionalProperties: false
+      properties:
+        location:
+          description: Where the error occurred, e.g. 'body.items[3].tags' or 'path.thing-id'
+          type: string
+        message:
+          description: Error message text
+          type: string
+        value:
+          description: The value at the given location
+      type: object
+    Filters:
+      additionalProperties: false
+      properties:
+        author:
+          description: Matches an author's name or handle.
+          type: string
+        collection_id:
+          format: uuid
+          type: string
+        from:
+          format: date-time
+          type: string
+        platforms:
+          items:
+            pattern: ^[a-z0-9][a-z0-9-]{0,39}$
+            type: string
+          type:
+            - array
+            - "null"
+        tag:
+          type: string
+        to:
+          format: date-time
+          type: string
+      type: object
+    FolderOutcome:
+      additionalProperties: false
+      properties:
+        items:
+          items:
+            $ref: "#/components/schemas/OutcomeItem"
+          type:
+            - array
+            - "null"
+        kind:
+          enum:
+            - shopping_list
+            - map
+          type: string
+        maps_urls:
+          description: "[] for a shopping list; each URL has at most 9 waypoints for a map."
+          items:
+            type: string
+          type:
+            - array
+            - "null"
+      required:
+        - kind
+        - items
+        - maps_urls
+      type: object
+    FolderRef:
+      additionalProperties: false
+      properties:
+        id:
+          format: uuid
+          type: string
+        name:
+          type: string
+        origin:
+          enum:
+            - user
+            - auto
+            - import
+          type: string
+      required:
+        - id
+        - name
+        - origin
+      type: object
+    Import:
+      additionalProperties: false
+      properties:
+        created_at:
+          format: date-time
+          type: string
+        error:
+          type: string
+        failed:
+          format: int64
+          type: integer
+        filename:
+          type: string
+        finished_at:
+          format: date-time
+          type: string
+        format:
+          description: <slug>-export for an official export, or snipple.post.v1.
+          type: string
+        id:
+          format: uuid
+          type: string
+        platform:
+          description: The detected adapter slug, or snipple for a SavedPost file.
+          pattern: ^[a-z0-9][a-z0-9-]{0,39}$
+          type: string
+        searchable:
+          format: int64
+          type: integer
+        status:
+          enum:
+            - uploaded
+            - parsing
+            - running
+            - done
+            - failed
+          type: string
+        total:
+          format: int64
+          type: integer
+        waiting:
+          format: int64
+          type: integer
+      required:
+        - id
+        - platform
+        - format
+        - filename
+        - status
+        - total
+        - searchable
+        - waiting
+        - failed
+        - created_at
+      type: object
+    Item:
+      additionalProperties: false
+      properties:
+        address:
+          type: string
+        city:
+          type: string
+        country:
+          type: string
+        name:
+          type: string
+      required:
+        - name
+      type: object
+    Item1:
+      additionalProperties: false
+      properties:
+        brand:
+          type: string
+        name:
+          type: string
+        price:
+          type: string
+        url:
+          type: string
+      required:
+        - name
+      type: object
+    Item2:
+      additionalProperties: false
+      properties:
+        name:
+          type: string
+        url:
+          type: string
+      required:
+        - name
+      type: object
+    ItemCard:
+      additionalProperties: false
+      properties:
+        author:
+          $ref: "#/components/schemas/Author"
+        depth:
+          enum:
+            - text
+            - full
+          type: string
+        id:
+          format: uuid
+          type: string
+        kind:
+          type: string
+        note:
+          type: string
+        opened_at:
+          format: date-time
+          type:
+            - string
+            - "null"
+        platform:
+          pattern: ^[a-z0-9][a-z0-9-]{0,39}$
+          type: string
+        saved_at:
+          format: date-time
+          type: string
+        sensitive:
+          type: boolean
+        source_gone_at:
+          description: Set when the original was deleted or made private after the save.
+          format: date-time
+          type: string
+        status:
+          enum:
+            - queued
+            - fetching
+            - processing
+            - ready
+            - failed
+            - needs_retry
+            - over_quota
+            - blocked
+          type: string
+        summary:
+          type: string
+        tags:
+          items:
+            type: string
+          type:
+            - array
+            - "null"
+        thumbnail_url:
+          type: string
+        title:
+          type: string
+        url:
+          type: string
+      required:
+        - id
+        - url
+        - platform
+        - saved_at
+        - opened_at
+        - tags
+        - sensitive
+        - status
+        - depth
+      type: object
+    ItemDetail:
+      additionalProperties: false
+      properties:
+        author:
+          $ref: "#/components/schemas/Author"
+        canonical_url:
+          type: string
+        caption:
+          type: string
+        card:
+          $ref: "#/components/schemas/LinkCard"
+        collections:
+          items:
+            $ref: "#/components/schemas/FolderRef"
+          type:
+            - array
+            - "null"
+        community:
+          type: string
+        content_type:
+          type: string
+        created_at:
+          format: date-time
+          type: string
+        depth:
+          enum:
+            - text
+            - full
+          type: string
+        edited_at:
+          format: date-time
+          type: string
+        error:
+          type: string
+        external_id:
+          type: string
+        extra:
+          additionalProperties: {}
+          type: object
+        id:
+          format: uuid
+          type: string
+        in_reply_to:
+          $ref: "#/components/schemas/PostRef"
+        key_points:
+          items:
+            type: string
+          type:
+            - array
+            - "null"
+        kind:
+          type: string
+        language:
+          type: string
+        note:
+          type: string
+        ocr_text:
+          type: string
+        opened_at:
+          format: date-time
+          type:
+            - string
+            - "null"
+        page_text:
+          type: string
+        platform:
+          pattern: ^[a-z0-9][a-z0-9-]{0,39}$
+          type: string
+        published_at:
+          format: date-time
+          type: string
+        quote:
+          $ref: "#/components/schemas/PostRef"
+        related:
+          items:
+            $ref: "#/components/schemas/ItemCard"
+          type:
+            - array
+            - "null"
+        saved_at:
+          format: date-time
+          type: string
+        sensitive:
+          type: boolean
+        site_name:
+          type: string
+        source:
+          enum:
+            - app
+            - extension
+            - telegram
+            - import
+          type: string
+        source_gone_at:
+          description: Set when the original was deleted or made private after the save.
+          format: date-time
+          type: string
+        source_summary:
+          type: string
+        source_tags:
+          items:
+            type: string
+          type:
+            - array
+            - "null"
+        status:
+          enum:
+            - queued
+            - fetching
+            - processing
+            - ready
+            - failed
+            - needs_retry
+            - over_quota
+            - blocked
+          type: string
+        structured:
+          $ref: "#/components/schemas/Structured"
+        subtype:
+          type: string
+        summary:
+          type: string
+        summary_original:
+          type: string
+        tags:
+          items:
+            type: string
+          type:
+            - array
+            - "null"
+        text_partial:
+          type: boolean
+        thumbnail_url:
+          type: string
+        title:
+          type: string
+        transcript:
+          type: string
+        url:
+          type: string
+      required:
+        - related
+        - canonical_url
+        - source
+        - key_points
+        - created_at
+        - collections
+        - source_tags
+        - text_partial
+        - id
+        - url
+        - platform
+        - saved_at
+        - opened_at
+        - tags
+        - sensitive
+        - status
+        - depth
+      type: object
+    LinkCard:
+      additionalProperties: false
+      properties:
+        description:
+          maxLength: 2000
+          type: string
+        image_url:
+          maxLength: 2048
+          type: string
+        title:
+          maxLength: 500
+          type: string
+        url:
+          maxLength: 2048
+          type: string
+      required:
+        - url
+      type: object
+    ListItemsOutputBody:
+      additionalProperties: false
+      properties:
+        items:
+          items:
+            $ref: "#/components/schemas/ItemCard"
+          type:
+            - array
+            - "null"
+        next_cursor:
+          type: string
+      required:
+        - items
+      type: object
+    Me:
+      additionalProperties: false
+      properties:
+        auto_file:
+          type: boolean
+        digest:
+          $ref: "#/components/schemas/DigestSettings"
+        email:
+          type: string
+        id:
+          format: uuid
+          type: string
+        plan:
+          enum:
+            - free
+            - paid
+          type: string
+        share_usage_data:
+          type: boolean
+        telegram_linked:
+          type: boolean
+        timezone:
+          type: string
+        usage:
+          $ref: "#/components/schemas/Usage"
+      required:
+        - id
+        - timezone
+        - digest
+        - plan
+        - usage
+        - telegram_linked
+        - share_usage_data
+        - auto_file
+      type: object
+    MediaHint:
+      additionalProperties: false
+      properties:
+        alt:
+          maxLength: 2000
+          type: string
+        duration:
+          description: Seconds.
+          format: double
+          minimum: 0
+          type: number
+        height:
+          format: int64
+          minimum: 1
+          type: integer
+        id:
+          maxLength: 200
+          type: string
+        kind:
+          enum:
+            - video
+            - audio
+            - image
+            - document
+          type: string
+        mime_type:
+          maxLength: 100
+          type: string
+        thumbnail_url:
+          maxLength: 2048
+          type: string
+        url:
+          description: "A fetch hint: may expire, never shown to users, fetched only by the fetcher."
+          maxLength: 2048
+          type: string
+        width:
+          format: int64
+          minimum: 1
+          type: integer
+      required:
+        - kind
+        - url
+      type: object
+    OpenItemOutputBody:
+      additionalProperties: false
+      properties:
+        deepening:
+          type: boolean
+        item:
+          $ref: "#/components/schemas/ItemCard"
+      required:
+        - item
+        - deepening
+      type: object
+    OutcomeItem:
+      additionalProperties: false
+      properties:
+        address:
+          description: Map only.
+          type: string
+        item_id:
+          description: Map only.
+          format: uuid
+          type: string
+        item_ids:
+          description: Shopping list only.
+          items:
+            format: uuid
+            type: string
+          type:
+            - array
+            - "null"
+        name:
+          type: string
+        quantities:
+          description: Shopping list only; [] when none.
+          items:
+            type: string
+          type:
+            - array
+            - "null"
+      required:
+        - name
+      type: object
+    PlatformInfo:
+      additionalProperties: false
+      properties:
+        icon_url:
+          type: string
+        name:
+          type: string
+        slug:
+          type: string
+      required:
+        - slug
+        - name
+        - icon_url
+      type: object
+    PostRef:
+      additionalProperties: false
+      properties:
+        author:
+          $ref: "#/components/schemas/Author"
+        captions:
+          items:
+            $ref: "#/components/schemas/CaptionTrack"
+          maxItems: 10
+          type:
+            - array
+            - "null"
+        card:
+          $ref: "#/components/schemas/LinkCard"
+        community:
+          maxLength: 200
+          type: string
+        edited_at:
+          format: date-time
+          type: string
+        external_id:
+          maxLength: 200
+          type: string
+        extra:
+          additionalProperties: {}
+          type: object
+        kind:
+          pattern: ^[a-z][a-z0-9_-]{0,29}$
+          type: string
+        language:
+          maxLength: 35
+          type: string
+        media:
+          items:
+            $ref: "#/components/schemas/MediaHint"
+          maxItems: 20
+          type:
+            - array
+            - "null"
+        platform:
+          pattern: ^[a-z0-9][a-z0-9-]{0,39}$
+          type: string
+        published_at:
+          format: date-time
+          type: string
+        sensitive:
+          type: boolean
+        site_name:
+          maxLength: 200
+          type: string
+        subtype:
+          pattern: ^[a-z][a-z0-9_-]{0,29}$
+          type: string
+        summary:
+          maxLength: 2000
+          type: string
+        tags:
+          items:
+            maxLength: 100
+            type: string
+          maxItems: 50
+          type:
+            - array
+            - "null"
+        text:
+          maxLength: 200000
+          type: string
+        text_partial:
+          type: boolean
+        title:
+          maxLength: 500
+          type: string
+        transcript:
+          maxLength: 200000
+          type: string
+        url:
+          maxLength: 2048
+          type: string
+      required:
+        - url
+      type: object
+    RegisterDeviceInputBody:
+      additionalProperties: false
+      properties:
+        fcm_token:
+          maxLength: 4096
+          minLength: 1
+          type: string
+      required:
+        - fcm_token
+      type: object
+    Reminder:
+      additionalProperties: false
+      properties:
+        due_at:
+          format: date-time
+          type: string
+        id:
+          format: uuid
+          type: string
+        item:
+          $ref: "#/components/schemas/ItemCard"
+        sent_at:
+          format: date-time
+          type: string
+      required:
+        - id
+        - item
+        - due_at
+      type: object
+    SearchResponse:
+      additionalProperties: false
+      properties:
+        fell_back_to_keyword:
+          type: boolean
+        mode_used:
+          enum:
+            - keyword
+            - embedding
+            - hybrid
+            - rerank
+          type: string
+        results:
+          items:
+            $ref: "#/components/schemas/SearchResult"
+          type:
+            - array
+            - "null"
+      required:
+        - results
+        - mode_used
+        - fell_back_to_keyword
+      type: object
+    SearchResult:
+      additionalProperties: false
+      properties:
+        item:
+          $ref: "#/components/schemas/ItemCard"
+        score:
+          format: double
+          type: number
+      required:
+        - item
+        - score
+      type: object
+    ServerConfig:
+      additionalProperties: false
+      properties:
+        billing_enabled:
+          type: boolean
+        mcp_url:
+          type: string
+        play_url:
+          description: The Google Play listing (config key android.play_url); empty when unset.
+          type: string
+        posthog_host:
+          type: string
+        posthog_key:
+          type: string
+        push_enabled:
+          type: boolean
+        supabase_anon_key:
+          type: string
+        supabase_url:
+          type: string
+        telegram_bot_username:
+          type: string
+        upgrade_enabled:
+          type: boolean
+        version:
+          type: string
+        web_app_url:
+          type: string
+      required:
+        - supabase_url
+        - supabase_anon_key
+        - web_app_url
+        - billing_enabled
+        - upgrade_enabled
+        - push_enabled
+        - mcp_url
+        - version
+      type: object
+    Structured:
+      additionalProperties: false
+      properties:
+        kind:
+          enum:
+            - recipe
+            - place
+            - product
+            - tool
+            - other
+          type: string
+        places:
+          items:
+            $ref: "#/components/schemas/Item"
+          type:
+            - array
+            - "null"
+        products:
+          items:
+            $ref: "#/components/schemas/Item1"
+          type:
+            - array
+            - "null"
+        recipe:
+          $ref: "#/components/schemas/StructuredRecipeStruct"
+        tools:
+          items:
+            $ref: "#/components/schemas/Item2"
+          type:
+            - array
+            - "null"
+      required:
+        - kind
+      type: object
+    StructuredRecipeStruct:
+      additionalProperties: false
+      properties:
+        ingredients:
+          items:
+            type: string
+          type:
+            - array
+            - "null"
+        steps:
+          items:
+            type: string
+          type:
+            - array
+            - "null"
+      required:
+        - ingredients
+        - steps
+      type: object
+    TelegramLinkCode:
+      additionalProperties: false
+      properties:
+        code:
+          pattern: ^[A-Z2-9]{8}$
+          type: string
+        deep_link:
+          type: string
+        expires_at:
+          format: date-time
+          type: string
+      required:
+        - code
+        - deep_link
+        - expires_at
+      type: object
+    TranscribeItemsInputBody:
+      additionalProperties: false
+      properties:
+        item_ids:
+          items:
+            format: uuid
+            type: string
+          maxItems: 100
+          minItems: 1
+          type:
+            - array
+            - "null"
+      required:
+        - item_ids
+      type: object
+    TranscribeItemsOutputBody:
+      additionalProperties: false
+      properties:
+        queued:
+          format: int64
+          type: integer
+        skipped:
+          format: int64
+          type: integer
+      required:
+        - queued
+        - skipped
+      type: object
+    UpdateItemInputBody:
+      additionalProperties: false
+      properties:
+        note:
+          maxLength: 5000
+          type: string
+      required:
+        - note
+      type: object
+    UpdateMeInputBody:
+      additionalProperties: false
+      properties:
+        auto_file:
+          type: boolean
+        digest:
+          $ref: "#/components/schemas/DigestStruct"
+        share_usage_data:
+          type: boolean
+        timezone:
+          description: An IANA zone.
+          type: string
+      type: object
+    UrlResponse:
+      additionalProperties: false
+      properties:
+        url:
+          type: string
+      required:
+        - url
+      type: object
+    Usage:
+      additionalProperties: false
+      properties:
+        ai_tokens:
+          format: int64
+          type: integer
+        asks:
+          format: int64
+          type: integer
+        audio_seconds:
+          format: int64
+          type: integer
+        limits:
+          $ref: "#/components/schemas/UsageLimits"
+        month:
+          description: YYYY-MM.
+          pattern: ^\d{4}-\d{2}$
+          type: string
+        saves:
+          format: int64
+          type: integer
+      required:
+        - month
+        - saves
+        - audio_seconds
+        - asks
+        - ai_tokens
+        - limits
+      type: object
+    UsageLimits:
+      additionalProperties: false
+      properties:
+        asks:
+          format: int64
+          type: integer
+        audio_seconds:
+          format: int64
+          type: integer
+        saves:
+          format: int64
+          type: integer
+      required:
+        - saves
+        - audio_seconds
+        - asks
+      type: object
+  securitySchemes:
+    bearer:
+      bearerFormat: JWT
+      scheme: bearer
+      type: http
+info:
+  title: snipple
+  version: 1.0.0
+openapi: 3.1.0
+paths:
+  /v1/ask:
+    post:
+      operationId: ask
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AskInputBody"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AskResponse"
+          description: OK
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/APIError"
+          description: Error
+      security:
+        - bearer: []
+      summary: Ask a question of saved items
+      tags:
+        - find
+  /v1/billing/checkout:
+    post:
+      description: "Errors: 404 `billing_disabled`, 409 `upgrade_unavailable`."
+      operationId: createCheckoutSession
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UrlResponse"
+          description: OK
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/APIError"
+          description: Not Found
+        "409":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/APIError"
+          description: Conflict
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/APIError"
+          description: Internal Server Error
+      security:
+        - bearer: []
+      summary: Start a Dodo checkout
+      tags:
+        - billing
+  /v1/billing/portal:
+    post:
+      description: "Errors: 404 `billing_disabled`, 409 `no_customer`."
+      operationId: createPortalSession
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UrlResponse"
+          description: OK
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/APIError"
+          description: Not Found
+        "409":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/APIError"
+          description: Conflict
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/APIError"
+          description: Internal Server Error
+      security:
+        - bearer: []
+      summary: Open the Dodo customer portal
+      tags:
+        - billing
+  /v1/collections:
+    get:
+      operationId: listCollections
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: "#/components/schemas/Collection"
+                type:
+                  - array
+                  - "null"
+          description: OK
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/APIError"
+          description: Error
+      security:
+        - bearer: []
+      summary: List folders
+      tags:
+        - folders
+    post:
+      description: "Errors: 409 `name_taken`."
+      operationId: createCollection
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CollectionName"
+        required: true
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Collection"
+          description: Created
+        "409":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/APIError"
+          description: Conflict
+        "422":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/APIError"
+          description: Unprocessable Entity
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/APIError"
+          description: Internal Server Error
+      security:
+        - bearer: []
+      summary: Create a folder
+      tags:
+        - folders
+  /v1/collections/{id}:
+    delete:
+      description: "Errors: 404."
+      operationId: deleteCollection
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            format: uuid
+            type: string
+      responses:
+        "204":
+          description: No Content
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/APIError"
+          description: Not Found
+        "422":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/APIError"
+          description: Unprocessable Entity
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/APIError"
+          description: Internal Server Error
+      security:
+        - bearer: []
+      summary: Archive a folder
+      tags:
+        - folders
+    patch:
+      description: "Errors: 404, 409 `name_taken`."
+      operationId: updateCollection
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            format: uuid
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CollectionName"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Collection"
+          description: OK
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/APIError"
+          description: Not Found
+        "409":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/APIError"
+          description: Conflict
+        "422":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/APIError"
+          description: Unprocessable Entity
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/APIError"
+          description: Internal Server Error
+      security:
+        - bearer: []
+      summary: Rename a folder
+      tags:
+        - folders
+  /v1/collections/{id}/items:
+    post:
+      description: "Errors: 404."
+      operationId: addCollectionItems
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            format: uuid
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AddCollectionItemsInputBody"
+        required: true
+      responses:
+        "204":
+          description: No Content
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/APIError"
+          description: Not Found
+        "422":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/APIError"
+          description: Unprocessable Entity
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/APIError"
+          description: Internal Server Error
+      security:
+        - bearer: []
+      summary: Add items to a folder
+      tags:
+        - folders
+  /v1/collections/{id}/items/{item_id}:
+    delete:
+      description: "Errors: 404."
+      operationId: removeCollectionItem
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            format: uuid
+            type: string
+        - in: path
+          name: item_id
+          required: true
+          schema:
+            format: uuid
+            type: string
+      responses:
+        "204":
+          description: No Content
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/APIError"
+          description: Not Found
+        "422":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/APIError"
+          description: Unprocessable Entity
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/APIError"
+          description: Internal Server Error
+      security:
+        - bearer: []
+      summary: Remove an item from a folder
+      tags:
+        - folders
+  /v1/collections/{id}/outcome:
+    get:
+      description: "Errors: 402 `paid_feature`, 404."
+      operationId: getFolderOutcome
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            format: uuid
+            type: string
+        - explode: false
+          in: query
+          name: kind
+          required: true
+          schema:
+            enum:
+              - shopping_list
+              - map
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FolderOutcome"
+          description: OK
+        "402":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/APIError"
+          description: Payment Required
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/APIError"
+          description: Not Found
+        "422":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/APIError"
+          description: Unprocessable Entity
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/APIError"
+          description: Internal Server Error
+      security:
+        - bearer: []
+      summary: Get a folder's shopping list or map
+      tags:
+        - folders
+  /v1/collections/{id}/publish:
+    delete:
+      description: "Errors: 404."
+      operationId: unpublishCollection
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            format: uuid
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Collection"
+          description: OK
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/APIError"
+          description: Not Found
+        "422":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/APIError"
+          description: Unprocessable Entity
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/APIError"
+          description: Internal Server Error
+      security:
+        - bearer: []
+      summary: Unpublish a folder
+      tags:
+        - folders
+    post:
+      description: "Errors: 404."
+      operationId: publishCollection
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            format: uuid
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Collection"
+          description: OK
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/APIError"
+          description: Not Found
+        "422":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/APIError"
+          description: Unprocessable Entity
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/APIError"
+          description: Internal Server Error
+      security:
+        - bearer: []
+      summary: Publish a folder
+      tags:
+        - folders
+  /v1/config:
+    get:
+      operationId: getConfig
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ServerConfig"
+          description: OK
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/APIError"
+          description: Error
+      summary: Get the server config
+      tags:
+        - account
+  /v1/devices:
+    delete:
+      operationId: unregisterDevice
+      parameters:
+        - explode: false
+          in: query
+          name: fcm_token
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/APIError"
+          description: Error
+      security:
+        - bearer: []
+      summary: Drop a push token
+      tags:
+        - resurface
+    post:
+      operationId: registerDevice
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegisterDeviceInputBody"
+        required: true
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/APIError"
+          description: Error
+      security:
+        - bearer: []
+      summary: Register a push token
+      tags:
+        - resurface
+  /v1/digests/latest:
+    get:
+      description: "Errors: 404."
+      operationId: getLatestDigest
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Digest"
+          description: OK
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/APIError"
+          description: Not Found
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/APIError"
+          description: Internal Server Error
+      security:
+        - bearer: []
+      summary: Get the latest digest
+      tags:
+        - resurface
+  /v1/digests/{id}/opened:
+    post:
+      description: "Errors: 404."
+      operationId: markDigestOpened
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            format: uuid
+            type: string
+      responses:
+        "204":
+          description: No Content
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/APIError"
+          description: Not Found
+        "422":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/APIError"
+          description: Unprocessable Entity
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/APIError"
+          description: Internal Server Error
+      security:
+        - bearer: []
+      summary: Mark a digest opened
+      tags:
+        - resurface
+  /v1/export:
+    get:
+      operationId: exportData
+      parameters:
+        - explode: false
+          in: query
+          name: format
+          required: true
+          schema:
+            enum:
+              - json
+              - csv
+            type: string
+      responses:
+        "200":
+          content:
+            application/json: {}
+            text/csv: {}
+          description: The file, as an attachment.
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/APIError"
+          description: Error
+      security:
+        - bearer: []
+      summary: Export everything as JSON or CSV
+      tags:
+        - account
+  /v1/imports:
+    get:
+      operationId: listImports
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: "#/components/schemas/Import"
+                type:
+                  - array
+                  - "null"
+          description: OK
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/APIError"
+          description: Error
+      security:
+        - bearer: []
+      summary: List imports
+      tags:
+        - imports
+    post:
+      description: "Errors: 413, 415 `unsupported_file`, 422 `unrecognised_export`, 429 `too_many_imports`."
+      operationId: createImport
+      requestBody:
+        content:
+          multipart/form-data:
+            encoding:
+              file:
+                contentType: application/octet-stream
+              platform:
+                contentType: text/plain
+            schema:
+              properties:
+                file:
+                  contentEncoding: binary
+                  contentMediaType: application/octet-stream
+                  description: "At most 100 MB: .zip, .json, .ndjson or .csv."
+                  format: binary
+                  type: string
+                platform:
+                  description: A slug; detected when absent.
+                  pattern: ^[a-z0-9][a-z0-9-]{0,39}$
+                  type: string
+              required:
+                - file
+                - platform
+              type: object
+      responses:
+        "202":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Import"
+          description: Accepted
+        "413":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/APIError"
+          description: Request Entity Too Large
+        "415":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/APIError"
+          description: Unsupported Media Type
+        "422":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/APIError"
+          description: Unprocessable Entity
+        "429":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/APIError"
+          description: Too Many Requests
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/APIError"
+          description: Internal Server Error
+      security:
+        - bearer: []
+      summary: Upload an export
+      tags:
+        - imports
+  /v1/imports/{id}:
+    get:
+      description: "Errors: 404."
+      operationId: getImport
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            format: uuid
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Import"
+          description: OK
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/APIError"
+          description: Not Found
+        "422":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/APIError"
+          description: Unprocessable Entity
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/APIError"
+          description: Internal Server Error
+      security:
+        - bearer: []
+      summary: Get an import
+      tags:
+        - imports
+  /v1/items:
+    get:
+      description: "Errors: 400 `bad_cursor`."
+      operationId: listItems
+      parameters:
+        - explode: false
+          in: query
+          name: platform
+          schema:
+            items:
+              pattern: ^[a-z0-9][a-z0-9-]{0,39}$
+              type: string
+            type:
+              - array
+              - "null"
+        - description: Matches an author's name or handle.
+          explode: false
+          in: query
+          name: author
+          schema:
+            description: Matches an author's name or handle.
+            type: string
+        - explode: false
+          in: query
+          name: collection_id
+          schema:
+            format: uuid
+            type: string
+        - explode: false
+          in: query
+          name: tag
+          schema:
+            type: string
+        - explode: false
+          in: query
+          name: from
+          schema:
+            format: date-time
+            type: string
+        - explode: false
+          in: query
+          name: to
+          schema:
+            format: date-time
+            type: string
+        - description: next_cursor of the previous page.
+          explode: false
+          in: query
+          name: cursor
+          schema:
+            description: next_cursor of the previous page.
+            type: string
+        - explode: false
+          in: query
+          name: limit
+          schema:
+            default: 30
+            format: int64
+            maximum: 100
+            minimum: 1
+            type: integer
+        - explode: false
+          in: query
+          name: status
+          schema:
+            items:
+              enum:
+                - queued
+                - fetching
+                - processing
+                - ready
+                - failed
+                - needs_retry
+                - over_quota
+                - blocked
+              type: string
+            type:
+              - array
+              - "null"
+        - description: "false: only items never opened (opened_at is null). true: only opened. Absent: all."
+          explode: false
+          in: query
+          name: opened
+          schema:
+            description: "false: only items never opened (opened_at is null). true: only opened. Absent: all."
+            type: boolean
+        - description: By saved_at, ties by id.
+          explode: false
+          in: query
+          name: sort
+          schema:
+            default: newest
+            description: By saved_at, ties by id.
+            enum:
+              - newest
+              - oldest
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ListItemsOutputBody"
+          description: OK
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/APIError"
+          description: Bad Request
+        "422":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/APIError"
+          description: Unprocessable Entity
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/APIError"
+          description: Internal Server Error
+      security:
+        - bearer: []
+      summary: List items
+      tags:
+        - items
+    post:
+      description: "Errors: 400 `bad_url`, 404 `collection_not_found`, 422 `bad_platform`, 429 `rate_limited`."
+      operationId: createItem
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateItemRequest"
+        required: true
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CreateItemResponse"
+          description: Created
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/APIError"
+          description: Bad Request
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/APIError"
+          description: Not Found
+        "422":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/APIError"
+          description: Unprocessable Entity
+        "429":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/APIError"
+          description: Too Many Requests
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/APIError"
+          description: Internal Server Error
+      security:
+        - bearer: []
+      summary: Save an item
+      tags:
+        - items
+  /v1/items/bulk:
+    post:
+      operationId: bulkItems
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BulkItemsInputBody"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BulkItemsOutputBody"
+          description: OK
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/APIError"
+          description: Error
+      security:
+        - bearer: []
+      summary: Archive, restore, remind or move items
+      tags:
+        - items
+  /v1/items/transcribe:
+    post:
+      operationId: transcribeItems
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TranscribeItemsInputBody"
+        required: true
+      responses:
+        "202":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TranscribeItemsOutputBody"
+          description: Accepted
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/APIError"
+          description: Error
+      security:
+        - bearer: []
+      summary: Transcribe items
+      tags:
+        - items
+  /v1/items/upload:
+    post:
+      description: "Errors: 413 `audio_too_large`, `frame_too_large`, `too_many_frames`, 415 `unsupported_media_type`, 429 `rate_limited`."
+      operationId: uploadItem
+      requestBody:
+        content:
+          multipart/form-data:
+            encoding:
+              audio:
+                contentType: audio/*,video/mp4
+              frames:
+                contentType: image/jpeg,image/png,image/webp
+              meta:
+                contentType: text/plain
+            schema:
+              properties:
+                audio:
+                  contentEncoding: binary
+                  contentMediaType: application/octet-stream
+                  description: At most 25 MB.
+                  format: binary
+                  type: string
+                frames:
+                  items:
+                    contentEncoding: binary
+                    contentMediaType: application/octet-stream
+                    description: At most 3 parts of 5 MB each.
+                    format: binary
+                    type: string
+                  type: array
+                meta:
+                  description: CreateItemRequest as JSON.
+                  type: string
+              required:
+                - meta
+                - audio
+                - frames
+              type: object
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CreateItemResponse"
+          description: Created
+        "413":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/APIError"
+          description: Request Entity Too Large
+        "415":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/APIError"
+          description: Unsupported Media Type
+        "422":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/APIError"
+          description: Unprocessable Entity
+        "429":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/APIError"
+          description: Too Many Requests
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/APIError"
+          description: Internal Server Error
+      security:
+        - bearer: []
+      summary: Save an item with audio or frames
+      tags:
+        - items
+  /v1/items/{id}:
+    delete:
+      description: "Errors: 404."
+      operationId: deleteItem
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            format: uuid
+            type: string
+      responses:
+        "204":
+          description: No Content
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/APIError"
+          description: Not Found
+        "422":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/APIError"
+          description: Unprocessable Entity
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/APIError"
+          description: Internal Server Error
+      security:
+        - bearer: []
+      summary: Archive an item
+      tags:
+        - items
+    get:
+      description: "Errors: 404."
+      operationId: getItem
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            format: uuid
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ItemDetail"
+          description: OK
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/APIError"
+          description: Not Found
+        "422":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/APIError"
+          description: Unprocessable Entity
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/APIError"
+          description: Internal Server Error
+      security:
+        - bearer: []
+      summary: Get an item
+      tags:
+        - items
+    patch:
+      description: "Errors: 404."
+      operationId: updateItem
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            format: uuid
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateItemInputBody"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ItemCard"
+          description: OK
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/APIError"
+          description: Not Found
+        "422":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/APIError"
+          description: Unprocessable Entity
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/APIError"
+          description: Internal Server Error
+      security:
+        - bearer: []
+      summary: Edit an item's note
+      tags:
+        - items
+  /v1/items/{id}/open:
+    post:
+      description: "Errors: 404."
+      operationId: openItem
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            format: uuid
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OpenItemOutputBody"
+          description: OK
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/APIError"
+          description: Not Found
+        "422":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/APIError"
+          description: Unprocessable Entity
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/APIError"
+          description: Internal Server Error
+      security:
+        - bearer: []
+      summary: Mark an item opened
+      tags:
+        - items
+  /v1/me:
+    get:
+      operationId: getMe
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Me"
+          description: OK
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/APIError"
+          description: Error
+      security:
+        - bearer: []
+      summary: Get the signed-in user
+      tags:
+        - account
+    patch:
+      description: "Errors: 422 `bad_timezone`."
+      operationId: updateMe
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateMeInputBody"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Me"
+          description: OK
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/APIError"
+          description: Error
+      security:
+        - bearer: []
+      summary: Update settings
+      tags:
+        - account
+  /v1/me/delete:
+    post:
+      description: "Errors: 502 `upstream_failed` (safe to retry)."
+      operationId: deleteMe
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DeleteMeInputBody"
+        required: true
+      responses:
+        "204":
+          description: No Content
+        "422":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/APIError"
+          description: Unprocessable Entity
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/APIError"
+          description: Internal Server Error
+        "502":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/APIError"
+          description: Bad Gateway
+      security:
+        - bearer: []
+      summary: Delete the account
+      tags:
+        - account
+  /v1/payments/webhook:
+    post:
+      description: "Errors: 400 `invalid_signature`, 404 `not_found` when BILLING=off."
+      operationId: dodoWebhook
+      parameters:
+        - in: header
+          name: webhook-id
+          schema:
+            type: string
+        - in: header
+          name: webhook-timestamp
+          schema:
+            type: string
+        - in: header
+          name: webhook-signature
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/octet-stream:
+            schema:
+              contentMediaType: application/octet-stream
+              format: binary
+              type: string
+        required: true
+      responses:
+        "204":
+          description: No Content
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/APIError"
+          description: Bad Request
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/APIError"
+          description: Not Found
+        "422":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/APIError"
+          description: Unprocessable Entity
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/APIError"
+          description: Internal Server Error
+      summary: Receive a Dodo webhook
+      tags:
+        - billing
+  /v1/platforms:
+    get:
+      operationId: listPlatforms
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: "#/components/schemas/PlatformInfo"
+                type:
+                  - array
+                  - "null"
+          description: OK
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/APIError"
+          description: Error
+      summary: List the platforms Snipple knows
+      tags:
+        - imports
+  /v1/reminders:
+    get:
+      operationId: listReminders
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: "#/components/schemas/Reminder"
+                type:
+                  - array
+                  - "null"
+          description: OK
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/APIError"
+          description: Error
+      security:
+        - bearer: []
+      summary: List unsent reminders
+      tags:
+        - resurface
+    post:
+      description: "Errors: 404, 422 `days_or_due_at`, 422 `invalid_due_at`."
+      operationId: createReminder
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateReminderInputBody"
+        required: true
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Reminder"
+          description: Created
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/APIError"
+          description: Not Found
+        "422":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/APIError"
+          description: Unprocessable Entity
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/APIError"
+          description: Internal Server Error
+      security:
+        - bearer: []
+      summary: Remind me about an item
+      tags:
+        - resurface
+  /v1/reminders/{id}:
+    delete:
+      description: "Errors: 404."
+      operationId: deleteReminder
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            format: uuid
+            type: string
+      responses:
+        "204":
+          description: No Content
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/APIError"
+          description: Not Found
+        "422":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/APIError"
+          description: Unprocessable Entity
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/APIError"
+          description: Internal Server Error
+      security:
+        - bearer: []
+      summary: Archive a reminder
+      tags:
+        - resurface
+  /v1/search:
+    get:
+      operationId: search
+      parameters:
+        - explode: false
+          in: query
+          name: platform
+          schema:
+            items:
+              pattern: ^[a-z0-9][a-z0-9-]{0,39}$
+              type: string
+            type:
+              - array
+              - "null"
+        - description: Matches an author's name or handle.
+          explode: false
+          in: query
+          name: author
+          schema:
+            description: Matches an author's name or handle.
+            type: string
+        - explode: false
+          in: query
+          name: collection_id
+          schema:
+            format: uuid
+            type: string
+        - explode: false
+          in: query
+          name: tag
+          schema:
+            type: string
+        - explode: false
+          in: query
+          name: from
+          schema:
+            format: date-time
+            type: string
+        - explode: false
+          in: query
+          name: to
+          schema:
+            format: date-time
+            type: string
+        - explode: false
+          in: query
+          name: q
+          schema:
+            maxLength: 500
+            minLength: 1
+            type: string
+        - description: Defaults to DEFAULT_SEARCH_MODE.
+          explode: false
+          in: query
+          name: mode
+          schema:
+            description: Defaults to DEFAULT_SEARCH_MODE.
+            enum:
+              - keyword
+              - embedding
+              - hybrid
+              - rerank
+            type: string
+        - explode: false
+          in: query
+          name: limit
+          schema:
+            default: 10
+            format: int64
+            maximum: 50
+            minimum: 1
+            type: integer
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SearchResponse"
+          description: OK
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/APIError"
+          description: Error
+      security:
+        - bearer: []
+      summary: Search saved items
+      tags:
+        - find
+  /v1/telegram/link:
+    delete:
+      operationId: unlinkTelegram
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/APIError"
+          description: Error
+      security:
+        - bearer: []
+      summary: Unlink Telegram
+      tags:
+        - telegram
+  /v1/telegram/link-code:
+    post:
+      description: "Errors: 404 `telegram_disabled`."
+      operationId: createTelegramLinkCode
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TelegramLinkCode"
+          description: Created
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/APIError"
+          description: Not Found
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/APIError"
+          description: Internal Server Error
+      security:
+        - bearer: []
+      summary: Get a code to link Telegram
+      tags:
+        - telegram
+x-raw-routes:
+  - auth: none
+    lane: A
+    route: GET /healthz
+  - auth: none
+    lane: "2"
+    route: GET /platform-icons/{slug}.svg
+  - auth: none
+    lane: "6"
+    route: GET /c/{slug}
+  - auth: mcp token
+    lane: "6"
+    route: POST /mcp
+  - auth: mcp token
+    lane: "6"
+    route: GET /mcp
+  - auth: mcp token
+    lane: "6"
+    route: DELETE /mcp
+  - auth: none
+    lane: "6"
+    route: GET /.well-known/oauth-protected-resource
+  - auth: none
+    lane: "6"
+    route: GET /.well-known/oauth-protected-resource/mcp
+  - auth: none
+    lane: "7"
+    route: GET /.well-known/assetlinks.json
+  - auth: basic
+    lane: C
+    route: /admin/river/
