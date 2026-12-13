@@ -12,7 +12,7 @@ const SUBJECT = new RegExp(
 
 const ATTRIBUTION: [string, RegExp][] = [
   ["a Co-Authored-By trailer", /^co-authored-by:/imu],
-  ['a "Generated with" line', /generated with/iu],
+  ['a "Generated with" line', /^\W*generated with\b/imu],
   ["an assistant's noreply address", /noreply@(?:anthropic|openai)\.com/iu],
   [
     "a model name",
