@@ -7,7 +7,24 @@ package dbgen
 
 import (
 	"context"
+
+	"github.com/jackc/pgx/v5/pgtype"
 )
+
+const addSpend = `-- name: AddSpend :exec
+insert into app.ai_spend (day, usd_micros) values ($1, $2)
+on conflict (day) do update set usd_micros = ai_spend.usd_micros + excluded.usd_micros
+`
+
+type AddSpendParams struct {
+	Day    pgtype.Date `json:"day"`
+	Micros int64       `json:"micros"`
+}
+
+func (q *Queries) AddSpend(ctx context.Context, arg AddSpendParams) error {
+	_, err := q.db.Exec(ctx, addSpend, arg.Day, arg.Micros)
+	return err
+}
 
 const ping = `-- name: Ping :one
 select 1
@@ -18,4 +35,15 @@ func (q *Queries) Ping(ctx context.Context) (int32, error) {
 	var column_1 int32
 	err := row.Scan(&column_1)
 	return column_1, err
+}
+
+const spentOn = `-- name: SpentOn :one
+select usd_micros from app.ai_spend where day = $1
+`
+
+func (q *Queries) SpentOn(ctx context.Context, day pgtype.Date) (int64, error) {
+	row := q.db.QueryRow(ctx, spentOn, day)
+	var usd_micros int64
+	err := row.Scan(&usd_micros)
+	return usd_micros, err
 }
