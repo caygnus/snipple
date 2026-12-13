@@ -175,6 +175,34 @@ data class ItemPage(val items: List<ItemCard> = emptyList(), @SerialName("next_c
 @Serializable
 private data class UpdateNoteRequest(val note: String)
 
+@Serializable
+private data class TranscribeRequest(@SerialName("item_ids") val itemIds: List<String>)
+
+@Serializable
+data class TranscribeResult(val queued: Int, val skipped: Int)
+
+@Serializable
+data class BulkRequest(
+    @SerialName("item_ids") val itemIds: List<String>,
+    val action: String,
+    val days: Int? = null,
+    @SerialName("collection_id") val collectionId: String? = null,
+)
+
+@Serializable
+data class BulkResult(val done: Int, @SerialName("reminder_ids") val reminderIds: List<String> = emptyList())
+
 class ItemsApi(private val api: ApiClient) {
     suspend fun updateNote(id: String, note: String): ItemCard = api.patch("/v1/items/$id", UpdateNoteRequest(note))
+
+    suspend fun list(filters: Filters, cursor: String?, limit: Int = PAGE_SIZE): ItemPage =
+        api.get("/v1/items", filters.toQuery() + listOfNotNull(cursor?.let { "cursor" to it }) + ("limit" to limit.toString()))
+
+    suspend fun transcribe(ids: List<String>): TranscribeResult = api.post("/v1/items/transcribe", TranscribeRequest(ids))
+
+    suspend fun bulk(request: BulkRequest): BulkResult = api.post("/v1/items/bulk", request)
+
+    companion object {
+        const val PAGE_SIZE = 30
+    }
 }
