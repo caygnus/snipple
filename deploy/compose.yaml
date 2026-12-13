@@ -137,6 +137,7 @@ services:
         limits: { cpus: "0.5", memory: 128M }
 
   caddy:
+    depends_on: [api]
     image: caddy:2.10
     restart: unless-stopped
     logging: *logging
