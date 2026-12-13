@@ -23,8 +23,8 @@ Depends on: A-01 · Blocks: A-04, A-10, A-14 · Parallel with: A-03, A-08 · Siz
 | Key | Env | Default | Rule |
 |---|---|---|---|
 | `server.port` | `HTTP_PORT` | `8080` | 1-65535 |
-| `server.public_url` | `PUBLIC_URL` | — | required (api, worker); `url`; no trailing slash; hosted value `https://snipple.caygnus.com` (architecture decision 43), never hard-coded |
-| `server.web_app_url` | `WEB_APP_URL` | — | defaults to `public_url` when empty |
+| `server.public_url` | `PUBLIC_URL` | — | required (api, worker); `url`; no trailing slash; hosted value `https://<api-host>` (architecture decisions 43, 58, 63), never hard-coded |
+| `server.web_app_url` | `WEB_APP_URL` | — | defaults to `public_url` when empty; hosted value `https://<web-host>/app` (a base path is allowed: CORS uses its origin, return URLs append to it; decision 63) |
 | `server.rate_limit_items_per_minute` | `RATE_LIMIT_ITEMS_PER_MINUTE` | `30` | min=1 |
 | `database.url` | `DATABASE_URL` | — | required (api, worker); role `app_rw` |
 | `database.migrate_url` | `MIGRATE_DATABASE_URL` | — | required (migrate) |

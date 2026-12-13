@@ -16,17 +16,17 @@ Prerequisites (the owner, once): a Chrome Web Store developer account (one-time 
 
 **Files:** none in git.
 
-- [ ] **Step 1: Store build.** `cd apps/extension && WXT_DEFAULT_SERVER_URL=https://snipple.caygnus.com bun run zip`. The `zip` script sets `SNIPPLE_STORE_BUILD=1`: no Chrome `key`, which the store would reject (L5-01). `ls .output/` shows `snipple-<version>-chrome.zip`, `snipple-<version>-firefox.zip` and `snipple-<version>-sources.zip` (L5-09's `zip.artifactTemplate` and `sourcesTemplate`). `unzip -p .output/snipple-<version>-chrome.zip manifest.json | jq .key` prints `null`.
+- [ ] **Step 1: Store build.** `cd apps/extension && WXT_DEFAULT_SERVER_URL=https://<api-host> bun run zip`. The `zip` script sets `SNIPPLE_STORE_BUILD=1`: no Chrome `key`, which the store would reject (L5-01). `ls .output/` shows `snipple-<version>-chrome.zip`, `snipple-<version>-firefox.zip` and `snipple-<version>-sources.zip` (L5-09's `zip.artifactTemplate` and `sourcesTemplate`). `unzip -p .output/snipple-<version>-chrome.zip manifest.json | jq .key` prints `null`.
 - [ ] **Step 2: Chrome Web Store** (Lane 5 owner):
   - Upload `snipple-<version>-chrome.zip`.
   - Listing and permission justifications from `apps/extension/store/`.
-  - Privacy practices tab, privacy policy URL `https://snipple.caygnus.com/privacy`.
+  - Privacy practices tab, privacy policy URL `https://<web-host>/app/privacy`.
   - Test instructions: sign in with the reviewer test account (entered in the form only, never committed), open a public YouTube video, click "Save to Snipple".
   - Submit for review.
 - [ ] **Step 3: Store redirect URL.** Copy the item id (Developer Dashboard → the item → "Item ID"). The integration owner adds `https://<store-id>.chromiumapp.org/**` to the hosted Supabase redirect URLs (Authentication → URL Configuration).
 - [ ] **Step 4: Firefox Add-ons** (Lane 5 owner):
   - Upload `snipple-<version>-firefox.zip` and the sources zip `snipple-<version>-sources.zip`.
-  - Reviewer notes with the build steps: `bun install --frozen-lockfile`, then `cd apps/extension && WXT_DEFAULT_SERVER_URL=https://snipple.caygnus.com bun run zip`, with the bun version from `mise.toml`.
+  - Reviewer notes with the build steps: `bun install --frozen-lockfile`, then `cd apps/extension && WXT_DEFAULT_SERVER_URL=https://<api-host> bun run zip`, with the bun version from `mise.toml`.
   - The reviewer test account in the AMO form only.
   - Submit.
 

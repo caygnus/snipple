@@ -19,8 +19,8 @@ Architecture decision 39 picked Kamal so that a deploy drops no request and lose
 
 - `server/cmd/loadcheck` is a stdlib Go program in the one Go module, `server/`. It runs `-c` concurrent clients for `-d` against `-url`, hitting `/healthz`, `GET /v1/config` and an authenticated `GET /v1/items`. The bearer token comes from env `SNIPPLE_TOKEN`.
 - It prints totals and every non-2xx response or connection error with its status. Exit 0: no errors. Exit 1: any error. Exit 2: a missing flag or token.
-- The token belongs to a dedicated `loadcheck` test user, made in the Supabase dashboard (password, auto-confirmed) and minted with the Supabase password grant. C-09 deletes that user.
-- Run `loadcheck -url https://snipple.caygnus.com -c 20 -d 180s` while a `kamal deploy` runs. Pass when all of these hold:
+- The token belongs to a dedicated test user (credentials only in Infisical), minted before each run. C-09 deletes that user.
+- Run `loadcheck -url https://<api-host> -c 20 -d 180s` while a `kamal deploy` runs. Pass when all of these hold:
   - exit 0;
   - every job that was running at SIGTERM finished or was rescued: the 3 items saved just before the deploy all reach a final status;
   - 10 min later, no item in `fetching`/`processing` and no River job `running` longer than 10 min;
@@ -31,7 +31,7 @@ Architecture decision 39 picked Kamal so that a deploy drops no request and lose
 
 - `server/cmd/loadcheck/main.go` and `server/cmd/loadcheck/main_test.go`.
 - `deploy/README.md` section "Load check" (the commands below).
-- The `loadcheck` test user (deleted at C-09).
+- The load-check test user (deleted at C-09).
 
 ## Uses
 

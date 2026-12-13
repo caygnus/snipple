@@ -16,7 +16,7 @@ The Chrome Web Store and Firefox Add-ons need listing text, a privacy statement,
 
 ## What it must do
 
-- `store/chrome.md`: name, summary ≤ 132 characters, description, category Productivity, the single-purpose statement and data-use answers worded as the plan, the permission table, remote code "No", privacy policy URL `https://snipple.caygnus.com/privacy` (L4B-10's page, filled at C-08a).
+- `store/chrome.md`: name, summary ≤ 132 characters, description, category Productivity, the single-purpose statement and data-use answers worded as the plan, the permission table, remote code "No", privacy policy URL `https://<web-host>/app/privacy` (L4B-10's page, filled at C-08a).
 - `store/firefox.md`: summary ≤ 250 characters, description, categories, reviewer notes with build steps, and a note that the owner enters a reviewer test account in the AMO form at C-08 and never commits it.
 - `store/privacy.md`: what is sent (saved URL, title, text, the page's description, site name and language, author, publish date, media links, note, and audio and one frame when captured; the Google account email used to sign in) and that nothing is read on pages the user doesn't save.
 - The permission table, one reason per permission (`activeTab`, `scripting`, `storage`, `identity`, `contextMenus`), worded as the plan.

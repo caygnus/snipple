@@ -36,11 +36,11 @@ Split from C-08 · Depends on: C-04a (hosted instance and deploy job live; C-02 
      - nightly backups that still hold them are deleted within 30 days (D33, C-04c).
   4. **Your controls:**
      - export JSON and CSV in Settings;
-     - delete the account in the apps or at `https://<domain>/delete-account`;
+     - delete the account in the apps or at `https://<domain>/app/delete-account`;
      - turn analytics off with "Share usage data".
   5. **Contact:** the support address the owner chose (open decision, Phase C overview). Don't merge without it.
   Keep the processor list the same as `apps/extension/store/privacy.md` (L5-09).
 - [ ] **Step 2:** Run `cd apps/web && bun run check-types && bun run build`. `grep -c PostHog build/privacy.html` (or `build/privacy/index.html`, whichever the prerender writes) prints 1 or more, and `grep -c "published with the first release" <same file>` prints 0.
 - [ ] **Step 3:** Open the PR to `main`, merge it, and wait for `deploy.yml` to go green.
 
-**Done when:** after the deploy, `curl -s https://<domain>/privacy | grep -o -e PostHog -e Cloudflare -e 'Dodo Payments' | sort -u | wc -l` prints 3, `curl -s https://<domain>/privacy | grep -c "published with the first release"` prints 0, and the page shows what is stored, every processor in Step 1, retention, export and deletion, and the contact address.
+**Done when:** after the deploy, `curl -s https://<domain>/app/privacy | grep -o -e PostHog -e Cloudflare -e 'Dodo Payments' | sort -u | wc -l` prints 3, `curl -s https://<domain>/app/privacy | grep -c "published with the first release"` prints 0, and the page shows what is stored, every processor in Step 1, retention, export and deletion, and the contact address.

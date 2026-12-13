@@ -31,7 +31,7 @@ Every Android ticket needs one Gradle project that builds, tests and installs. T
 ## Gives
 
 - `apps/android/package.json` with scripts `build`, `check-types`, `test` (for `turbo run test --filter=android`).
-- `BuildConfig` fields `DEFAULT_SERVER_URL` (default `https://snipple.caygnus.com`), `GOOGLE_WEB_CLIENT_ID` (empty hides the Google button), `DEBUG_SUPABASE_URL`, `DEBUG_SUPABASE_ANON_KEY`; `versionName` from `snipple.versionName` (default `0.0.0-dev`), `versionCode` from `snipple.versionCode` (default `1`).
+- `BuildConfig` fields `DEFAULT_SERVER_URL` (default `https://<api-host>`), `GOOGLE_WEB_CLIENT_ID` (empty hides the Google button), `DEBUG_SUPABASE_URL`, `DEBUG_SUPABASE_ANON_KEY`; `versionName` from `snipple.versionName` (default `0.0.0-dev`), `versionCode` from `snipple.versionCode` (default `1`).
 - Manifest placeholder `usesCleartextTraffic` (`true` debug, `false` release).
 - `AppServices` (`network`, `http`, `preferences`), `log/Logger.kt`, `ui/Links.kt`, `ui/Loading.kt`, `ui/LoadFailed.kt`, `snackbar/Snackbars.kt`.
 - `SnippleColors`, `MarkerLight`, `MarkerDark`, `LocalSnippleColors`, `SnippleTheme`, `SnippleTypography`, `quoteStyleFor`.

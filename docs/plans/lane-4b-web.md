@@ -148,12 +148,12 @@ Each ticket is its own folder under [docs/tickets/](../tickets/README.md): `spec
 | [L4B-13](../tickets/L4B-13-lane-done-check/spec.md) | Lane done check | 1.75 h | C-01, L4B-02, L4B-03, L4B-04, L4B-05a, L4B-05b, L4B-06, L4B-07, L4B-08, L4B-09, L4B-10, L4B-11, L4B-14, L4B-15, L4B-12 |
 | [L4B-14](../tickets/L4B-14-posthog-page-views-taps-errors/spec.md) | PostHog: page views, taps, errors, 'Share usage data' | 1.5 h | L4B-04, L4B-05a, L4B-05b, L4B-06, L4B-07, L4B-08, L4B-09, L4B-10, L4B-11, L4B-15 |
 | [L4B-15](../tickets/L4B-15-signed-out-landing-page-at/spec.md) | Signed-out landing page at the web root | 1.25 h | L4B-03, L4B-04, L4B-05b |
-| [L4B-16](../tickets/L4B-16-marketing-site-apps-site/spec.md) | Marketing site (apps/site) on Cloudflare Pages | 3 h | A-01 |
-| [L4B-17](../tickets/L4B-17-cdn-hosting-for-apps-web/spec.md) | CDN hosting for apps/web (CORS, API origin, DNS, deploy) | 2.5 h | A-07b, A-10, L4B-03 |
+| [L4B-16](../tickets/L4B-16-marketing-site-apps-site/spec.md) | Marketing site (apps/site) | 3 h | A-01 |
+| [L4B-17](../tickets/L4B-17-edge-worker-one-host-for-site-and-web/spec.md) | Edge Worker: one host for the site and the web app (router, API origin, DNS, deploy) | 2.5 h | A-07b, A-10, L4B-03, L4B-16 |
 
 ## Contract changes requested
 
-None open. The web fallback (`{path}`, `{path}.html`, `index.html`) is the web host's job (decision 60). The API's CORS covers extension origins and, hosted, the one web origin (L4B-17, decision 58). L4B-16 and L4B-17 (D56) add 5.5 h to the lane and gate neither L4B-13 nor C-02.
+None open. The web fallback (`{path}`, `{path}.html`, `index.html`) is the web host's job (decision 60). The API's CORS covers extension origins and, hosted, the one web origin (L4B-17, decisions 58 and 63). L4B-16 and L4B-17 (D56) add 5.5 h to the lane and gate neither L4B-13 nor C-02.
 
 ## Decisions (README D21)
 

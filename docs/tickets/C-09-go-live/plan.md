@@ -18,7 +18,7 @@ Depends on: C-03, C-04b, C-04c, C-05, C-06b, C-07 · Size: 30 min
   - Dashboard deletion skips the app's account-deletion flow (Dodo customer cancel, Telegram unlink). That is accepted, because these accounts only hold Dodo test-mode data.
   - Check: `psql "$MIGRATE_DATABASE_URL" -tAc "select email from auth.users"` lists only the bench account and real sign-ups.
 - [ ] **Step 2: Launch settings** (D34).
-  - `curl -s https://snipple.caygnus.com/v1/config | jq '{upgrade_enabled, telegram_bot_username}'` → `upgrade_enabled: false` (unless C-08d went live and passed its test), and the production bot's username.
+  - `curl -s https://<api-host>/v1/config | jq '{upgrade_enabled, telegram_bot_username}'` → `upgrade_enabled: false` (unless C-08d went live and passed its test), and the production bot's username.
   - In Infisical `prod`, check these values. If one differs, fix it and redeploy ("Change an env value and redeploy", `deploy/README.md`):
     - `LIMIT_FREE_SAVES=100`;
     - `LIMIT_PAID_DAILY_SAVES=300`;

@@ -18,7 +18,7 @@ Extension reviews take days, so both submissions must start on day 2 for the ext
 ## What it must do
 
 - Prerequisites the owner sets up first: a Chrome Web Store developer account (one-time $5 fee) and an addons.mozilla.org developer account.
-- Build the store zips from the repo root: `cd apps/extension && WXT_DEFAULT_SERVER_URL=https://snipple.caygnus.com bun run zip`. The `zip` script sets `SNIPPLE_STORE_BUILD=1`, so there is no Chrome `key`; the store rejects one. It writes, in `apps/extension/.output/`:
+- Build the store zips from the repo root: `cd apps/extension && WXT_DEFAULT_SERVER_URL=https://<api-host> bun run zip`. The `zip` script sets `SNIPPLE_STORE_BUILD=1`, so there is no Chrome `key`; the store rejects one. It writes, in `apps/extension/.output/`:
   - `snipple-<version>-chrome.zip`;
   - `snipple-<version>-firefox.zip`;
   - `snipple-<version>-sources.zip`.

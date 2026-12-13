@@ -142,7 +142,7 @@ UrlResponse  {url}
 | `GET /c/{slug}` | 6 | server-rendered HTML, no auth, no JS |
 | `POST /mcp`, `GET /mcp`, `DELETE /mcp` | 6 | streamable HTTP; MCP-token auth (A-06 `KindMCP`) |
 | `GET /.well-known/oauth-protected-resource` (and `…/mcp`) | 6 | no auth |
-| `GET /.well-known/assetlinks.json` | 7 (L7-10) | no auth; Android App Links for `/items/*` (D41) |
+| `GET /.well-known/assetlinks.json` | 7 (L7-10) | no auth; Android App Links for `/app/items/*` (D41) |
 | `/admin/river/` | Phase C (C-04) | riverui; HTTP basic auth inside the app (user `admin`, password `ADMIN_PASSWORD`, constant-time compare; disabled when empty; architecture decisions 39, 41), since hosted has no Caddy and a browser dashboard cannot send bearer tokens |
 
 If S1 rejects the Supabase OAuth server, Lane 6 adds `listTokens` GET `/v1/tokens`, `createToken` POST `/v1/tokens` (`{name}` → 201 `{id, name, token}` shown once), `revokeToken` DELETE `/v1/tokens/{id}` through the contract-change process (Lane 6 fallback ticket).

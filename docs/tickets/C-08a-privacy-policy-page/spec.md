@@ -17,7 +17,7 @@ Every store (Play, Chrome, Firefox) needs a public privacy policy URL before it 
 
 ## What it must do
 
-- Write the privacy policy into the `/privacy` page, served at `https://<domain>/privacy`. Copy follows `docs/brand/voice.md`; the company is Caygnus Tech Pvt. Ltd. (`docs/brand/strategy.md`).
+- Write the privacy policy into the `/privacy` page, served at `https://<domain>/app/privacy`. Copy follows `docs/brand/voice.md`; the company is Caygnus Tech Pvt. Ltd. (`docs/brand/strategy.md`).
 - What is stored:
   - links, captions, page text, transcripts, on-screen text, summaries, tags, notes and folders;
   - the account email;
@@ -38,14 +38,14 @@ Every store (Play, Chrome, Firefox) needs a public privacy policy URL before it 
   - content is kept until the user deletes it or the account;
   - account deletion erases the account and all rows at once;
   - backups that hold them age out within 30 days.
-- Export (JSON and CSV in Settings) and deletion (in the apps, or `https://<domain>/delete-account`).
+- Export (JSON and CSV in Settings) and deletion (in the apps, or `https://<domain>/app/delete-account`).
 - Contact: the support address the owner picks. This is an open decision in the Phase C overview, and the page is not merged before it is made.
 - Replace the placeholder text ("The policy is published with the first release.").
 - The change goes to `main` by PR and ships through C-04a's deploy job.
 
 ## Gives
 
-- Policy content in `apps/web/src/modules/legal/privacy-page.svelte` (the file L4B-10 names for it), live at `https://<domain>/privacy`.
+- Policy content in `apps/web/src/modules/legal/privacy-page.svelte` (the file L4B-10 names for it), live at `https://<domain>/app/privacy`.
 
 ## Uses
 
@@ -61,9 +61,9 @@ Every store (Play, Chrome, Firefox) needs a public privacy policy URL before it 
 
 ## Done when
 
-`curl -s https://<domain>/privacy` shows the policy with what is stored, every processor listed above, retention, export and deletion, and the contact address:
+`curl -s https://<domain>/app/privacy` shows the policy with what is stored, every processor listed above, retention, export and deletion, and the contact address:
 
-- `curl -s https://<domain>/privacy | grep -o -e PostHog -e Cloudflare -e 'Dodo Payments' | sort -u | wc -l` prints 3 (the page is prerendered, L4B-10);
+- `curl -s https://<domain>/app/privacy | grep -o -e PostHog -e Cloudflare -e 'Dodo Payments' | sort -u | wc -l` prints 3 (the page is prerendered, L4B-10);
 - the placeholder sentence is gone.
 
 ## Read first
