@@ -32,6 +32,7 @@ import (
 	"github.com/omkar273/snipple/server/internal/service/items"
 	mcptools "github.com/omkar273/snipple/server/internal/service/mcp"
 	"github.com/omkar273/snipple/server/internal/service/ops"
+	"github.com/omkar273/snipple/server/internal/service/pipeline"
 	"github.com/omkar273/snipple/server/internal/service/quota"
 	"github.com/omkar273/snipple/server/internal/service/search"
 	"github.com/omkar273/snipple/server/internal/service/telegram"
@@ -114,8 +115,11 @@ func provideRoutes(cfg *config.Configuration, gw *mcpgw.Gateway) []Route {
 	}
 }
 
-func provideWorkers(p service.Params, n *tgnotify.Sender, reg *sources.Registry) []WorkerReg {
-	return []WorkerReg{ops.Register(p, n), items.RegisterDeepen(p.Pool, reg)}
+func provideWorkers(p service.Params, n *tgnotify.Sender, reg *sources.Registry, aiClient ports.AI) []WorkerReg {
+	return []WorkerReg{
+		ops.Register(p, n), items.RegisterDeepen(p.Pool, reg),
+		pipeline.RegisterReembed(p.Pool, aiClient, p.Config.AI.Models.Embed),
+	}
 }
 
 func providePeriodic() []*river.PeriodicJob { return []*river.PeriodicJob{ops.PeriodicJob()} }

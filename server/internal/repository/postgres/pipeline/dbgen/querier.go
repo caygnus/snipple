@@ -10,6 +10,8 @@ import (
 
 type Querier interface {
 	Ping(ctx context.Context) (int32, error)
+	ReembedSources(ctx context.Context, arg ReembedSourcesParams) ([]ReembedSourcesRow, error)
+	UpsertEmbedding(ctx context.Context, arg UpsertEmbeddingParams) error
 }
 
 var _ Querier = (*Queries)(nil)

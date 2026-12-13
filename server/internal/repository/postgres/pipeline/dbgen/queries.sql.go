@@ -7,6 +7,10 @@ package dbgen
 
 import (
 	"context"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgtype"
+	pgvector_go "github.com/pgvector/pgvector-go"
 )
 
 const ping = `-- name: Ping :one
@@ -18,4 +22,96 @@ func (q *Queries) Ping(ctx context.Context) (int32, error) {
 	var column_1 int32
 	err := row.Scan(&column_1)
 	return column_1, err
+}
+
+const reembedSources = `-- name: ReembedSources :many
+select id, title, summary, summary_original, tags, note, caption, ocr_text, transcript, page_text
+from app.items
+where user_id = $1
+  and record_status = 'active'
+  and id > $2
+  and (cardinality($3::text[]) = 0 and understood_depth is not null or id = any($3::text[]))
+order by id
+limit $4
+`
+
+type ReembedSourcesParams struct {
+	UserID  uuid.UUID `json:"user_id"`
+	AfterID string    `json:"after_id"`
+	Ids     []string  `json:"ids"`
+	Batch   int32     `json:"batch"`
+}
+
+type ReembedSourcesRow struct {
+	ID              string      `json:"id"`
+	Title           pgtype.Text `json:"title"`
+	Summary         pgtype.Text `json:"summary"`
+	SummaryOriginal pgtype.Text `json:"summary_original"`
+	Tags            []string    `json:"tags"`
+	Note            pgtype.Text `json:"note"`
+	Caption         pgtype.Text `json:"caption"`
+	OcrText         pgtype.Text `json:"ocr_text"`
+	Transcript      pgtype.Text `json:"transcript"`
+	PageText        pgtype.Text `json:"page_text"`
+}
+
+func (q *Queries) ReembedSources(ctx context.Context, arg ReembedSourcesParams) ([]ReembedSourcesRow, error) {
+	rows, err := q.db.Query(ctx, reembedSources,
+		arg.UserID,
+		arg.AfterID,
+		arg.Ids,
+		arg.Batch,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ReembedSourcesRow{}
+	for rows.Next() {
+		var i ReembedSourcesRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Title,
+			&i.Summary,
+			&i.SummaryOriginal,
+			&i.Tags,
+			&i.Note,
+			&i.Caption,
+			&i.OcrText,
+			&i.Transcript,
+			&i.PageText,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const upsertEmbedding = `-- name: UpsertEmbedding :exec
+insert into app.item_embeddings (item_id, user_id, model, embedding)
+select i.id, i.user_id, $1, $2
+from app.items i
+where i.id = $3 and i.user_id = $4 and i.record_status = 'active'
+on conflict (item_id) do update set model = excluded.model, embedding = excluded.embedding
+`
+
+type UpsertEmbeddingParams struct {
+	Model     string             `json:"model"`
+	Embedding pgvector_go.Vector `json:"embedding"`
+	ItemID    string             `json:"item_id"`
+	UserID    uuid.UUID          `json:"user_id"`
+}
+
+func (q *Queries) UpsertEmbedding(ctx context.Context, arg UpsertEmbeddingParams) error {
+	_, err := q.db.Exec(ctx, upsertEmbedding,
+		arg.Model,
+		arg.Embedding,
+		arg.ItemID,
+		arg.UserID,
+	)
+	return err
 }
