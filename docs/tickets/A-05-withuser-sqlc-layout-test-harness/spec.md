@@ -55,4 +55,4 @@ Every user query must run inside one helper that sets the user for RLS. Every la
 
 - Lane overview: [docs/plans/phase-a-foundation.md](../../plans/phase-a-foundation.md)
 - Plan: [plan.md](plan.md)
-- Architecture: [docs/architecture.md](../../architecture.md) sections "Tenant isolation (applies to every component)", "Data model (schema `app`)", "Server (Go 1.27.1)"; decisions 6, 15, 32.
+- Architecture: [docs/architecture.md](../../architecture.md) sections "Tenant isolation (applies to every component)", "Data model (schema `app`)", "Server (Go 1.27.5)"; decisions 6, 15, 32.

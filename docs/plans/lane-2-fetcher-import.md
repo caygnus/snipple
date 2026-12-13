@@ -14,7 +14,7 @@
   - Domain code sees only `SavedPost` and adapter capabilities, never a platform name.
   - Cross-user picking goes through two `SECURITY DEFINER` functions in block 00200. Item status follows Phase A's lifecycle contract.
 
-**Tech Stack:** Go 1.27.1 stdlib (`archive/zip`, `io/fs`, `encoding/csv`, `encoding/json`, `os/exec`, `net/http`), fx v1.24.0, Huma v2.41.0 (`humatest`), zap v1.28.0 (domain only), pgx v5.13.0, sqlc v1.31.1, goose v3.30.2, River v0.51.2 (`rivertest`), `codeberg.org/readeck/go-readability/v2` v2.1.3 (in `pkg/fetch`), `github.com/google/uuid` (D11), `internal/analytics` (PostHog). Fetcher image: `debian:bookworm-slim`, yt-dlp standalone, static ffmpeg/ffprobe and deno (D5), each pinned with a sha256. Egress: smokescreen built from a pinned commit.
+**Tech Stack:** Go 1.27.5 stdlib (`archive/zip`, `io/fs`, `encoding/csv`, `encoding/json`, `os/exec`, `net/http`), fx v1.24.0, Huma v2.41.0 (`humatest`), zap v1.28.0 (domain only), pgx v5.13.0, sqlc v1.31.1, goose v3.30.2, River v0.51.2 (`rivertest`), `codeberg.org/readeck/go-readability/v2` v2.1.3 (in `pkg/fetch`), `github.com/google/uuid` (D11), `internal/analytics` (PostHog). Fetcher image: `debian:bookworm-slim`, yt-dlp standalone, static ffmpeg/ffprobe and deno (D5), each pinned with a sha256. Egress: smokescreen built from a pinned commit.
 
 **Spec:**
 - `docs/architecture.md`: "Blocks and layers", "Platform-neutral data layer", Fetcher, Import, Data model (soft delete), Logging, Tools and packages "Fetcher image"; decisions 1, 7, 22, 26, 33, 34, 35, 37.
