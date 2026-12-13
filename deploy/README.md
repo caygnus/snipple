@@ -3,7 +3,10 @@
 The same two images (`snipple-server`, `snipple-fetcher`) run two ways. Secrets
 never sit in git: hosted reads them from Infisical, self-host from `deploy/.env`.
 
-## Self-host (default): Docker Compose
+## Self-host: Docker Compose
+
+Self-hosting is best-effort until after launch: the hosted setup comes first, and
+this path is kept working because local runs and CI use it too.
 
 ```sh
 cp deploy/.env.example deploy/.env   # fill in the values; lines marked #secret are secrets
@@ -26,21 +29,6 @@ restarts a container on update, so there is a few seconds of downtime.
 - `.kamal/hooks/pre-deploy` runs `migrate` before anything is replaced. A failed
   migration aborts the deploy and the old version keeps running; fix it and
   deploy again.
-
-## Self-host with Kamal (optional)
-
-For zero-downtime updates a self-hoster can reuse the hosted setup instead of
-Compose. It needs a second machine (or CI) with Kamal and SSH access to the server,
-and a registry the server can pull from.
-
-1. Copy `config/deploy.yml` and replace `registry`, `image` and the accessory
-   images with your own registry and tags.
-2. Replace `.kamal/secrets` with your own source (a `.env` file works:
-   `SNIPPLE_X=$SNIPPLE_X`), and drop the Infisical call from the pre-deploy hook.
-3. Run `kamal setup`.
-
-Do not run Kamal and Compose against the same host. Caddy and kamal-proxy both
-want ports 80 and 443.
 
 ## Checks
 
