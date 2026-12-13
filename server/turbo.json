@@ -9,6 +9,7 @@
         "go.sum",
         ".golangci.yaml",
         "package.json",
+        "$TURBO_ROOT$/tooling/go-comments/check.ts",
         "$TURBO_ROOT$/mise.toml"
       ]
     },
