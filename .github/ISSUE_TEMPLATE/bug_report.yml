@@ -22,7 +22,17 @@ body:
     id: area
     attributes:
       label: Where
-      options: [Server, Android app, Web app, Browser extension, Telegram bot, MCP server, Docs, Other]
+      options:
+        [
+          Server,
+          Android app,
+          Web app,
+          Browser extension,
+          Telegram bot,
+          MCP server,
+          Docs,
+          Other,
+        ]
     validations:
       required: true
   - type: input
