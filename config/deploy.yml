@@ -1,3 +1,5 @@
+# Hosted deploy (Kamal 2). The operator guide is deploy/README.md; decisions 39 and 62 in docs/architecture.md.
+# Staging and production destinations arrive with C-04a; this file holds what they share.
 service: snipple
 # Kamal prefixes registry.server, so this is ghcr.io/omkar273/snipple-server
 image: omkar273/snipple-server

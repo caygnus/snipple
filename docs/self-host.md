@@ -14,7 +14,7 @@ You need a machine with Docker, a domain, a free Supabase project, and a Vercel 
    ```
 
    Run the migrations again on every upgrade.
-4. Open `https://<your-domain>`, sign in, and enter that address in the Android app or the extension.
+4. Enter `https://<your-domain>` as the server address in the Android app or the extension and sign in. The API serves no web UI (decision 60); the web app is hosted separately, or built from `apps/web` and pointed at this server.
 
 Self-hosting has no quotas; only the daily AI spend cap you set applies. Phone notifications need the published app's Firebase project, so a self-hosted server sends your roundup and reminders through your own Telegram bot instead.
 

@@ -8,7 +8,7 @@
 
 **After decision 62:** staging and production share the VPS as two Kamal destinations. Every green `main` builds signed images once (C-04d) and deploys them to staging; production gets the same digests only after the owner approves (C-04a).
 
-**Architecture:** One integration owner merges lane branches into `main` twice: a checkpoint at the end of day 1 (C-01, user decision D2), which also sets up the VPS and Kamal once and deploys by hand, and the final merge on day 2 (C-02). Lanes never touched wiring (Phase A pre-wired every package), so merges are mostly lane directories plus migration files in separate number blocks. Hosted deploy is CI → GHCR images → `kamal deploy` (its pre-deploy hook runs `migrate`; kamal-proxy switches traffic after `/healthz` passes and drains requests), automated by C-04a; C-04b proves it under load and C-04c adds monitoring and backups. Self-host stays on Docker Compose.
+**Architecture:** One integration owner merges lane branches into `main` twice: a checkpoint at the end of day 1 (C-01, user decision D2), which also sets up the VPS and Kamal once and deploys by hand, and the final merge on day 2 (C-02). Lanes never touched wiring (Phase A pre-wired every package), so merges are mostly lane directories plus migration files in separate number blocks. Hosted deploy is CI → signed images built once (C-04d) → migrate, `kamal deploy` and smoke per environment (C-04a), with production behind the owner's approval; kamal-proxy switches traffic after `/healthz` passes and drains requests. C-04b proves it under load and C-04c adds monitoring and backups. The operator guide, `deploy/README.md`, is the one place that describes the flow. Self-host stays on Docker Compose.
 
 **Tech Stack:** GitHub Actions, GHCR, Kamal 2.12.0 (hosted; architecture decision 39; installed as a gem in the deploy job, because Kamal's Docker image has no `infisical` CLI for `.kamal/secrets`), Docker Compose + Caddy 2 (self-host), Supabase (hosted project), PostHog (EU project), UptimeRobot, `pg_dump` + `rclone` to Cloudflare R2, Gradle (Android release builds in GitHub Actions), Chrome Web Store, Firefox Add-ons, Google Play Console, Dodo Payments, Infisical, Firebase (FCM); benchmark runner in Python (`uv`, `httpx`).
 
@@ -33,7 +33,7 @@
 
 1. Running migrations against the hosted project with a lane migration that conflicts with another lane's (same object name in two blocks), or one that is not additive: C-01 Step 4 and C-02 Step 2 apply all merged migrations to a fresh local Supabase twice and run the additive check before anything touches hosted.
 2. Two Telegram consumers on one token (Python bot still running) → `409 Conflict` from `getUpdates` and lost messages: C-07 stops the Python bot first and checks `getWebhookInfo`/logs.
-3. The api's web-bundle fallback serving `index.html` for API 404s (route order): C-04a smoke checks that `GET /v1/nope` returns JSON 404, not HTML.
+3. Unknown API routes return JSON 404, since the api serves no web app (decision 60): C-04a smoke checks that `GET /v1/nope` returns JSON 404.
 4. A test account, test data or a temporary setting (quota, budget, billing flag) left in the hosted project at launch: C-09 deletes test users and checks every default.
 5. Backups that can't be restored: C-04c restores the first dumps into a scratch local Supabase once. `pg_dump` ignores `-n` when `-t` is given, so D33's single `-n app -t auth.users` command would dump only `auth.users`; C-04c writes two dumps.
 
@@ -44,7 +44,9 @@
 ```mermaid
 graph LR
   C01[C-01 checkpoint merge + VPS setup + staging deploy] --> C02[C-02 final merge + all gates]
-  C02 --> C04a[C-04a deploy job + production settings]
+  C02 --> C04d[C-04d build, sign and publish images]
+  C04d --> C04a[C-04a staging and production pipeline + production settings]
+  C02 --> C04a
   C04a --> C04b[C-04b zero-error deploy under load]
   C04a --> C04c[C-04c monitoring, River, backups]
   C04a --> C03[C-03 end-to-end paths]
