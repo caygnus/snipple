@@ -137,7 +137,7 @@ The roadmap runs Phase A as one session; the tracks show what can overlap if a s
 **Media volume** (`MEDIA_DIR`, shared by api, worker, fetcher; files live for minutes):
 - `items/<item_id>/upload-audio` (raw upload, written by the API after sniffing), `items/<item_id>/frame-1.<jpg|png|webp>` … `frame-3` (uploaded or extracted frames), `items/<item_id>/audio.m4a` (prepared audio, written by the fetcher).
 - `imports/<import_id>/upload` (export file, written by the API).
-- Lane 1's pipeline deletes `items/<item_id>/` when processing ends (any final status). Lane 2's `media_sweep` deletes anything older than 24 h and import uploads of finished imports.
+- Lane 1's pipeline deletes `items/<item_id>/` when processing ends (any final status), and Lane 2's `fetch_item` does so when it ends without queuing the pipeline (decision 61: media is a cache, never backed up). Lane 2's `media_sweep` deletes anything older than 24 h and import uploads of finished imports.
 
 **Fetcher internal API** (Lane 2 owns; only Lane 2's `fetch_item` worker calls it):
 - `POST /fetch {url, want: "metadata"|"media", item_id}` → `{final_url, platform, kind: "video"|"image"|"text"|"page", entries: [yt-dlp JSON, display order, ≤20, trimmed], page?: {title, byline, excerpt, site_name, language, image_url, published_at?, modified_at?, text_partial}, duration_seconds, page_text, audio_file, frame_files, blocked, block_reason, error}` (file paths relative to `MEDIA_DIR`). Turning `entries` into `SavedPost` fields is the adapter's `FetchMapper` (A-08, D43), never `pkg/fetch`.

@@ -20,7 +20,7 @@ The same two images run hosted (Kamal) and self-hosted (Docker Compose), with se
   - `api` runs behind kamal-proxy with a `/healthz` check and draining.
   - `worker` has `stop_wait_time: 120`.
   - `fetcher` uses image `ghcr.io/caygnus/snipple-fetcher` on `fetchnet`, with no secrets.
-  - `egress-proxy` is an accessory; one shared `media` volume.
+  - `egress-proxy` is an accessory; one shared `media` volume, a cache that is not backed up and has no backup job (decision 61).
 - `.kamal/secrets` reads from Infisical (`--env=prod`). `.kamal/hooks/pre-deploy` runs `migrate` with only `MIGRATE_DATABASE_URL` and `APP_RW_PASSWORD`. A non-zero exit aborts the deploy.
 - `deploy/check-parity.ts`: image names and env names in `config/deploy.yml`, `deploy/compose.yaml` and `deploy/.env.example` agree.
 - `deploy/compose.yaml` services `migrate` (profile `tools`), `api`, `worker` (exactly one), `fetcher`, `egress-proxy`, `caddy`, each with the networks, volumes and limits in the plan's table.

@@ -28,6 +28,7 @@ A saved or imported link only becomes useful once we know what it is: its captio
 - timeout, fetch_failed → snooze `2^attempts` min, on the third `failed` + `CaptureError`. Transport error or 5xx → return the error; on the last River attempt `failed fetcher_unavailable` + `CaptureError`.
 - `gone` on an item that already has text (caption, transcript or page text) sets `source_gone_at` once (D48); the item goes `ready` when `processed_at` is set, else `queued` + `ProcessItem{text, Live}`.
 - A final status with no `process_item` on a `source = 'telegram'` item inserts `TelegramItemReady` in the same tx.
+- Delete `items/<id>/` after commit whenever the job ends in a final status without queuing `ProcessItem` (`failed`, `blocked` with no text); with `ProcessItem` queued, the pipeline deletes it (L1-08b); snoozes keep it (decision 61).
 - Live jobs at priority 1 in queue `live`, imports priority 3 in `bulk`; `ProcessItem.Live` copies `FetchItem.Live`.
 - Per-call timeouts come from `fetch.Client` (L2-01); the worker sets none.
 - Log `fetch_done` with no URLs; its `outcome` is `ok`, `blocked`, `gone` or `too_large`, and `error` for every other code (`private`, `unsupported`, `no_text`, `unsupported_media`, `timeout`, `fetch_failed`, `fetcher_unavailable`). No platform names anywhere in `internal/service/fetcher` or `internal/service/imports`.
