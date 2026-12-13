@@ -18,7 +18,7 @@
 
 Cross-user lookups go only through three SECURITY DEFINER functions in block 00700.
 
-**Tech Stack:** Go 1.27.1, `github.com/dodopayments/dodopayments-go` v1.129.0 (in `pkg/payments` only), Huma v2 (`humatest`), fx, pgx v5, sqlc, goose v3, River v0.51.2 (`rivertest`), zap, Phase A `internal/analytics` (PostHog), stdlib `crypto/hmac` (test signatures), `net/http/httptest` (fake Dodo API).
+**Tech Stack:** Go 1.27.5, `github.com/dodopayments/dodopayments-go` v1.129.0 (in `pkg/payments` only), Huma v2 (`humatest`), fx, pgx v5, sqlc, goose v3, River v0.51.2 (`rivertest`), zap, Phase A `internal/analytics` (PostHog), stdlib `crypto/hmac` (test signatures), `net/http/httptest` (fake Dodo API).
 
 **Spec:** `docs/architecture.md`: "Blocks and layers" (Payments row and rules), "Billing and quotas", "Account deletion", "Logging", "Product analytics, errors and flags (PostHog)", decisions 9, 11, 19, 33, 35 (PostHog replaces Sentry), 37 (soft delete). `docs/plans/phase-a-foundation.md`:
 - "Block and package ownership" (`pkg/payments` and `internal/service/billing` are Lane 7's);

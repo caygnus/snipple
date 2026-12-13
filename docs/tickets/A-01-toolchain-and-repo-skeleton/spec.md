@@ -17,7 +17,7 @@ The team gets one pinned toolchain and one repo layout, copied from kip, so ever
 ## What it must do
 
 - Copy kip's toolchain files and change names only. No new conventions.
-- `mise.toml` pins `node = "24"`, `go = "1.27.1"`, `golangci-lint = "2.16.0"`, `infisical = "0.43.138"`, `supabase = "3.6.0"`, `java = "temurin-21"`; bun comes from `packageManager` (`bun@1.4.2`, kip's pin), as in kip.
+- `mise.toml` pins `node = "24"`, `go = "1.27.5"`, `golangci-lint = "2.16.0"`, `infisical = "0.43.138"`, `supabase = "3.6.0"`, `java = "temurin-21"`; bun comes from `packageManager` (`bun@1.4.2`, kip's pin), as in kip.
 - Root `package.json` with workspaces `apps/*`, `packages/*`, `server` (globs, as kip), and the root scripts with these exact names: `gen`, `gen:check`, `lint`, `format`, `format:check`, `test`, `ci`, `db:reset`, `up`.
 - Two placeholder workspaces so Phase A builds and filters resolve before the client lanes start: `apps/web/package.json` (name `web`, one script `build` that writes `build/index.html`, so the server image builds in Phase A; L4B-02 replaces it) and `apps/android/package.json` (`{"name": "android", "private": true}`, no scripts, so `--filter='!android'` names a real package; L4A-01 replaces it).
 - `lint` and `ci` run turbo with `--filter='!android'`: push CI never runs Gradle.
