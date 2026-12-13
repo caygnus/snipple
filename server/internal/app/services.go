@@ -10,17 +10,21 @@ import (
 	"github.com/omkar273/snipple/server/internal/api"
 	accountapi "github.com/omkar273/snipple/server/internal/api/v1/account"
 	askapi "github.com/omkar273/snipple/server/internal/api/v1/ask"
+	exportapi "github.com/omkar273/snipple/server/internal/api/v1/export"
 	itemsapi "github.com/omkar273/snipple/server/internal/api/v1/items"
 	searchapi "github.com/omkar273/snipple/server/internal/api/v1/search"
 	"github.com/omkar273/snipple/server/internal/config"
 	domainaccount "github.com/omkar273/snipple/server/internal/domain/account"
+	domainexport "github.com/omkar273/snipple/server/internal/domain/export"
 	"github.com/omkar273/snipple/server/internal/domain/ports"
 	postgresaccount "github.com/omkar273/snipple/server/internal/repository/postgres/account"
+	postgresexport "github.com/omkar273/snipple/server/internal/repository/postgres/export"
 	"github.com/omkar273/snipple/server/internal/service"
 	"github.com/omkar273/snipple/server/internal/service/account"
 	"github.com/omkar273/snipple/server/internal/service/ai"
 	asksvc "github.com/omkar273/snipple/server/internal/service/ask"
 	"github.com/omkar273/snipple/server/internal/service/billing"
+	exportsvc "github.com/omkar273/snipple/server/internal/service/export"
 	"github.com/omkar273/snipple/server/internal/service/items"
 	mcptools "github.com/omkar273/snipple/server/internal/service/mcp"
 	"github.com/omkar273/snipple/server/internal/service/ops"
@@ -55,6 +59,9 @@ func ServiceModule() fx.Option { //nolint:ireturn // fx modules are only availab
 		fx.Annotate(postgresaccount.New, fx.As(new(domainaccount.Repository))),
 		account.New,
 
+		fx.Annotate(postgresexport.New, fx.As(new(domainexport.Repository))),
+		exportsvc.New,
+
 		provideHandlers,
 		provideRoutes,
 		provideWorkers,
@@ -65,10 +72,10 @@ func ServiceModule() fx.Option { //nolint:ireturn // fx modules are only availab
 
 func provideHandlers(
 	searcher ports.Searcher, saver *items.Saver, svc *items.Service, accounts *account.Service, cfg *config.Configuration,
-	asker *asksvc.Service,
+	asker *asksvc.Service, exporter *exportsvc.Service,
 ) []api.Handlers {
 	return []api.Handlers{
-		searchapi.Handlers(searcher), itemsapi.Handlers(saver, svc), accountapi.Handlers(accounts, cfg), askapi.Handlers(asker),
+		searchapi.Handlers(searcher), itemsapi.Handlers(saver, svc), accountapi.Handlers(accounts, cfg), askapi.Handlers(asker), exportapi.Handlers(exporter),
 	}
 }
 

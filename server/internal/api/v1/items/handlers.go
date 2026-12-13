@@ -138,28 +138,13 @@ func getItem(svc *itemsvc.Service) func(context.Context, *dto.GetItemInput) (*dt
 			return nil, err //nolint:wrapcheck // service errors are already classified
 		}
 
-		var structured *dto.Structured
-		if len(d.Structured) > 0 {
-			if err := json.Unmarshal(d.Structured, &structured); err != nil {
-				return nil, err //nolint:wrapcheck // a malformed stored column is a generic 500
-			}
+		item, err := v1.Item(d)
+		if err != nil {
+			return nil, err //nolint:wrapcheck // a malformed stored column is a generic 500
 		}
 
 		return &dto.GetItemOutput{Body: dto.ItemDetail{
-			Item: dto.Item{
-				ItemCard: v1.ItemCard(d.Card), CanonicalURL: d.CanonicalURL, Source: d.Source, ExternalID: d.ExternalID,
-				PublishedAt: d.PublishedAt, Extra: d.Extra, SummaryOriginal: d.SummaryOriginal,
-				KeyPoints: lo.Ternary(d.KeyPoints == nil, []string{}, d.KeyPoints), Language: d.Language,
-				ContentType: d.ContentType, Structured: structured, Caption: d.Caption, PageText: d.PageText,
-				Transcript: d.Transcript, OCRText: d.OCRText, Error: d.Error, CreatedAt: d.CreatedAt,
-				Collections: lo.Map(d.Folders, func(f items.Folder, _ int) dto.FolderRef {
-					return dto.FolderRef{ID: dto.FolderID(f.ID), Name: f.Name, Origin: f.Origin}
-				}),
-				Subtype: d.Subtype, SourceSummary: d.SourceSummary,
-				SourceTags: lo.Ternary(d.SourceTags == nil, []string{}, d.SourceTags), Community: d.Community,
-				SiteName: d.SiteName, EditedAt: d.EditedAt, TextPartial: d.TextPartial,
-				Card: d.Relations.Card, Quote: d.Relations.Quote, InReplyTo: d.Relations.InReplyTo,
-			},
+			Item:    item,
 			Related: cards(d.Related),
 		}}, nil
 	}

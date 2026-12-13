@@ -6,9 +6,17 @@ package dbgen
 
 import (
 	"context"
+
+	"github.com/google/uuid"
 )
 
 type Querier interface {
+	ExportCollectionLinks(ctx context.Context, userID uuid.UUID) ([]ExportCollectionLinksRow, error)
+	ExportCollections(ctx context.Context, userID uuid.UUID) ([]ExportCollectionsRow, error)
+	ExportItemFolders(ctx context.Context, arg ExportItemFoldersParams) ([]ExportItemFoldersRow, error)
+	ExportItems(ctx context.Context, arg ExportItemsParams) ([]ExportItemsRow, error)
+	ExportReminders(ctx context.Context, userID uuid.UUID) ([]ExportRemindersRow, error)
+	ExportUser(ctx context.Context, id uuid.UUID) (ExportUserRow, error)
 	Ping(ctx context.Context) (int32, error)
 }
 
