@@ -29,14 +29,14 @@ A free user needs a way to pay, and a paying user needs a way to manage or cance
 
 ## Gives
 
-- `func newHandlers(s *Service, rc *river.Client[pgx.Tx]) contract.Handlers` in group `"handlers"` (L7-05a adds `DodoWebhook` to it).
+- `func newHandlers(s *Service, rc *river.Client[pgx.Tx]) api.Handlers` in group `"handlers"` (L7-05a adds `DodoWebhook` to it).
 - `(s *Service) createCheckoutSession`, `(s *Service) createPortalSession`, `(s *Service) ensureCustomer(ctx, userID, u dbgen.GetBillingUserRow) (string, error)`.
 
 ## Uses
 
 - `GetBillingUser`, `SetCustomerIfNull` from L7-01.
 - `Service`, `newServiceForTest` from L7-03; `payments.Provider` (`CreateCustomer`, `Checkout`, `Portal`) from L7-02b; `dodotest` from L7-02a/L7-02b.
-- `contract.CreateCheckoutSessionInput/Output`, `contract.CreatePortalSessionInput/Output`, `contract.Err` from A-03; `auth.UserID(ctx)` from A-06; `billing.upgrade_enabled`, `cfg.WebAppURL()` from A-02.
+- `dto.CreateCheckoutSessionInput/Output`, `dto.CreatePortalSessionInput/Output`, `dto.Err` from A-03; `auth.UserID(ctx)` from A-06; `billing.upgrade_enabled`, `cfg.WebAppURL()` from A-02.
 
 ## Out of scope
 

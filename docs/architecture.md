@@ -375,8 +375,8 @@ legacy/python/     the current Python bot, until the Go server reaches parity; t
 
 ```
 internal/
-├── api/              router.go (contract.Merge of every lane's handlers), contract_test.go
-│   ├── dto/          request/response types, error shape, JSON schema (one file per area)
+├── api/              router.go (api.Merge of every lane's handlers), contract_test.go
+│   ├── dto/          request/response types, error shape, JSON schema (one file per area); never tested
 │   └── v1/           Huma handlers, one file or folder per feature: items/, search/, billing/, health.go
 ├── rest/middleware/  RequestLog, Recover, CORS, auth glue (Huma and net/http middleware)
 ├── service/<feature>/    business logic, fx.Module, jobs workers, tests (items, billing, pipeline, ...)
@@ -393,7 +393,7 @@ Where the old per-lane paths went (every doc and ticket uses the new ones):
 | `internal/<feature>/` (telegram, billing, fetcher, resurface, mcp, ai, imports, collections, pipeline, items, ask, public, quota, ops, export, search, account, admin) | `internal/service/<feature>/` |
 | `internal/<feature>/queries`, `dbgen` | `internal/repository/<feature>/queries`, `dbgen` |
 | `internal/<feature>/handlers` | `internal/api/v1/<feature>` |
-| `internal/contract` (`models`, `errors`, `jsonschema`, `ops_*`, `handlers`) | `internal/api/dto/*` and `internal/api/router.go` |
+| `internal/contract` (`models`, `errors`, `jsonschema`, `ops_*`, `handlers`) | types, `Err`/`APIError` and the JSON Schema in `internal/api/dto/*`; `Handlers`, `Merge`, `Register`, `OperationIDs` and the `<Op>Op()` definitions in `internal/api/*.go` (symbols: `dto.X` for types, `api.X` for those) |
 | `internal/ports`, `internal/jobs` | `internal/domain/ports`, `internal/domain/jobs` |
 | `internal/app/{obs,recover,cors}` | `internal/rest/middleware` (package `middleware`) |
 | `internal/app/health` | `internal/api/v1/health.go` (package `v1`) |
@@ -618,4 +618,4 @@ Decisions made with the user while reviewing the draft architecture. "User" mean
 | 51 | Plan fixes chosen by the owner: the web root `/` shows the landing page when signed out and Find when signed in (one route, not prerendered); the share sheet says "Saved to Snipple" with an optional "Add a note" action (decision 24 still holds: no required step); `listItems` gains `opened=false` and `sort=oldest`, `ItemCard` gains `opened_at`, and `bulkItems` returns the reminder ids it creates, for Clean-up mode; `billing.IsPaid(ctx, userID)` is the one paid check (true on self-host) | User, 2026-12-13 | One route avoids two pages claiming `/`; the brand voice owns user copy; Clean-up needs the server to find old unopened saves among thousands; one helper keeps the paid rule in one place. |
 | 52 | Audio over 10 minutes is truncated to its first 10 minutes, not rejected; at Dodo go-live, `BILLING_UPGRADE_ENABLED` is turned on first and the owner's real upgrade test runs right after (flag back off if it fails) | User, 2026-12-13 | The API never runs ffmpeg, and the fetcher already cuts at 600 s; checkout returns 409 while the flag is off, so the test can't run before it. |
 | 53 | Marker (ink, paper, highlighter yellow) is the default theme and brand again, with the chosen logo (split bookmark on ink, `docs/brand/logo.md`); Coral becomes one of the eight free Android themes. Supersedes decision 50's default; its destructive-action rule stays | User (brand session, 2026-12-13) | The logo's found half is the highlighter yellow; ink and paper carry the interface. |
-| 54 | Server code under `internal/` is laid out in Flexprice's layers (`api/{dto,v1}`, `rest/middleware`, `service/<feature>`, `domain/<feature>`, `repository/<feature>`) instead of one package per lane; each feature repeats its folder name in each layer so lanes edit disjoint paths; `pkg/<block>` blocks, `internal/{config,db,auth,analytics,reqctx,app}` and `cmd/snipple` are unchanged; a path-mapping table is in "Server layout" | User (owner), 2026-12-13 | The team knows Flexprice's structure; handlers, business logic and SQL are easy to find by layer. Cost: a feature spans four folders, so lane ownership is by folder name and `contract.Merge` stays the guard against two lanes setting one operation. Corrects the "one package per lane" wording of decisions 18 and 33 and the Repository layout. |
+| 54 | Server code under `internal/` is laid out in Flexprice's layers (`api/{dto,v1}`, `rest/middleware`, `service/<feature>`, `domain/<feature>`, `repository/<feature>`) instead of one package per lane; each feature repeats its folder name in each layer so lanes edit disjoint paths; `pkg/<block>` blocks, `internal/{config,db,auth,analytics,reqctx,app}` and `cmd/snipple` are unchanged; a path-mapping table is in "Server layout" | User (owner), 2026-12-13 | The team knows Flexprice's structure; handlers, business logic and SQL are easy to find by layer. Cost: a feature spans four folders, so lane ownership is by folder name and `api.Merge` stays the guard against two lanes setting one operation. Corrects the "one package per lane" wording of decisions 18 and 33 and the Repository layout. |

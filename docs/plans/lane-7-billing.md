@@ -97,7 +97,7 @@ Lane 7 owns no product feature F01-F17. It owns "billing", one of the README's "
 
 | Item | Phase A artifact / port / job | Implemented by | Used until then |
 |---|---|---|---|
-| Operations and `contract.Handlers` fields `CreateCheckoutSession`, `CreatePortalSession`, `DodoWebhook`; `contract.Err`; `UrlResponse` | A-03 | Phase A | — (frozen at A-GATE) |
+| Operations and `api.Handlers` fields `CreateCheckoutSession`, `CreatePortalSession`, `DodoWebhook`; `dto.Err`; `UrlResponse` | A-03 | Phase A | — (frozen at A-GATE) |
 | `app.users` columns `plan`, `dodo_customer_id`, `dodo_subscription_id`, `subscription_status`, `plan_updated_at`, `email`; `app.payment_events(webhook_id, type, received_at)` | A-04 | Phase A | — |
 | `db.WithUser`, `db.WithSystem`, `testdb.New`, `Env.NewUser`, `Env.Owner` | A-05 | Phase A | — |
 | `jobs.RequeueOverQuota` (unique `ByArgs` among unfinished states), `jobs.MonthlyQuotaReset`, `jobs.ProcessItem` (with `Live bool`) | A-07 | Phase A | — |

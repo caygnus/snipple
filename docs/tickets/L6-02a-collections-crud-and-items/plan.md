@@ -14,11 +14,11 @@ Split from L6-02 (folder outcomes are in L6-02b). Depends on: A-GATE · Blocks: 
 **Files:** create `server/internal/service/collections/{handlers.go,queries.sql,handlers_test.go,testapi_test.go}`; modify `server/internal/service/collections/module.go`; regenerate `server/internal/repository/collections/dbgen/`.
 
 **Interfaces:**
-- Produces `collections.New(pool *pgxpool.Pool, cfg *config.Configuration, logger *zap.Logger) contract.Handlers`. It sets `ListCollections`, `CreateCollection`, `UpdateCollection`, `DeleteCollection`, `AddCollectionItems`, `RemoveCollectionItem`, `PublishCollection` and `UnpublishCollection` (the last two in L6-03).
+- Produces `collections.New(pool *pgxpool.Pool, cfg *config.Configuration, logger *zap.Logger) api.Handlers`. It sets `ListCollections`, `CreateCollection`, `UpdateCollection`, `DeleteCollection`, `AddCollectionItems`, `RemoveCollectionItem`, `PublishCollection` and `UnpublishCollection` (the last two in L6-03).
 - `module.go`: `fx.Provide(fx.Annotate(New, fx.ResultTags(`group:"handlers"`)))`.
 - `Collection.public_url = cfg.Server.PublicURL + "/c/" + slug`. `item_count` counts active `collection_items` whose item is active. The list shows active collections only, ordered by `created_at desc`. Every collection lookup filters `record_status = 'active'`, so an archived collection answers 404.
 - `DeleteCollection` and `RemoveCollectionItem` archive the row (`record_status = 'archived'`); repeating either → 404. Archiving a collection leaves its links and slug alone: the public view already hides archived collections.
-- Errors: a unique violation (`23505`) on the partial unique index `(user_id, lower(name)) where record_status = 'active'` (A-04) (an archived collection's name can be reused) → `contract.Err(409, "name_taken", …)`. An unknown or foreign collection → 404. A name empty after trimming → 422.
+- Errors: a unique violation (`23505`) on the partial unique index `(user_id, lower(name)) where record_status = 'active'` (A-04) (an archived collection's name can be reused) → `dto.Err(409, "name_taken", …)`. An unknown or foreign collection → 404. A name empty after trimming → 422.
 - `AddCollectionItems` first loads the collection under RLS (404 if not visible). It then inserts with `insert into app.collection_items (collection_id, item_id, user_id) select @collection_id, i.id, app.current_user_id() from app.items i where i.id = any(@item_ids) and i.record_status = 'active' on conflict (collection_id, item_id) do update set record_status = 'active', added_by = 'user'`, so re-adding an archived link reactivates it and an owner's add turns an `auto` link into a `user` one. The `select` is filtered by RLS, so another user's item ids are dropped without an error, and the response is 204.
 - `outcomes` (A-03 `Collection.outcomes`, `[]string`, always present): every query that returns a collection row selects this column, and the one row → `Collection` mapper copies it, so L6-03's publish and unpublish get it too:
   ```sql
@@ -33,7 +33,7 @@ Split from L6-02 (folder outcomes are in L6-02b). Depends on: A-GATE · Blocks: 
                         and i.structured->'places' <> '[]'::jsonb) then 'map' end
   ], null)::text[] as outcomes
   ```
-- `testapi_test.go`: `newTestAPI(t, h contract.Handlers, userID uuid.UUID) humatest.TestAPI`. It registers through `contract.Register` and adds a middleware that sets `auth.WithUserID`. Each Lane 6 package keeps its own copy (about 10 lines), because test files can't be imported across packages.
+- `testapi_test.go`: `newTestAPI(t, h api.Handlers, userID uuid.UUID) humatest.TestAPI`. It registers through `api.Register` and adds a middleware that sets `auth.WithUserID`. Each Lane 6 package keeps its own copy (about 10 lines), because test files can't be imported across packages.
 
 - [ ] **Step 1: Failing tests** (humatest, `testdb`):
   - `TestCreateAndListCollection`: create `"Recipes"` → 201, `item_count 0`, no `public_slug`. A second create with `"Recipes"` → 409 with `code = "name_taken"`. List → 1 entry.

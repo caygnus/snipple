@@ -14,7 +14,7 @@ Split from L6-02 (CRUD and items are in L6-02a). Depends on: L6-02a, L7-03 (`bil
 **Files:** create `server/internal/service/collections/outcome.go`, `server/internal/service/collections/outcome_test.go`; modify `server/internal/service/collections/{queries.sql,module.go}`; regenerate `server/internal/repository/collections/dbgen/`.
 
 **Interfaces:**
-- `collections.NewOutcome(pool *pgxpool.Pool, bill *billing.Service) contract.Handlers` sets only `GetFolderOutcome` (A-03's `getFolderOutcome`), so `collections.New` (L6-02a) keeps its signature; `module.go` adds `fx.Provide(fx.Annotate(NewOutcome, fx.ResultTags(`group:"handlers"`)))` and `contract.Merge` joins the two field-wise. Tests use L6-02a's `newTestAPI` with `NewOutcome`'s handlers.
+- `collections.NewOutcome(pool *pgxpool.Pool, bill *billing.Service) api.Handlers` sets only `GetFolderOutcome` (A-03's `getFolderOutcome`), so `collections.New` (L6-02a) keeps its signature; `module.go` adds `fx.Provide(fx.Annotate(NewOutcome, fx.ResultTags(`group:"handlers"`)))` and `api.Merge` joins the two field-wise. Tests use L6-02a's `newTestAPI` with `NewOutcome`'s handlers.
 - Contract types (A-03 adds them; lane overview "Contract changes requested" 2):
   ```go
   type OutcomeItem struct {
@@ -32,7 +32,7 @@ Split from L6-02 (CRUD and items are in L6-02a). Depends on: L6-02a, L7-03 (`bil
 - Handler, in order:
   1. `db.WithUser`: load the folder (L6-02a's active-collection lookup; not visible → 404), then query `OutcomeRows`: `select i.id, i.structured->'recipe'->'ingredients' as ingredients, i.structured->'places' as places from app.collection_items ci join app.items i on i.id = ci.item_id where ci.collection_id = @id and ci.record_status = 'active' and i.record_status = 'active' order by i.saved_at, i.id`. Non-array JSON is treated as empty.
   2. Build both outcomes in Go (below) and the counts: `recipes` = rows with at least one ingredient string, `ingredients` = `len(shopping rows)`, `places` = `len(place rows)`; `kinds` = `shopping_list` if `recipes > 0`, then `map` if `places > 0`.
-  3. `bill.IsPaid(ctx, auth.UserID(ctx))` (L7-03, decision 51): error → 500; `false` → `contract.ErrPaidFeature("Folder outcomes are on the paid plan.", kinds, counts)`.
+  3. `bill.IsPaid(ctx, auth.UserID(ctx))` (L7-03, decision 51): error → 500; `false` → `dto.ErrPaidFeature("Folder outcomes are on the paid plan.", kinds, counts)`.
   4. 200 with the requested kind's rows; `maps_urls` set only for `map` (`[]` for `shopping_list`).
 
 **Folder outcomes (D48, architecture decision 48) (paid when `BILLING=on`):**

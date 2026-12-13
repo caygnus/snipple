@@ -35,7 +35,7 @@
 2. A table added later by a lane without RLS: A-09's catalog test fails for any `app` table without RLS and a policy (allowlist: `ai_spend`, `payment_events`, `fetch_pacing`, `goose_db_version`).
 3. Supabase OAuth tokens (MCP) must not work on the REST API, and app session tokens must not work on `/mcp`: A-06 tests both directions.
 4. SECURITY DEFINER functions are callable by PUBLIC by default: A-04 revokes, A-09 tests that `anon` cannot call them through PostgREST.
-5. Two lanes supplying a handler for the same operation: `contract.Merge` fails at start naming the operation, and `TestModesResolve` (A-07) catches it in CI.
+5. Two lanes supplying a handler for the same operation: `api.Merge` fails at start naming the operation, and `TestModesResolve` (A-07) catches it in CI.
 
 ---
 

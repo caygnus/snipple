@@ -28,7 +28,7 @@ Tapping the digest notification opens a screen that lists that week's saves, and
 
 ## Gives
 
-- The `GetLatestDigest` and `MarkDigestOpened` fields on the `contract.Handlers` that `resurface.NewHandlers` returns.
+- The `GetLatestDigest` and `MarkDigestOpened` fields on the `api.Handlers` that `resurface.NewHandlers` returns.
 
 ## Uses
 

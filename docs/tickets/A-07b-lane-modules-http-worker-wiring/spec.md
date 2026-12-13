@@ -36,7 +36,7 @@ Every lane package must already be listed in the binary, with the HTTP and worke
 
 ## Uses
 
-- `contract.NewAPI`, `Merge`, `Register`, `Handlers` from A-03.
+- `api.NewAPI`, `Merge`, `Register`, `Handlers` from A-03.
 - `db.Open`, `db.WithUser`, `testdb` from A-05; `runMigrate` from A-04.
 - `auth.NewVerifier`, `auth.JWTConfig`, `auth.HumaMiddleware`, `authjwt.Module` from A-06.
 - `config`, `analytics` (`analytics.New`, `analytics.UsageOptOut`), `middleware.RequestLog`, `middleware.Recover`, `v1.Health`, `run` from A-02.

@@ -34,7 +34,7 @@ The import screen needs to upload an export, see which platform it came from, an
 
 - `CreateImport`, `ListImports`, `GetImport`, `ListPlatforms` handlers (group `"handlers"`) and the icon route.
 - `detect(r io.ReaderAt, size int64, filename string, reg *sources.Registry) (slug, format string, err error)`, `ErrUnrecognised`.
-- `newHandlers(pool, rc, reg, store, cfg, an, logger) contract.Handlers`.
+- `newHandlers(pool, rc, reg, store, cfg, an, logger) api.Handlers`.
 
 ## Uses
 

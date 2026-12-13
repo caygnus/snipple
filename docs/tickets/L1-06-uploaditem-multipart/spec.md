@@ -28,12 +28,12 @@ When a client already has the audio or screenshots of a post (the extension, a p
 
 ## Gives
 
-- Handler `UploadItem` for `contract.UploadItemInput`, and the `writeMedia` function it passes to `save`.
+- Handler `UploadItem` for `dto.UploadItemInput`, and the `writeMedia` function it passes to `save`.
 
 ## Uses
 
 - `(*Saver).save`, `saveInput`, `firstJob` and the rate limiter from L1-05.
-- `contract.UploadItemInput` from A-03; `*media.Store` (`Put`, `ErrTooLarge`) from A-07.
+- `dto.UploadItemInput` from A-03; `*media.Store` (`Put`, `ErrTooLarge`) from A-07.
 
 ## Out of scope
 

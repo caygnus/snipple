@@ -14,11 +14,11 @@ Depends on: L7-01, L7-03 · Blocks: L7-09 · Parallel with: L7-05a, L7-05b, L7-0
 
 **Files**
 - Create: `server/internal/service/billing/checkout.go`, `server/internal/service/billing/checkout_test.go`
-- Modify: `server/internal/service/billing/module.go`. Add `newHandlers(s *Service, rc *river.Client[pgx.Tx]) contract.Handlers` into group `"handlers"`, setting `CreateCheckoutSession` and `CreatePortalSession`.
+- Modify: `server/internal/service/billing/module.go`. Add `newHandlers(s *Service, rc *river.Client[pgx.Tx]) api.Handlers` into group `"handlers"`, setting `CreateCheckoutSession` and `CreatePortalSession`.
 
 **Interfaces**
-- Consumes: `auth.UserID(ctx)`, `contract.CreateCheckoutSessionInput/Output`, `contract.CreatePortalSessionInput/Output`, `contract.Err`, `payments.Provider`.
-- Produces: `func (s *Service) createCheckoutSession(ctx context.Context, _ *contract.CreateCheckoutSessionInput) (*contract.CreateCheckoutSessionOutput, error)`, `func (s *Service) createPortalSession(ctx context.Context, _ *contract.CreatePortalSessionInput) (*contract.CreatePortalSessionOutput, error)`, `func (s *Service) ensureCustomer(ctx context.Context, userID uuid.UUID, u dbgen.GetBillingUserRow) (string, error)`.
+- Consumes: `auth.UserID(ctx)`, `dto.CreateCheckoutSessionInput/Output`, `dto.CreatePortalSessionInput/Output`, `dto.Err`, `payments.Provider`.
+- Produces: `func (s *Service) createCheckoutSession(ctx context.Context, _ *dto.CreateCheckoutSessionInput) (*dto.CreateCheckoutSessionOutput, error)`, `func (s *Service) createPortalSession(ctx context.Context, _ *dto.CreatePortalSessionInput) (*dto.CreatePortalSessionOutput, error)`, `func (s *Service) ensureCustomer(ctx context.Context, userID uuid.UUID, u dbgen.GetBillingUserRow) (string, error)`.
 
 Behaviour:
 - **Checkout:**
@@ -38,7 +38,7 @@ Behaviour:
   - `TestCheckoutPaidUserGetsPortal`: user `plan='paid', subscription_status='active', dodo_customer_id='cus_X'` → the portal URL; `POST /checkouts` count 0.
   - `TestCheckoutUpgradeDisabled` (D34): `BILLING_UPGRADE_ENABLED=false` → 409 `upgrade_unavailable`; no request reaches the fake.
   - `TestPortalNoCustomer` → 409 `no_customer`.
-  - `TestBillingOffEndpoints404`: `humatest` API with `contract.Register(api, newHandlers(s, nil))` and `BILLING=off` → `POST /v1/billing/checkout` and `POST /v1/billing/portal` → 404, body `code == "billing_disabled"`.
+  - `TestBillingOffEndpoints404`: `humatest` API with `api.Register(api, newHandlers(s, nil))` and `BILLING=off` → `POST /v1/billing/checkout` and `POST /v1/billing/portal` → 404, body `code == "billing_disabled"`.
   - `TestIsolationCheckoutUsesOwnCustomer`: A has `cus_A`; B's checkout creates `cus_test_1` and never sends `cus_A`.
   - `TestCheckoutProviderDown`: `Fail("POST", "/customers", 503, 2)` → error; no customer id stored.
 - [ ] Step 2: `cd server && go test ./internal/service/billing/ -run 'Checkout|Portal|BillingOffEndpoints' -count=1` → FAIL.

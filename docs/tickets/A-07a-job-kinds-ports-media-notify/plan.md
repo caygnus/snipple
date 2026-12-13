@@ -10,7 +10,7 @@
 
 ### A-07a: Job kinds, ports, media and notify
 
-Split from A-07 (part 1 of 2; A-07b is the modules, HTTP and worker wiring and the modes). Depends on: A-03 (`contract.ItemCard`), A-05 (`testdb`, River tables) · Blocks: A-07b, A-14 · Parallel with: A-06, A-09 · Size: 1 h
+Split from A-07 (part 1 of 2; A-07b is the modules, HTTP and worker wiring and the modes). Depends on: A-03 (`dto.ItemCard`), A-05 (`testdb`, River tables) · Blocks: A-07b, A-14 · Parallel with: A-06, A-09 · Size: 1 h
 
 **Files:**
 - Create: `server/pkg/media/{media.go,module.go,README.md,media_test.go}`, `server/pkg/notify/{notify.go,README.md}`, `server/pkg/notify/fcm/module.go` and `server/pkg/notify/telegram/module.go` (empty `var Module = fx.Module("notify/fcm")` / `fx.Module("notify/telegram")`; L6-07 and L3-03a fill them and add READMEs), empty block skeletons (`module.go` with `var Module = fx.Module("<block>")` + `README.md` stating the interface from architecture.md "Blocks and layers") for `server/pkg/{ai,hybridsearch,fetch,mcpgw,payments}`, `server/internal/domain/jobs/{jobs.go,middleware.go,jobs_test.go,middleware_test.go}`, `server/internal/domain/ports/ports.go`, `server/internal/domain/ports/portstest/{fakes.go,fakes_test.go}`.
@@ -82,11 +82,11 @@ type SearchParams struct {
     Query string; Mode string; Limit int
     Platforms []string; Author, Tag string; CollectionID *uuid.UUID; From, To *time.Time
 }
-type SearchResult struct { Items []contract.ItemCard; Scores []float64; ModeUsed string; FellBackToKeyword bool }
+type SearchResult struct { Items []dto.ItemCard; Scores []float64; ModeUsed string; FellBackToKeyword bool }
 type Searcher interface { // Lane 1 (search)
     Search(ctx context.Context, userID uuid.UUID, p SearchParams) (SearchResult, error)
     // Related: up to n nearest items saved before itemID (exact cosine); empty when itemID has no embedding yet.
-    Related(ctx context.Context, userID, itemID uuid.UUID, n int) ([]contract.ItemCard, error)
+    Related(ctx context.Context, userID, itemID uuid.UUID, n int) ([]dto.ItemCard, error)
 }
 
 type SaveRequest struct { // CreateItemRequest's fields (A-03), plus Note for callers that build no SavedPost note (Telegram)
@@ -112,7 +112,7 @@ type TelegramSender interface { // Lane 3; (false, nil) when the user has no lin
 
 - `portstest` (one shape for every fake: exported `Calls` recorded in order, scripted results and errors as exported fields set before use; a `sync.Mutex` makes each fake safe across goroutines; read `Calls` after the code under test returns):
   - `FakeSaver{Calls []SaveCall; ErrFor map[string]error; PanicOn string; Result ports.SaveResult}` with `SaveCall{UserID uuid.UUID; Req ports.SaveRequest}`: `ErrFor` is keyed by `Req.Post.URL`; `PanicOn` is a URL whose call panics (to test recover paths); otherwise returns `Result`, or when `Result.ItemID` is zero, `SaveResult{ItemID: uuid.NewV7(), Status: "queued"}`.
-  - `FakeSearcher{Calls []SearchCall; Results []ports.SearchResult; Err error; RelatedCalls []RelatedCall; Related []contract.ItemCard}` with `SearchCall{UserID uuid.UUID; Params ports.SearchParams}`, `RelatedCall{UserID, ItemID uuid.UUID; N int}`: call i returns `Results[i]` (the last one repeats; zero value when empty) or `Err`; `Related` returns at most `N` of `Related`.
+  - `FakeSearcher{Calls []SearchCall; Results []ports.SearchResult; Err error; RelatedCalls []RelatedCall; Related []dto.ItemCard}` with `SearchCall{UserID uuid.UUID; Params ports.SearchParams}`, `RelatedCall{UserID, ItemID uuid.UUID; N int}`: call i returns `Results[i]` (the last one repeats; zero value when empty) or `Err`; `Related` returns at most `N` of `Related`.
   - `FakeAI{CompleteCalls []ports.CompleteRequest; Responses []ports.CompleteResponse; CompleteErr error; EmbedCalls [][]string; EmbedErr error; Transcript ports.Transcript; TranscribeCalls []string; TranscribeErr error}`: `Complete` returns `Responses[i]` (last repeats) or `CompleteErr`; `Embed` is deterministic (SHA-256 of each text expanded to 1024 floats, normalised to unit length) unless `EmbedErr`; `Transcribe` records the path and returns `Transcript` or `TranscribeErr`.
   - `FakeQuota{Calls []QuotaCall; Refuse map[ports.QuotaKind]bool; Err error}` with `QuotaCall{UserID uuid.UUID; Kind ports.QuotaKind; N int64; Record bool}`: `Reserve` returns `!Refuse[kind]` or `Err`; `Record` never refuses.
   - `FakeBilling{Calls []uuid.UUID; Err error}`.

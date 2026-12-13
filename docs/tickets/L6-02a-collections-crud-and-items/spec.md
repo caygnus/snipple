@@ -30,13 +30,13 @@ People group saves into Folders (called `collections` in the API) and later shar
 
 ## Gives
 
-- `collections.New(pool *pgxpool.Pool, cfg *config.Configuration, logger *zap.Logger) contract.Handlers`
+- `collections.New(pool *pgxpool.Pool, cfg *config.Configuration, logger *zap.Logger) api.Handlers`
 - `module.go`: `fx.Provide(fx.Annotate(New, fx.ResultTags(`group:"handlers"`)))`
-- Test helper `newTestAPI(t, h contract.Handlers, userID uuid.UUID) humatest.TestAPI` in `testapi_test.go` (L6-02b and L6-03 reuse it in the same package).
+- Test helper `newTestAPI(t, h api.Handlers, userID uuid.UUID) humatest.TestAPI` in `testapi_test.go` (L6-02b and L6-03 reuse it in the same package).
 
 ## Uses
 
-- `contract.Handlers`, `Collection` (with `origin`, and `outcomes` from the lane overview's "Contract changes requested" 2), `contract.Err`, `contract.Register` from A-03.
+- `api.Handlers`, `Collection` (with `origin`, and `outcomes` from the lane overview's "Contract changes requested" 2), `dto.Err`, `api.Register` from A-03.
 - `auth.WithUserID` from A-06; `db.WithUser`, `testdb` from A-05.
 - The `collections` and `collection_items` tables, their partial unique index and same-owner foreign keys from A-04.
 - The empty `collections` module from A-07.

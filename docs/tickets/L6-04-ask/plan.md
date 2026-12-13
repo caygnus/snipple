@@ -15,7 +15,7 @@ Depends on: A-GATE, L1-15 (`textclean.Clean`) · Blocks: L6-11 · Parallel with:
 
 **Interfaces:**
 - Consumes `ports.Searcher`, `ports.AI`, `ports.Quota`, `*analytics.Client` (A-02) and `textclean.Clean` (L1-15).
-- Produces `ask.New(pool *pgxpool.Pool, s ports.Searcher, ai ports.AI, q ports.Quota, cfg *config.Configuration, an *analytics.Client, logger *zap.Logger) contract.Handlers`, which sets `Ask`.
+- Produces `ask.New(pool *pgxpool.Pool, s ports.Searcher, ai ports.AI, q ports.Quota, cfg *config.Configuration, an *analytics.Client, logger *zap.Logger) api.Handlers`, which sets `Ask`.
 - `buildPrompt(question string, items []askItem) (system, prompt string)` and `parseAnswer(text string, n int) (answer string, cited []int)`.
 
 **Flow:**

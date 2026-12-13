@@ -14,7 +14,7 @@ Split from L6-08 (the push helper and reminder worker are L6-08b). Depends on: L
 **Files:** create `server/internal/service/resurface/{handlers.go,queries.sql,handlers_test.go,testapi_test.go}`; modify `server/internal/service/resurface/module.go`; generate `server/internal/repository/resurface/dbgen/`.
 
 **Interfaces:**
-- `resurface.NewHandlers(pool *pgxpool.Pool, rc *river.Client[pgx.Tx], an *analytics.Client, logger *zap.Logger) contract.Handlers` sets `CreateReminder`, `ListReminders`, `DeleteReminder`, `RegisterDevice` and `UnregisterDevice` (the digest operations come in L6-09c). `module.go`: `fx.Provide(fx.Annotate(NewHandlers, fx.ResultTags(`group:"handlers"`)))`.
+- `resurface.NewHandlers(pool *pgxpool.Pool, rc *river.Client[pgx.Tx], an *analytics.Client, logger *zap.Logger) api.Handlers` sets `CreateReminder`, `ListReminders`, `DeleteReminder`, `RegisterDevice` and `UnregisterDevice` (the digest operations come in L6-09c). `module.go`: `fx.Provide(fx.Annotate(NewHandlers, fx.ResultTags(`group:"handlers"`)))`.
 - `createReminder`:
   - Exactly one of `days` or `due_at` must be given, else 422 `days_or_due_at`.
   - `due = now + days×24h`, or `due_at`, which must satisfy `now < due_at ≤ now + 366 days`, else 422 `invalid_due_at`.
@@ -24,7 +24,7 @@ Split from L6-08 (the push helper and reminder worker are L6-08b). Depends on: L
 - `deleteReminder`: archives the active reminder; 0 rows → 404; logs `reminder_deleted`.
 - `registerDevice`: `select app.claim_device($1)` inside `WithUser` → 204 (reactivates an archived token row).
 - `unregisterDevice`: archives the caller's row with that `fcm_token` → 204 whether or not a row existed.
-- `testapi_test.go`: `newTestAPI(t, h contract.Handlers, userID uuid.UUID) humatest.TestAPI`, the same 10 lines as L6-02a's.
+- `testapi_test.go`: `newTestAPI(t, h api.Handlers, userID uuid.UUID) humatest.TestAPI`, the same 10 lines as L6-02a's.
 
 - [ ] **Step 1: Failing tests** (`analytics.Nop()` except where a test says fake PostHog: `analytics.New` against a fake PostHog `httptest` server, as in L1-02's `TestQuotaRefusedTracked`):
   - `TestCreateReminderDays`: `{days: 3}` → 201 with `due_at ≈ now+72h` (±5 s) and `item.id` = the item. `rivertest.RequireInserted(ctx, t, riverpgxv5.New(pool), &jobs.SendReminder{}, &rivertest.RequireInsertedOpts{ScheduledAt: due})` passes. Fake PostHog got one `reminder_set` with props exactly `{source: "app"}`.

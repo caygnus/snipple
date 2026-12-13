@@ -19,7 +19,7 @@ Dodo retries and reorders webhooks, and a user can re-subscribe or delete their 
 
 - Add the stale-subscription guard to `applySubscription`: if the stored `dodo_subscription_id` is set and differs from `sub.ID`, the stored status is `active`, and `sub.Status` is not `active`, change nothing (Review Focus 2).
 - Out-of-order events end in Dodo's state: `cancelled` then `active`, both re-fetching `active` → `paid`, `active`, `paid_until=2027-02-15`; `active` then `expired` with a past `paid_until` → `free`, `expired`.
-- Provider down (`GET /subscriptions` 500 on both attempts): the handler returns the raw error (not `contract.Err`), so the response is 500 with `code == "internal_error"`, no `payment_events` row, user unchanged, no `plan_changed`; a later redelivery → 200 and applied.
+- Provider down (`GET /subscriptions` 500 on both attempts): the handler returns the raw error (not `dto.Err`), so the response is 500 with `code == "internal_error"`, no `payment_events` row, user unchanged, no `plan_changed`; a later redelivery → 200 and applied.
 - Deleted user (D16): an event for a removed user → 200, event recorded, no provider call, no `app.users` row recreated.
 - Old subscription (Review Focus 2): stored `sub_B` `active`; a late `subscription.expired` for `sub_A` (fake returns `expired`) → 200, recorded, row unchanged.
 - Two deliveries for one user at once (`wh_c1` `on_hold`, `wh_c2` `active`; the fake answers `on_hold` to the first `GET` and `active` after) are serialised by the row lock; the final status is `active` (Review Focus 3).

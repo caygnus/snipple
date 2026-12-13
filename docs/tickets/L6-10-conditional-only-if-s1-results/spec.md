@@ -19,7 +19,7 @@ Run this ticket only if spike S1 finds that Supabase's OAuth server can't serve 
 - Migration `00601_api_tokens.sql`: table `app.api_tokens` (`id` default `app.uuid_v7()`, `user_id` cascade, `name` 1..100, `token_hash bytea unique`, `record_status`, `created_at`, `last_used_at`, `metadata jsonb not null default '{}'`), RLS and owner policy `api_tokens_owner`.
 - Function `app.user_for_api_token(p_hash bytea) returns uuid`: sets `last_used_at` on the active row and returns its `user_id`; security definer with the usual revoke and grant.
 - Token: `"sb_" + strings.ToLower(rand.Text())`, stored only as `sha256`, shown once by `createToken`.
-- Contract (this ticket owns it, reviewed by the integration owner before merge, under the shared-files rule in `docs/plans/README.md`): add `listTokens` GET `/v1/tokens`, `createToken` POST `/v1/tokens`, `revokeToken` DELETE `/v1/tokens/{id}` (the routes A-03 pre-named) with schemas `ApiToken {id, name, created_at, last_used_at?}` and `CreatedApiToken {id, name, token}`, the three `contract.Handlers` fields and the three ids in `contract.OperationIDs()`; A-03's `TestEveryOperationRegistered` then expects 44 operations. Run `bun run gen`. Add the `api_tokens` fixture line to A-09's `CrossUser` test.
+- Contract (this ticket owns it, reviewed by the integration owner before merge, under the shared-files rule in `docs/plans/README.md`): add `listTokens` GET `/v1/tokens`, `createToken` POST `/v1/tokens`, `revokeToken` DELETE `/v1/tokens/{id}` (the routes A-03 pre-named) with schemas `ApiToken {id, name, created_at, last_used_at?}` and `CreatedApiToken {id, name, token}`, the three `api.Handlers` fields and the three ids in `api.OperationIDs()`; A-03's `TestEveryOperationRegistered` then expects 44 operations. Run `bun run gen`. Add the `api_tokens` fixture line to A-09's `CrossUser` test.
 - `listTokens` → active tokens `{id, name, created_at, last_used_at?}[]`, newest first.
 - `createToken {name}`: `name` trimmed, 1..100 runes, else 422 → 201 `{id, name, token}`. No per-user token limit and no name uniqueness in v1.
 - `revokeToken` archives → 204; unknown, foreign or already revoked → 404.
@@ -34,14 +34,14 @@ Run this ticket only if spike S1 finds that Supabase's OAuth server can't serve 
 
 - Table `app.api_tokens` and function `app.user_for_api_token(p_hash bytea) returns uuid`.
 - The three token operations, `ApiToken` and `CreatedApiToken` in `internal/api`, `api/openapi.yaml` and `@snipple/api-client` (L4B-12 codes against them).
-- `mcp.NewTokenHandlers(pool *pgxpool.Pool, logger *zap.Logger) contract.Handlers` (sets `ListTokens`, `CreateToken`, `RevokeToken`).
+- `mcp.NewTokenHandlers(pool *pgxpool.Pool, logger *zap.Logger) api.Handlers` (sets `ListTokens`, `CreateToken`, `RevokeToken`).
 - `apiTokens` (`mcpgw.TokenChecker`) wired into `mcpgw.Config.ExtraTokens`.
 
 ## Uses
 
 - `mcpgw.TokenChecker` and `Config.ExtraTokens` from L6-05; `internal/service/mcp` module and config from L6-06.
 - `migration_test.go` from L6-01.
-- `internal/api` (A-03: `OperationIDs()`, `TestEveryOperationRegistered`, `ops_find.go`, `handlers.go`) and A-09's `isolation_test.go` fixture builder, edited here with the integration owner's review.
+- `internal/api` (A-03: `OperationIDs()`, `ops_find.go`, `handlers.go`) and A-09's `isolation_test.go` fixture builder, edited here with the integration owner's review.
 - The go/no-go answer in `docs/research/s1-results.md` (A-12).
 
 ## Out of scope
@@ -51,7 +51,7 @@ Run this ticket only if spike S1 finds that Supabase's OAuth server can't serve 
 
 ## Done when
 
-`cd server && go test ./internal/service/mcp/ ./internal/service/resurface/ -run 'Token' -count=1 && go test ./internal/api/ -run TestEveryOperationRegistered -count=1 && go test ./internal/db/ -run 'RLS|SecurityDefiner|CrossUser' -count=1` → `ok` for each package.
+`cd server && go test ./internal/service/mcp/ ./internal/service/resurface/ -run 'Token' -count=1 && go test ./internal/api/ -count=1 && go test ./internal/db/ -run 'RLS|SecurityDefiner|CrossUser' -count=1` → `ok` for each package.
 
 ## Read first
 
