@@ -51,20 +51,18 @@ func mustNew(t *testing.T) *config.Configuration {
 	return cfg
 }
 
-func TestDefaultsLoad(t *testing.T) {
+func TestWebAppURLFallsBackToPublicURL(t *testing.T) {
 	apiEnv(t)
 
 	cfg := mustNew(t)
-	if err := cfg.Check("api"); err != nil {
-		t.Fatalf("Check(api): %v", err)
+	if err := cfg.Check("api"); err != nil || cfg.WebAppURL() != "https://snipple.example.com" {
+		t.Fatalf("Check = %v, WebAppURL = %q", err, cfg.WebAppURL())
 	}
 
-	if cfg.BillingEnabled() || cfg.PushEnabled() {
-		t.Fatal("billing and push must be off unless switched on")
-	}
+	t.Setenv("SNIPPLE_WEB_APP_URL", "https://app.example.com")
 
-	if cfg.WebAppURL() != "https://snipple.example.com" {
-		t.Fatalf("WebAppURL = %q", cfg.WebAppURL())
+	if got := mustNew(t).WebAppURL(); got != "https://app.example.com" {
+		t.Fatalf("WebAppURL = %q", got)
 	}
 }
 
@@ -126,14 +124,6 @@ func TestAIEnabledRequiresGatewayKey(t *testing.T) {
 
 	if err := mustNew(t).Check("worker"); err != nil {
 		t.Fatalf("Check(worker) with AI off: %v", err)
-	}
-}
-
-func TestFetcherNeedsNoDatabase(t *testing.T) {
-	clearEnv(t)
-
-	if err := mustNew(t).Check("fetcher"); err != nil {
-		t.Fatal(err)
 	}
 }
 

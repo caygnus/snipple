@@ -1,7 +1,6 @@
 package app_test
 
 import (
-	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -12,8 +11,6 @@ import (
 	"github.com/caygnus/snipple/server/internal/app"
 	"github.com/caygnus/snipple/server/internal/reqctx"
 )
-
-func jsonDecode(b []byte, v any) error { return json.Unmarshal(b, v) }
 
 // serve runs one GET /healthz through RequestLog around inner and returns the log entries and response.
 func serve(t *testing.T, inner http.HandlerFunc, header string) (*observer.ObservedLogs, *httptest.ResponseRecorder) {
