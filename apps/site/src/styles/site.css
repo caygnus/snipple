@@ -1,6 +1,7 @@
-@import "@fontsource-variable/hanken-grotesk";
+@import "tailwindcss" source(none);
+@import "@snipple/ui/styles";
+@source "../../../../packages/ui/src";
 @import "@fontsource-variable/fraunces/wght-italic.css";
-@import "./tokens.temp.css";
 
 *,
 *::before,
@@ -19,17 +20,17 @@ body {
     400 16px/24px "Hanken Grotesk Variable",
     system-ui,
     sans-serif;
-  background: var(--surface-page);
-  color: var(--text-primary);
+  background: var(--color-surface-page);
+  color: var(--color-text-primary);
   -webkit-font-smoothing: antialiased;
 }
 
 a {
-  color: var(--accent-text);
+  color: var(--color-accent-text);
 }
 
 :focus-visible {
-  outline: 2px solid var(--focus-ring);
+  outline: 2px solid var(--color-focus-ring);
   outline-offset: 2px;
   border-radius: 4px;
 }
@@ -76,7 +77,7 @@ h3 {
 }
 
 header.site {
-  border-bottom: 1px solid var(--line);
+  border-bottom: 1px solid var(--color-line);
 }
 
 header.site .wrap {
@@ -100,7 +101,7 @@ header.site nav a,
   align-items: center;
   min-height: 48px;
   padding: 0 12px;
-  color: var(--text-primary);
+  color: var(--color-text-primary);
   text-decoration: none;
   font-weight: 600;
   font-size: 15px;
@@ -119,18 +120,18 @@ header.site nav a,
   min-height: 48px;
   padding: 0 20px;
   border-radius: 12px;
-  background: var(--action-primary-bg);
-  color: var(--action-primary-text);
+  background: var(--color-action-primary-bg);
+  color: var(--color-action-primary-text);
   font-weight: 600;
   font-size: 15px;
   text-decoration: none;
-  border: 1px solid var(--action-primary-bg);
+  border: 1px solid var(--color-action-primary-bg);
 }
 
 .btn.outline {
   background: transparent;
-  color: var(--text-primary);
-  border-color: var(--text-primary);
+  color: var(--color-text-primary);
+  border-color: var(--color-text-primary);
 }
 
 .actions {
@@ -147,13 +148,13 @@ header.site nav a,
 .hero p.sub {
   font-size: 18px;
   line-height: 24px;
-  color: var(--text-secondary);
+  color: var(--color-text-secondary);
   max-width: 560px;
 }
 
 .quote-card {
-  background: var(--surface-raised);
-  border: 1px solid var(--line);
+  background: var(--color-surface-raised);
+  border: 1px solid var(--color-line);
   border-radius: 16px;
   padding: 24px;
   margin: 32px 0 0;
@@ -169,8 +170,8 @@ header.site nav a,
 }
 
 .quote-card mark {
-  background: var(--highlight-bg);
-  color: var(--highlight-text);
+  background: var(--color-highlight-bg);
+  color: var(--color-highlight-text);
   border-radius: 4px;
   padding: 0 2px;
 }
@@ -179,7 +180,7 @@ header.site nav a,
   font-size: 13px;
   line-height: 18px;
   font-weight: 500;
-  color: var(--text-secondary);
+  color: var(--color-text-secondary);
 }
 
 .steps,
@@ -194,8 +195,8 @@ header.site nav a,
 
 .steps li,
 .card {
-  background: var(--surface-raised);
-  border: 1px solid var(--line);
+  background: var(--color-surface-raised);
+  border: 1px solid var(--color-line);
   border-radius: 16px;
   padding: 20px;
 }
@@ -203,7 +204,7 @@ header.site nav a,
 .steps li p,
 .card p {
   margin: 0;
-  color: var(--text-secondary);
+  color: var(--color-text-secondary);
 }
 
 .card ul {
@@ -227,7 +228,7 @@ section.block {
 
 .postlist li {
   padding: 16px 0;
-  border-bottom: 1px solid var(--line);
+  border-bottom: 1px solid var(--color-line);
 }
 
 .postlist a {
@@ -245,12 +246,12 @@ section.block {
 .prose td {
   text-align: left;
   padding: 8px 12px;
-  border-bottom: 1px solid var(--line);
+  border-bottom: 1px solid var(--color-line);
 }
 
 .prose pre {
-  background: var(--surface-raised);
-  border: 1px solid var(--line);
+  background: var(--color-surface-raised);
+  border: 1px solid var(--color-line);
   border-radius: 12px;
   padding: 16px;
   overflow-x: auto;
@@ -261,15 +262,15 @@ section.block {
 }
 
 footer.site {
-  border-top: 1px solid var(--line);
+  border-top: 1px solid var(--color-line);
   margin-top: 64px;
   padding: 32px 0 48px;
-  color: var(--text-secondary);
+  color: var(--color-text-secondary);
   font-size: 15px;
 }
 
 footer.site .signoff {
-  color: var(--text-primary);
+  color: var(--color-text-primary);
   font-weight: 700;
   font-size: 18px;
   margin: 0 0 12px;

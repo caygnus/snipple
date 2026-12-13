@@ -16,7 +16,7 @@ bun run --cwd apps/site check-types  # astro check
 | `src/pricing.ts` | Plan names and limits. The numbers are placeholders until `docs/product.md` sets them (plans README P7). |
 | `src/content/docs/` | Docs pages, one Markdown file each, ordered by `order`. Seeded from `docs/self-host.md` and `docs/faq.md`; the site now owns its copy. |
 | `src/content/blog/` | Posts, one Markdown file each, with a `date`. |
-| `src/styles/tokens.temp.css` | Temporary Marker tokens until `@snipple/ui`'s `tokens.css` (L5-11) has colours. Delete it then and import the package's tokens in `src/styles/site.css`. |
+| `src/styles/site.css` | Site styles on top of `@snipple/ui/styles` (brand tokens, Hanken Grotesk). Fraunces italic is bundled here for the quote card. |
 
 Copy and design follow `docs/brand/` (voice, colour, type).
 
