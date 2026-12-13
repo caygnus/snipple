@@ -32,11 +32,13 @@ import (
 	"github.com/omkar273/snipple/server/internal/service/items"
 	mcptools "github.com/omkar273/snipple/server/internal/service/mcp"
 	"github.com/omkar273/snipple/server/internal/service/ops"
+	"github.com/omkar273/snipple/server/internal/service/pipeline"
 	"github.com/omkar273/snipple/server/internal/service/quota"
 	"github.com/omkar273/snipple/server/internal/service/search"
 	"github.com/omkar273/snipple/server/internal/service/telegram"
 	"github.com/omkar273/snipple/server/pkg/authjwt"
 	"github.com/omkar273/snipple/server/pkg/mcpgw"
+	"github.com/omkar273/snipple/server/pkg/media"
 	tgnotify "github.com/omkar273/snipple/server/pkg/notifications/telegram"
 	"github.com/omkar273/snipple/server/pkg/sources"
 )
@@ -47,7 +49,8 @@ func ServiceModule() fx.Option { //nolint:ireturn // fx modules are only availab
 
 		func(cfg *config.Configuration) tgnotify.Config { return tgnotify.Config{Token: cfg.Telegram.BotToken} },
 
-		fx.Annotate(quota.New, fx.As(new(ports.Quota))),
+		quota.New,
+		func(q *quota.Service) ports.Quota { return q },
 		fx.Annotate(search.NewSearcher, fx.As(new(ports.Searcher))),
 		items.NewSaver,
 		items.NewService,
@@ -114,8 +117,8 @@ func provideRoutes(cfg *config.Configuration, gw *mcpgw.Gateway) []Route {
 	}
 }
 
-func provideWorkers(p service.Params, n *tgnotify.Sender, reg *sources.Registry) []WorkerReg {
-	return []WorkerReg{ops.Register(p, n), items.RegisterDeepen(p.Pool, reg)}
+func provideWorkers(p service.Params, n *tgnotify.Sender, reg *sources.Registry, aiClient ports.AI, q *quota.Service, store *media.Store) []WorkerReg {
+	return []WorkerReg{ops.Register(p, n), items.RegisterDeepen(p.Pool, reg), pipeline.Register(p, aiClient, q, store, reg)}
 }
 
 func providePeriodic() []*river.PeriodicJob { return []*river.PeriodicJob{ops.PeriodicJob()} }
