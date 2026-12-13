@@ -148,10 +148,12 @@ Each ticket is its own folder under [docs/tickets/](../tickets/README.md): `spec
 | [L4B-13](../tickets/L4B-13-lane-done-check/spec.md) | Lane done check | 1.75 h | C-01, L4B-02, L4B-03, L4B-04, L4B-05a, L4B-05b, L4B-06, L4B-07, L4B-08, L4B-09, L4B-10, L4B-11, L4B-14, L4B-15, L4B-12 |
 | [L4B-14](../tickets/L4B-14-posthog-page-views-taps-errors/spec.md) | PostHog: page views, taps, errors, 'Share usage data' | 1.5 h | L4B-04, L4B-05a, L4B-05b, L4B-06, L4B-07, L4B-08, L4B-09, L4B-10, L4B-11, L4B-15 |
 | [L4B-15](../tickets/L4B-15-signed-out-landing-page-at/spec.md) | Signed-out landing page at the web root | 1.25 h | L4B-03, L4B-04, L4B-05b |
+| [L4B-16](../tickets/L4B-16-marketing-site-apps-site/spec.md) | Marketing site (apps/site) on Cloudflare Pages | 3 h | A-01 |
+| [L4B-17](../tickets/L4B-17-cdn-hosting-for-apps-web/spec.md) | CDN hosting for apps/web (CORS, API origin, DNS, deploy) | 2.5 h | A-07b, A-10, L4B-03 |
 
 ## Contract changes requested
 
-None open. The web fallback (`{path}`, `{path}.html`, `index.html`) lives in `internal/webui` (A-07), which serves the embedded bundle. The API's CORS covers extension origins only (D27); the web app needs none because it always calls its own origin.
+None open. The web fallback (`{path}`, `{path}.html`, `index.html`) lives in `internal/webui` (A-07), which serves the embedded bundle. The API's CORS covers extension origins only (D27); the embedded web app needs none because it calls its own origin. Hosted, the web app is on its own origin (decision 58), and L4B-17 adds that one origin to the CORS rule. L4B-16 and L4B-17 (D56) add 5.5 h to the lane and gate neither L4B-13 nor C-02.
 
 ## Decisions (README D21)
 
