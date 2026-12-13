@@ -21,8 +21,8 @@ restarts a container on update, so there is a few seconds of downtime.
 `config/deploy.yml` deploys the `api` and `worker` roles plus the `fetcher` and
 `egress-proxy` accessories with Kamal 2.12.0. kamal-proxy takes Caddy's place.
 
-- Images are published to `ghcr.io/caygnus/`. They are meant to be public: after the first push,
-  set each of the three packages to public once (org Packages → package settings → Change
+- Images are published to `ghcr.io/omkar273/`. They are meant to be public: after the first push,
+  set each of the three packages to public once (your profile → Packages → package settings → Change
   visibility). The Dockerfiles carry the repo and licence labels GHCR uses to link a package.
 - Set `DEPLOY_HOST`, `DEPLOY_USER`, `SITE_DOMAIN`, `INFISICAL_PROJECT_ID` and
   `KAMAL_REGISTRY_PASSWORD` in the shell or CI.
