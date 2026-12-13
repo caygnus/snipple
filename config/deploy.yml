@@ -27,7 +27,7 @@ ssh:
 
 registry:
   server: ghcr.io
-  username: caygnus
+  username: omkar273
   password:
     - KAMAL_REGISTRY_PASSWORD
 
