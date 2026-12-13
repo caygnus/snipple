@@ -1,0 +1,32 @@
+{
+  "name": "snipple",
+  "private": true,
+  "packageManager": "bun@1.4.2",
+  "scripts": {
+    "gen": "turbo run gen",
+    "gen:check": "bun run gen && git diff --exit-code",
+    "lint": "oxlint --format default --type-aware --config .oxlintrc.json --max-warnings 0 --report-unused-disable-directives-severity error . && turbo run check-types --filter='!android'",
+    "format": "oxfmt .",
+    "format:check": "oxfmt --check .",
+    "test": "turbo run test",
+    "ci": "bun run format:check && bun run lint && bun run gen:check && TURBO_SCM_BASE=origin/main turbo run check-types test --affected --filter='!android'",
+    "db:reset": "supabase db reset && bun run --cwd server migrate:local",
+    "up": "echo 'up: added by A-10' && exit 1"
+  },
+  "devDependencies": {
+    "@types/bun": "1.4.4",
+    "oxfmt": "0.82.0",
+    "oxlint": "1.97.0",
+    "oxlint-tsgolint": "7.0.2006",
+    "turbo": "2.11.14",
+    "typescript": "6.0.3"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "workspaces": [
+    "apps/*",
+    "packages/*",
+    "server"
+  ]
+}

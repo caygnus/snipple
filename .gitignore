@@ -4,3 +4,15 @@ data/
 __pycache__/
 .venv/
 .scratch/
+
+# JS toolchain
+node_modules/
+.turbo/
+.wxt/
+.svelte-kit/
+apps/web/build/
+apps/extension/.output/
+apps/android/build/
+apps/android/app/build/
+apps/android/local.properties
+deploy/.env

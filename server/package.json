@@ -1,0 +1,10 @@
+{
+  "name": "server",
+  "private": true,
+  "scripts": {
+    "dev": "go run ./cmd/snipple api",
+    "check-types": "go mod tidy -diff && golangci-lint run && bun ../tooling/go-comments/check.ts",
+    "test": "go test ./...",
+    "gen": "go run ./cmd/snipple openapi"
+  }
+}

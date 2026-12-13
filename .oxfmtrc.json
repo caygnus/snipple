@@ -1,0 +1,36 @@
+{
+  "$schema": "./node_modules/oxfmt/configuration_schema.json",
+  "printWidth": 80,
+  "sortPackageJson": false,
+  "ignorePatterns": [
+    "**/dist/**",
+    "**/.svelte-kit/**",
+    "{apps,packages}/**/build/**",
+    "**/.turbo/**",
+    "**/.wxt/**",
+    "**/.output/**",
+    ".claude/worktrees/**",
+    ".claude/settings*.json",
+    "CLAUDE.md",
+    "docs/**",
+    "supabase/**",
+    "savebench/**",
+    "bench/**",
+    "tests/**",
+    "legacy/**",
+    ".claude/**",
+    "AGENTS.md",
+    "CONTRIBUTING.md",
+    "README.md",
+    "pyproject.toml",
+    "uv.lock"
+  ],
+  "overrides": [
+    {
+      "files": ["**/*.md"],
+      "options": {
+        "proseWrap": "always"
+      }
+    }
+  ]
+}
