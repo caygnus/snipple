@@ -2,6 +2,7 @@
 import "../styles/site.css";
 import Footer from "../components/Footer.astro";
 import Header from "../components/Header.astro";
+import { links } from "../links";
 
 interface Props {
   title?: string;
@@ -42,6 +43,13 @@ const fullTitle = title ? `${title} · Snipple` : "Snipple: find what you saved"
       <slot />
     </main>
     <Footer />
+    {
+      links.playStore && (
+        <div class="cta-bar">
+          <a class="btn solid" href={links.playStore}>Get the app</a>
+        </div>
+      )
+    }
     <script is:inline>
       {
         const root = document.documentElement;
