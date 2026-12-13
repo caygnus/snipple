@@ -5,6 +5,7 @@ import (
 	"go.uber.org/fx"
 
 	"github.com/omkar273/snipple/server/internal/api"
+	itemsapi "github.com/omkar273/snipple/server/internal/api/v1/items"
 	searchapi "github.com/omkar273/snipple/server/internal/api/v1/search"
 	"github.com/omkar273/snipple/server/internal/config"
 	"github.com/omkar273/snipple/server/internal/domain/ports"
@@ -28,7 +29,8 @@ func ServiceModule() fx.Option { //nolint:ireturn // fx modules are only availab
 		fx.Annotate(ai.NewClient, fx.As(new(ports.AI))),
 		fx.Annotate(quota.New, fx.As(new(ports.Quota))),
 		fx.Annotate(search.NewSearcher, fx.As(new(ports.Searcher))),
-		fx.Annotate(items.NewSaver, fx.As(new(ports.ItemSaver))),
+		items.NewSaver,
+		func(s *items.Saver) ports.ItemSaver { return s },
 		fx.Annotate(telegram.NewSender, fx.As(new(ports.TelegramSender))),
 		fx.Annotate(billing.NewAccount, fx.As(new(ports.BillingAccount))),
 
@@ -40,8 +42,8 @@ func ServiceModule() fx.Option { //nolint:ireturn // fx modules are only availab
 	))
 }
 
-func provideHandlers(searcher ports.Searcher) []api.Handlers {
-	return []api.Handlers{searchapi.Handlers(searcher)}
+func provideHandlers(searcher ports.Searcher, saver *items.Saver) []api.Handlers {
+	return []api.Handlers{searchapi.Handlers(searcher), itemsapi.Handlers(saver)}
 }
 
 func provideRoutes() []Route { return nil }

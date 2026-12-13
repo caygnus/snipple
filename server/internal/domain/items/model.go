@@ -3,6 +3,8 @@ package items
 import (
 	"time"
 
+	"github.com/google/uuid"
+
 	"github.com/omkar273/snipple/server/pkg/sources"
 )
 
@@ -23,4 +25,50 @@ type Card struct {
 	Depth        string
 	Note         string
 	SourceGoneAt *time.Time
+}
+
+type PostColumns struct {
+	ExternalID      string                 `json:"external_id,omitempty"`
+	Kind            string                 `json:"kind,omitempty"`
+	Subtype         string                 `json:"subtype,omitempty"`
+	Title           string                 `json:"title,omitempty"`
+	Caption         string                 `json:"caption,omitempty"`
+	TextPartial     bool                   `json:"text_partial"`
+	SourceSummary   string                 `json:"source_summary,omitempty"`
+	Language        string                 `json:"language,omitempty"`
+	SourceTags      []string               `json:"source_tags,omitempty"`
+	AuthorName      string                 `json:"author_name,omitempty"`
+	AuthorHandle    string                 `json:"author_handle,omitempty"`
+	AuthorURL       string                 `json:"author_url,omitempty"`
+	AuthorExtID     string                 `json:"author_ext_id,omitempty"`
+	AuthorAvatarURL string                 `json:"author_avatar_url,omitempty"`
+	Community       string                 `json:"community,omitempty"`
+	SiteName        string                 `json:"site_name,omitempty"`
+	PublishedAt     *time.Time             `json:"published_at,omitempty"`
+	EditedAt        *time.Time             `json:"edited_at,omitempty"`
+	SavedAt         *time.Time             `json:"saved_at,omitempty"`
+	Sensitive       bool                   `json:"sensitive"`
+	Note            string                 `json:"note,omitempty"`
+	Transcript      string                 `json:"transcript,omitempty"`
+	ThumbnailURL    string                 `json:"thumbnail_url,omitempty"`
+	MediaHints      []sources.MediaHint    `json:"media_hints,omitempty"`
+	CaptionHints    []sources.CaptionTrack `json:"caption_hints,omitempty"`
+	Relations       *Relations             `json:"relations,omitempty"`
+	Extra           map[string]any         `json:"extra,omitempty"`
+}
+
+type Relations struct {
+	Card      *sources.LinkCard `json:"card,omitempty"`
+	Quote     *sources.PostRef  `json:"quote,omitempty"`
+	InReplyTo *sources.PostRef  `json:"in_reply_to,omitempty"`
+}
+
+type NewItem struct {
+	ID, URL, CanonicalURL, Platform, Source string
+	UserID                                  uuid.UUID
+	Columns                                 PostColumns
+}
+
+type Existing struct {
+	ID, Status, RecordStatus, Title string
 }

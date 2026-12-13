@@ -2,10 +2,14 @@ package items
 
 import (
 	"context"
+	"encoding/json"
+	"errors"
 	"time"
 
+	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
+	"github.com/samber/lo"
 
 	domain "github.com/omkar273/snipple/server/internal/domain/items"
 	"github.com/omkar273/snipple/server/internal/repository/postgres/items/dbgen"
@@ -65,4 +69,75 @@ func optionalTime(t pgtype.Timestamptz) *time.Time {
 	}
 
 	return &t.Time
+}
+
+func InsertItem(ctx context.Context, tx pgx.Tx, n domain.NewItem) (bool, error) {
+	columns, err := json.Marshal(n.Columns)
+	if err != nil {
+		return false, err //nolint:wrapcheck // columns hold only marshalable values
+	}
+
+	_, err = dbgen.New(tx).InsertItem(ctx, dbgen.InsertItemParams{
+		ID: n.ID, UserID: n.UserID, Url: n.URL, CanonicalUrl: n.CanonicalURL, Platform: n.Platform, Source: n.Source,
+		Columns: columns,
+	})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return false, nil
+	}
+
+	return err == nil, err //nolint:wrapcheck // an unclassified database error is a generic 500
+}
+
+func LockItemByCanonicalURL(ctx context.Context, tx pgx.Tx, userID uuid.UUID, canonicalURL string) (domain.Existing, error) {
+	row, err := dbgen.New(tx).LockItemByCanonicalURL(ctx, dbgen.LockItemByCanonicalURLParams{
+		UserID: userID, CanonicalUrl: canonicalURL,
+	})
+	if err != nil {
+		return domain.Existing{}, err //nolint:wrapcheck // an unclassified database error is a generic 500
+	}
+
+	return domain.Existing{ID: row.ID, Status: row.Status, RecordStatus: row.RecordStatus, Title: row.Title.String}, nil
+}
+
+func FillItem(ctx context.Context, tx pgx.Tx, userID uuid.UUID, id string, c domain.PostColumns, restore, requeue bool) (hasText bool, err error) { //nolint:nonamedreturns // names tell the two results apart
+	columns, err := json.Marshal(c)
+	if err != nil {
+		return false, err //nolint:wrapcheck // columns hold only marshalable values
+	}
+
+	return dbgen.New(tx).FillItem(ctx, dbgen.FillItemParams{ //nolint:wrapcheck // an unclassified database error is a generic 500
+		ID: id, UserID: userID, Columns: columns, Restore: restore, Requeue: requeue,
+	})
+}
+
+func OwnedFolderExists(ctx context.Context, tx pgx.Tx, userID uuid.UUID, id string) (bool, error) {
+	return dbgen.New(tx).OwnedFolderExists(ctx, dbgen.OwnedFolderExistsParams{ID: id, UserID: userID}) //nolint:wrapcheck // an unclassified database error is a generic 500
+}
+
+func LinkFolders(ctx context.Context, tx pgx.Tx, userID uuid.UUID, itemID string, folderIDs, names []string, newID func() string) error {
+	q := dbgen.New(tx)
+
+	if len(names) > 0 {
+		ids := make([]string, len(names))
+		for i := range names {
+			ids[i] = newID()
+		}
+
+		if err := q.InsertFolders(ctx, dbgen.InsertFoldersParams{Ids: ids, UserID: userID, Names: names}); err != nil {
+			return err //nolint:wrapcheck // an unclassified database error is a generic 500
+		}
+
+		named, err := q.FolderIDsByName(ctx, dbgen.FolderIDsByNameParams{UserID: userID, Names: names})
+		if err != nil {
+			return err //nolint:wrapcheck // an unclassified database error is a generic 500
+		}
+
+		folderIDs = append(folderIDs, named...)
+	}
+
+	if len(folderIDs) == 0 {
+		return nil
+	}
+
+	return q.LinkFolders(ctx, dbgen.LinkFoldersParams{FolderIds: lo.Uniq(folderIDs), ItemID: itemID, UserID: userID}) //nolint:wrapcheck // an unclassified database error is a generic 500
 }

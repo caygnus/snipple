@@ -10,6 +10,14 @@ import (
 
 type Querier interface {
 	CardsByIDs(ctx context.Context, ids []string) ([]CardsByIDsRow, error)
+	FillItem(ctx context.Context, arg FillItemParams) (bool, error)
+	FolderIDsByName(ctx context.Context, arg FolderIDsByNameParams) ([]string, error)
+	InsertFolders(ctx context.Context, arg InsertFoldersParams) error
+	InsertItem(ctx context.Context, arg InsertItemParams) (string, error)
+	LinkFolders(ctx context.Context, arg LinkFoldersParams) error
+	// reads-archived: saving an archived URL again reactivates the row
+	LockItemByCanonicalURL(ctx context.Context, arg LockItemByCanonicalURLParams) (LockItemByCanonicalURLRow, error)
+	OwnedFolderExists(ctx context.Context, arg OwnedFolderExistsParams) (bool, error)
 }
 
 var _ Querier = (*Queries)(nil)
