@@ -6,6 +6,7 @@ import (
 	"net"
 	"net/http"
 	"strconv"
+	"strings"
 	"time"
 
 	"go.uber.org/fx"
@@ -42,8 +43,17 @@ func logRequests(h http.Handler, logger *zap.Logger) http.Handler {
 		h.ServeHTTP(sw, r)
 
 		logger.Info("fetcher_request",
-			zap.String("route", r.URL.Path), zap.Int("status", sw.status), zap.Int64("duration_ms", time.Since(start).Milliseconds()))
+			zap.String("route", route(r)), zap.Int("status", sw.status), zap.Int64("duration_ms", time.Since(start).Milliseconds()))
 	})
+}
+
+func route(r *http.Request) string {
+	method, path, found := strings.Cut(r.Pattern, " ")
+	if !found {
+		return method
+	}
+
+	return path
 }
 
 func serve(lc fx.Lifecycle, cfg *config.Configuration, logger *zap.Logger, s *fetch.Server) {
