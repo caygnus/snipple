@@ -216,4 +216,5 @@ type AppUser struct {
 	ShareUsageData     bool               `json:"share_usage_data"`
 	CreatedAt          pgtype.Timestamptz `json:"created_at"`
 	Metadata           []byte             `json:"metadata"`
+	PaidUntil          pgtype.Timestamptz `json:"paid_until"`
 }
