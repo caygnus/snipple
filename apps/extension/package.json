@@ -14,7 +14,8 @@
   },
   "dependencies": {
     "@snipple/api-client": "workspace:*",
-    "@snipple/ui": "workspace:*"
+    "@snipple/ui": "workspace:*",
+    "@supabase/supabase-js": "2.120.0"
   },
   "devDependencies": {
     "@lucide/svelte": "1.89.0",
