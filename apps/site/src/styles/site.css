@@ -2347,3 +2347,93 @@ a.drow:hover .dt {
     }
   }
 }
+
+/* pricing: side-by-side table (wide screens only; the plan cards cover phones) */
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.card.cmp {
+  padding: 32px;
+}
+
+.cmp table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+.cmp th,
+.cmp td {
+  padding: 14px 12px;
+  text-align: left;
+  font-size: 16px;
+  line-height: 24px;
+  border-top: 1px solid var(--color-line);
+}
+
+.cmp thead th {
+  border-top: 0;
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 700;
+  padding-top: 4px;
+}
+
+.cmp tbody th {
+  width: 22%;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+}
+
+.cmp td {
+  color: var(--color-text-primary);
+}
+
+.cmp thead th:nth-child(3),
+.cmp tbody td:nth-child(3) {
+  background: color-mix(in srgb, var(--color-text-primary) 4%, transparent);
+}
+
+@media (max-width: 899px) {
+  .compare {
+    display: none;
+  }
+}
+
+/* docs: guides that do not exist yet sit in one quiet list */
+.soon-list {
+  margin-top: 8px;
+  padding-top: 16px;
+  border-top: 1px solid var(--color-line);
+}
+
+.soon-list ul {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.soon-list li {
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--color-text-secondary);
+}
+
+.card > div:empty {
+  display: none;
+}
+
+.card > div:empty + .soon-list {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+}

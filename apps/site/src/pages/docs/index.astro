@@ -35,15 +35,19 @@ const groups: [string, [string | undefined, string, string][]][] = [
         <div class="card rise">
           <h2 class="h2s">{title}</h2>
           <div>
-            {items.map(([slug, t, b]) => {
-              const d = slug ? docs.get(slug) : undefined;
-              return d ? (
-                <a class="drow" href={`/docs/${d.id}`}><span class="dt">{d.data.title}</span><span class="dd">{d.data.description}</span></a>
-              ) : (
-                <div class="drow soon"><span class="dt">{t}</span><span class="dd">{b}</span><span class="cap">Coming soon</span></div>
-              );
+            {items.filter(([slug]) => slug && docs.has(slug)).map(([slug, t, b]) => {
+              const d = docs.get(slug!)!;
+              return <a class="drow" href={`/docs/${d.id}`}><span class="dt">{d.data.title}</span><span class="dd">{d.data.description}</span></a>;
             })}
           </div>
+          {items.some(([slug]) => !slug || !docs.has(slug)) && (
+            <div class="soon-list">
+              <div class="cap">On the way</div>
+              <ul>
+                {items.filter(([slug]) => !slug || !docs.has(slug)).map(([, t]) => <li>{t}</li>)}
+              </ul>
+            </div>
+          )}
         </div>
       ))}
     </div>
