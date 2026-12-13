@@ -1,6 +1,6 @@
 FROM snipple-server AS server
 
-FROM debian:bookworm-slim AS base
+FROM debian:bookworm-slim@sha256:e67eeead736ff7bbe258ef088bff683635c561b1fcfefad0806c1df4ab49ce0e AS base
 RUN useradd --uid 65532 --no-create-home --shell /usr/sbin/nologin snipple \
  && mkdir -p /media && chown 65532:65532 /media
 COPY --from=server /snipple /snipple
