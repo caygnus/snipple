@@ -1,0 +1,55 @@
+---
+import Base from "../layouts/Base.astro";
+import { links } from "../links";
+
+const steps = [
+  { title: "Save in one tap", body: "Share any reel, video, thread or post to Snipple from your share menu, on any app." },
+  { title: "Snipple listens", body: "It listens to the video when you save it, not just the caption, and keeps what was said." },
+  { title: "Type what you remember", body: "A place, a dish, a line someone said, roughly when you saved it. Snipple shows the moment." },
+];
+---
+
+<Base>
+  <section class="hero">
+    <h1>Remember what they said? That's enough to find it.</h1>
+    <p class="sub">
+      One search for every app you save from. Reels, TikToks, YouTube videos, Reddit threads, posts and articles.
+    </p>
+    <div class="actions">
+      <a class="btn" href={links.playStore}>Get it on Google Play</a>
+      {links.chromeExtension && <a class="btn outline" href={links.chromeExtension}>Add to Chrome</a>}
+      {links.firefoxExtension && <a class="btn outline" href={links.firefoxExtension}>Add to Firefox</a>}
+      <a class="btn outline" href={links.appUrl}>Sign in on the web</a>
+    </div>
+    <figure class="quote-card">
+      <blockquote>
+        "…and that's why you <mark>start with index funds</mark>, not stocks."
+      </blockquote>
+      <figcaption class="caption">Said at 0:14 · YouTube · saved in July</figcaption>
+    </figure>
+  </section>
+
+  <section class="block">
+    <h2>Three steps</h2>
+    <ol class="steps">
+      {steps.map((s) => (
+        <li>
+          <h3>{s.title}</h3>
+          <p>{s.body}</p>
+        </li>
+      ))}
+    </ol>
+  </section>
+
+  <section class="block">
+    <h2>We never ask for your password</h2>
+    <p>
+      We never ask for your password, and we can't lock you in. Old saves come from the data export each app gives
+      you, and you can export everything in one tap.
+    </p>
+    <p>
+      Snipple is open source. <a href={links.github}>Read how it works</a>, or
+      <a href="/docs/self-host">run it on your own server</a>.
+    </p>
+  </section>
+</Base>

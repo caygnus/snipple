@@ -1,0 +1,289 @@
+@import "@fontsource-variable/hanken-grotesk";
+@import "@fontsource-variable/fraunces/wght-italic.css";
+@import "./tokens.temp.css";
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  color-scheme: light dark;
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  font:
+    400 16px/24px "Hanken Grotesk Variable",
+    system-ui,
+    sans-serif;
+  background: var(--surface-page);
+  color: var(--text-primary);
+  -webkit-font-smoothing: antialiased;
+}
+
+a {
+  color: var(--accent-text);
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.wrap {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 0 16px;
+}
+
+.prose {
+  max-width: 680px;
+}
+
+h1,
+h2,
+h3 {
+  letter-spacing: -0.03em;
+  margin: 0 0 12px;
+}
+
+h1 {
+  font:
+    800 40px/44px "Hanken Grotesk Variable",
+    system-ui,
+    sans-serif;
+  letter-spacing: -0.03em;
+}
+
+h2 {
+  font:
+    700 28px/32px "Hanken Grotesk Variable",
+    system-ui,
+    sans-serif;
+  margin-top: 40px;
+}
+
+h3 {
+  font:
+    600 18px/24px "Hanken Grotesk Variable",
+    system-ui,
+    sans-serif;
+  letter-spacing: -0.01em;
+}
+
+header.site {
+  border-bottom: 1px solid var(--line);
+}
+
+header.site .wrap {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 64px;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+header.site nav {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+header.site nav a,
+.wordmark {
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
+  padding: 0 12px;
+  color: var(--text-primary);
+  text-decoration: none;
+  font-weight: 600;
+  font-size: 15px;
+}
+
+.wordmark {
+  font-weight: 800;
+  font-size: 22px;
+  letter-spacing: -0.045em;
+  padding-left: 0;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
+  padding: 0 20px;
+  border-radius: 12px;
+  background: var(--action-primary-bg);
+  color: var(--action-primary-text);
+  font-weight: 600;
+  font-size: 15px;
+  text-decoration: none;
+  border: 1px solid var(--action-primary-bg);
+}
+
+.btn.outline {
+  background: transparent;
+  color: var(--text-primary);
+  border-color: var(--text-primary);
+}
+
+.actions {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 24px;
+}
+
+.hero {
+  padding: 64px 0 32px;
+}
+
+.hero p.sub {
+  font-size: 18px;
+  line-height: 24px;
+  color: var(--text-secondary);
+  max-width: 560px;
+}
+
+.quote-card {
+  background: var(--surface-raised);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 24px;
+  margin: 32px 0 0;
+  max-width: 560px;
+}
+
+.quote-card blockquote {
+  margin: 0 0 12px;
+  font:
+    italic 500 23px/30px "Fraunces Variable",
+    Georgia,
+    serif;
+}
+
+.quote-card mark {
+  background: var(--highlight-bg);
+  color: var(--highlight-text);
+  border-radius: 4px;
+  padding: 0 2px;
+}
+
+.caption {
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+
+.steps,
+.cards {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  list-style: none;
+  padding: 0;
+  margin: 16px 0 0;
+}
+
+.steps li,
+.card {
+  background: var(--surface-raised);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 20px;
+}
+
+.steps li p,
+.card p {
+  margin: 0;
+  color: var(--text-secondary);
+}
+
+.card ul {
+  padding-left: 20px;
+  margin: 12px 0 0;
+}
+
+.price {
+  font-weight: 600;
+  margin: 0 0 8px;
+}
+
+section.block {
+  padding: 8px 0 24px;
+}
+
+.postlist {
+  list-style: none;
+  padding: 0;
+}
+
+.postlist li {
+  padding: 16px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.postlist a {
+  font-weight: 600;
+  font-size: 18px;
+}
+
+.prose table {
+  border-collapse: collapse;
+  width: 100%;
+  margin: 16px 0;
+}
+
+.prose th,
+.prose td {
+  text-align: left;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--line);
+}
+
+.prose pre {
+  background: var(--surface-raised);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 16px;
+  overflow-x: auto;
+}
+
+.prose code {
+  font-size: 14px;
+}
+
+footer.site {
+  border-top: 1px solid var(--line);
+  margin-top: 64px;
+  padding: 32px 0 48px;
+  color: var(--text-secondary);
+  font-size: 15px;
+}
+
+footer.site .signoff {
+  color: var(--text-primary);
+  font-weight: 700;
+  font-size: 18px;
+  margin: 0 0 12px;
+}
+
+footer.site .row {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+@media (max-width: 480px) {
+  h1 {
+    font-size: 32px;
+    line-height: 36px;
+  }
+}
