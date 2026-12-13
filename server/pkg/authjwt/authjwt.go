@@ -4,6 +4,7 @@ package authjwt
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"time"
@@ -34,7 +35,7 @@ type Claims struct {
 	Role     string
 	Email    string
 	Expiry   time.Time
-	Raw      map[string]any
+	Raw      map[string]json.RawMessage
 }
 
 // Verifier checks tokens against a cached JWKS.
@@ -74,13 +75,14 @@ func (v *Verifier) Verify(_ context.Context, token string) (Claims, error) {
 		return Claims{}, fmt.Errorf("%w: audience", ErrInvalid)
 	}
 
-	raw := map[string]any{}
+	encoded, err := json.Marshal(parsed)
+	if err != nil {
+		return Claims{}, fmt.Errorf("%w: %w", ErrInvalid, err)
+	}
 
-	for _, key := range parsed.Keys() {
-		var value any
-		if err := parsed.Get(key, &value); err == nil {
-			raw[key] = value
-		}
+	var raw map[string]json.RawMessage
+	if err := json.Unmarshal(encoded, &raw); err != nil {
+		return Claims{}, fmt.Errorf("%w: %w", ErrInvalid, err)
 	}
 
 	subject, _ := parsed.Subject()
@@ -93,8 +95,10 @@ func (v *Verifier) Verify(_ context.Context, token string) (Claims, error) {
 	}, nil
 }
 
-func stringClaim(raw map[string]any, name string) string {
-	s, _ := raw[name].(string)
+func stringClaim(raw map[string]json.RawMessage, name string) string {
+	var s string
+
+	_ = json.Unmarshal(raw[name], &s)
 
 	return s
 }
