@@ -24,9 +24,11 @@ Split from C-04 · Depends on: C-02 · Blocks: C-03, C-04b, C-04c, C-05, C-06b, 
   - Steps:
     1. `actions/checkout` with `ref: ${{ env.SHA }}`.
     2. `docker/login-action` to `ghcr.io` with `GITHUB_TOKEN`.
-    3. `docker/setup-buildx-action`, then build and push both images, tagged `:$SHA`, `linux/amd64`:
-       - `docker buildx build --platform linux/amd64 -f deploy/server.Dockerfile -t ghcr.io/omkar273/snipple-server:$SHA --push .`
-       - `docker buildx build --platform linux/amd64 -f deploy/fetcher.Dockerfile --target final -t ghcr.io/omkar273/snipple-fetcher:$SHA --push .`
+    3. `docker/setup-qemu-action` and `docker/setup-buildx-action`, then build and push both images as multi-arch tags `:$SHA` (D58). The Go stages cross-compile on the runner's platform; only the fetcher's download-and-copy stages run under emulation:
+       - `docker buildx build --platform linux/amd64,linux/arm64 -f deploy/server.Dockerfile -t ghcr.io/omkar273/snipple-server:$SHA --push .`
+       - `docker buildx build --platform linux/amd64,linux/arm64 -f deploy/fetcher.Dockerfile --target final -t ghcr.io/omkar273/snipple-fetcher:$SHA --push .`
+       - The same for `deploy/egress-proxy` → `ghcr.io/omkar273/snipple-egress-proxy:$SHA`.
+       - In `config/deploy.yml`, set `builder: arch: [amd64, arm64]` so a manual `kamal deploy` builds both as well.
     4. `ruby/setup-ruby` (Ruby 3.4), then `gem install kamal -v 2.12.0`. Kamal's Docker image is not used: it has no `infisical` binary, and `.kamal/secrets` calls `infisical export`.
     5. Install the Infisical CLI from Infisical's apt repository. Then set `INFISICAL_TOKEN` in `$GITHUB_ENV` from `infisical login --method=universal-auth --client-id=${{ secrets.INFISICAL_CLIENT_ID }} --client-secret=${{ secrets.INFISICAL_CLIENT_SECRET }} --silent --plain`.
     6. `webfactory/ssh-agent` with `secrets.KAMAL_SSH_PRIVATE_KEY`, plus `ssh-keyscan <VPS IP from deploy/README.md> >> ~/.ssh/known_hosts`.
@@ -77,6 +79,7 @@ Split from C-04 · Depends on: C-02 · Blocks: C-03, C-04b, C-04c, C-05, C-06b, 
 
 **Done when:**
 - Merging this ticket's PR runs `deploy.yml` green with no manual step, and `kamal app version` prints the merge commit's SHA.
+- `docker buildx imagetools inspect ghcr.io/omkar273/snipple-server:<sha>` (and `snipple-fetcher`, `snipple-egress-proxy`) lists both `linux/amd64` and `linux/arm64`.
 - Every Step 4 check passes.
 - The Step 3 anon test passes against the hosted project.
 - The bench account's `GET /v1/me` shows `plan: "paid"`.
