@@ -38,8 +38,8 @@ type workerParams struct {
 	Pool      *pgxpool.Pool
 	Analytics *analytics.Client
 	Logger    *zap.Logger
-	Workers   []WorkerReg          `group:"workers"`
-	Periodic  []*river.PeriodicJob `group:"periodic"`
+	Workers   []WorkerReg
+	Periodic  []*river.PeriodicJob
 }
 
 func newWorkerClient(p workerParams) (*river.Client[pgx.Tx], error) {
@@ -68,8 +68,8 @@ type runParams struct {
 	Lifecycle  fx.Lifecycle
 	Client     *river.Client[pgx.Tx]
 	Logger     *zap.Logger
-	Workers    []WorkerReg  `group:"workers"`
-	Background []Background `group:"background"`
+	Workers    []WorkerReg
+	Background []Background
 }
 
 func runWorker(p runParams) {

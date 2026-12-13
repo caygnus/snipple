@@ -1,11 +1,10 @@
-// Package search is the search lane's module; Phase A ships a stub of its port.
+// Package search holds the search lane's service; Phase A ships a stub of its port.
 package search
 
 import (
 	"context"
 
 	"github.com/google/uuid"
-	"go.uber.org/fx"
 
 	"github.com/caygnus/snipple/server/internal/domain/items"
 	"github.com/caygnus/snipple/server/internal/domain/ports"
@@ -25,9 +24,4 @@ func (*Searcher) Search(context.Context, uuid.UUID, ports.SearchParams) (ports.S
 // Related finds nothing until Lane 1 fills the searcher.
 func (*Searcher) Related(context.Context, uuid.UUID, string, int) ([]items.Card, error) {
 	return nil, nil
-}
-
-// Module provides the search lane's parts; the lane adds its handlers, routes, workers and jobs here.
-func Module() fx.Option { //nolint:ireturn // fx modules are only available as fx.Option
-	return fx.Module("search", fx.Provide(fx.Annotate(NewSearcher, fx.As(new(ports.Searcher)))))
 }

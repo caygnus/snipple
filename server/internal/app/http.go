@@ -52,7 +52,7 @@ type humaParams struct {
 	Analytics *analytics.Client
 	Logger    *zap.Logger
 	Verifier  *auth.Verifier
-	Handlers  []api.Handlers `group:"handlers"`
+	Handlers  []api.Handlers
 }
 
 func newHumaAPI(p humaParams) (huma.API, error) { //nolint:ireturn // huma.API is the type the API is passed around as
@@ -75,7 +75,7 @@ type routeParams struct {
 
 	Mux    *http.ServeMux
 	API    huma.API
-	Routes []Route `group:"routes"`
+	Routes []Route
 }
 
 // registerRoutes mounts the lanes' routes, then the catch-alls: an unknown /v1/ path is JSON 404, any other path is the web app.
