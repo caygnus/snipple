@@ -63,16 +63,12 @@ func main() {
 }
 
 // run builds the fx graph for mode, serves until SIGINT or SIGTERM, then stops it.
-// A-07 adds each mode's modules to modeOptions.
 func run(mode string, logger *zap.Logger) error {
 	app := fx.New(
 		fx.NopLogger,
 		fx.Supply(logger),
-		fx.Provide(config.New),
-		fx.Invoke(func(cfg *config.Configuration) error { return cfg.Check(mode) }),
 		fx.Options(modeOptions(mode)...),
-		// Requests in flight get 10 s, then their connections close.
-		fx.StopTimeout(10*time.Second),
+		fx.StopTimeout(stopTimeout(mode)),
 	)
 
 	startCtx, cancelStart := context.WithTimeout(context.Background(), app.StartTimeout())
@@ -100,5 +96,12 @@ func run(mode string, logger *zap.Logger) error {
 	return nil
 }
 
-// modeOptions is what each mode starts on top of config; A-07 fills it in.
-func modeOptions(string) []fx.Option { return nil }
+// stopTimeout is how long a stop may take: requests in flight get 10 s, but a worker lets running jobs finish
+// (under Kamal's stop_wait_time of 120 s).
+func stopTimeout(mode string) time.Duration {
+	if mode == config.ModeWorker {
+		return 115 * time.Second
+	}
+
+	return 10 * time.Second
+}
