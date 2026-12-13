@@ -1,4 +1,4 @@
-module github.com/caygnus/snipple/server
+module github.com/omkar273/snipple/server
 
 go 1.27.1
 

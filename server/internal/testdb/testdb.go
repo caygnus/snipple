@@ -17,7 +17,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/caygnus/snipple/server/internal/db"
+	"github.com/omkar273/snipple/server/internal/db"
 )
 
 const AppRWURL = "postgresql://app_rw:app_rw_local@127.0.0.1:54322/postgres" //nolint:gosec // the fixed local password

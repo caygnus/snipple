@@ -100,7 +100,7 @@ Why not closer:
 
 1. **Different audience.** caygnus.com speaks to founders and businesses who might hire a product studio. Snipple speaks to someone saving a pasta reel. Sharing the studio's voice would make Snipple read like a portfolio piece.
 2. **The Caygnus look conflicts with Snipple's rules.** Caygnus is a night sky: the Albireo double star in gold `#E8A33D` and blue `#4C6BFF` on `#07080D`, with a four-point star mark. On a consumer app icon, a four-point star reads as the AI sparkle that the brief rules out, and a dark cinematic sky is the opposite of a quick, light utility.
-3. **Room to grow.** Snipple is open source with its own repo (`github.com/caygnus/snipple`) and may need to stand on its own later (its own domain, its own company page). A standalone brand moves without a redesign.
+3. **Room to grow.** Snipple is open source with its own repo (`github.com/omkar273/snipple`) and may need to stand on its own later (its own domain, its own company page). A standalone brand moves without a redesign.
 
 What stays shared, so the link is honest and visible:
 

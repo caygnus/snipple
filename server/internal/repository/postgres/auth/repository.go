@@ -9,10 +9,10 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/caygnus/snipple/server/internal/db"
-	domain "github.com/caygnus/snipple/server/internal/domain/auth"
-	ierr "github.com/caygnus/snipple/server/internal/errors"
-	"github.com/caygnus/snipple/server/internal/repository/postgres/auth/dbgen"
+	"github.com/omkar273/snipple/server/internal/db"
+	domain "github.com/omkar273/snipple/server/internal/domain/auth"
+	ierr "github.com/omkar273/snipple/server/internal/errors"
+	"github.com/omkar273/snipple/server/internal/repository/postgres/auth/dbgen"
 )
 
 const foreignKeyViolation = "23503"

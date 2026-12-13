@@ -8,8 +8,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/caygnus/snipple/server/pkg/sources"
-	"github.com/caygnus/snipple/server/pkg/sources/builtin"
+	"github.com/omkar273/snipple/server/pkg/sources"
+	"github.com/omkar273/snipple/server/pkg/sources/builtin"
 )
 
 func newRegistry() *sources.Registry { return builtin.New(sources.Config{}) }

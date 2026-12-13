@@ -16,17 +16,17 @@ Anti-goals: asking users for social-media logins or cookies; local ML models in 
 
 ## Naming (decided 2026-12-13)
 
-The product is **Snipple** (`docs/product.md` section 7). The repository is `github.com/caygnus/snipple` (public; the old `omkar273/savebench` URL redirects).
+The product is **Snipple** (`docs/product.md` section 7). The repository is `github.com/omkar273/snipple` (public; the old `omkar273/savebench` and `caygnus/snipple` URLs redirect).
 
 | Thing | Name |
 |---|---|
 | Product, store listings, UI, emails, the MCP server name | Snipple |
 | Android `applicationId` | `com.caygnus.snipple` (permanent once published on Play) |
 | Deep links | `snipple://item/<id>`, `snipple://auth`; Android App Links for `https://snipple.caygnus.com/items/*` only (the api serves `/.well-known/assetlinks.json` from `android.package_name` and `android.cert_sha256`, 404 when unset); public pages `/c/<slug>` stay in the browser |
-| Interchange format | `snipple.post.v1` (JSON Schema at `api/schemas/saved-post.v1.json`, `$id` under `github.com/caygnus/snipple`) |
+| Interchange format | `snipple.post.v1` (JSON Schema at `api/schemas/saved-post.v1.json`, `$id` under `github.com/omkar273/snipple`) |
 | Binary and CLI | `snipple` (`cmd/snipple`; modes `api`, `worker`, `fetcher`, `migrate`, `openapi`) |
-| Go module | `github.com/caygnus/snipple/server` |
-| Container images, Kamal service | `ghcr.io/caygnus/snipple-server` (api and worker modes) and `ghcr.io/caygnus/snipple-fetcher`; Kamal service `snipple` |
+| Go module | `github.com/omkar273/snipple/server` |
+| Container images, Kamal service | `ghcr.io/omkar273/snipple-server` (api and worker modes) and `ghcr.io/omkar273/snipple-fetcher`; Kamal service `snipple` |
 | JS packages, PostHog project | `@snipple/*` (`@snipple/api-client`, `@snipple/ui`); PostHog project `snipple` |
 | Environment variables | `SNIPPLE_` prefix for the app's own settings (names elsewhere in this doc are written without it) |
 | Domain | Hosted, split by host (decision 58): `snipple.caygnus.com` and `www.snipple.caygnus.com` are the marketing site; `app.snipple.caygnus.com` is the web app (CDN) and App Links host; `api.snipple.caygnus.com` is the API, `/mcp` and OAuth metadata. Self-host keeps one host for everything. Hosts are config values (`SNIPPLE_PUBLIC_URL` is the API, `SNIPPLE_WEB_APP_URL` the web app), never hard-coded |
@@ -610,7 +610,7 @@ Decisions made with the user while reviewing the draft architecture. "User" mean
 | 40 | Imports restore archived items like a manual re-save (D37); Android bundles built-in platform icons as vector drawables, generic icon for unknown slugs, no `coil-svg` (D38); supabase-kt on Ktor's Android engine, kotlinx-serialization 1.11.0 (D22) | User (implementation-plans session) | Consistent re-save behaviour; no SVG decoding on Android; versions as they resolve. |
 | 41 | `pkg/payments` gains `CreateCustomer` and `CancelAtPeriodEnd`; the River dashboard's basic auth moves into the app (`ADMIN_PASSWORD`) | Implementation-plans session | The customer is created once before checkout, so two checkouts at once can't leave an orphan customer; Kamal removed the Caddy layer that would have done the auth. |
 | 42 | (Domain, `applicationId` and repo corrected by 43.) Product named Snipple: user-facing name, `app.snipple`, `snipple://`, `snipple.post.v1`, `snipple` binary, images, Kamal service and `SNIPPLE_` env prefix; domains snipple.app and getsnipple.com in config until bought; repo, Go module path and benchmark name stay `savebench` for now | User (in the main session) | Naming was decided in the product session (`docs/product.md` section 7). The `applicationId` can never change after Play, so it is fixed now; the rest of the rename waits for its own decision. |
-| 43 | Repo moved to `github.com/caygnus/snipple` (Go module `github.com/caygnus/snipple/server`, images `ghcr.io/caygnus/snipple-*`, schema `$id` under it); hosted domain `snipple.caygnus.com` (no snipple.app or getsnipple.com); `applicationId` `com.caygnus.snipple`; the benchmark keeps the name savebench | User (in the main session) | Corrects decision 42: the product lives under the Caygnus org and its domain. |
+| 43 | Repo moved to `github.com/omkar273/snipple` (Go module `github.com/omkar273/snipple/server`, images `ghcr.io/omkar273/snipple-*`, schema `$id` under it); hosted domain `snipple.caygnus.com` (no snipple.app or getsnipple.com); `applicationId` `com.caygnus.snipple`; the benchmark keeps the name savebench | User (in the main session) | Corrects decision 42: the product lives under the Caygnus org and its domain. |
 | 44 | `metadata jsonb not null default '{}'` on every table in schema `app`; never filtered on, promoted to a column when it matters, keys documented; `items.extra` stays for source fields | User | Room for unforeseen fields without a migration, at almost no cost. The rules stop it becoming a second, untyped schema. |
 | 45 | `SavedPost` gains `kind`, `subtype`, `text_partial`, `summary`, `language`, `tags`, `community`, `site_name`, `edited_at`, `sensitive`, `note`, `transcript`, `captions`, `card`, `quote`, `in_reply_to`, author `id`/`avatar_url`, richer media (up to 20); per-platform `external_id` forms; reposts saved as the original; source transcripts skip paid transcription; apps never load third-party avatar or media URLs. Known shortcut: LinkedIn `ugcPost` and activity URLs of one post don't dedupe yet | User (implementation-plans session, after three research reports) | One format that fits every platform's real data; the field-by-platform evidence is in `docs/research/savedpost-shape.md`. |
 | 46 | Postgres is the only database in v1: `jsonb` for flexible fields, pgvector for embeddings, `tsvector` for keyword search, River for jobs, tables for counters and pacing. No Redis, MongoDB, search engine or vector database; object storage only for backups and as a later `pkg/media` swap | User (implementation-plans session) | Tenant isolation (RLS, same-owner foreign keys, the isolation gate) exists only inside Postgres, and every extra store is another service to secure, back up and ship to self-hosters. |

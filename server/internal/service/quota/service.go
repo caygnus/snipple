@@ -5,7 +5,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/caygnus/snipple/server/internal/domain/ports"
+	"github.com/omkar273/snipple/server/internal/domain/ports"
 )
 
 type Quota struct{}

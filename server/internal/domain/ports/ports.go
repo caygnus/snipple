@@ -8,8 +8,8 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/caygnus/snipple/server/internal/domain/items"
-	"github.com/caygnus/snipple/server/pkg/sources"
+	"github.com/omkar273/snipple/server/internal/domain/items"
+	"github.com/omkar273/snipple/server/pkg/sources"
 )
 
 type QuotaKind string

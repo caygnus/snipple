@@ -108,7 +108,7 @@ Private by default
 Your saves are yours. Nothing is public unless you choose to share a folder. Snipple keeps a link to each post, not a copy of the video.
 
 Open source
-Anyone can read how Snipple works at github.com/caygnus/snipple.
+Anyone can read how Snipple works at github.com/omkar273/snipple.
 
 Free to start, with a free plan that's actually usable. Snipple Plus gives you more saves and more reminders, priced fairly for where you live.
 

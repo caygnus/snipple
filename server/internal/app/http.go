@@ -14,13 +14,13 @@ import (
 	"go.uber.org/fx"
 	"go.uber.org/zap"
 
-	"github.com/caygnus/snipple/server/internal/analytics"
-	"github.com/caygnus/snipple/server/internal/api"
-	v1 "github.com/caygnus/snipple/server/internal/api/v1"
-	"github.com/caygnus/snipple/server/internal/auth"
-	"github.com/caygnus/snipple/server/internal/config"
-	ierr "github.com/caygnus/snipple/server/internal/errors"
-	"github.com/caygnus/snipple/server/internal/rest/middleware"
+	"github.com/omkar273/snipple/server/internal/analytics"
+	"github.com/omkar273/snipple/server/internal/api"
+	v1 "github.com/omkar273/snipple/server/internal/api/v1"
+	"github.com/omkar273/snipple/server/internal/auth"
+	"github.com/omkar273/snipple/server/internal/config"
+	ierr "github.com/omkar273/snipple/server/internal/errors"
+	"github.com/omkar273/snipple/server/internal/rest/middleware"
 )
 
 const (

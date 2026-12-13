@@ -4,8 +4,8 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"go.uber.org/zap"
 
-	"github.com/caygnus/snipple/server/internal/analytics"
-	"github.com/caygnus/snipple/server/internal/config"
+	"github.com/omkar273/snipple/server/internal/analytics"
+	"github.com/omkar273/snipple/server/internal/config"
 )
 
 type Params struct {

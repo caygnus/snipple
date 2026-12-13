@@ -8,8 +8,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/caygnus/snipple/server/internal/analytics"
-	"github.com/caygnus/snipple/server/internal/db"
+	"github.com/omkar273/snipple/server/internal/analytics"
+	"github.com/omkar273/snipple/server/internal/db"
 )
 
 func NewUsageOptOut(pool *pgxpool.Pool) analytics.UsageOptOut {

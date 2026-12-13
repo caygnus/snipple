@@ -8,13 +8,13 @@ import (
 
 	"github.com/danielgtaylor/huma/v2"
 
-	"github.com/caygnus/snipple/server/pkg/sources"
+	"github.com/omkar273/snipple/server/pkg/sources"
 )
 
 var errNoSchema = errors.New("schema not registered")
 
 const (
-	savedPostID   = "https://github.com/caygnus/snipple/blob/main/api/schemas/saved-post.v1.json"
+	savedPostID   = "https://github.com/omkar273/snipple/blob/main/api/schemas/saved-post.v1.json"
 	draft202012   = "https://json-schema.org/draft/2020-12/schema"
 	componentsRef = "#/components/schemas/"
 	defsRef       = "#/$defs/"

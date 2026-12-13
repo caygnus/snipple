@@ -5,7 +5,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
-	"github.com/caygnus/snipple/server/internal/types"
+	"github.com/omkar273/snipple/server/internal/types"
 )
 
 func TestGenerateUIDWithPrefixCarriesItsPrefixAndSortsByTime(t *testing.T) {

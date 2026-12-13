@@ -5,7 +5,7 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/caygnus/snipple/server/internal/api"
+	"github.com/omkar273/snipple/server/internal/api"
 )
 
 func runOpenAPI() error {

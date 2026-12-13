@@ -69,7 +69,7 @@ func Module() fx.Option { return fx.Module("fetch", fx.Provide(NewClient)) } // 
   - `TestClientTimeouts`: `callTimeout` table: (`/fetch`, `metadata`) 60 s, (`/fetch`, `media`) 200 s, (`/prepare`, "") 90 s, (`/resolve`, "") 30 s, (`/caption`, "") 30 s. Each client method uses `callTimeout` (the table is the contract; no test waits 60 s).
   - `TestExecRunKeepsOutput`: `ExecRun(ctx, "sh", "-c", "echo out; echo err >&2; exit 3")` → stdout `"out\n"`, stderr `"err\n"`, an `*exec.ExitError`. With a 200 ms ctx, `ExecRun(ctx, "sh", "-c", "echo out; exec sleep 5")` → stdout `"out\n"`, `errors.Is(err, context.DeadlineExceeded)`, returned in under 2 s.
   - `TestEntriesPassThrough`: an entry `{"id":"7253412088251534594","uploader_id":6582536342634676230}` reaches the client byte for byte.
-  - `TestNoSnippleImports`: `go list -deps ./pkg/fetch` contains no `github.com/caygnus/snipple/server/internal` or `/pkg/sources`.
+  - `TestNoSnippleImports`: `go list -deps ./pkg/fetch` contains no `github.com/omkar273/snipple/server/internal` or `/pkg/sources`.
 - [ ] Step 2: `cd server && go test ./pkg/fetch/` → FAIL. **Step 3:** Implement. **Step 4:** PASS.
 
 **Done when:** `cd server && go test ./pkg/fetch/ -run 'Server|Client|Healthz|NoSnipple|EntriesPassThrough|ExecRun' -count=1` → `ok`.

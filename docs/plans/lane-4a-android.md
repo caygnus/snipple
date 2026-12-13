@@ -14,7 +14,7 @@
 
 - Colours by token name only, Marker by default (`docs/brand/colour.md`, architecture decision 53). A destructive action always carries a word and a confirm step, never colour alone.
 - `minSdk = 26`, `targetSdk = 36`, `compileSdk = 37`; JVM target 17 (Runable); JDK from `mise.toml` (A-01).
-- `applicationId` and `namespace` = the reverse of the hosted domain (D23); `com.caygnus.snipple` (for `snipple.caygnus.com`), final; the Firebase Android app is registered with it before hour 0. Source root `apps/android/app/src/main/java/com/caygnus/snipple`, written `$P` below; tests `apps/android/app/src/test/java/com/caygnus/snipple`, written `$T`.
+- `applicationId` and `namespace` = the reverse of the hosted domain (D23); `com.caygnus.snipple` (for `snipple.caygnus.com`), final; the Firebase Android app is registered with it before hour 0. Source root `apps/android/app/src/main/java/com/omkar273/snipple`, written `$P` below; tests `apps/android/app/src/test/java/com/omkar273/snipple`, written `$T`.
 - OkHttp stays 4.12.0 (with Coil's `coil-network-okhttp`); supabase-kt runs on Ktor's Android engine, so no OkHttp 5 reaches the classpath (D22). `kotlinx-serialization-json` resolves to 1.11.0 because supabase-kt 3.9.0 requires it (Gradle picks it over the catalog's 1.9.0); the catalog says 1.11.0 so the two agree.
 - Push payload exactly as phase-a "Push payload": `android.notification.channel_id` `digest` | `reminders`, `data {link, notification_id, kind}` with `kind` `digest` | `reminder`, `link` `snipple://digest/<digest_id>` or `snipple://item/<item_id>`.
 - Only the operations and schemas in phase-a A-03, by their exact operationId and JSON names; every field `@SerialName("snake_case")`.

@@ -5,7 +5,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/caygnus/snipple/server/pkg/sources"
+	"github.com/omkar273/snipple/server/pkg/sources"
 )
 
 type PlatformInfo struct {

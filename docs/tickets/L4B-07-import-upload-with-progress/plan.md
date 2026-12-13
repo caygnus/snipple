@@ -19,7 +19,7 @@ Depends on: L4B-03, L4B-05a (`platform-badge`) · Blocks: L4B-13, L4B-14 · Para
 ```ts
 export const MAX_IMPORT_BYTES = 104_857_600;
 export const IMPORT_ACCEPT = ".zip,.json,.ndjson,.csv";
-export const SAVED_POST_SCHEMA_URL = "https://github.com/caygnus/snipple/blob/main/api/schemas/saved-post.v1.json";
+export const SAVED_POST_SCHEMA_URL = "https://github.com/omkar273/snipple/blob/main/api/schemas/saved-post.v1.json";
 export function uploadImport(o: {
   serverUrl: string; token: string; file: File; platform?: string; // a slug from listPlatforms
   onProgress: (fraction: number) => void; xhr?: () => XMLHttpRequest;

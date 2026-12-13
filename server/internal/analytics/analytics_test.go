@@ -13,8 +13,8 @@ import (
 	"go.uber.org/zap"
 	"go.uber.org/zap/zaptest/observer"
 
-	"github.com/caygnus/snipple/server/internal/analytics"
-	"github.com/caygnus/snipple/server/internal/config"
+	"github.com/omkar273/snipple/server/internal/analytics"
+	"github.com/omkar273/snipple/server/internal/config"
 )
 
 const (

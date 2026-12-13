@@ -9,9 +9,9 @@ import (
 
 	"go.uber.org/zap"
 
-	"github.com/caygnus/snipple/server/internal/analytics"
-	ierr "github.com/caygnus/snipple/server/internal/errors"
-	"github.com/caygnus/snipple/server/internal/reqctx"
+	"github.com/omkar273/snipple/server/internal/analytics"
+	ierr "github.com/omkar273/snipple/server/internal/errors"
+	"github.com/omkar273/snipple/server/internal/reqctx"
 )
 
 var errPanic = errors.New("panic")

@@ -12,7 +12,7 @@ import (
 	"go.uber.org/fx"
 	"go.uber.org/zap"
 
-	"github.com/caygnus/snipple/server/internal/config"
+	"github.com/omkar273/snipple/server/internal/config"
 )
 
 var errStopped = errors.New("stopped after a failure")

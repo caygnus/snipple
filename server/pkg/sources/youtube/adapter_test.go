@@ -5,7 +5,7 @@ import (
 	"net/url"
 	"testing"
 
-	"github.com/caygnus/snipple/server/pkg/sources/youtube"
+	"github.com/omkar273/snipple/server/pkg/sources/youtube"
 )
 
 func TestAdapter(t *testing.T) {

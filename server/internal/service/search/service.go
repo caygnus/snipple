@@ -5,8 +5,8 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/caygnus/snipple/server/internal/domain/items"
-	"github.com/caygnus/snipple/server/internal/domain/ports"
+	"github.com/omkar273/snipple/server/internal/domain/items"
+	"github.com/omkar273/snipple/server/internal/domain/ports"
 )
 
 type Searcher struct{}

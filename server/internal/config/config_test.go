@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/caygnus/snipple/server/internal/config"
+	"github.com/omkar273/snipple/server/internal/config"
 )
 
 func unsetEnv(t *testing.T, name string) {

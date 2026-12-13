@@ -11,14 +11,14 @@ import (
 	"go.uber.org/fx"
 	"go.uber.org/zap"
 
-	"github.com/caygnus/snipple/server/internal/analytics"
-	"github.com/caygnus/snipple/server/internal/auth"
-	"github.com/caygnus/snipple/server/internal/config"
-	"github.com/caygnus/snipple/server/internal/db"
-	domainauth "github.com/caygnus/snipple/server/internal/domain/auth"
-	postgresauth "github.com/caygnus/snipple/server/internal/repository/postgres/auth"
-	"github.com/caygnus/snipple/server/pkg/media"
-	"github.com/caygnus/snipple/server/pkg/sources"
+	"github.com/omkar273/snipple/server/internal/analytics"
+	"github.com/omkar273/snipple/server/internal/auth"
+	"github.com/omkar273/snipple/server/internal/config"
+	"github.com/omkar273/snipple/server/internal/db"
+	domainauth "github.com/omkar273/snipple/server/internal/domain/auth"
+	postgresauth "github.com/omkar273/snipple/server/internal/repository/postgres/auth"
+	"github.com/omkar273/snipple/server/pkg/media"
+	"github.com/omkar273/snipple/server/pkg/sources"
 )
 
 type Route struct {

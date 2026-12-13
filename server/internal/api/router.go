@@ -8,9 +8,9 @@ import (
 	"github.com/danielgtaylor/huma/v2/adapters/humago"
 	"go.uber.org/zap"
 
-	"github.com/caygnus/snipple/server/internal/analytics"
-	"github.com/caygnus/snipple/server/internal/api/dto"
-	"github.com/caygnus/snipple/server/internal/rest/middleware"
+	"github.com/omkar273/snipple/server/internal/analytics"
+	"github.com/omkar273/snipple/server/internal/api/dto"
+	"github.com/omkar273/snipple/server/internal/rest/middleware"
 )
 
 const contractVersion = "1.0.0"
