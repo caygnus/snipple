@@ -2,7 +2,7 @@ package telegramtest
 
 import (
 	"encoding/json"
-	"fmt"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"strconv"
@@ -128,6 +128,8 @@ func (a *API) handle(w http.ResponseWriter, r *http.Request, method string) {
 }
 
 func (a *API) getUpdates(w http.ResponseWriter, r *http.Request) {
+	_, _ = io.Copy(io.Discard, http.MaxBytesReader(w, r.Body, 1<<20))
+
 	a.mu.Lock()
 	queued, hold := a.updates, a.hold
 	a.updates = nil
@@ -196,13 +198,26 @@ func write[T any](w http.ResponseWriter, result T) {
 	}{true, result})
 }
 
+type failureParameters struct {
+	RetryAfter int `json:"retry_after"`
+}
+
+type failureBody struct {
+	OK          bool               `json:"ok"`
+	ErrorCode   int                `json:"error_code"`
+	Description string             `json:"description"`
+	Parameters  *failureParameters `json:"parameters,omitempty"`
+}
+
 func writeFailure(w http.ResponseWriter, f failure) {
-	body := fmt.Sprintf(`{"ok":false,"error_code":%d,"description":%q`, f.status, f.description)
+	body := failureBody{ErrorCode: f.status, Description: f.description}
 	if f.retryAfter > 0 {
-		body += fmt.Sprintf(`,"parameters":{"retry_after":%d}`, f.retryAfter)
+		body.Parameters = &failureParameters{RetryAfter: f.retryAfter}
 	}
 
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(f.status)
-	_, _ = w.Write([]byte(body + "}"))
+	if err := json.NewEncoder(w).Encode(body); err != nil {
+		return
+	}
 }
