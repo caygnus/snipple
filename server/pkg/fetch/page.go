@@ -45,7 +45,7 @@ func fetchPage(ctx context.Context, hc *http.Client, rawURL string) (page Page, 
 	final := resp.Request.URL
 	finalURL = final.String()
 
-	if err := classify(resp); err != nil {
+	if err := classifyPage(resp); err != nil {
 		return Page{}, "", finalURL, err
 	}
 
@@ -59,7 +59,7 @@ func fetchPage(ctx context.Context, hc *http.Client, rawURL string) (page Page, 
 	return page, text, finalURL, err
 }
 
-func classify(resp *http.Response) error {
+func classifyPage(resp *http.Response) error {
 	if lo.SomeBy([]string{"/login", "/authwall", "/checkpoint"}, func(p string) bool { return strings.HasPrefix(resp.Request.URL.Path, p) }) {
 		return codeError(ErrPrivate)
 	}
@@ -92,10 +92,7 @@ func extractPage(body []byte, pageURL *url.URL) (Page, string, error) {
 		}
 	}
 
-	text := strings.TrimSpace(buf.String())
-	if utf8.RuneCountInString(text) > maxPageRunes {
-		text = string([]rune(text)[:maxPageRunes])
-	}
+	text := clipRunes(strings.TrimSpace(buf.String()), maxPageRunes)
 
 	excerpt := article.Excerpt()
 	if text == "" && excerpt == "" {
