@@ -132,8 +132,11 @@ func serve() {
 			http.Error(w, "unauthorized", http.StatusUnauthorized)
 			return
 		}
-		claims, _ := tok.AsMap(r.Context())
-		fmt.Printf("token claims: %v\n", claims)
+		iss, _ := tok.Issuer()
+		aud, _ := tok.Audience()
+		var clientID string
+		_ = tok.Get("client_id", &clientID)
+		fmt.Printf("token iss=%s aud=%v client_id=%q exp=%v\n", iss, aud, clientID, tok.Expiration())
 		mcpHandler.ServeHTTP(w, r)
 	})
 	mux.HandleFunc("/.well-known/oauth-protected-resource", func(w http.ResponseWriter, _ *http.Request) {
