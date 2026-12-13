@@ -28,9 +28,11 @@ const fullTitle = title ? `${title} · Snipple` : "Snipple: find what you saved"
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <script is:inline>
       try {
-        var t = localStorage.getItem("snipple-theme");
-        if (t === "dark" || t === "light") document.documentElement.dataset.theme = t;
-      } catch (e) {}
+        const saved = localStorage.getItem("snipple-theme");
+        if (saved === "dark" || saved === "light") document.documentElement.dataset.theme = saved;
+      } catch {
+        document.documentElement.dataset.theme = "light";
+      }
       document.documentElement.dataset.js = "";
     </script>
   </head>
@@ -41,25 +43,26 @@ const fullTitle = title ? `${title} · Snipple` : "Snipple: find what you saved"
     </main>
     <Footer />
     <script is:inline>
-      (function () {
-        var d = document.documentElement;
-        function sync() {
-          document.querySelectorAll(".theme-toggle").forEach(function (b) {
-            b.setAttribute("aria-checked", d.dataset.theme === "dark");
-          });
-        }
-        document.addEventListener("click", function (e) {
-          var b = e.target.closest(".theme-toggle");
-          if (!b) return;
-          var n = d.dataset.theme === "dark" ? "light" : "dark";
-          d.dataset.theme = n;
+      {
+        const root = document.documentElement;
+        const sync = () => {
+          for (const button of document.querySelectorAll(".theme-toggle")) {
+            button.setAttribute("aria-checked", String(root.dataset.theme === "dark"));
+          }
+        };
+        document.addEventListener("click", (event) => {
+          if (!event.target.closest(".theme-toggle")) return;
+          const next = root.dataset.theme === "dark" ? "light" : "dark";
+          root.dataset.theme = next;
           try {
-            localStorage.setItem("snipple-theme", n);
-          } catch (err) {}
+            localStorage.setItem("snipple-theme", next);
+          } catch {
+            root.dataset.theme = next;
+          }
           sync();
         });
         sync();
-      })();
+      }
     </script>
   </body>
 </html>
