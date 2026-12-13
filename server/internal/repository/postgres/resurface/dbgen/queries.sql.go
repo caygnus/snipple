@@ -7,15 +7,91 @@ package dbgen
 
 import (
 	"context"
+
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
-const ping = `-- name: Ping :one
-select 1
+const archiveDevice = `-- name: ArchiveDevice :exec
+update app.devices set record_status = 'archived' where fcm_token = $1 and record_status = 'active'
 `
 
-func (q *Queries) Ping(ctx context.Context) (int32, error) {
-	row := q.db.QueryRow(ctx, ping)
-	var column_1 int32
-	err := row.Scan(&column_1)
-	return column_1, err
+func (q *Queries) ArchiveDevice(ctx context.Context, fcmToken string) error {
+	_, err := q.db.Exec(ctx, archiveDevice, fcmToken)
+	return err
+}
+
+const archiveReminder = `-- name: ArchiveReminder :execrows
+update app.reminders set record_status = 'archived' where id = $1 and record_status = 'active'
+`
+
+func (q *Queries) ArchiveReminder(ctx context.Context, id string) (int64, error) {
+	result, err := q.db.Exec(ctx, archiveReminder, id)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const claimDevice = `-- name: ClaimDevice :exec
+select app.claim_device($1::text)
+`
+
+func (q *Queries) ClaimDevice(ctx context.Context, fcmToken string) error {
+	_, err := q.db.Exec(ctx, claimDevice, fcmToken)
+	return err
+}
+
+const insertReminder = `-- name: InsertReminder :exec
+insert into app.reminders (id, user_id, item_id, due_at) values ($1, app.current_user_id(), $2, $3)
+`
+
+type InsertReminderParams struct {
+	ID     string             `json:"id"`
+	ItemID string             `json:"item_id"`
+	DueAt  pgtype.Timestamptz `json:"due_at"`
+}
+
+func (q *Queries) InsertReminder(ctx context.Context, arg InsertReminderParams) error {
+	_, err := q.db.Exec(ctx, insertReminder, arg.ID, arg.ItemID, arg.DueAt)
+	return err
+}
+
+const listReminders = `-- name: ListReminders :many
+select r.id, r.item_id, r.due_at, r.sent_at
+from app.reminders r
+join app.items i on i.id = r.item_id
+where r.sent_at is null and r.record_status = 'active' and i.record_status = 'active'
+order by r.due_at, r.id
+`
+
+type ListRemindersRow struct {
+	ID     string             `json:"id"`
+	ItemID string             `json:"item_id"`
+	DueAt  pgtype.Timestamptz `json:"due_at"`
+	SentAt pgtype.Timestamptz `json:"sent_at"`
+}
+
+func (q *Queries) ListReminders(ctx context.Context) ([]ListRemindersRow, error) {
+	rows, err := q.db.Query(ctx, listReminders)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListRemindersRow{}
+	for rows.Next() {
+		var i ListRemindersRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.ItemID,
+			&i.DueAt,
+			&i.SentAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }

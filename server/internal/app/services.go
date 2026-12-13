@@ -13,6 +13,7 @@ import (
 	collectionsapi "github.com/omkar273/snipple/server/internal/api/v1/collections"
 	exportapi "github.com/omkar273/snipple/server/internal/api/v1/export"
 	itemsapi "github.com/omkar273/snipple/server/internal/api/v1/items"
+	resurfaceapi "github.com/omkar273/snipple/server/internal/api/v1/resurface"
 	searchapi "github.com/omkar273/snipple/server/internal/api/v1/search"
 	"github.com/omkar273/snipple/server/internal/config"
 	domainaccount "github.com/omkar273/snipple/server/internal/domain/account"
@@ -33,6 +34,7 @@ import (
 	mcptools "github.com/omkar273/snipple/server/internal/service/mcp"
 	"github.com/omkar273/snipple/server/internal/service/ops"
 	"github.com/omkar273/snipple/server/internal/service/quota"
+	resurfacesvc "github.com/omkar273/snipple/server/internal/service/resurface"
 	"github.com/omkar273/snipple/server/internal/service/search"
 	"github.com/omkar273/snipple/server/internal/service/telegram"
 	"github.com/omkar273/snipple/server/pkg/authjwt"
@@ -67,6 +69,7 @@ func ServiceModule() fx.Option { //nolint:ireturn // fx modules are only availab
 		collectionssvc.New,
 		fx.Annotate(postgresexport.New, fx.As(new(domainexport.Repository))),
 		exportsvc.New,
+		resurfacesvc.New,
 
 		provideHandlers,
 		provideRoutes,
@@ -79,10 +82,11 @@ func ServiceModule() fx.Option { //nolint:ireturn // fx modules are only availab
 func provideHandlers(
 	searcher ports.Searcher, saver *items.Saver, svc *items.Service, accounts *account.Service, cfg *config.Configuration,
 	asker *asksvc.Service, exporter *exportsvc.Service, folders *collectionssvc.Service,
+	resurface *resurfacesvc.Service,
 ) []api.Handlers {
 	return []api.Handlers{
 		searchapi.Handlers(searcher), itemsapi.Handlers(saver, svc), accountapi.Handlers(accounts, cfg), askapi.Handlers(asker), exportapi.Handlers(exporter),
-		collectionsapi.Handlers(folders),
+		collectionsapi.Handlers(folders), resurfaceapi.Handlers(resurface),
 	}
 }
 

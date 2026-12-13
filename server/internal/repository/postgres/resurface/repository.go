@@ -1,0 +1,51 @@
+package resurface
+
+import (
+	"context"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgtype"
+	"github.com/samber/lo"
+
+	domain "github.com/omkar273/snipple/server/internal/domain/resurface"
+	"github.com/omkar273/snipple/server/internal/repository/postgres/resurface/dbgen"
+)
+
+func InsertReminder(ctx context.Context, tx pgx.Tx, id, itemID string, dueAt time.Time) error {
+	err := dbgen.New(tx).InsertReminder(ctx, dbgen.InsertReminderParams{
+		ID: id, ItemID: itemID, DueAt: pgtype.Timestamptz{Time: dueAt, Valid: true},
+	})
+
+	return err //nolint:wrapcheck // an unclassified database error is a generic 500
+}
+
+func ListReminders(ctx context.Context, tx pgx.Tx) ([]domain.Reminder, error) {
+	rows, err := dbgen.New(tx).ListReminders(ctx)
+	if err != nil {
+		return nil, err //nolint:wrapcheck // an unclassified database error is a generic 500
+	}
+
+	return lo.Map(rows, func(r dbgen.ListRemindersRow, _ int) domain.Reminder {
+		var sent *time.Time
+		if r.SentAt.Valid {
+			sent = &r.SentAt.Time
+		}
+
+		return domain.Reminder{ID: r.ID, ItemID: r.ItemID, DueAt: r.DueAt.Time, SentAt: sent}
+	}), nil
+}
+
+func ArchiveReminder(ctx context.Context, tx pgx.Tx, id string) (bool, error) {
+	n, err := dbgen.New(tx).ArchiveReminder(ctx, id)
+
+	return n > 0, err //nolint:wrapcheck // an unclassified database error is a generic 500
+}
+
+func ClaimDevice(ctx context.Context, tx pgx.Tx, token string) error {
+	return dbgen.New(tx).ClaimDevice(ctx, token) //nolint:wrapcheck // an unclassified database error is a generic 500
+}
+
+func ArchiveDevice(ctx context.Context, tx pgx.Tx, token string) error {
+	return dbgen.New(tx).ArchiveDevice(ctx, token) //nolint:wrapcheck // an unclassified database error is a generic 500
+}
