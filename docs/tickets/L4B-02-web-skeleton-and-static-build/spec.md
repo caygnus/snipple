@@ -24,7 +24,7 @@ The team gets an empty SvelteKit app in `apps/web` that builds to a static bundl
 - `+layout.svelte` wraps children in `QueryClientProvider`, imports `globals.css`, sets `<title>Snipple</title>`.
 - `query-client.ts`: queries retry once, `staleTime` 30 s, and a plain `new QueryCache()` with no `onError`. L4B-04 adds the 401 handler (`ApiError` is L4B-03's and `signOut` is L4B-04's, so neither exists yet).
 - `no-html.test.ts` fails if any `.svelte` file in `apps/web/src` or `packages/ui/src` contains `{@html`, checks it read at least one `apps/web` file, and checks the `packages/ui` glob path resolves (`packages/ui` has no `.svelte` file until L5-11, so it globs that package's `package.json` with the same prefix).
-- README "Use it": dev, check-types, test and build, and how the bundle ships: the server Dockerfile builds `apps/web` and copies `apps/web/build/` into `server/internal/webui/dist/`, which the Go `api` embeds and serves (A-07, decision 39). No copy step by hand.
+- README "Use it": dev, check-types, test and build, and how the bundle ships: the static build `apps/web/build/` is deployed to its own host (`app.`, decision 60); the Go `api` neither embeds nor serves it.
 
 ## Gives
 
@@ -44,7 +44,7 @@ The team gets an empty SvelteKit app in `apps/web` that builds to a static bundl
 - Runtime config, Supabase and API clients: L4B-03.
 - The 401 sign-out redirect logic: L4B-04.
 - UI components (`Button`, `Input`, `Card`, `Alert`, `Spinner`): L5-11.
-- Embedding and serving the bundle: A-07 (`internal/webui`) and A-10 (server Dockerfile); deploying the image: C-04.
+- Hosting the bundle on `app.`: the web-hosting tickets (decision 60); deploying the server image: C-04.
 
 ## Done when
 

@@ -16,7 +16,7 @@
 - Packages only from architecture "Tools and packages > Web app" at the versions above. Not kip's `date-fns`, `idb-keyval`, query persister, `better-auth` or oRPC: dates use `Intl.DateTimeFormat`, the query cache is not persisted.
 - `src/routes/+layout.ts`: `export const ssr = false;`. `src/routes/(public)/+layout.ts`: `export const prerender = true; export const ssr = true;` (kip).
 - `adapter({ fallback: "index.html" })`; `/` is not prerendered, so the fallback name is free. Exactly one route owns `/` (`src/routes/+page.ts` and `+page.svelte`, L4B-15): it shows the landing page signed out and Find (L4B-05b's search page) signed in, with no redirect.
-- Server URL is always `location.origin`: each server's Go `api` serves its own copy of the web app, so there is no server URL field (README D21). Everything else (Supabase URL, anon key, `billing_enabled`, `upgrade_enabled`, `telegram_bot_username`, `mcp_url`, `play_url`) comes from `getConfig` (P6). No build-time env var holds a server URL or key.
+- Server URL is one build-time API URL (decision 60: the web app on `app.` calls the `api` on `api.`; L4B-03 still says `location.origin` and must change), so there is no server URL field (README D21). Everything else (Supabase URL, anon key, `billing_enabled`, `upgrade_enabled`, `telegram_bot_username`, `mcp_url`, `play_url`) comes from `getConfig` (P6). No build-time env var holds a server URL or key.
 - Supabase client: `createClient(config.supabase_url, config.supabase_anon_key, { auth: { flowType: "pkce", persistSession: true, autoRefreshToken: true, detectSessionInUrl: false } })`; the callback page exchanges the code itself.
 - Every API call goes through `createApiClient(serverUrl, getAccessToken)` from `@snipple/api-client`, except the import upload (XHR, for upload progress) and the export download (blob); both still use the generated schema types.
 - Poll `getImport` every 2000 ms while `status` is `uploaded`, `parsing` or `running`; stop on `done` or `failed`.
@@ -33,7 +33,7 @@
 - Switches (digest, auto-file, "Share usage data") are a native `<input type="checkbox" role="switch">` with a label, styled with tokens; no `packages/ui` switch component.
 - Route loads get the runtime through `loadRuntime()` (L4B-03); a failure renders the root `+error.svelte` (L4B-04): the `errorMessage` text and "Try again".
 - Not in web v1 (Android has them): Ask, collections management, reminders, digest view (README D21).
-- Build output `apps/web/build/`. The server Dockerfile (`deploy/server.Dockerfile`, A-10) builds `apps/web` and copies `apps/web/build/` into `server/internal/webui/dist/`; the Go `api` embeds it (`//go:embed all:dist`) and serves it with the `{path}`, `{path}.html`, `index.html` fallback (A-07, architecture "Web app", decision 39). Caddy exists only on self-host, as the TLS proxy in front of the `api`; nothing is copied to `deploy/web/`.
+- Build output `apps/web/build/`. The bundle is hosted separately on `app.` (architecture "Web app", decision 60) with the `{path}`, `{path}.html`, `index.html` fallback done by that host; the Go `api` does not embed or serve it. Caddy exists only on self-host, as the TLS proxy in front of the `api`.
 
 ## Review Focus
 
@@ -75,7 +75,7 @@
 | `createCheckoutSession`, `createPortalSession`; Dodo return URL `<WEB_APP_URL>/settings?billing=return` | Lane 7 | 501 / 404 `billing_disabled`. The return route is agreed with Lane 7. |
 | `listTokens`, `createToken`, `revokeToken` (only if S1 is no-go) | Lane 6 fallback ticket via contract change | L4B-12 is skipped while S1 is go. |
 | Staging at C-01 with the hosted Supabase project; `http://localhost:5173/**` added to its Auth redirect URLs for day-2 testing | Phase C C-01 | Local Supabase (`supabase start`) and the local `snipple api`. |
-| Server image with the embedded bundle deployed to the VPS, `/privacy` content | Phase C C-04, C-08a–d | `/privacy` route renders a placeholder heading. |
+| Web host deployment on `app.`, `/privacy` content | Phase C C-04, C-08a–d | `/privacy` route renders a placeholder heading. |
 
 ## Ticket graph
 
@@ -153,13 +153,13 @@ Each ticket is its own folder under [docs/tickets/](../tickets/README.md): `spec
 
 ## Contract changes requested
 
-None open. The web fallback (`{path}`, `{path}.html`, `index.html`) lives in `internal/webui` (A-07), which serves the embedded bundle. The API's CORS covers extension origins only (D27); the embedded web app needs none because it calls its own origin. Hosted, the web app is on its own origin (decision 58), and L4B-17 adds that one origin to the CORS rule. L4B-16 and L4B-17 (D56) add 5.5 h to the lane and gate neither L4B-13 nor C-02.
+None open. The web fallback (`{path}`, `{path}.html`, `index.html`) is the web host's job (decision 60). The API's CORS covers extension origins and, hosted, the one web origin (L4B-17, decision 58). L4B-16 and L4B-17 (D56) add 5.5 h to the lane and gate neither L4B-13 nor C-02.
 
 ## Decisions (README D21)
 
 Answered by the user; recorded here so the implementer doesn't reopen them.
 
-1. **No custom server URL on web.** The web app always uses the server it was loaded from (`location.origin`); each server's Go `api` serves its own copy. Self-host docs (C-05) say "open your own domain". No server field, no CORS for web.
+1. **No custom server URL on web.** The web app uses the one API URL it was built with (decision 60). Self-hosters build and host their own copy against their `api`. No server field; the `api` needs CORS for the web origin.
 2. **No Ask, collections, reminders or digest view on web in v1.** Android has them.
 3. **No bulk "transcribe these" on web.** Web deepens an item only when it is opened (`openItem`, L4B-06); bulk `transcribeItems` stays on Android.
 

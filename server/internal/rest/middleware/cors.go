@@ -5,10 +5,10 @@ import (
 	"strings"
 )
 
-func CORS(next http.Handler) http.Handler {
+func CORS(webOrigin string, next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		origin := r.Header.Get("Origin")
-		if strings.HasPrefix(r.URL.Path, "/v1/") && isExtension(origin) {
+		if strings.HasPrefix(r.URL.Path, "/v1/") && (isExtension(origin) || origin == webOrigin) {
 			h := w.Header()
 			h.Add("Vary", "Origin")
 			h.Set("Access-Control-Allow-Origin", origin)

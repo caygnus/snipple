@@ -6,6 +6,7 @@ import (
 	"errors"
 	"net"
 	"net/http"
+	"net/url"
 	"strconv"
 	"time"
 
@@ -20,7 +21,6 @@ import (
 	"github.com/caygnus/snipple/server/internal/config"
 	ierr "github.com/caygnus/snipple/server/internal/errors"
 	"github.com/caygnus/snipple/server/internal/rest/middleware"
-	"github.com/caygnus/snipple/server/internal/webui"
 )
 
 const (
@@ -80,12 +80,11 @@ func registerRoutes(p routeParams) {
 		p.Mux.Handle(r.Pattern, r.Handler)
 	}
 
-	p.Mux.HandleFunc("/v1/", func(w http.ResponseWriter, _ *http.Request) {
+	p.Mux.HandleFunc("/", func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusNotFound)
 		_ = json.NewEncoder(w).Encode(ierr.Respond(ierr.New(ierr.CodeNotFound, "not found"))) //nolint:errchkjson // the response has plain fields
 	})
-	p.Mux.Handle("/", webui.Handler())
 }
 
 type serveParams struct {
@@ -98,8 +97,17 @@ type serveParams struct {
 	Logger    *zap.Logger
 }
 
+func webOrigin(cfg *config.Configuration) string {
+	u, err := url.Parse(cfg.WebAppURL())
+	if err != nil || u.Scheme == "" || u.Host == "" {
+		return ""
+	}
+
+	return u.Scheme + "://" + u.Host
+}
+
 func serve(p serveParams) {
-	handler := middleware.RequestLog(p.Logger)(middleware.Recover(p.Analytics, p.Logger)(middleware.CORS(p.Mux)))
+	handler := middleware.RequestLog(p.Logger)(middleware.Recover(p.Analytics, p.Logger)(middleware.CORS(webOrigin(p.Config), p.Mux)))
 	server := &http.Server{
 		Addr: ":" + strconv.Itoa(p.Config.Server.Port), Handler: handler,
 		ReadHeaderTimeout: readHeaderTimeout, ReadTimeout: readTimeout, WriteTimeout: writeTimeout, IdleTimeout: idleTimeout,
