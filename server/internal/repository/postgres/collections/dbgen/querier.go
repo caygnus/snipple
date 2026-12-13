@@ -6,10 +6,19 @@ package dbgen
 
 import (
 	"context"
+
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 type Querier interface {
+	AddCollectionItems(ctx context.Context, arg AddCollectionItemsParams) error
+	ArchiveCollection(ctx context.Context, id string) (int64, error)
+	ArchiveCollectionItem(ctx context.Context, arg ArchiveCollectionItemParams) (int64, error)
+	CollectionActive(ctx context.Context, id string) (bool, error)
+	InsertCollection(ctx context.Context, arg InsertCollectionParams) error
+	ListCollections(ctx context.Context, id pgtype.Text) ([]ListCollectionsRow, error)
 	Ping(ctx context.Context) (int32, error)
+	RenameCollection(ctx context.Context, arg RenameCollectionParams) (int64, error)
 }
 
 var _ Querier = (*Queries)(nil)
