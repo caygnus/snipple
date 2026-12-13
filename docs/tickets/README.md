@@ -4,7 +4,7 @@ Every v1 ticket has its own folder: `spec.md` says what and why, `plan.md` gives
 
 **Picking a ticket:** read its `spec.md`, then check every ticket in "Waits for" is merged into `main` ("After Phase A" means it needs only the frozen contract). Write tests only when the human asks (AGENTS.md, Rules), and finish when the spec's "Done when" passes. Lane rules (global constraints) live in the lane overview the spec links to; `docs/architecture.md` wins any disagreement.
 
-159 tickets, 223.75 h in all; 23 lane tickets can start the moment Phase A is done. Lanes are suggested owners, not walls.
+161 tickets, 229.25 h in all; 24 lane tickets can start the moment Phase A is done. Lanes are suggested owners, not walls.
 
 ## Phase A: foundation (15.25 h)
 
@@ -135,7 +135,7 @@ Overview: [docs/plans/lane-4c-android-features.md](../plans/lane-4c-android-feat
 | [L4C-03](L4C-03-lane-done-check/spec.md) | Lane done check | 0.75 h | C-01, L4A-06a, L4A-06b, L4A-08, L4A-09, L4A-10, L4A-13a, L4A-13b, L4C-01, L4C-02, L4C-04 | no |
 | [L4C-04](L4C-04-appearance-themes-d50/spec.md) | Appearance: themes (D50) | 1.75 h | L4A-01, L4A-13a | no |
 
-## Lane 4b: web app (22.75 h)
+## Lane 4b: web app (28.25 h)
 
 Overview: [docs/plans/lane-4b-web.md](../plans/lane-4b-web.md)
 
@@ -156,6 +156,8 @@ Overview: [docs/plans/lane-4b-web.md](../plans/lane-4b-web.md)
 | [L4B-13](L4B-13-lane-done-check/spec.md) | Lane done check | 1.75 h | C-01, L4B-02, L4B-03, L4B-04, L4B-05a, L4B-05b, L4B-06, L4B-07, L4B-08, L4B-09, L4B-10, L4B-11, L4B-14, L4B-15, L4B-12 | no |
 | [L4B-14](L4B-14-posthog-page-views-taps-errors/spec.md) | PostHog: page views, taps, errors, 'Share usage data' | 1.5 h | L4B-04, L4B-05a, L4B-05b, L4B-06, L4B-07, L4B-08, L4B-09, L4B-10, L4B-11, L4B-15 | no |
 | [L4B-15](L4B-15-signed-out-landing-page-at/spec.md) | Signed-out landing page at the web root | 1.25 h | L4B-03, L4B-04, L4B-05b | no |
+| [L4B-16](L4B-16-marketing-site-apps-site/spec.md) | Marketing site (apps/site) on Cloudflare Pages | 3 h | A-01 | yes |
+| [L4B-17](L4B-17-cdn-hosting-for-apps-web/spec.md) | CDN hosting for apps/web (CORS, API origin, DNS, deploy) | 2.5 h | A-07b, A-10, L4B-03 | no |
 
 ## Lane 5: extension and shared UI (21.5 h)
 

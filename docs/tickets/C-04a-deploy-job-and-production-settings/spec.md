@@ -36,7 +36,7 @@ C-01 set up the VPS and deployed by hand. From now on, every merge to `main` mus
 - Supabase hosted settings:
   - Data API exposed schemas: `public`, `graphql_public` only;
   - Google provider and email (magic link), with "Confirm email" on;
-  - Site URL and redirect URLs for web, Android and both extensions (C-08c adds the store-assigned Chrome id later);
+  - Site URL and redirect URLs for web (the app host, `https://app.snipple.caygnus.com`, decision 58 and L4B-17), Android and both extensions (C-08c adds the store-assigned Chrome id later);
   - OAuth 2.1 server and dynamic registration, if S1 was go.
   - Re-run A-09's anon test against the hosted project.
 - The benchmark account (for C-06b) is a hosted user on the paid plan, set by SQL as owner (`plan = 'paid'`, `paid_until = '2099-12-31'`):
