@@ -28,7 +28,7 @@ Run this ticket only if spike S1 finds that Supabase's OAuth server can't serve 
   - Otherwise hash it and call `app.user_for_api_token` inside `db.WithSystem`. Hit → claims `{Subject: userID, Role: "authenticated", ClientID: "api-token"}`; miss or DB error → error, which L6-05's gateway turns into 401 `invalid_token` without falling through.
   - Each hit writes `last_used_at` (one small update per MCP request; fine at v1 volume).
 - REST never accepts `sb_` tokens (`internal/auth` is untouched).
-- Tests: `TestAPITokenSearches`, `TestRevokedTokenRejected`, `TestAPITokenNotAcceptedOnREST`, `TestTokenIsolation`, `TestArchivedTokenRejected`, `TestTokenStoredHashed`, `TestCreateTokenValidation`, and `TestAPITokensTable` in `migration_test.go`. A-09's `RLS|SecurityDefiner|CrossUser` tests and A-03's `TestEveryOperationRegistered` pass.
+- Tests: `TestAPITokenSearches`, `TestRevokedTokenRejected`, `TestAPITokenNotAcceptedOnREST`, `TestTokenIsolation`, `TestArchivedTokenRejected`, `TestTokenStoredHashed`, `TestCreateTokenValidation`, and `TestAPITokensTable` in `migration_test.go`. A-09's `RLS|SecurityDefiner|CrossUser` tests tests and `go test ./internal/api/` pass.
 
 ## Gives
 
