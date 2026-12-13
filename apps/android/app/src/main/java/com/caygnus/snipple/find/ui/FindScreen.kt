@@ -1,6 +1,5 @@
 package com.caygnus.snipple.find.ui
 
-import android.os.Build
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -30,6 +29,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -45,36 +45,49 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.caygnus.snipple.R
+import com.caygnus.snipple.ask.AskOffer
+import com.caygnus.snipple.ask.AskState
+import com.caygnus.snipple.ask.AskViewModel
+import com.caygnus.snipple.ask.ui.AskAnswer
 import com.caygnus.snipple.find.FindState
 import com.caygnus.snipple.find.FindViewModel
 import com.caygnus.snipple.item.Filters
-import com.caygnus.snipple.item.Thumb
 import com.caygnus.snipple.item.ui.Chip
 import com.caygnus.snipple.item.ui.FilterRow
 import com.caygnus.snipple.item.ui.FilterSheet
-import com.caygnus.snipple.item.ui.ItemCardView
+import com.caygnus.snipple.item.ui.RevealableCard
 import com.caygnus.snipple.platform.PlatformInfo
 import com.caygnus.snipple.search.SearchMode
+import com.caygnus.snipple.ui.SecondaryButton
 import com.caygnus.snipple.ui.LoadFailed
 import com.caygnus.snipple.ui.LoadingDots
 import com.caygnus.snipple.ui.theme.SnippleTheme
 import com.caygnus.snipple.ui.theme.SnippleTypography
 
 @Composable
-fun FindScreen(viewModel: FindViewModel, platforms: List<PlatformInfo>, onOpen: (String) -> Unit) {
+fun FindScreen(viewModel: FindViewModel, ask: AskViewModel, platforms: List<PlatformInfo>, onOpen: (String) -> Unit, onUpgrade: () -> Unit) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    FindContent(state, platforms, onOpen, viewModel::setQuery, viewModel::setMode, viewModel::setFilters, viewModel::retry)
+    val askState by ask.state.collectAsStateWithLifecycle()
+    LaunchedEffect(state.query, state.filters) { ask.clear() }
+    FindContent(
+        state, askState, platforms, onOpen, onUpgrade,
+        viewModel::setQuery, viewModel::setMode, viewModel::setFilters, viewModel::retry,
+        onAsk = { ask.ask(state.query, state.filters) },
+    )
 }
 
 @Composable
 private fun FindContent(
     state: FindState,
+    askState: AskState,
     platforms: List<PlatformInfo>,
     onOpen: (String) -> Unit,
+    onUpgrade: () -> Unit,
     onQuery: (String) -> Unit,
     onMode: (SearchMode?) -> Unit,
     onFilters: (Filters) -> Unit,
     onRetry: () -> Unit,
+    onAsk: () -> Unit,
 ) {
     var sheet by rememberSaveable { mutableStateOf(false) }
     val searching = state.query.isNotBlank()
@@ -100,7 +113,7 @@ private fun FindContent(
                 state.results.isEmpty() && state.loading -> LoadingDots(Modifier.align(Alignment.Center))
                 state.failed -> LoadFailed(stringResource(R.string.find_failed), onRetry, Modifier.align(Alignment.Center), retrying = state.loading)
                 state.noResults -> Message(R.string.find_no_results_title, R.string.find_no_results_body, Modifier.align(Alignment.Center))
-                else -> Results(state, platforms, onOpen)
+                else -> Results(state, askState, platforms, onOpen, onUpgrade, onAsk)
             }
         }
     }
@@ -219,9 +232,32 @@ private fun HistoryChip(label: String, onClick: () -> Unit) {
 }
 
 @Composable
-private fun Results(state: FindState, platforms: List<PlatformInfo>, onOpen: (String) -> Unit) {
+private fun Results(
+    state: FindState,
+    askState: AskState,
+    platforms: List<PlatformInfo>,
+    onOpen: (String) -> Unit,
+    onUpgrade: () -> Unit,
+    onAsk: () -> Unit,
+) {
     var revealed by remember { mutableStateOf(emptySet<String>()) }
+    val offer = AskOffer.isQuestion(state.query) && askState.answer == null && askState.fallback.isEmpty() && askState.overQuota == null
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(horizontal = 14.dp)) {
+        if (offer) {
+            item(key = "ask-offer") {
+                SecondaryButton(
+                    stringResource(R.string.ask_offer),
+                    onClick = onAsk,
+                    working = askState.loading,
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                )
+            }
+        }
+        if (askState.showing && !askState.loading) {
+            item(key = "ask-answer") {
+                AskAnswer(askState, platforms, revealed, onReveal = { revealed = revealed + it }, onOpen = onOpen, onUpgrade = onUpgrade)
+            }
+        }
         if (state.fellBack) {
             item(key = "fell-back") {
                 Text(
@@ -233,18 +269,7 @@ private fun Results(state: FindState, platforms: List<PlatformInfo>, onOpen: (St
             }
         }
         items(state.results, key = { it.item.id }) { result ->
-            val card = result.item
-            val isRevealed = card.id in revealed
-            val hidden = card.sensitive && !isRevealed
-            ItemCardView(
-                card = card,
-                platform = platforms.firstOrNull { it.slug == card.platform } ?: PlatformInfo(card.platform, card.platform, ""),
-                thumb = Thumb.of(card, isRevealed, Build.VERSION.SDK_INT),
-                selected = false,
-                sensitiveHidden = hidden,
-                onClick = { if (hidden) revealed = revealed + card.id else onOpen(card.id) },
-                onLongClick = {},
-            )
+            RevealableCard(result.item, platforms, revealed, onReveal = { revealed = revealed + it }, onOpen = onOpen)
         }
     }
 }

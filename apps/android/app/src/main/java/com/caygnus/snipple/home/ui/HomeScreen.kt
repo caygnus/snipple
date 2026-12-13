@@ -34,6 +34,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.caygnus.snipple.R
+import com.caygnus.snipple.ask.AskViewModel
 import com.caygnus.snipple.find.FindViewModel
 import com.caygnus.snipple.find.ui.FindScreen
 import com.caygnus.snipple.home.HomeTab
@@ -48,16 +49,18 @@ import kotlinx.coroutines.flow.StateFlow
 fun HomeScreen(
     tab: HomeTab,
     find: FindViewModel,
+    ask: AskViewModel,
     library: LibraryViewModel,
     platforms: StateFlow<List<PlatformInfo>>,
     onOpen: (String) -> Unit,
+    onUpgrade: () -> Unit,
 ) {
     var selected by rememberSaveable(tab) { mutableStateOf(tab) }
     val platformList by platforms.collectAsStateWithLifecycle()
     Column(Modifier.fillMaxSize()) {
         Box(Modifier.weight(1f).fillMaxWidth().consumeWindowInsets(WindowInsets.navigationBars)) {
             when (selected) {
-                HomeTab.FIND -> FindScreen(find, platformList, onOpen)
+                HomeTab.FIND -> FindScreen(find, ask, platformList, onOpen, onUpgrade)
                 HomeTab.LIBRARY -> LibraryScreen(library, platformList, onOpen)
                 HomeTab.YOU -> Box(Modifier.fillMaxSize())
             }
