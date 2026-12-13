@@ -56,12 +56,21 @@
       "name": "@snipple/ui",
       "version": "0.0.0",
       "dependencies": {
+        "@fontsource-variable/hanken-grotesk": "5.3.1",
+        "@fontsource/noto-sans-devanagari": "5.3.2",
         "bits-ui": "2.24.1",
         "class-variance-authority": "0.7.1",
       },
       "devDependencies": {
+        "@lucide/svelte": "1.89.0",
         "@types/bun": "1.4.5",
+        "svelte": "5.60.2",
+        "svelte-check": "4.7.9",
         "typescript": "6.0.3",
+      },
+      "peerDependencies": {
+        "@lucide/svelte": "1.89.0",
+        "svelte": "5.60.2",
       },
     },
     "server": {
@@ -78,6 +87,10 @@
     "@floating-ui/dom": ["@floating-ui/dom@1.8.0", "", { "dependencies": { "@floating-ui/core": "^1.8.0", "@floating-ui/utils": "^0.2.12" } }, "sha512-yXSrzeHZBTZadLOlfyhCkJHNeLJnHRnRInwdZ40L7ZiaAtrBwoYlsDrX3v5zB1Utk7CLfzcOVnVVWoXEky7Ceg=="],
 
     "@floating-ui/utils": ["@floating-ui/utils@0.2.12", "", {}, "sha512-HpCo8tmWzLVad5s2d19EhAz5zqrrQ6s69qd6moPMQvkOuSwDT1YgRfWSVuc4ennqrgv3OHppiOGMQ7oC13yIww=="],
+
+    "@fontsource-variable/hanken-grotesk": ["@fontsource-variable/hanken-grotesk@5.3.1", "", {}, "sha512-ySeVPck2WO9F12RQchVM102SIfKWVR7mnP0cMBMO9XN2hKduqluDJkZ3mCVKRcWP9YaZj4ZZ9gKNitzGc9izFA=="],
+
+    "@fontsource/noto-sans-devanagari": ["@fontsource/noto-sans-devanagari@5.3.2", "", {}, "sha512-+Xavw/t+nCMCdfY/SF0HSkObUjBK09I60fKTy4JMK8jEHKy1ihXJksO47qyiwN9ZH3JviQubvIKJCA3yfHiPHA=="],
 
     "@internationalized/date": ["@internationalized/date@3.12.4", "", { "dependencies": { "@swc/helpers": "^0.5.0" } }, "sha512-M1dEn4c1U1HsSlaVR8upZtSqvXrTkHDfv18H01uCSJyjVLDxnBR38v/fMxecmlwXKR4i9HeZcmgQAPE6A+aGJQ=="],
 
