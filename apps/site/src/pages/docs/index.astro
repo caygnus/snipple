@@ -1,20 +1,55 @@
 ---
 import { getCollection } from "astro:content";
 import Base from "../../layouts/Base.astro";
+import { links } from "../../links";
 
-const docs = (await getCollection("docs")).sort((a, b) => a.data.order - b.data.order);
+const docs = new Map((await getCollection("docs")).map((d) => [d.id, d]));
+const groups: [string, [string | undefined, string, string][]][] = [
+  ["Start here", [
+    ["faq", "Questions", "Which apps it works with, what it costs, and what it never asks for."],
+    [undefined, "Save from any app", "Share to Snipple, pin it in your share menu, and add a note."],
+    [undefined, "Bring in your old saves", "Ask Instagram, TikTok, YouTube or LinkedIn for your data, then hand the file over."],
+  ]],
+  ["Apps", [
+    [undefined, "Android", "Find, folders, reminders and the weekly roundup."],
+    [undefined, "Browser extension", "Save the page you're on from Chrome or Firefox."],
+    [undefined, "Telegram", "Forward a link to the bot to save it, and find from the chat."],
+    [undefined, "Claude and ChatGPT", "Add Snipple as a connector and search your saves from a chat."],
+  ]],
+  ["Run it yourself", [
+    ["self-host", "Self-host Snipple", "Run the whole stack on your own server with Docker Compose."],
+    [undefined, "Settings", "Every setting, what it does and its default."],
+    [undefined, "Updating", "Move to a new release without losing a save."],
+  ]],
+];
 ---
 
-<Base title="Docs">
-  <section class="hero prose">
-    <h1>Docs</h1>
-    <ul class="postlist">
-      {docs.map((d) => (
-        <li>
-          <a href={`/docs/${d.id}`}>{d.data.title}</a>
-          <p class="caption">{d.data.description}</p>
-        </li>
-      ))}
-    </ul>
+<Base title="Docs" active="Docs">
+  <section class="page-hero">
+    <h1 class="d">Docs</h1>
+    <p class="lead">How to save, find and bring in your old saves, and how to run Snipple yourself.</p>
   </section>
+  <section class="in-pad tight">
+    <div class="g3 top">
+      {groups.map(([title, items]) => (
+        <div class="card rise">
+          <h2 class="h2s">{title}</h2>
+          <div>
+            {items.map(([slug, t, b]) => {
+              const d = slug ? docs.get(slug) : undefined;
+              return d ? (
+                <a class="drow" href={`/docs/${d.id}`}><span class="dt">{d.data.title}</span><span class="dd">{d.data.description}</span></a>
+              ) : (
+                <div class="drow soon"><span class="dt">{t}</span><span class="dd">{b}</span><span class="cap">Coming soon</span></div>
+              );
+            })}
+          </div>
+        </div>
+      ))}
+    </div>
+  </section>
+  <section class="sec s88"><div class="in more">
+    <p class="lead">Something missing? The source is open.</p>
+    <a class="tl" href={links.github}>Read the source code</a>
+  </div></section>
 </Base>

@@ -1,15 +1,18 @@
 ---
-import { links } from "../links";
 import "../styles/site.css";
+import Footer from "../components/Footer.astro";
+import Header from "../components/Header.astro";
 
 interface Props {
   title?: string;
   description?: string;
+  active?: string;
 }
 
 const {
   title,
   description = "Remember what they said? That's enough to find the video or post you saved.",
+  active,
 } = Astro.props;
 const fullTitle = title ? `${title} · Snipple` : "Snipple: find what you saved";
 ---
@@ -25,31 +28,10 @@ const fullTitle = title ? `${title} · Snipple` : "Snipple: find what you saved"
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
   </head>
   <body>
-    <header class="site">
-      <div class="wrap">
-        <a class="wordmark" href="/">snipple</a>
-        <nav aria-label="Main">
-          <a href="/docs">Docs</a>
-          <a href="/blog">Blog</a>
-          <a href="/pricing">Pricing</a>
-          <a href={links.appUrl}>Sign in</a>
-        </nav>
-      </div>
-    </header>
-    <main class="wrap">
+    <Header active={active} />
+    <main>
       <slot />
     </main>
-    <footer class="site">
-      <div class="wrap">
-        <p class="signoff">Saving is easy. Finding is Snipple.</p>
-        <div class="row">
-          <span>Open source under <a href={links.license}>AGPL-3.0</a></span>
-          <a href={links.github}>GitHub</a>
-          <a href={links.privacy}>Privacy</a>
-          <a href={links.deleteAccount}>Delete account</a>
-        </div>
-        <p>Made by <a href={links.studio}>Caygnus</a>, an independent studio in Bengaluru.</p>
-      </div>
-    </footer>
+    <Footer />
   </body>
 </html>

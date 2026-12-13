@@ -1,0 +1,28 @@
+---
+import { planCtas } from "../copy";
+import { plans } from "../pricing";
+---
+
+<div class="g3">
+  {
+    plans.map((pl, i) => {
+      const cta = planCtas[pl.name];
+      return (
+        <div class="card rise plan">
+          <h3>{pl.name}</h3>
+          <div class="price">{pl.price}</div>
+          <p>{pl.blurb}</p>
+          <ul class="checks">
+            {pl.limits.map((l) => (
+              <li>
+                <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
+                <span>{l}</span>
+              </li>
+            ))}
+          </ul>
+          {cta?.href && <div class="plan-cta"><a class:list={["btn", { solid: i === 1 }]} href={cta.href}>{cta.label}</a></div>}
+        </div>
+      );
+    })
+  }
+</div>

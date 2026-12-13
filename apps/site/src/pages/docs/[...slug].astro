@@ -8,8 +8,8 @@ const { entry } = Astro.props;
 const { Content } = await render(entry);
 ---
 
-<Base title={entry.data.title} description={entry.data.description}>
-  <article class="hero prose">
+<Base title={entry.data.title} description={entry.data.description} active={Astro.url.pathname.startsWith("/blog") ? "Blog" : "Docs"}>
+  <article class="page prose">
     <h1>{entry.data.title}</h1>
     <Content />
   </article>
