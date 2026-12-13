@@ -53,6 +53,6 @@ Depends on: L2-07, L2-08 · Blocks: L2-11 · Parallel with: L2-01…L2-04, L2-12
   - `TestImportsIsolation`: B's token on A's import → 404.
   - `TestListPlatforms`: 7 entries; the instagram `icon_url` ends `/platform-icons/instagram.svg`; works without a token.
   - `TestPlatformIconHeaders`: 200 with the four headers; `/platform-icons/nope.svg` and `/platform-icons/..%2fx.svg` → 404.
-- [ ] Step 2: FAIL. **Step 3:** Implement. **Step 4:** PASS. A-09's `TestQueriesFilterArchived` passes for `internal/repository/imports/queries.sql`.
+- [ ] Step 2: FAIL. **Step 3:** Implement. **Step 4:** PASS. A-09's `TestQueriesFilterArchived` passes for `internal/repository/postgres/imports/queries.sql`.
 
 **Done when:** `cd server && go test ./internal/service/imports/ -run 'CreateImport|GetImport|ArchivedImport|ImportsIsolation|ListPlatforms|PlatformIcon' -count=1` → `ok`.

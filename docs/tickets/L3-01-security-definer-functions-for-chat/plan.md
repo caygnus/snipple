@@ -14,10 +14,10 @@ Depends on: A-GATE · Blocks: L3-02, L3-03b, L3-05a · Parallel with: L3-04 · S
 
 **Files**
 - Create `server/internal/db/migrations/00300_telegram_functions.sql`.
-- Modify `server/internal/repository/telegram/queries.sql` (replace the `Ping` placeholder).
+- Modify `server/internal/repository/postgres/telegram/queries.sql` (replace the `Ping` placeholder).
 - Test `server/internal/service/telegram/sql_test.go`.
 
-**Interfaces.** Produces these queries, generated into `internal/repository/telegram/dbgen`. A-05's `sqlc.yaml` overrides only `uuid` and `vector`, so a nullable `bigint` is `pgtype.Int8` and a `timestamptz` is `pgtype.Timestamptz`; two or more parameters come wrapped in a `<Name>Params` struct (sqlc's default). `sqlc.yaml` is not changed.
+**Interfaces.** Produces these queries, generated into `internal/repository/postgres/telegram/dbgen`. A-05's `sqlc.yaml` overrides only `uuid` and `vector`, so a nullable `bigint` is `pgtype.Int8` and a `timestamptz` is `pgtype.Timestamptz`; two or more parameters come wrapped in a `<Name>Params` struct (sqlc's default). `sqlc.yaml` is not changed.
 - `-- name: UserForChat :one` `select app.user_for_telegram_chat(@chat_id::bigint) as user_id;` → `UserForChat(ctx, chatID int64) (uuid.NullUUID, error)`.
 - `-- name: RedeemLinkCode :one` `select app.redeem_telegram_link_code(@code::text, @chat_id::bigint) as user_id;` → `RedeemLinkCode(ctx, arg RedeemLinkCodeParams{Code string; ChatID int64}) (uuid.NullUUID, error)`.
 - `-- name: ChatForUser :one` `select telegram_chat_id from app.users where id = @id;` → `ChatForUser(ctx, id uuid.UUID) (pgtype.Int8, error)`. `Valid == false` means no linked chat.

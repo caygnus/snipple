@@ -11,7 +11,7 @@
 ### L6-08a: Devices and reminder endpoints
 Split from L6-08 (the push helper and reminder worker are L6-08b). Depends on: L6-01, L1-01 (`items.Cards`) · Blocks: L6-08b, L6-09a, L6-09c · Parallel with: L6-02a … L6-07 · Size: 1.25 h · Features: F13
 
-**Files:** create `server/internal/service/resurface/{handlers.go,queries.sql,handlers_test.go,testapi_test.go}`; modify `server/internal/service/resurface/module.go`; generate `server/internal/repository/resurface/dbgen/`.
+**Files:** create `server/internal/service/resurface/{handlers.go,queries.sql,handlers_test.go,testapi_test.go}`; modify `server/internal/service/resurface/module.go`; generate `server/internal/repository/postgres/resurface/dbgen/`.
 
 **Interfaces:**
 - `resurface.NewHandlers(pool *pgxpool.Pool, rc *river.Client[pgx.Tx], an *analytics.Client, logger *zap.Logger) api.Handlers` sets `CreateReminder`, `ListReminders`, `DeleteReminder`, `RegisterDevice` and `UnregisterDevice` (the digest operations come in L6-09c). `module.go`: `fx.Provide(fx.Annotate(NewHandlers, fx.ResultTags(`group:"handlers"`)))`.

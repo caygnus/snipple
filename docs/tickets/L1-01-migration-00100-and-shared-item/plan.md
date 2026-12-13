@@ -14,7 +14,7 @@ Depends on: A-GATE · Blocks: L1-02, L1-05, L1-09, L1-14 · Parallel with: L1-03
 
 **Files**
 - Create: `server/internal/db/migrations/00100_lane1_pipeline_steps.sql`, `server/internal/service/items/cards.go`, `server/internal/service/items/cards_test.go`
-- Modify: `server/internal/repository/items/queries.sql` (replace `Ping`)
+- Modify: `server/internal/repository/postgres/items/queries.sql` (replace `Ping`)
 
 **Interfaces**
 - Produces: columns `app.items.saves_charged_at timestamptz`, `app.items.audio_charged_at timestamptz`, `app.items.understood_depth text check (understood_depth in ('text','full'))` in one `alter table` (additive; `-- +goose Down` drops exactly these). The migration has no function bodies; any PL/pgSQL added to this block later goes between `-- +goose StatementBegin` / `-- +goose StatementEnd`. The OR-keyword tsquery lives in `pkg/hybridsearch` (L1-15), not in a SQL function.

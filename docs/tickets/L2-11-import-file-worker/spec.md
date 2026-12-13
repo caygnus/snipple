@@ -31,7 +31,7 @@ After an upload, the user expects every saved link to show up at once, with the 
 
 - `limitFS` (an `fs.FS` over a zip or a single file) and `errExportTooLarge`.
 - `clampPost(p sources.SavedPost) sources.SavedPost`.
-- `ImportFileWorker` for `jobs.ImportFile`, plus its queries in `internal/repository/imports/queries.sql`.
+- `ImportFileWorker` for `jobs.ImportFile`, plus its queries in `internal/repository/postgres/imports/queries.sql`.
 
 ## Uses
 

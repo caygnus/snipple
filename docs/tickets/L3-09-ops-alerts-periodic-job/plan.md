@@ -14,7 +14,7 @@ Depends on: L3-03a · Blocks: L3-10 · Parallel with: L3-03b, L3-05a … L3-08 �
 
 **Files**
 - Create `server/internal/service/ops/alerts.go`, `server/internal/service/ops/alerts_test.go`.
-- Modify `server/internal/repository/ops/queries.sql` (`SpendToday :one`: `select coalesce((select usd_micros from app.ai_spend where day = (now() at time zone 'utc')::date), 0)::bigint`).
+- Modify `server/internal/repository/postgres/ops/queries.sql` (`SpendToday :one`: `select coalesce((select usd_micros from app.ai_spend where day = (now() at time zone 'utc')::date), 0)::bigint`).
 - Modify `server/internal/service/ops/module.go`.
 
 **Interfaces**

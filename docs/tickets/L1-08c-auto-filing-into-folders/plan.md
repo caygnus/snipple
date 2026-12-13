@@ -13,7 +13,7 @@
 Split from L1-08 (part 3 of 3). Depends on: L1-08b · Blocks: L1-14 · Size: 0.5 h · Features: folders (D46)
 
 **Files**
-- Modify: `server/internal/service/pipeline/understand.go` (`<folders>` in the prompt, `folder` in `understandSchema`), `server/internal/service/pipeline/process.go` (filing in the understand transaction), `server/internal/repository/pipeline/queries.sql`, `server/internal/service/pipeline/process_test.go` (tests below)
+- Modify: `server/internal/service/pipeline/understand.go` (`<folders>` in the prompt, `folder` in `understandSchema`), `server/internal/service/pipeline/process.go` (filing in the understand transaction), `server/internal/repository/postgres/pipeline/queries.sql`, `server/internal/service/pipeline/process_test.go` (tests below)
 
 **Interfaces**
 - Consumes: the understand step and its transaction from L1-08b; the prompt and schema from L1-08a; `collections.origin`, `collection_items.added_by`, `users.auto_file` (A-04).

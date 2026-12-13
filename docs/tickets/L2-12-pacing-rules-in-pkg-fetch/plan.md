@@ -13,7 +13,7 @@ Depends on: L2-07 · Blocks: L2-13a · Parallel with: L2-01…L2-06, L2-08…L2-
 
 Architecture decision 39 (Kamal) means a redeploy can briefly run two workers. Pacing state therefore lives in Postgres, so two workers never double-hit a platform. The rules stay pure and generic in `pkg/fetch`; the store lives in the domain.
 
-**Files** Create `server/pkg/fetch/{pacing.go,pacing_test.go}`, `server/internal/service/fetcher/{pacing.go,pacing_test.go}`, and add queries to `server/internal/repository/fetcher/queries.sql`.
+**Files** Create `server/pkg/fetch/{pacing.go,pacing_test.go}`, `server/internal/service/fetcher/{pacing.go,pacing_test.go}`, and add queries to `server/internal/repository/postgres/fetcher/queries.sql`.
 
 **Interfaces:**
 

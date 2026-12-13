@@ -49,7 +49,7 @@ Every user query must run inside one helper that sets the user for RLS. Every la
 
 ## Done when
 
-`cd server && go test ./internal/db/` passes and `ls internal/*/dbgen/querier.go | wc -l` = 17.
+`cd server && go test ./internal/db/` passes and `ls internal/repository/postgres/*/dbgen/querier.go | wc -l` = 17.
 
 ## Read first
 

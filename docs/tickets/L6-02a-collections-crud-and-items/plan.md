@@ -11,7 +11,7 @@
 ### L6-02a: Collections CRUD and items
 Split from L6-02 (folder outcomes are in L6-02b). Depends on: A-GATE · Blocks: L6-02b, L6-03 · Parallel with: L6-01, L6-04, L6-06, L6-07 · Size: 2.25 h · Features: F17
 
-**Files:** create `server/internal/service/collections/{handlers.go,queries.sql,handlers_test.go,testapi_test.go}`; modify `server/internal/service/collections/module.go`; regenerate `server/internal/repository/collections/dbgen/`.
+**Files:** create `server/internal/service/collections/{handlers.go,queries.sql,handlers_test.go,testapi_test.go}`; modify `server/internal/service/collections/module.go`; regenerate `server/internal/repository/postgres/collections/dbgen/`.
 
 **Interfaces:**
 - Produces `collections.New(pool *pgxpool.Pool, cfg *config.Configuration, logger *zap.Logger) api.Handlers`. It sets `ListCollections`, `CreateCollection`, `UpdateCollection`, `DeleteCollection`, `AddCollectionItems`, `RemoveCollectionItem`, `PublishCollection` and `UnpublishCollection` (the last two in L6-03).

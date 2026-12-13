@@ -14,7 +14,7 @@ Depends on: L1-01 · Blocks: L1-06, L1-07a, L1-08b, L1-14 · Parallel with: L1-0
 
 **Files**
 - Create: `server/internal/service/items/save.go`, `server/internal/service/items/firstjob.go`, `server/internal/service/items/ratelimit.go`, `server/internal/api/v1/items.go`, `server/internal/service/items/save_test.go`
-- Modify: `server/internal/repository/items/queries.sql`, `server/internal/service/items/module.go`
+- Modify: `server/internal/repository/postgres/items/queries.sql`, `server/internal/service/items/module.go`
 
 **Interfaces**
 - Produces: `items.NewSaver(pool *pgxpool.Pool, rc *river.Client[pgx.Tx], reg *sources.Registry, store *media.Store, cfg *config.Configuration, an *analytics.Client, logger *zap.Logger) *items.Saver` (frozen name; `fx.As(new(ports.ItemSaver))` and as `*items.Saver`); `(*Saver).SaveURL` (port); `(*Saver).save(ctx, userID uuid.UUID, r saveInput) (ports.SaveResult, error)` shared by createItem, uploadItem, SaveURL, where `saveInput` = `dto.CreateItemRequest` + `HasAudio bool`, `Frames int`, `writeMedia func(itemID uuid.UUID) error`.

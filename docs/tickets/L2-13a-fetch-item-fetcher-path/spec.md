@@ -34,7 +34,7 @@ A saved or imported link only becomes useful once we know what it is: its captio
 
 ## Gives
 
-- `FetchWorker` for `jobs.FetchItem` (6 min timeout), its exported `GapFor func(slug string) fetch.Gap` field, `NewFetchWorker(pool, client, reg, pacing, hc, an, logger) *FetchWorker` (exported for L2-14 and L2-15), and its queries in `internal/repository/fetcher/queries.sql`.
+- `FetchWorker` for `jobs.FetchItem` (6 min timeout), its exported `GapFor func(slug string) fetch.Gap` field, `NewFetchWorker(pool, client, reg, pacing, hc, an, logger) *FetchWorker` (exported for L2-14 and L2-15), and its queries in `internal/repository/postgres/fetcher/queries.sql`.
 - Helpers `policyGap`, `hasMedia`, `mapper`, `writePost(tx, item, p sources.SavedPost)`, used by L2-13b and L2-13c.
 
 ## Uses

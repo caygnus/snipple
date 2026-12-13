@@ -11,7 +11,7 @@
 ### L6-09a: Digest item picking
 Split from L6-09 (sending is L6-09b, the read and opened endpoints L6-09c). Depends on: L6-08a · Blocks: L6-09b · Parallel with: L6-02a … L6-06, L6-09c · Size: 1 h · Features: F13
 
-**Files:** create `server/internal/service/resurface/{pick.go,pick_test.go,digest_test.go}`; modify `server/internal/repository/resurface/queries.sql`.
+**Files:** create `server/internal/service/resurface/{pick.go,pick_test.go,digest_test.go}`; modify `server/internal/repository/postgres/resurface/queries.sql`.
 
 **Interfaces:**
 - `pick(cands []candidate, now time.Time, w weights, r *rand.Rand, n int) []string`, where `candidate{ID string; SavedAt time.Time; Opened bool; Related float64}` (`math/rand/v2`).

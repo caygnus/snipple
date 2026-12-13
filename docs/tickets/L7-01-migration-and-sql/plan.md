@@ -14,7 +14,7 @@ Depends on: A-GATE · Blocks: L7-03, L7-04, L7-05a, L7-06 · Parallel with: L7-0
 
 **Files**
 - Create: `server/internal/db/migrations/00700_billing.sql`, `server/internal/service/billing/sql_test.go`
-- Modify: `server/internal/repository/billing/queries.sql` (replace the `Ping` placeholder), regenerated `server/internal/repository/billing/dbgen/*`
+- Modify: `server/internal/repository/postgres/billing/queries.sql` (replace the `Ping` placeholder), regenerated `server/internal/repository/postgres/billing/dbgen/*`
 
 **Interfaces**
 - Produces:

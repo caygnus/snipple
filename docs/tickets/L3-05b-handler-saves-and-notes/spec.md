@@ -32,7 +32,7 @@ This is the bot's main job: every link a linked user sends is saved, and plain t
 
 ## Gives
 
-- Queries `LastItem :one` and `AppendNote :exec` in `internal/repository/telegram/dbgen` (`LastItem` is reused by L3-06).
+- Queries `LastItem :one` and `AppendNote :exec` in `internal/repository/postgres/telegram/dbgen` (`LastItem` is reused by L3-06).
 - The link and note paths of `(*Handler) Handle`.
 
 ## Uses
