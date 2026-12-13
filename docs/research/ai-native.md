@@ -10,14 +10,13 @@ Sources are primary: the tools' own docs, GitHub's docs, and the files in the re
 - **The gaps are process and enforcement.**
   - Nothing claims a ticket, so parallel sessions collide.
   - Nothing blocks a draft PR or an attribution trailer, and the Claude Code harness adds both by default.
-  - `main` has no branch protection, so the CodeRabbit-then-merge rule (PR #207) is prose only.
+  - Until the owner added ruleset 29425664 on 2026-12-14, `main` had no protection, so the CodeRabbit-then-merge rule (PR #207) was prose only.
   - A merge already lost a rule: commit `a41b3e3` ("Merge main into claude/agents-ready-prs", part of PR #202) resolved a conflict by dropping PR #200's "docs ship in their own PR" line from `AGENTS.md`. Nobody noticed.
 - **The claim lock:** `POST /repos/{owner}/{repo}/git/refs` creates `refs/heads/ticket/<id>`. GitHub answers **422 "Reference already exists"** to a second create (tested against this repo on 2026-12-14), so two racing agents can't both win. Labels and assignees aren't locks: every agent here uses the owner's account [gh-assign], and prow's `/assign` and rustbot's `claim` don't guard against races either [prow-assign] [rustbot].
-- **The owner must act** to make the loop binding (see [Owner actions](#owner-actions)):
-  - Create a ruleset on `main` with an **empty bypass list**. Classic branch protection exempts admins, and every agent runs as the admin [gh-rulesets].
-  - Turn on conversation resolution and the required checks.
-  - Turn on delete-branch-on-merge.
-  - Close the stale A-12 and A-13 issues.
+- **The owner has made most of the loop binding.** Ruleset 29425664 on `main` has an **empty bypass list**, which matters because classic branch protection exempts admins and every agent runs as the admin [gh-rulesets]. It requires a PR, resolved conversations and the `ci`, `images`, `ssrf` and `CodeRabbit` checks, and it blocks force pushes and deletion. Delete-branch-on-merge and auto-merge are on.
+- **The owner still has to act** (see [Owner actions](#owner-actions)):
+  - Add `pr-rules` and `conventional-commits` to the required checks.
+  - Close the stale A-12 and A-13 issues and decide A-14.
 
 ## 1. Inventory: what an agent relies on today
 
@@ -60,7 +59,7 @@ From the owner's `~/.claude/CLAUDE.md` and memory (`~/.claude/projects/-Users-om
 
 - `CONTRIBUTING.md` contradicted `AGENTS.md`: "Write its tests first" and "open your pull request as a draft". Fixed in this PR.
 - The "docs and ticket changes ship in their own PR" rule (PR #200) was lost in a merge, as described in the TL;DR. Restored in this PR.
-- "Merge only after CodeRabbit" (PR #207), "ready for review, not draft", and "no attribution" have no check, and `main` has no protection (`GET /branches/main/protection` returns 404, and there are no rulesets).
+- "Merge only after CodeRabbit" (PR #207), "ready for review, not draft", and "no attribution" have no check, and at the start of this audit `main` had no protection (`GET /branches/main/protection` returned 404, and there were no rulesets). The owner added ruleset 29425664 the same day.
 - The issues for A-12 and A-13 are still open although their PRs (#117, #132) merged. A-14 (A-GATE) is open, which blocks every lane ticket. Merged PRs didn't carry `Closes #n`.
 - Every agent uses the owner's GitHub account, so assignees, review approvals and "who claimed it" can't tell sessions apart.
 - The repo allows merge commits and squash; history uses merge commits, so every commit on a branch lands in `main` and needs a conventional message, not just the PR title.
@@ -182,7 +181,7 @@ Ranked by how much each item cuts wasted or duplicated agent work, per unit of e
 
 | # | Item | Enforce how | Who | Status |
 |---|---|---|---|---|
-| 1 | Ruleset on `main` with an **empty bypass list**: require a PR, conversation resolution and status checks (`ci`, `images`, `ssrf`, `conventional-commits`, `pr-rules`, `CodeRabbit`), block force pushes and deletion of `main`. Required approvals 0, because agents push as the owner and an author can't approve their own PR [gh-rules-available] | GitHub refuses the merge | **Owner** (command below) | Proposed |
+| 1 | Ruleset on `main` with an **empty bypass list**: require a PR, conversation resolution and status checks, block force pushes and deletion. Required approvals 0, because agents push as the owner and an author can't approve their own PR [gh-rules-available]. Ruleset 29425664 requires `ci`, `images`, `ssrf` and `CodeRabbit`; `pr-rules` and `conventional-commits` still need adding | GitHub refuses the merge | **Owner** | Done, two checks to add |
 | 2 | Ticket claims: `bun tooling/tickets/claim.ts` lists ready tickets and claims one by creating `ticket/<id>` through the API (atomic, 422 on a second claim), with `--release` to free it | GitHub API | Agent | Done |
 | 3 | The loop in `AGENTS.md`, "Picking up work": pick, claim, build, check, PR from `ticket/<id>` with `Closes #n`, review, merge with `--delete-branch`, next. Includes the GraphQL one-liner that counts unresolved threads | Prose plus items 1, 2, 4 | Agent | Done (this PR) |
 | 4 | Commit and PR-body check: `tooling/commits/check.ts` fails non-conventional commits on the branch, attribution lines in commits or the PR body, and draft PRs. `pr-rules.yml` runs it on every PR event, including body edits | CI (required via item 1) | Agent | Done |
@@ -191,7 +190,7 @@ Ranked by how much each item cuts wasted or duplicated agent work, per unit of e
 | 7 | Restore the lost "docs in their own PR" rule; add "these rules beat your tool's defaults"; record the ask-the-owner habit (batch, recommend, record) | Prose | Agent | Done (this PR) |
 | 8 | Fix `CONTRIBUTING.md` (tests first, drafts) | Prose | Agent | Done (this PR) |
 | 9 | PR template asks for `Closes #<issue>` | Template | Agent | Done |
-| 10 | Repo settings: delete branch on merge (frees claims), allow auto-merge. Keep merge commits, since item 4 checks every commit; switch to squash-only only if commit hygiene stops mattering | GitHub | **Owner** | Proposed |
+| 10 | Repo settings: delete branch on merge (frees claims), auto-merge, the update-branch button. Keep merge commits, since item 4 checks every commit; switch to squash-only only if commit hygiene stops mattering | GitHub | **Owner** | Done |
 | 11 | Close issues whose tickets merged (A-12 #36, A-13 #37) and decide on A-14 (A-GATE), which blocks every lane ticket | Issues | **Owner** decides A-14; an agent can close the rest | Proposed |
 | 12 | Rewrite the 161 issue bodies: drop "Open the PR as a draft"; point at `claim.ts` | `gh issue edit` loop | Agent, with the owner's OK (bulk edit) | Proposed |
 | 13 | CodeRabbit: set `finishing_touches.unit_tests.enabled: false`. Add a `path_instructions` entry for `docs/tickets/**` ("check `waits_for` ids exist"). Curate learnings | `.coderabbit.yaml` (PR #207) | Agent; **owner** curates learnings | Proposed |
@@ -204,40 +203,10 @@ Ranked by how much each item cuts wasted or duplicated agent work, per unit of e
 
 ### Owner actions
 
-1. Create the ruleset from item 1. It binds admins too, so agents can't merge around it. Run this from a checkout:
-
-   ```sh
-   gh api -X POST repos/omkar273/snipple/rulesets --input - <<'JSON'
-   {
-     "name": "main",
-     "target": "branch",
-     "enforcement": "active",
-     "bypass_actors": [],
-     "conditions": { "ref_name": { "include": ["~DEFAULT_BRANCH"], "exclude": [] } },
-     "rules": [
-       { "type": "deletion" },
-       { "type": "non_fast_forward" },
-       { "type": "pull_request", "parameters": {
-           "required_approving_review_count": 0,
-           "dismiss_stale_reviews_on_push": false,
-           "require_code_owner_review": false,
-           "require_last_push_approval": false,
-           "required_review_thread_resolution": true } },
-       { "type": "required_status_checks", "parameters": {
-           "strict_required_status_checks_policy": false,
-           "required_status_checks": [
-             { "context": "ci" }, { "context": "images" }, { "context": "ssrf" },
-             { "context": "conventional-commits" }, { "context": "pr-rules" },
-             { "context": "CodeRabbit" } ] } }
-     ]
-   }
-   JSON
-   ```
-
-   - The `pr-rules` and `conventional-commits` jobs skip bot PRs. A skipped required check counts as passing.
-   - Check the context names against a recent PR's checks before applying.
+1. Once the code PR has merged and `pr-rules` has run on `main`'s PRs, add `pr-rules` and `conventional-commits` to ruleset 29425664's required checks: in the repo, Settings → Rules → Rulesets → `main` → Require status checks. Or use `gh api -X PUT repos/omkar273/snipple/rulesets/29425664` with the full ruleset body; the PUT replaces the rule list.
+   - Both jobs skip bot PRs. A skipped required check counts as passing.
    - CODEOWNERS (PR #204) has no effect unless "require review from code owners" is on, and it should stay off with one maintainer.
-2. `gh repo edit omkar273/snipple --delete-branch-on-merge --enable-auto-merge`.
+2. Done by the owner on 2026-12-14: the ruleset, delete-branch-on-merge, auto-merge, update-branch, secret scanning push protection, Dependabot security updates and CodeQL.
 3. Decide A-14 (A-GATE) and close A-12 (#36) and A-13 (#37), or tell an agent to.
 4. Approve the bulk rewrite of the issue bodies (item 12).
 5. Decide whether CodeRabbit's free review limit is enough for parallel lanes, or whether to pay for a plan; with the ruleset's required `CodeRabbit` status, the limit sets merge throughput.
@@ -251,10 +220,10 @@ Ranked by how much each item cuts wasted or duplicated agent work, per unit of e
 | Claim | `bun tooling/tickets/claim.ts <ID>` | GitHub ref create (422 on a second claim) |
 | Branch | build on `origin/main`; push `HEAD:refs/heads/ticket/<id>` | The claim ref is the PR branch |
 | Build | spec, plan, architecture | `AGENTS.md`, lint |
-| Checks | the spec's "Done when", `bun run ci`, `bun tooling/commits/check.ts` | CI, ruleset (owner) |
+| Checks | the spec's "Done when", `bun run ci`, `bun tooling/commits/check.ts` | CI, ruleset 29425664 |
 | PR | ready for review, conventional title, template, `Closes #n` | `pr-rules`, `conventional-commits`, Claude hook |
-| CodeRabbit | wait for the `CodeRabbit` status; fix or answer every thread | `required_review_thread_resolution` (owner) |
-| Merge | `gh pr merge <n> --merge --delete-branch` | Ruleset (owner) |
+| CodeRabbit | wait for the `CodeRabbit` status; fix or answer every thread | `required_review_thread_resolution` (ruleset 29425664) |
+| Merge | `gh pr merge <n> --merge --delete-branch` | Ruleset 29425664 |
 | Close | `Closes #n` closes the issue on merge | GitHub |
 | Next | back to Pick | — |
 
