@@ -10,6 +10,8 @@ features: []
 
 # C-02: Final merge and every gate test
 
+**After D57:** there are no lane branches. Every lane ticket is already on `main` through its own PR, so read "merge the lane branches" below as "check the lane tickets are merged to `main`"; the rest of this ticket runs on `main`.
+
 ## Why
 
 From midday on day 2 the integration owner merges the lanes C-01 left out and proves every security gate passes on `main`. Deploy is blocked until these gates pass, with no manual override, so this ticket stands between the lanes and launch.

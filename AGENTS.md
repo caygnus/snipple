@@ -33,7 +33,7 @@ Every ticket is a folder in `docs/tickets/` and a GitHub issue titled `<ID>: <ti
 7. **Merge** with `gh pr merge <pr> --merge --delete-branch`. Merging closes the issue and deleting the branch frees the ticket. If `main` moved, merge it into your branch first, and when you resolve a conflict in a doc keep both sides' lines: one careless resolution dropped a rule from this file.
 8. **Next.** Check the issue closed, then go back to 1.
 
-Lanes run in parallel on their own branches, as `docs/roadmap.md` describes. Work that isn't a ticket skips steps 1 and 2 and branches from `origin/main` under any name.
+Lanes run in parallel, as `docs/roadmap.md` describes, but there are no lane branches: every ticket branches from `origin/main` and merges back through its own PR (plans README D57). Work that isn't a ticket skips steps 1 and 2 and branches from `origin/main` under any name.
 
 ## Rules
 

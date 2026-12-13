@@ -14,6 +14,6 @@ Depends on: A-01 … A-12 · Blocks: nothing · Size: 15 min
 
 - [ ] Merge Phase A to `main`; tag `phase-a`.
 - [ ] Post in the team channel: lane owners, the migration blocks, the shared-files list, and the contract-change process (README).
-- [ ] Each lane owner creates a worktree and branch from `phase-a` (`git worktree add ../snipple-lane-<n> -b lane-<n>-<name> phase-a`).
+- [ ] No lane branches (D57): tickets branch from `main`.
 
-**Done when:** `git tag --list phase-a` exists, CI on `main` is green, and every lane branch exists.
+**Done when:** `git tag --list phase-a` exists and CI on `main` is green.

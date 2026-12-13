@@ -22,14 +22,13 @@ This is the gate between Phase A and the parallel lanes. The shared files freeze
   - the migration-number blocks;
   - the shared-files list;
   - the contract-change process (plans README "Changing a shared file").
-- Each lane owner creates a worktree and branch from the tag: `git worktree add ../snipple-lane-<n> -b lane-<n>-<name> phase-a`.
+- No lane branches (D57): every ticket branches from `main` and merges back through its own PR.
 - From here on, the shared files change only through the integration owner.
 - A-13 may still be running; it does not hold the gate.
 
 ## Gives
 
 - The `phase-a` tag on a green `main`.
-- One branch per lane.
 - The freeze of the shared files listed in the overview's "Shared files" section. Phase B tickets refer to this as `A-GATE`.
 
 ## Uses
@@ -45,7 +44,7 @@ This is the gate between Phase A and the parallel lanes. The shared files freeze
 
 ## Done when
 
-`git tag --list phase-a` exists, CI on `main` is green, and every lane branch exists.
+`git tag --list phase-a` exists and CI on `main` is green.
 
 ## Read first
 
