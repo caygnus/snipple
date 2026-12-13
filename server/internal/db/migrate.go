@@ -41,7 +41,6 @@ func Migrate(ctx context.Context, ownerURL, appRWPassword string, logger *zap.Lo
 	sqlDB := stdlib.OpenDB(*cfg)
 	defer func() { _ = sqlDB.Close() }()
 
-	// goose keeps its version table in app, so the schema must exist before its first Up.
 	if _, err := sqlDB.ExecContext(ctx, "create schema if not exists app"); err != nil {
 		return fmt.Errorf("create schema app: %w", err)
 	}
@@ -55,7 +54,6 @@ func Migrate(ctx context.Context, ownerURL, appRWPassword string, logger *zap.Lo
 		return err
 	}
 
-	// format('%L') quotes the password as a literal; it is never logged.
 	var stmt string
 	if err := sqlDB.QueryRowContext(ctx, "select format('alter role app_rw password %L', $1::text)", appRWPassword).Scan(&stmt); err != nil {
 		return fmt.Errorf("build alter role: %w", err)

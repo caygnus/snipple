@@ -12,7 +12,6 @@ import (
 	"github.com/caygnus/snipple/server/internal/db"
 )
 
-// A user with no row has not opted out.
 func NewUsageOptOut(pool *pgxpool.Pool) analytics.UsageOptOut {
 	return func(ctx context.Context, userID uuid.UUID) (bool, error) {
 		var optedOut bool

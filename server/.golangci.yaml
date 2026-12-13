@@ -386,7 +386,7 @@ linters:
       lines: 60
       statements: 40
     staticcheck:
-      checks: [all, -ST1000, -ST1020, -ST1021, -ST1022]
+      checks: [all, -ST1000]
     misspell:
       locale: US
     gocognit:

@@ -1,7 +1,3 @@
-// Command check fails a Go test that never calls the code under test, which
-// means it asserts a constant, a default, a tag or a struct's shape.
-//
-// Run from server/: go run ../tooling/go-tests/check.go
 package main
 
 import (

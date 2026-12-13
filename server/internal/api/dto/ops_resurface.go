@@ -4,7 +4,6 @@ import (
 	"time"
 )
 
-// Exactly one of days and due_at.
 type CreateReminderInput struct {
 	Body struct {
 		ItemID ItemID     `json:"item_id"`
@@ -35,7 +34,6 @@ type MarkDigestOpenedInput struct {
 
 type MarkDigestOpenedOutput struct{}
 
-// Android only; the web app has no push in v1.
 type RegisterDeviceInput struct {
 	Body struct {
 		FCMToken string `json:"fcm_token" minLength:"1" maxLength:"4096"`

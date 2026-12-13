@@ -30,8 +30,8 @@ func NewAPI(mux *http.ServeMux, an *analytics.Client, logger *zap.Logger) huma.A
 }
 
 type SpecFiles struct {
-	OpenAPI   []byte // api/openapi.yaml
-	SavedPost []byte // api/schemas/saved-post.v1.json
+	OpenAPI   []byte
+	SavedPost []byte
 }
 
 func Spec() (SpecFiles, error) {

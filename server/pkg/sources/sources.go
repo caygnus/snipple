@@ -13,7 +13,6 @@ import (
 
 const Format = "snipple.post.v1"
 
-// Known kinds; kind is an open slug, so unknown values stay valid.
 const (
 	KindPost     = "post"
 	KindComment  = "comment"
@@ -86,9 +85,6 @@ type PostRef struct {
 	Extra       map[string]any `json:"extra,omitempty"`
 }
 
-// The only shape that enters the backend (format snipple.post.v1); only url is required.
-// The rules below are docs/research/savedpost-shape.md section 4:
-//
 //lint:long-comment the SavedPost rules are the format's schema description, kept in one place
 type SavedPost struct {
 	URL         string         `json:"url" maxLength:"2048"`
@@ -120,7 +116,6 @@ type SavedPost struct {
 	Extra       map[string]any `json:"extra,omitempty"`
 }
 
-// HasMedia is false for text-first sources, so core never names a platform.
 type Info struct {
 	Slug     string
 	Name     string
@@ -149,7 +144,6 @@ type FetchPolicy interface {
 	Extractors() []string
 }
 
-// Field meanings differ per extractor, so each adapter maps yt-dlp entries itself.
 type FetchMapper interface {
 	MapFetch(base SavedPost, entries []json.RawMessage) (SavedPost, error)
 }
@@ -163,7 +157,6 @@ func Host(u *url.URL) string {
 	return h
 }
 
-// The block never reads Snipple config; the host passes what it needs.
 type Config struct {
 	YouTubeAPIKey string
 }

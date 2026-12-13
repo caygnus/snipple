@@ -49,7 +49,6 @@ func main() {
 	}
 
 	if err != nil {
-		// The config error names a variable, never its value.
 		logger.Error("process_crashed", zap.String("mode", os.Args[1]), zap.Error(err))
 	}
 
@@ -72,7 +71,6 @@ func run(mode string, logger *zap.Logger) error {
 	defer cancelStart()
 
 	if err := app.Start(startCtx); err != nil {
-		// Drop fx's wrapping, which names source files, and keep our error.
 		return dig.RootCause(err)
 	}
 
@@ -81,7 +79,6 @@ func run(mode string, logger *zap.Logger) error {
 	stopCtx, cancelStop := context.WithTimeout(context.Background(), app.StopTimeout())
 	defer cancelStop()
 
-	// A drain past the stop timeout closes the connections and still exits 0.
 	if err := app.Stop(stopCtx); err != nil && !errors.Is(err, context.DeadlineExceeded) {
 		return err
 	}

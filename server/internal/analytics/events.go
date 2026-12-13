@@ -2,8 +2,6 @@ package analytics
 
 const propPlatform = "platform"
 
-// Anything not listed is dropped, so user content cannot reach PostHog.
-//
 //nolint:gochecknoglobals // a read-only table, the one place the list lives
 var Events = map[string][]string{
 	"item_saved":      {propPlatform, "source"},

@@ -95,7 +95,6 @@ type Item struct {
 	InReplyTo       *sources.PostRef  `json:"in_reply_to,omitempty"`
 }
 
-// related is [] until the item has an embedding.
 type ItemDetail struct {
 	Item
 
@@ -223,7 +222,6 @@ type DigestSettings struct {
 	Hour    int  `json:"hour" minimum:"0" maximum:"23"`
 }
 
-// The id is the Supabase auth uuid, so it carries no prefix.
 type Me struct {
 	ID             uuid.UUID      `json:"id" format:"uuid"`
 	Email          string         `json:"email,omitempty"`

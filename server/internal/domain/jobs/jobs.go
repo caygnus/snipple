@@ -7,17 +7,17 @@ import (
 )
 
 const (
-	QueueLive     = "live"     // 8 workers
-	QueueBulk     = "bulk"     // 3
-	QueueFetch    = "fetch"    // 4
-	QueuePeriodic = "periodic" // 2
+	QueueLive     = "live"
+	QueueBulk     = "bulk"
+	QueueFetch    = "fetch"
+	QueuePeriodic = "periodic"
 )
 
 const (
-	PriorityLive   = 1 // a save or an open the user is waiting on
-	PriorityDeepen = 2 // deepen_item, send_reminder
-	PriorityImport = 3 // imports and requeues
-	PriorityDigest = 4 // weekly_digest
+	PriorityLive   = 1
+	PriorityDeepen = 2
+	PriorityImport = 3
+	PriorityDigest = 4
 )
 
 const (
@@ -37,7 +37,6 @@ const (
 	KindRequeueOverQuota  = "requeue_over_quota"
 )
 
-// Attempts: a stuck item reaches failed within hours, not weeks.
 const (
 	attemptsItem   = 6
 	attemptsNotify = 5
@@ -51,7 +50,6 @@ func AllKinds() []string {
 	}
 }
 
-// River's default also counts completed jobs, which would silently drop a legitimate re-run such as a requeue after over_quota.
 func unique() river.UniqueOpts {
 	return river.UniqueOpts{
 		ByArgs: true,
@@ -65,7 +63,7 @@ func unique() river.UniqueOpts {
 type ProcessItem struct {
 	UserID uuid.UUID `json:"user_id"`
 	ItemID string    `json:"item_id"`
-	Depth  string    `json:"depth"` // text or full
+	Depth  string    `json:"depth"`
 	Live   bool      `json:"live"`
 }
 
@@ -82,7 +80,7 @@ func (a ProcessItem) InsertOpts() river.InsertOpts {
 type FetchItem struct {
 	UserID  uuid.UUID `json:"user_id"`
 	ItemIDs []string  `json:"item_ids"`
-	Want    string    `json:"want"` // metadata, media or prepare
+	Want    string    `json:"want"`
 	Live    bool      `json:"live"`
 }
 

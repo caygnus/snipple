@@ -1,4 +1,3 @@
-// Every method is safe on a nil *Client and does nothing without a key.
 package analytics
 
 import (
@@ -118,7 +117,6 @@ func (c *Client) optedOut(ctx context.Context, userID uuid.UUID) bool {
 	return out
 }
 
-// No user content is attached; the user is only the distinct id.
 func (c *Client) CaptureError(ctx context.Context, err error, tags map[string]string) {
 	if !c.on() {
 		return

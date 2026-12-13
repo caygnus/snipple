@@ -20,7 +20,6 @@ const (
 	defsRef       = "#/$defs/"
 )
 
-// CreateItemRequest flattens SavedPost, so no operation names it and it must be registered here.
 func RegisterSavedPost(api huma.API) {
 	api.OpenAPI().Components.Schemas.Schema(reflect.TypeFor[sources.SavedPost](), true, "")
 }

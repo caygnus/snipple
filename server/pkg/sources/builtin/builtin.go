@@ -1,4 +1,3 @@
-// Beside sources, not inside it: the adapters import sources and Go forbids the cycle.
 package builtin
 
 import (
