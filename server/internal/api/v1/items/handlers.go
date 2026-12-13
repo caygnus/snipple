@@ -3,8 +3,11 @@ package items
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"net/http"
+	"reflect" //nolint:depguard // Huma's validator takes a reflect.Type
 
+	"github.com/danielgtaylor/huma/v2"
 	"github.com/samber/lo"
 
 	"github.com/omkar273/snipple/server/internal/api"
@@ -12,32 +15,99 @@ import (
 	v1 "github.com/omkar273/snipple/server/internal/api/v1"
 	"github.com/omkar273/snipple/server/internal/auth"
 	"github.com/omkar273/snipple/server/internal/domain/items"
+	"github.com/omkar273/snipple/server/internal/domain/ports"
+	ierr "github.com/omkar273/snipple/server/internal/errors"
 	itemsvc "github.com/omkar273/snipple/server/internal/service/items"
 )
 
 func Handlers(s *itemsvc.Saver, svc *itemsvc.Service) api.Handlers {
 	return api.Handlers{
-		CreateItem: createItem(s), ListItems: listItems(svc), GetItem: getItem(svc), UpdateItem: updateItem(svc),
+		CreateItem: createItem(s), UploadItem: uploadItem(s), ListItems: listItems(svc), GetItem: getItem(svc), UpdateItem: updateItem(svc),
 		DeleteItem: deleteItem(svc), OpenItem: openItem(svc), TranscribeItems: transcribeItems(svc),
 	}
 }
 
 func createItem(s *itemsvc.Saver) func(context.Context, *dto.CreateItemInput) (*dto.CreateItemOutput, error) {
 	return func(ctx context.Context, in *dto.CreateItemInput) (*dto.CreateItemOutput, error) {
-		card, res, err := s.Create(ctx, auth.UserID(ctx), itemsvc.CreateInput{
-			SavedPost: in.Body.SavedPost, Source: in.Body.Source, ThumbnailURL: in.Body.ThumbnailURL,
-			CollectionID: string(in.Body.CollectionID),
-		})
+		card, res, err := s.Create(ctx, auth.UserID(ctx), createInput(in.Body))
 		if err != nil {
 			return nil, err //nolint:wrapcheck // service errors are already classified
 		}
 
-		return &dto.CreateItemOutput{
-			Status: lo.Ternary(res.Duplicate, http.StatusOK, http.StatusCreated),
-			Body: dto.CreateItemResponse{
-				Item: v1.ItemCard(card), Duplicate: res.Duplicate, Requeued: res.Requeued, Restored: res.Restored,
-			},
-		}, nil
+		return created(card, res), nil
+	}
+}
+
+func uploadItem(s *itemsvc.Saver) func(context.Context, *dto.UploadItemInput) (*dto.UploadItemOutput, error) {
+	return func(ctx context.Context, in *dto.UploadItemInput) (*dto.UploadItemOutput, error) {
+		form := in.RawBody.Data()
+
+		defer closeParts(form)
+
+		req, err := decodeMeta(form.Meta)
+		if err != nil {
+			return nil, err
+		}
+
+		up := itemsvc.UploadInput{
+			CreateInput: createInput(req),
+			Frames: lo.FilterMap(form.Frames, func(f huma.FormFile, _ int) (itemsvc.Part, bool) {
+				return itemsvc.Part{Body: f, Size: f.Size}, f.IsSet
+			}),
+		}
+
+		if form.Audio.IsSet {
+			up.Audio = &itemsvc.Part{Body: form.Audio, Size: form.Audio.Size}
+		}
+
+		card, res, err := s.Upload(ctx, auth.UserID(ctx), up)
+		if err != nil {
+			return nil, err //nolint:wrapcheck // service errors are already classified
+		}
+
+		return created(card, res), nil
+	}
+}
+
+func closeParts(form *dto.UploadItemForm) {
+	for _, f := range append([]huma.FormFile{form.Audio}, form.Frames...) {
+		if f.IsSet {
+			_ = f.Close()
+		}
+	}
+}
+
+func decodeMeta(meta string) (dto.CreateItemRequest, error) {
+	var raw any
+
+	if err := json.Unmarshal([]byte(meta), &raw); err != nil {
+		return dto.CreateItemRequest{}, ierr.Wrap(err, ierr.CodeUnprocessable, "meta must be a JSON object")
+	}
+
+	if errs := huma.NewModelValidator().Validate(reflect.TypeFor[dto.CreateItemRequest](), raw); len(errs) > 0 {
+		return dto.CreateItemRequest{}, ierr.Wrap(errors.Join(errs...), ierr.CodeUnprocessable, "meta does not match the createItem body")
+	}
+
+	var req dto.CreateItemRequest
+	if err := json.Unmarshal([]byte(meta), &req); err != nil {
+		return dto.CreateItemRequest{}, ierr.Wrap(err, ierr.CodeUnprocessable, "meta must be a JSON object")
+	}
+
+	return req, nil
+}
+
+func createInput(req dto.CreateItemRequest) itemsvc.CreateInput {
+	return itemsvc.CreateInput{
+		SavedPost: req.SavedPost, Source: req.Source, ThumbnailURL: req.ThumbnailURL, CollectionID: string(req.CollectionID),
+	}
+}
+
+func created(card items.Card, res ports.SaveResult) *dto.CreateItemOutput {
+	return &dto.CreateItemOutput{
+		Status: lo.Ternary(res.Duplicate, http.StatusOK, http.StatusCreated),
+		Body: dto.CreateItemResponse{
+			Item: v1.ItemCard(card), Duplicate: res.Duplicate, Requeued: res.Requeued, Restored: res.Restored,
+		},
 	}
 }
 
