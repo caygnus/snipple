@@ -25,8 +25,6 @@ func RegisterSavedPost(api huma.API) {
 	api.OpenAPI().Components.Schemas.Schema(reflect.TypeFor[sources.SavedPost](), true, "")
 }
 
-// SavedPostJSONSchema is api/schemas/saved-post.v1.json: the SavedPost schema from the registry
-// as a standalone JSON Schema 2020-12 document, its parts under $defs.
 func SavedPostJSONSchema(api huma.API) ([]byte, error) {
 	reg := api.OpenAPI().Components.Schemas
 
@@ -65,7 +63,6 @@ func SavedPostJSONSchema(api huma.API) ([]byte, error) {
 	return append(out, '\n'), nil
 }
 
-// schemaMap decodes one registered schema into a map.
 func schemaMap(reg huma.Registry, name string) (map[string]any, error) {
 	schema, ok := reg.Map()[name]
 	if !ok {
@@ -85,7 +82,6 @@ func schemaMap(reg huma.Registry, name string) (map[string]any, error) {
 	return out, nil
 }
 
-// rewriteRefs points every $ref under v at $defs and returns the names it found.
 func rewriteRefs(v any) []string {
 	var names []string
 

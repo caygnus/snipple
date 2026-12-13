@@ -14,10 +14,8 @@ import (
 	"github.com/caygnus/snipple/server/internal/reqctx"
 )
 
-// errPanic wraps a recovered panic value so it can be reported as an error.
 var errPanic = errors.New("panic")
 
-// Recover turns a panic into a logged, reported, generic 500. It sits inside RequestLog.
 func Recover(an *analytics.Client, logger *zap.Logger) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

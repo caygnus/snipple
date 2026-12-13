@@ -6,7 +6,6 @@ import (
 	"github.com/danielgtaylor/huma/v2"
 )
 
-// ItemFilters are the filter params of listItems and search.
 type ItemFilters struct {
 	Platform     []string  `query:"platform" pattern:"^[a-z0-9][a-z0-9-]{0,39}$"`
 	Author       string    `query:"author" doc:"Matches an author's name or handle."`
@@ -16,15 +15,12 @@ type ItemFilters struct {
 	To           time.Time `query:"to"`
 }
 
-// ItemPath is the {id} path param.
 type ItemPath struct {
 	ID ItemID `path:"id"`
 }
 
-// CreateItemInput is POST /v1/items.
 type CreateItemInput struct{ Body CreateItemRequest }
 
-// CreateItemOutput answers 201 for a new item and 200 for a duplicate (set Status).
 type CreateItemOutput struct {
 	Status int
 	Body   CreateItemResponse
@@ -37,15 +33,12 @@ type UploadItemForm struct {
 	Frames []huma.FormFile `form:"frames" contentType:"image/jpeg,image/png,image/webp" doc:"At most 3 parts of 5 MB each."`
 }
 
-// UploadItemInput is POST /v1/items/upload.
 type UploadItemInput struct {
 	RawBody huma.MultipartFormFiles[UploadItemForm]
 }
 
-// UploadItemOutput answers 201 for a new item and 200 for a duplicate (set Status).
 type UploadItemOutput = CreateItemOutput
 
-// ListItemsInput is GET /v1/items.
 type ListItemsInput struct {
 	ItemFilters
 	Page
@@ -55,7 +48,6 @@ type ListItemsInput struct {
 	Sort   string         `query:"sort" enum:"newest,oldest" default:"newest" doc:"By saved_at, ties by id."`
 }
 
-// ListItemsOutput is a page of items.
 type ListItemsOutput struct {
 	Body struct {
 		Items      []ItemCard `json:"items"`
@@ -63,13 +55,10 @@ type ListItemsOutput struct {
 	}
 }
 
-// GetItemInput is GET /v1/items/{id}.
 type GetItemInput struct{ ItemPath }
 
-// GetItemOutput is the item with its related saves.
 type GetItemOutput struct{ Body ItemDetail }
 
-// UpdateItemInput is PATCH /v1/items/{id}.
 type UpdateItemInput struct {
 	ItemPath
 
@@ -78,19 +67,14 @@ type UpdateItemInput struct {
 	}
 }
 
-// UpdateItemOutput is the updated card.
 type UpdateItemOutput struct{ Body ItemCard }
 
-// DeleteItemInput is DELETE /v1/items/{id}.
 type DeleteItemInput struct{ ItemPath }
 
-// DeleteItemOutput is empty: 204.
 type DeleteItemOutput struct{}
 
-// OpenItemInput is POST /v1/items/{id}/open.
 type OpenItemInput struct{ ItemPath }
 
-// OpenItemOutput says whether opening started a deepen job.
 type OpenItemOutput struct {
 	Body struct {
 		Item      ItemCard `json:"item"`
@@ -98,14 +82,12 @@ type OpenItemOutput struct {
 	}
 }
 
-// TranscribeItemsInput is POST /v1/items/transcribe.
 type TranscribeItemsInput struct {
 	Body struct {
 		ItemIDs []ItemID `json:"item_ids" minItems:"1" maxItems:"100"`
 	}
 }
 
-// TranscribeItemsOutput counts what was queued and skipped.
 type TranscribeItemsOutput struct {
 	Body struct {
 		Queued  int `json:"queued"`
@@ -113,7 +95,6 @@ type TranscribeItemsOutput struct {
 	}
 }
 
-// BulkItemsInput is POST /v1/items/bulk.
 type BulkItemsInput struct {
 	Body struct {
 		ItemIDs      []ItemID `json:"item_ids" minItems:"1" maxItems:"200"`
@@ -123,7 +104,6 @@ type BulkItemsInput struct {
 	}
 }
 
-// BulkItemsOutput counts what was done; reminder_ids are the reminders remind created, in item_ids order.
 type BulkItemsOutput struct {
 	Body struct {
 		Done        int          `json:"done"`

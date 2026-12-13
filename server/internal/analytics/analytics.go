@@ -18,11 +18,8 @@ import (
 	"github.com/caygnus/snipple/server/internal/reqctx"
 )
 
-// optOutTTL is how long one user's share_usage_data answer is reused.
 const optOutTTL = 5 * time.Minute
 
-// UsageOptOut reports whether a user turned "Share usage data" off. A-07 provides
-// the real one; this package takes a function because the pool comes later.
 type UsageOptOut func(ctx context.Context, userID uuid.UUID) (optedOut bool, err error)
 
 type cached struct {
@@ -30,7 +27,6 @@ type cached struct {
 	at       time.Time
 }
 
-// Client is the PostHog client. The zero value, Nop() and nil send nothing.
 type Client struct {
 	ph          posthog.Client
 	environment string
@@ -41,10 +37,8 @@ type Client struct {
 	cache map[uuid.UUID]cached
 }
 
-// Nop returns a client that sends nothing, for tests.
 func Nop() *Client { return &Client{} }
 
-// New builds the client from posthog.* config; with no key it sends nothing.
 func New(cfg *config.Configuration, optOut UsageOptOut, logger *zap.Logger) *Client {
 	c := &Client{optOut: optOut, logger: logger, cache: map[uuid.UUID]cached{}}
 	if cfg.PostHog.Key == "" {
@@ -69,7 +63,6 @@ func New(cfg *config.Configuration, optOut UsageOptOut, logger *zap.Logger) *Cli
 
 func (c *Client) on() bool { return c != nil && c.ph != nil }
 
-// Track sends an event from Events with only its allowed props, unless the user opted out.
 func (c *Client) Track(ctx context.Context, userID uuid.UUID, event string, props map[string]any) {
 	if !c.on() {
 		return
@@ -103,7 +96,6 @@ func (c *Client) Track(ctx context.Context, userID uuid.UUID, event string, prop
 	_ = c.ph.Enqueue(posthog.Capture{DistinctId: userID.String(), Event: event, Properties: kept})
 }
 
-// optedOut answers from the cache for 5 minutes; a lookup error counts as opted out.
 func (c *Client) optedOut(ctx context.Context, userID uuid.UUID) bool {
 	c.mu.Lock()
 	hit, ok := c.cache[userID]
@@ -149,7 +141,6 @@ func (c *Client) CaptureError(ctx context.Context, err error, tags map[string]st
 	_ = c.ph.Enqueue(exc)
 }
 
-// FlagBool reads a boolean flag from the local copy; any failure returns def.
 func (c *Client) FlagBool(_ context.Context, key string, userID uuid.UUID, def bool) bool {
 	res := c.flag(key, userID)
 	if res == nil || res.Variant != nil {
@@ -159,7 +150,6 @@ func (c *Client) FlagBool(_ context.Context, key string, userID uuid.UUID, def b
 	return res.Enabled
 }
 
-// FlagString reads a multivariate flag's variant; any failure returns def.
 func (c *Client) FlagString(_ context.Context, key string, userID uuid.UUID, def string) string {
 	res := c.flag(key, userID)
 	if res == nil || res.Variant == nil {
@@ -186,7 +176,6 @@ func (c *Client) flag(key string, userID uuid.UUID) *posthog.FeatureFlagResult {
 	return res
 }
 
-// Close flushes the PostHog queue.
 func (c *Client) Close() error {
 	if !c.on() {
 		return nil

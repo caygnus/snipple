@@ -10,10 +10,8 @@ import (
 	"github.com/caygnus/snipple/server/internal/db"
 )
 
-// migrateTimeout bounds one deploy-step run.
 const migrateTimeout = 5 * time.Minute
 
-// runMigrate is the migrate mode: a deploy step with owner credentials, no fx graph.
 func runMigrate(logger *zap.Logger) error {
 	cfg, err := config.New()
 	if err != nil {

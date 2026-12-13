@@ -1,4 +1,3 @@
-// Package middleware holds the net/http middleware every mode shares.
 package middleware
 
 import (
@@ -12,10 +11,8 @@ import (
 	"github.com/caygnus/snipple/server/internal/reqctx"
 )
 
-// requestIDHeader carries the id in and back out.
 const requestIDHeader = "X-Request-ID"
 
-// statusWriter remembers the status the handler wrote.
 type statusWriter struct {
 	http.ResponseWriter
 
@@ -27,11 +24,8 @@ func (w *statusWriter) WriteHeader(code int) {
 	w.ResponseWriter.WriteHeader(code)
 }
 
-// Unwrap lets http.ResponseController reach the real writer.
 func (w *statusWriter) Unwrap() http.ResponseWriter { return w.ResponseWriter }
 
-// RequestLog gives each request an id, echoes it, and logs one http_request line
-// when the handler returns. user_id comes from the reqctx holder that auth fills.
 func RequestLog(logger *zap.Logger) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -65,7 +59,6 @@ func RequestLog(logger *zap.Logger) func(http.Handler) http.Handler {
 	}
 }
 
-// newRequestID is 16 random bytes in hex.
 func newRequestID() string {
 	b := make([]byte, 16)
 	_, _ = rand.Read(b) // never fails on supported platforms

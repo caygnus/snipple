@@ -16,7 +16,6 @@ import (
 	"github.com/caygnus/snipple/server/internal/domain/jobs"
 )
 
-// Worker counts per queue.
 const (
 	liveWorkers     = 8
 	bulkWorkers     = 3
@@ -27,7 +26,6 @@ const (
 // gracefulStop lets running jobs finish before they are canceled; the worker's fx stop timeout is 115 s.
 const gracefulStop = 110 * time.Second
 
-// WorkerModule is the worker mode: a River client on the four queues running every lane's workers and periodic jobs.
 func WorkerModule() fx.Option { //nolint:ireturn // fx modules are only available as fx.Option
 	return fx.Module("worker", fx.Provide(newWorkerClient), fx.Invoke(runWorker))
 }

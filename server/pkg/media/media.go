@@ -1,4 +1,3 @@
-// Package media is the shared media volume: downloaded audio, frames and thumbnails keyed by path.
 package media
 
 import (
@@ -15,19 +14,14 @@ import (
 )
 
 var (
-	// ErrTooLarge is returned by Put when the stream passes maxBytes.
 	ErrTooLarge = errors.New("media: too large")
-	// ErrBadKey is returned for a key with .. or a leading slash.
-	ErrBadKey = errors.New("media: bad key")
+	ErrBadKey   = errors.New("media: bad key")
 )
 
-// Store keeps files under one directory.
 type Store struct{ dir string }
 
-// New returns a store rooted at dir.
 func New(dir string) *Store { return &Store{dir: dir} }
 
-// path joins key onto the directory, refusing keys that could leave it.
 func (s *Store) path(key string) (string, error) {
 	if key == "" || strings.HasPrefix(key, "/") || slices.Contains(strings.Split(key, "/"), "..") {
 		return "", fmt.Errorf("%w: %q", ErrBadKey, key)
@@ -36,7 +30,6 @@ func (s *Store) path(key string) (string, error) {
 	return filepath.Join(s.dir, filepath.FromSlash(key)), nil
 }
 
-// Path is the file path of key, for ffmpeg and the fetcher.
 func (s *Store) Path(key string) (string, error) { return s.path(key) }
 
 // Put writes r to key atomically (temp file, then rename); past maxBytes it fails with ErrTooLarge and leaves nothing.
@@ -77,7 +70,6 @@ func (s *Store) Put(ctx context.Context, key string, r io.Reader, maxBytes int64
 	return n, nil
 }
 
-// Open opens the file at key.
 func (s *Store) Open(key string) (*os.File, error) {
 	p, err := s.path(key)
 	if err != nil {
@@ -92,7 +84,6 @@ func (s *Store) Open(key string) (*os.File, error) {
 	return f, nil
 }
 
-// Delete removes a key or a key prefix such as items/<id>/. A missing key is not an error.
 func (s *Store) Delete(prefix string) error {
 	p, err := s.path(strings.TrimSuffix(prefix, "/"))
 	if err != nil {
@@ -106,7 +97,6 @@ func (s *Store) Delete(prefix string) error {
 	return nil
 }
 
-// Sweep removes files under prefix last modified before now-olderThan, and returns how many.
 func (s *Store) Sweep(olderThan time.Duration, prefix string) (int, error) {
 	root, err := os.OpenRoot(s.dir)
 	if err != nil {
@@ -145,7 +135,6 @@ func (s *Store) Sweep(olderThan time.Duration, prefix string) (int, error) {
 	return removed, nil
 }
 
-// startDir is the directory a sweep walks from, inside the root.
 func (s *Store) startDir(prefix string) (string, error) {
 	if prefix == "" {
 		return ".", nil
@@ -158,7 +147,6 @@ func (s *Store) startDir(prefix string) (string, error) {
 	return strings.TrimSuffix(prefix, "/"), nil
 }
 
-// skipMissing ignores a directory that is not there yet.
 func skipMissing(err error) error {
 	if errors.Is(err, fs.ErrNotExist) {
 		return nil
@@ -167,7 +155,6 @@ func skipMissing(err error) error {
 	return err
 }
 
-// ctxReader stops a long copy when ctx ends.
 type ctxReader struct {
 	ctx context.Context //nolint:containedctx // a reader wrapper lives as long as one copy
 	r   io.Reader

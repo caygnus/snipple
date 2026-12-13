@@ -1,4 +1,3 @@
-// Package webui serves the embedded web app as the fallback for every path no other route claims.
 package webui
 
 import (
@@ -14,7 +13,6 @@ import (
 //go:embed all:dist
 var dist embed.FS
 
-// Handler serves a file, its prerendered {path}.html, or index.html (the SPA shell), in that order.
 func Handler() http.Handler {
 	root, err := fs.Sub(dist, "dist")
 	if err != nil {
@@ -52,7 +50,6 @@ func exists(root fs.FS, name string) bool {
 	return err == nil && !info.IsDir()
 }
 
-// serveFile writes one embedded file; http.FileServer would redirect index.html to ./ in a loop here.
 func serveFile(w http.ResponseWriter, r *http.Request, root fs.FS, name string) {
 	f, err := root.Open(name)
 	if err != nil {

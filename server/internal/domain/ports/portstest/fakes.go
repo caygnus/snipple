@@ -19,7 +19,6 @@ import (
 
 const embedDims = 1024
 
-// scripted is entry i of results, the last one repeating, or the zero value when empty.
 func scripted[T any](results []T, i int) T { //nolint:ireturn // a generic element, not an interface
 	var zero T
 	if len(results) == 0 {
@@ -29,13 +28,11 @@ func scripted[T any](results []T, i int) T { //nolint:ireturn // a generic eleme
 	return results[min(i, len(results)-1)]
 }
 
-// SaveCall is one SaveURL call.
 type SaveCall struct {
 	UserID uuid.UUID
 	Req    ports.SaveRequest
 }
 
-// FakeSaver is a scripted ports.ItemSaver. ErrFor is keyed by Req.Post.URL; PanicOn is a URL whose call panics.
 type FakeSaver struct {
 	mu      sync.Mutex
 	Calls   []SaveCall
@@ -44,7 +41,6 @@ type FakeSaver struct {
 	Result  ports.SaveResult
 }
 
-// SaveURL records the call, then panics, fails or returns Result as scripted.
 func (f *FakeSaver) SaveURL(_ context.Context, userID uuid.UUID, r ports.SaveRequest) (ports.SaveResult, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -66,7 +62,6 @@ func (f *FakeSaver) SaveURL(_ context.Context, userID uuid.UUID, r ports.SaveReq
 	return f.Result, nil
 }
 
-// SearchCall is one Search call; RelatedCall one Related call.
 type (
 	SearchCall struct {
 		UserID uuid.UUID
@@ -79,7 +74,6 @@ type (
 	}
 )
 
-// FakeSearcher is a scripted ports.Searcher: call i returns Results[i], the last repeating.
 type FakeSearcher struct {
 	mu           sync.Mutex
 	Calls        []SearchCall
@@ -89,7 +83,6 @@ type FakeSearcher struct {
 	RelatedCards []items.Card // what Related returns, at most n of them
 }
 
-// Search records the call and returns the next scripted result or Err.
 func (f *FakeSearcher) Search(_ context.Context, userID uuid.UUID, p ports.SearchParams) (ports.SearchResult, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -104,7 +97,6 @@ func (f *FakeSearcher) Search(_ context.Context, userID uuid.UUID, p ports.Searc
 	return scripted(f.Results, i), nil
 }
 
-// Related records the call and returns at most n of RelatedCards.
 func (f *FakeSearcher) Related(_ context.Context, userID uuid.UUID, itemID string, n int) ([]items.Card, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -114,8 +106,6 @@ func (f *FakeSearcher) Related(_ context.Context, userID uuid.UUID, itemID strin
 	return f.RelatedCards[:min(n, len(f.RelatedCards))], nil
 }
 
-// FakeAI is a scripted ports.AI. Complete returns Responses[i] (the last repeating) or CompleteErr;
-// Embed is deterministic and unit length unless EmbedErr; Transcribe returns Transcript or TranscribeErr.
 type FakeAI struct {
 	mu              sync.Mutex
 	CompleteCalls   []ports.CompleteRequest
@@ -128,7 +118,6 @@ type FakeAI struct {
 	TranscribeErr   error
 }
 
-// Complete records the request and returns the next scripted response.
 func (f *FakeAI) Complete(_ context.Context, r ports.CompleteRequest) (ports.CompleteResponse, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -143,7 +132,6 @@ func (f *FakeAI) Complete(_ context.Context, r ports.CompleteRequest) (ports.Com
 	return scripted(f.Responses, i), nil
 }
 
-// Embed records the texts and returns one deterministic unit vector per text.
 func (f *FakeAI) Embed(_ context.Context, texts []string, _ ports.EmbedKind) ([][]float32, error) { //nolint:forbidigo // embedding vectors are floats
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -157,7 +145,6 @@ func (f *FakeAI) Embed(_ context.Context, texts []string, _ ports.EmbedKind) ([]
 	return lo.Map(texts, func(text string, _ int) []float32 { return embedding(text) }), nil //nolint:forbidigo // embedding vectors are floats
 }
 
-// embedding expands the SHA-256 of text to 1024 floats and scales them to length 1.
 func embedding(text string) []float32 { //nolint:forbidigo // embedding vectors are floats
 	vec := make([]float32, embedDims) //nolint:forbidigo // embedding vectors are floats
 	sum := sha256.Sum256([]byte(text))
@@ -178,7 +165,6 @@ func embedding(text string) []float32 { //nolint:forbidigo // embedding vectors 
 	return vec
 }
 
-// Transcribe records the path and returns Transcript or TranscribeErr.
 func (f *FakeAI) Transcribe(_ context.Context, audioPath string, _ uuid.UUID) (ports.Transcript, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -192,7 +178,6 @@ func (f *FakeAI) Transcribe(_ context.Context, audioPath string, _ uuid.UUID) (p
 	return f.Transcript, nil
 }
 
-// QuotaCall is one Reserve (Record false) or Record call.
 type QuotaCall struct {
 	UserID uuid.UUID
 	Kind   ports.QuotaKind
@@ -200,7 +185,6 @@ type QuotaCall struct {
 	Record bool
 }
 
-// FakeQuota is a ports.Quota: Reserve refuses the kinds in Refuse or fails with Err; Record never refuses.
 type FakeQuota struct {
 	mu     sync.Mutex
 	Calls  []QuotaCall
@@ -208,7 +192,6 @@ type FakeQuota struct {
 	Err    error
 }
 
-// Reserve records the call and returns whether the kind is allowed.
 func (f *FakeQuota) Reserve(_ context.Context, userID uuid.UUID, kind ports.QuotaKind, n int64) (bool, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -222,7 +205,6 @@ func (f *FakeQuota) Reserve(_ context.Context, userID uuid.UUID, kind ports.Quot
 	return !f.Refuse[kind], nil
 }
 
-// Record records the call and returns Err.
 func (f *FakeQuota) Record(_ context.Context, userID uuid.UUID, kind ports.QuotaKind, n int64) error {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -232,14 +214,12 @@ func (f *FakeQuota) Record(_ context.Context, userID uuid.UUID, kind ports.Quota
 	return f.Err
 }
 
-// FakeBilling is a ports.BillingAccount that records the users whose subscription was canceled.
 type FakeBilling struct {
 	mu    sync.Mutex
 	Calls []uuid.UUID
 	Err   error
 }
 
-// CancelSubscription records the call and returns Err.
 func (f *FakeBilling) CancelSubscription(_ context.Context, userID uuid.UUID) error {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -249,13 +229,11 @@ func (f *FakeBilling) CancelSubscription(_ context.Context, userID uuid.UUID) er
 	return f.Err
 }
 
-// TelegramCall is one SendToUser call.
 type TelegramCall struct {
 	UserID uuid.UUID
 	Text   string
 }
 
-// FakeTelegram is a ports.TelegramSender: a NotLinked user gets (false, nil), anyone else (true, Err).
 type FakeTelegram struct {
 	mu        sync.Mutex
 	Calls     []TelegramCall
@@ -263,7 +241,6 @@ type FakeTelegram struct {
 	Err       error
 }
 
-// SendToUser records the call and reports whether the message was sent.
 func (f *FakeTelegram) SendToUser(_ context.Context, userID uuid.UUID, text string) (bool, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()

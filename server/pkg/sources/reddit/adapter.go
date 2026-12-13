@@ -1,4 +1,3 @@
-// Package reddit holds Reddit's URL rules.
 package reddit
 
 import (
@@ -13,15 +12,12 @@ import (
 //go:embed icon.svg
 var icon []byte
 
-// Adapter canonicalises Reddit URLs.
 type Adapter struct{}
 
-// Info describes the Reddit adapter.
 func (Adapter) Info() sources.Info {
 	return sources.Info{Slug: "reddit", Name: "Reddit", Icon: icon, HasMedia: true}
 }
 
-// Match accepts reddit.com, old.reddit.com and redd.it.
 func (Adapter) Match(u *url.URL) bool {
 	switch sources.Host(u) {
 	case "reddit.com", "old.reddit.com", "redd.it":
@@ -31,8 +27,6 @@ func (Adapter) Match(u *url.URL) bool {
 	return false
 }
 
-// Canonical gives t3_<id> for posts and t1_<cid> for comment permalinks.
-//
 //nolint:revive,gocritic // result names would trip nonamedreturns; the order is fixed by Adapter.Canonical
 func (Adapter) Canonical(u *url.URL) (string, string, bool, error) {
 	seg := strings.Split(strings.Trim(u.Path, "/"), "/")

@@ -24,7 +24,6 @@ const (
 
 var errLookup = errors.New("lookup failed")
 
-// newID is a fresh user id; ids are UUIDv7 everywhere.
 func newID(t *testing.T) uuid.UUID {
 	t.Helper()
 
@@ -42,7 +41,6 @@ type sent struct {
 	Properties map[string]any `json:"properties"`
 }
 
-// fakePostHog records every event the client posts to /batch/.
 type fakePostHog struct {
 	*httptest.Server
 
@@ -72,7 +70,6 @@ func newFake(t *testing.T) *fakePostHog {
 	return fake
 }
 
-// named returns the events with that name, after Close has flushed the batch.
 func (f *fakePostHog) named(event string) []sent {
 	f.mu.Lock()
 	defer f.mu.Unlock()

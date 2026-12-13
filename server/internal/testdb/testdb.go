@@ -22,10 +22,8 @@ import (
 	"github.com/caygnus/snipple/server/internal/db"
 )
 
-// AppRWURL is the local app_rw login that A-04's migrate:local sets up.
 const AppRWURL = "postgresql://app_rw:app_rw_local@127.0.0.1:54322/postgres" //nolint:gosec // the fixed local password
 
-// Env is one test's database and Supabase handles.
 type Env struct {
 	Pool        *pgxpool.Pool // app_rw
 	Owner       *pgxpool.Pool // fixtures only
@@ -34,7 +32,6 @@ type Env struct {
 	ServiceKey  string
 }
 
-// User is a real Supabase auth user with an app.users row.
 type User struct {
 	ID          uuid.UUID
 	Email       string
@@ -86,7 +83,6 @@ func first(a, b string) string {
 	return b
 }
 
-// New connects to the local stack, skipping the test when it is down (failing under CI).
 func New(t *testing.T) *Env {
 	t.Helper()
 
@@ -130,7 +126,6 @@ func unavailable(t *testing.T, msg string) {
 	t.Skip(msg)
 }
 
-// NewUser creates an auth user through the admin API, signs it in and inserts its app.users row.
 func (e *Env) NewUser(t *testing.T) User {
 	t.Helper()
 

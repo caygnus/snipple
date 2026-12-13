@@ -1,4 +1,3 @@
-// Command snipple is the Snipple server binary: api, worker, fetcher, migrate or openapi.
 package main
 
 import (
@@ -25,7 +24,6 @@ func main() {
 		os.Exit(2)
 	}
 
-	// openapi needs no logger, config or database.
 	if os.Args[1] == config.ModeOpenAPI {
 		if err := runOpenAPI(); err != nil {
 			fmt.Fprintln(os.Stderr, "openapi_failed", err)
@@ -62,7 +60,6 @@ func main() {
 	}
 }
 
-// run builds the fx graph for mode, serves until SIGINT or SIGTERM, then stops it.
 func run(mode string, logger *zap.Logger) error {
 	app := fx.New(
 		fx.NopLogger,
@@ -96,8 +93,6 @@ func run(mode string, logger *zap.Logger) error {
 	return nil
 }
 
-// stopTimeout is how long a stop may take: requests in flight get 10 s, but a worker lets running jobs finish
-// (under Kamal's stop_wait_time of 120 s).
 func stopTimeout(mode string) time.Duration {
 	if mode == config.ModeWorker {
 		return 115 * time.Second

@@ -1,4 +1,3 @@
-// Package items holds the item entities. They carry no HTTP or database types.
 package items
 
 import (
@@ -7,7 +6,6 @@ import (
 	"github.com/caygnus/snipple/server/pkg/sources"
 )
 
-// Card is an item as a list shows it; the API's ItemCard is built from it.
 type Card struct {
 	ID           string
 	URL          string

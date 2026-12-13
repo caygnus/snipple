@@ -1,5 +1,3 @@
-// Package dto is the HTTP contract: request and response types, operations, errors
-// and the SavedPost JSON Schema. api/openapi.yaml is generated from it.
 package dto
 
 import (
@@ -10,14 +8,12 @@ import (
 	"github.com/caygnus/snipple/server/pkg/sources"
 )
 
-// PlatformInfo is one registered adapter; icon_url points at /platform-icons/{slug}.svg.
 type PlatformInfo struct {
 	Slug    string `json:"slug"`
 	Name    string `json:"name"`
 	IconURL string `json:"icon_url"`
 }
 
-// ItemCard is an item as a list shows it. opened_at is null until the item is opened.
 type ItemCard struct {
 	ID           ItemID          `json:"id"`
 	URL          string          `json:"url"`
@@ -37,7 +33,6 @@ type ItemCard struct {
 	SourceGoneAt *time.Time      `json:"source_gone_at,omitempty" doc:"Set when the original was deleted or made private after the save."`
 }
 
-// Structured is what the pipeline pulled out of an item.
 type Structured struct {
 	Kind   string `json:"kind" enum:"recipe,place,product,tool,other"`
 	Recipe *struct {
@@ -62,14 +57,12 @@ type Structured struct {
 	} `json:"tools,omitempty"`
 }
 
-// FolderRef is a folder an item sits in.
 type FolderRef struct {
 	ID     FolderID `json:"id"`
 	Name   string   `json:"name"`
 	Origin string   `json:"origin" enum:"user,auto,import"`
 }
 
-// Item is ItemCard plus everything the pipeline and the SavedPost fields hold.
 type Item struct {
 	ItemCard
 
@@ -109,7 +102,6 @@ type ItemDetail struct {
 	Related []ItemCard `json:"related"`
 }
 
-// CreateItemRequest embeds SavedPost so its fields flatten into one schema and a bare SavedPost is a valid body.
 type CreateItemRequest struct {
 	sources.SavedPost
 
@@ -118,7 +110,6 @@ type CreateItemRequest struct {
 	CollectionID FolderID `json:"collection_id,omitempty"`
 }
 
-// CreateItemResponse says what the save did.
 type CreateItemResponse struct {
 	Item      ItemCard `json:"item"`
 	Duplicate bool     `json:"duplicate"`
@@ -126,7 +117,6 @@ type CreateItemResponse struct {
 	Restored  bool     `json:"restored"`
 }
 
-// Filters narrow a search or an ask.
 type Filters struct {
 	Platforms    []string   `json:"platforms,omitempty" pattern:"^[a-z0-9][a-z0-9-]{0,39}$"`
 	Author       string     `json:"author,omitempty" doc:"Matches an author's name or handle."`
@@ -136,26 +126,22 @@ type Filters struct {
 	To           *time.Time `json:"to,omitempty"`
 }
 
-// SearchResult is one hit.
 type SearchResult struct {
 	Item  ItemCard `json:"item"`
 	Score float64  `json:"score"` //nolint:forbidigo // a relevance rank, not an exact value
 }
 
-// SearchResponse is the hits and the mode that produced them.
 type SearchResponse struct {
 	Results           []SearchResult `json:"results"`
 	ModeUsed          string         `json:"mode_used" enum:"keyword,embedding,hybrid,rerank"`
 	FellBackToKeyword bool           `json:"fell_back_to_keyword"`
 }
 
-// Citation ties an answer's [n] to an item.
 type Citation struct {
 	N    int      `json:"n"`
 	Item ItemCard `json:"item"`
 }
 
-// AskResponse is an answer with citations, or fallback results when it could not answer.
 type AskResponse struct {
 	Answer          string     `json:"answer"`
 	Citations       []Citation `json:"citations"`
@@ -164,7 +150,6 @@ type AskResponse struct {
 	OverQuota       bool       `json:"over_quota"`
 }
 
-// Import is one uploaded export and how far it got.
 type Import struct {
 	ID         ImportID   `json:"id"`
 	Platform   string     `json:"platform" pattern:"^[a-z0-9][a-z0-9-]{0,39}$" doc:"The detected adapter slug, or snipple for a SavedPost file."`
@@ -180,7 +165,6 @@ type Import struct {
 	FinishedAt *time.Time `json:"finished_at,omitempty"`
 }
 
-// Collection is a folder; apps label it "Folder".
 type Collection struct {
 	ID         FolderID  `json:"id"`
 	Name       string    `json:"name" minLength:"1" maxLength:"100"`
@@ -191,7 +175,6 @@ type Collection struct {
 	CreatedAt  time.Time `json:"created_at"`
 }
 
-// OutcomeItem is one line of a shopping list or one stop on a map; fields of the other kind are omitted.
 type OutcomeItem struct {
 	Name       string   `json:"name"`
 	Quantities []string `json:"quantities,omitempty" doc:"Shopping list only; [] when none."`
@@ -200,14 +183,12 @@ type OutcomeItem struct {
 	ItemID     ItemID   `json:"item_id,omitempty" doc:"Map only."`
 }
 
-// FolderOutcome is what a folder's items add up to.
 type FolderOutcome struct {
 	Kind     string        `json:"kind" enum:"shopping_list,map"`
 	Items    []OutcomeItem `json:"items"`
 	MapsURLs []string      `json:"maps_urls" doc:"[] for a shopping list; each URL has at most 9 waypoints for a map."`
 }
 
-// Reminder is an item due back.
 type Reminder struct {
 	ID     ReminderID `json:"id"`
 	Item   ItemCard   `json:"item"`
@@ -215,21 +196,18 @@ type Reminder struct {
 	SentAt *time.Time `json:"sent_at,omitempty"`
 }
 
-// Digest is one weekly digest.
 type Digest struct {
 	ID     DigestID   `json:"id"`
 	SentAt time.Time  `json:"sent_at"`
 	Items  []ItemCard `json:"items"`
 }
 
-// UsageLimits are the plan's caps; -1 is unlimited.
 type UsageLimits struct {
 	Saves        int `json:"saves"`
 	AudioSeconds int `json:"audio_seconds"`
 	Asks         int `json:"asks"`
 }
 
-// Usage is this month's use.
 type Usage struct {
 	Month        string      `json:"month" pattern:"^\\d{4}-\\d{2}$" doc:"YYYY-MM."`
 	Saves        int         `json:"saves"`
@@ -239,7 +217,6 @@ type Usage struct {
 	Limits       UsageLimits `json:"limits"`
 }
 
-// DigestSettings is when the weekly digest goes out.
 type DigestSettings struct {
 	Enabled bool `json:"enabled"`
 	Day     int  `json:"day" minimum:"0" maximum:"6" doc:"0 is Sunday."`
@@ -259,7 +236,6 @@ type Me struct {
 	AutoFile       bool           `json:"auto_file"`
 }
 
-// ServerConfig is what a client needs before it signs in; the PostHog fields are absent when off.
 type ServerConfig struct {
 	SupabaseURL         string `json:"supabase_url"`
 	SupabaseAnonKey     string `json:"supabase_anon_key"`
@@ -275,14 +251,12 @@ type ServerConfig struct {
 	PlayURL             string `json:"play_url,omitempty" doc:"The Google Play listing (config key android.play_url); empty when unset."`
 }
 
-// TelegramLinkCode links a Telegram chat to the account.
 type TelegramLinkCode struct {
 	Code      string    `json:"code" pattern:"^[A-Z2-9]{8}$"`
 	DeepLink  string    `json:"deep_link"`
 	ExpiresAt time.Time `json:"expires_at"`
 }
 
-// UrlResponse carries one URL.
 type UrlResponse struct { //nolint:staticcheck // the contract names this schema UrlResponse
 	URL string `json:"url"`
 }

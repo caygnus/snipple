@@ -1,4 +1,3 @@
-// Package app assembles each mode's fx graph from the modules every lane fills.
 package app
 
 import (
@@ -22,22 +21,18 @@ import (
 	"github.com/caygnus/snipple/server/pkg/sources"
 )
 
-// Route is a plain http.Handler a lane mounts on the shared mux.
 type Route struct {
 	Pattern string
 	Handler http.Handler
 }
 
-// WorkerReg registers a lane's River workers.
 type WorkerReg func(*river.Workers)
 
-// Background is a service that starts and stops with the app.
 type Background interface {
 	Start(ctx context.Context) error
 	Stop(ctx context.Context) error
 }
 
-// ConfigModule provides the configuration for mode and the block configs several modes share.
 func ConfigModule(mode string) fx.Option { //nolint:ireturn // fx modules are only available as fx.Option
 	return fx.Module("config",
 		fx.Provide(func() (*config.Configuration, error) {
@@ -59,7 +54,6 @@ func ConfigModule(mode string) fx.Option { //nolint:ireturn // fx modules are on
 	)
 }
 
-// CoreModule provides what api and worker share: the pool, the verifier, and analytics.
 func CoreModule() fx.Option { //nolint:ireturn // fx modules are only available as fx.Option
 	return fx.Module("core",
 		fx.Provide(newPool),
@@ -93,7 +87,6 @@ func newAnalytics(lc fx.Lifecycle, cfg *config.Configuration, optOut analytics.U
 	return client
 }
 
-// insertOnly is a River client that only enqueues: the api mode never runs jobs.
 func insertOnly(pool *pgxpool.Pool) (*river.Client[pgx.Tx], error) {
 	return river.NewClient(riverpgxv5.New(pool), &river.Config{Schema: "river"}) //nolint:wrapcheck // River names the failure
 }

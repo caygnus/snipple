@@ -15,16 +15,13 @@ import (
 	"strings"
 )
 
-// bypass goes on its own line above a test, with a reason.
 const bypass = "//lint:static-test "
 
-// plain packages whose functions only format or compare; calling them is not logic under test.
 var plain = map[string]bool{
 	"fmt": true, "strings": true, "errors": true, "reflect": true, "slices": true,
 	"maps": true, "strconv": true, "bytes": true, "os": true, "cmp": true,
 }
 
-// builtins that are not logic under test.
 var builtins = map[string]bool{
 	"len": true, "cap": true, "make": true, "new": true, "append": true, "string": true,
 	"int": true, "int64": true, "float64": true, "byte": true, "panic": true, "copy": true,
@@ -100,7 +97,6 @@ func hasBypass(fn *ast.FuncDecl) bool {
 	return false
 }
 
-// callsLogic reports whether body calls anything besides t's methods, builtins and plain std helpers.
 func callsLogic(body *ast.BlockStmt) bool {
 	found := false
 

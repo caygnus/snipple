@@ -8,7 +8,6 @@ import (
 	"github.com/caygnus/snipple/server/internal/api"
 )
 
-// runOpenAPI writes the contract files under ../api, relative to server/.
 func runOpenAPI() error {
 	files, err := api.Spec()
 	if err != nil {

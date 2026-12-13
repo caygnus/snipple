@@ -23,8 +23,6 @@ import (
 
 var errDB = errors.New("db password=x")
 
-// newAPI builds the contract API over h; handlers left nil answer 501.
-//
 //nolint:ireturn // humatest returns its interface
 func newAPI(t *testing.T, h api.Handlers) (humatest.TestAPI, *observer.ObservedLogs) {
 	t.Helper()
@@ -36,7 +34,6 @@ func newAPI(t *testing.T, h api.Handlers) (humatest.TestAPI, *observer.ObservedL
 	return humatest.Wrap(t, a), logs
 }
 
-// errorBody decodes the shared error shape.
 func errorBody(t *testing.T, raw []byte) ierr.APIError {
 	t.Helper()
 
@@ -107,7 +104,6 @@ func TestHandlerErrorKeepsItsCode(t *testing.T) {
 	require.Equal(t, http.StatusBadGateway, resp.Code)
 	assert.Equal(t, "upstream_failed", errorBody(t, resp.Body.Bytes()).Code)
 
-	// Huma's own validation error takes the default code.
 	resp = ta.Post("/v1/me/delete", map[string]any{"confirm": "no"})
 	require.Equal(t, http.StatusUnprocessableEntity, resp.Code)
 	assert.Equal(t, "unprocessable_entity", errorBody(t, resp.Body.Bytes()).Code)

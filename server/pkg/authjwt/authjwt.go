@@ -1,5 +1,3 @@
-// Package authjwt checks JWTs against a JWKS: signature, expiry, issuer and audience.
-// It knows nothing about Snipple.
 package authjwt
 
 import (
@@ -15,10 +13,8 @@ import (
 	"github.com/samber/lo"
 )
 
-// ErrInvalid is wrapped by every verification failure.
 var ErrInvalid = errors.New("invalid token")
 
-// Config says whose tokens to accept. Refresh is how often the JWKS is fetched again.
 type Config struct {
 	Issuer    string
 	JWKSURL   string
@@ -26,7 +22,6 @@ type Config struct {
 	Refresh   time.Duration
 }
 
-// Claims is what the block reads from a verified token; Raw has every claim.
 type Claims struct {
 	Subject  string
 	Issuer   string
@@ -38,13 +33,11 @@ type Claims struct {
 	Raw      map[string]json.RawMessage
 }
 
-// Verifier checks tokens against a cached JWKS.
 type Verifier struct {
 	cfg Config
 	set jwk.Set
 }
 
-// New fetches the JWKS once and keeps it fresh until ctx ends.
 func New(ctx context.Context, cfg Config) (*Verifier, error) {
 	cache, err := jwk.NewCache(ctx, httprc.NewClient())
 	if err != nil {
@@ -63,7 +56,6 @@ func New(ctx context.Context, cfg Config) (*Verifier, error) {
 	return &Verifier{cfg: cfg, set: set}, nil
 }
 
-// Verify returns the claims of token, or an error wrapping ErrInvalid.
 func (v *Verifier) Verify(_ context.Context, token string) (Claims, error) {
 	parsed, err := jwt.Parse([]byte(token), jwt.WithKeySet(v.set), jwt.WithIssuer(v.cfg.Issuer), jwt.WithValidate(true))
 	if err != nil {

@@ -4,13 +4,11 @@ package notifications
 
 import "context"
 
-// Recipient is where a message goes: Channel is fcm or telegram, Address a token or a chat id.
 type Recipient struct {
 	Channel string
 	Address string
 }
 
-// Message is what to send.
 type Message struct {
 	Title, Body    string
 	Data           map[string]string
@@ -18,7 +16,6 @@ type Message struct {
 	ID             string
 }
 
-// Outcome is what happened to one send.
 type Outcome string
 
 // The outcomes of a send; gone means the address is dead and should be dropped.
@@ -28,7 +25,6 @@ const (
 	OutcomeFailed    Outcome = "failed"
 )
 
-// Sender sends one message.
 type Sender interface {
 	Send(ctx context.Context, to Recipient, m Message) (Outcome, error)
 }

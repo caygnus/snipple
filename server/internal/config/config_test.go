@@ -8,7 +8,6 @@ import (
 	"github.com/caygnus/snipple/server/internal/config"
 )
 
-// unsetEnv removes name for the test; Setenv first so the old value comes back after.
 func unsetEnv(t *testing.T, name string) {
 	t.Helper()
 	t.Setenv(name, "")
@@ -18,7 +17,6 @@ func unsetEnv(t *testing.T, name string) {
 	}
 }
 
-// clearEnv unsets every SNIPPLE_ variable for the test, so the machine's own env never leaks in.
 func clearEnv(t *testing.T) {
 	t.Helper()
 
@@ -147,7 +145,6 @@ func TestErrorsNeverContainValues(t *testing.T) {
 		t.Fatalf("error leaks a value: %v", err)
 	}
 
-	// A value of the wrong type is named too, still without its value.
 	t.Setenv("SNIPPLE_HTTP_PORT", "port-secret-456")
 
 	_, err = config.New()

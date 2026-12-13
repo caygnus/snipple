@@ -1,5 +1,3 @@
-// Package sources is the platform-neutral data layer: the SavedPost format,
-// per-platform URL adapters and the registry that picks one for a URL.
 package sources
 
 import (
@@ -13,7 +11,6 @@ import (
 	"time"
 )
 
-// Format names the SavedPost version carried by imports and the API.
 const Format = "snipple.post.v1"
 
 // Known kinds; kind is an open slug, so unknown values stay valid.
@@ -29,10 +26,8 @@ const (
 	KindText     = "text"
 )
 
-// ErrNoMetadata is returned by a MetadataSource that cannot help, so callers fall back to the fetcher.
 var ErrNoMetadata = errors.New("sources: no metadata available")
 
-// Author is who wrote a post.
 type Author struct {
 	ID        string `json:"id,omitempty" maxLength:"200" doc:"The platform's stable account id."`
 	Name      string `json:"name,omitempty" maxLength:"300"`
@@ -41,7 +36,6 @@ type Author struct {
 	AvatarURL string `json:"avatar_url,omitempty" maxLength:"2048" doc:"A fetch hint; only the fetcher loads it."`
 }
 
-// MediaHint points at one media item; its URL is a fetch hint that may expire.
 type MediaHint struct {
 	Kind         string  `json:"kind" enum:"video,audio,image,document"`
 	URL          string  `json:"url" maxLength:"2048" doc:"A fetch hint: may expire, never shown to users, fetched only by the fetcher."`
@@ -54,14 +48,12 @@ type MediaHint struct {
 	ThumbnailURL string  `json:"thumbnail_url,omitempty" maxLength:"2048"`
 }
 
-// CaptionTrack is a caption file; a post with usable captions skips paid transcription.
 type CaptionTrack struct {
 	URL      string `json:"url" maxLength:"2048"`
 	Language string `json:"language,omitempty" maxLength:"35" doc:"BCP 47."`
 	Auto     bool   `json:"auto,omitempty"`
 }
 
-// LinkCard is a link preview; apps show it as text only.
 type LinkCard struct {
 	URL         string `json:"url" maxLength:"2048"`
 	Title       string `json:"title,omitempty" maxLength:"500"`
@@ -69,7 +61,6 @@ type LinkCard struct {
 	ImageURL    string `json:"image_url,omitempty" maxLength:"2048"`
 }
 
-// PostRef is a SavedPost without quote, in_reply_to, collections, note and saved_at: one level of nesting only.
 type PostRef struct {
 	URL         string         `json:"url" maxLength:"2048"`
 	Platform    string         `json:"platform,omitempty" pattern:"^[a-z0-9][a-z0-9-]{0,39}$"`
@@ -147,25 +138,21 @@ type Info struct {
 	HasMedia bool
 }
 
-// Adapter owns one platform's URL rules.
 type Adapter interface {
 	Info() Info
 	Match(u *url.URL) bool
 	Canonical(u *url.URL) (externalID, canonical string, needsResolve bool, err error)
 }
 
-// ExportParser turns a platform's official export into SavedPosts (Lane 2).
 type ExportParser interface {
 	Detect(name string, head []byte) bool
 	Parse(ctx context.Context, files fs.FS, emit func(SavedPost) error) error
 }
 
-// MetadataSource fills posts from an official endpoint in batches, or returns ErrNoMetadata.
 type MetadataSource interface {
 	Lookup(ctx context.Context, hc *http.Client, posts []SavedPost) ([]SavedPost, error)
 }
 
-// FetchPolicy tells the fetcher how to pace and recognize blocks on this platform.
 type FetchPolicy interface {
 	Pace() (minDelay, maxDelay time.Duration)
 	Blocked(stderr string) bool
@@ -177,7 +164,6 @@ type FetchMapper interface {
 	MapFetch(base SavedPost, entries []json.RawMessage) (SavedPost, error)
 }
 
-// Host is the lowercase host of u without a www., m. or mobile. prefix.
 func Host(u *url.URL) string {
 	h := strings.ToLower(u.Hostname())
 	for _, p := range []string{"www.", "m.", "mobile."} {

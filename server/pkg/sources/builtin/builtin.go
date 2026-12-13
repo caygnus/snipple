@@ -15,7 +15,6 @@ import (
 	"github.com/caygnus/snipple/server/pkg/sources/youtube"
 )
 
-// New builds the registry with web last as the catch-all.
 func New(cfg sources.Config) *sources.Registry {
 	return sources.NewRegistry(
 		instagram.Adapter{}, tiktok.Adapter{}, youtube.Adapter{APIKey: cfg.YouTubeAPIKey},
@@ -23,7 +22,5 @@ func New(cfg sources.Config) *sources.Registry {
 	)
 }
 
-// Module provides *sources.Registry from a sources.Config supplied by the app.
-//
 //nolint:ireturn // fx modules are only available as fx.Option
 func Module() fx.Option { return fx.Module("sources", fx.Provide(New)) }

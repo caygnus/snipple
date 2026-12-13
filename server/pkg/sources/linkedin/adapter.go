@@ -1,4 +1,3 @@
-// Package linkedin holds LinkedIn's URL rules.
 package linkedin
 
 import (
@@ -13,19 +12,14 @@ import (
 //go:embed icon.svg
 var icon []byte
 
-// Adapter canonicalises LinkedIn URLs; it is text-first, so HasMedia is false.
 type Adapter struct{}
 
-// Info describes the LinkedIn adapter.
 func (Adapter) Info() sources.Info {
 	return sources.Info{Slug: "linkedin", Name: "LinkedIn", Icon: icon}
 }
 
-// Match accepts linkedin.com.
 func (Adapter) Match(u *url.URL) bool { return sources.Host(u) == "linkedin.com" }
 
-// Canonical maps activity, ugcPost and share URNs to /feed/update/<urn>; other URLs use web rules.
-//
 //nolint:revive,gocritic // result names would trip nonamedreturns; the order is fixed by Adapter.Canonical
 func (Adapter) Canonical(u *url.URL) (string, string, bool, error) {
 	urn := ""
@@ -44,7 +38,6 @@ func (Adapter) Canonical(u *url.URL) (string, string, bool, error) {
 	return urn, "https://linkedin.com/feed/update/" + urn, false, nil
 }
 
-// isPostURN accepts urn:li:(activity|ugcPost|share):<digits>.
 func isPostURN(urn string) bool {
 	for _, kind := range []string{"activity", "ugcPost", "share"} {
 		if n, ok := strings.CutPrefix(urn, "urn:li:"+kind+":"); ok && n != "" {
