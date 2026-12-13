@@ -1,0 +1,10 @@
+name: local-db
+description: Start the local Supabase stack and apply the migrations
+
+runs:
+  using: composite
+  steps:
+    - run: supabase start -x studio,imgproxy,inbucket,edge-runtime,logflare,vector
+      shell: bash
+    - run: bun run --cwd server migrate:local
+      shell: bash
