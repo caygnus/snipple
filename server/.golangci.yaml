@@ -295,6 +295,9 @@ linters:
         - pattern: ^http\.DefaultClient$
           pkg: ^net/http$
           msg: build a client with a timeout
+        - pattern: ^http\.(Get|Head|Post|PostForm)$
+          pkg: ^net/http$
+          msg: these use http.DefaultClient; build a client with a timeout
         - pattern: ^os\.Exit$
           pkg: ^os$
           msg: only main exits
