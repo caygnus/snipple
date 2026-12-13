@@ -6,6 +6,7 @@ import (
 	"errors"
 	"net"
 	"net/http"
+	"net/url"
 	"strconv"
 	"time"
 
@@ -96,8 +97,17 @@ type serveParams struct {
 	Logger    *zap.Logger
 }
 
+func webOrigin(cfg *config.Configuration) string {
+	u, err := url.Parse(cfg.WebAppURL())
+	if err != nil || u.Scheme == "" || u.Host == "" {
+		return ""
+	}
+
+	return u.Scheme + "://" + u.Host
+}
+
 func serve(p serveParams) {
-	handler := middleware.RequestLog(p.Logger)(middleware.Recover(p.Analytics, p.Logger)(middleware.CORS(p.Mux)))
+	handler := middleware.RequestLog(p.Logger)(middleware.Recover(p.Analytics, p.Logger)(middleware.CORS(webOrigin(p.Config), p.Mux)))
 	server := &http.Server{
 		Addr: ":" + strconv.Itoa(p.Config.Server.Port), Handler: handler,
 		ReadHeaderTimeout: readHeaderTimeout, ReadTimeout: readTimeout, WriteTimeout: writeTimeout, IdleTimeout: idleTimeout,
