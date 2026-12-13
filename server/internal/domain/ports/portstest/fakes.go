@@ -19,7 +19,7 @@ import (
 
 const embedDims = 1024
 
-func scripted[T any](results []T, i int) T { //nolint:ireturn // a generic element, not an interface
+func scripted[T any](results []T, i int) T {
 	var zero T
 	if len(results) == 0 {
 		return zero

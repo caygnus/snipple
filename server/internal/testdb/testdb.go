@@ -150,7 +150,7 @@ func (e *Env) NewUser(t *testing.T) User {
 	return User{ID: created.ID, Email: email, AccessToken: session.AccessToken}
 }
 
-func post[B, R any](ctx context.Context, t *testing.T, e *Env, path, key string, body B) R { //nolint:ireturn // a generic result, not an interface
+func post[B, R any](ctx context.Context, t *testing.T, e *Env, path, key string, body B) R {
 	t.Helper()
 
 	raw, err := json.Marshal(body)
