@@ -27,4 +27,4 @@ Depends on: A-GATE · Blocks: L7-09 · Parallel with: L7-10, L7-12 · Size: 1 h 
 
 **Done when:** `cd server && go test ./internal/service/export/ -count=1` → `ok`.
 
-Note: Lane 7 owns `server/internal/service/export/` from A-GATE. It reads the Phase A schema with its own queries and maps rows to `contract.Item` itself, so it needs no Lane 1 code; the D43 columns are all in A-04.
+Note: Lane 7 owns `server/internal/service/export/` from A-GATE. It reads the Phase A schema with its own queries and maps rows to `dto.Item` itself, so it needs no Lane 1 code; the D43 columns are all in A-04.

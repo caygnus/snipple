@@ -18,14 +18,14 @@ After a user pays, Dodo tells us by webhook. This part takes a signed event, ask
 ## What it must do
 
 - `POST /v1/payments/webhook`, no auth, raw body ≤ 64 KB. `BILLING=off` → 404 `not_found`.
-- Read the headers from `contract.DodoWebhookInput`'s `WebhookID`, `WebhookTimestamp`, `WebhookSignature` and the body from `RawBody`.
+- Read the headers from `dto.DodoWebhookInput`'s `WebhookID`, `WebhookTimestamp`, `WebhookSignature` and the body from `RawBody`.
 - Follow the plan's algorithm in order:
   - Verify with `VerifyWebhook`; failure → 400 `invalid_signature`, logged `billing_webhook_rejected`, no provider call.
   - `webhook-id` already in `payment_events` → 200 at once.
   - Find the user by `app.user_for_dodo_customer`, else by `metadata.user_id`.
   - No subscription ids (`KindOther` or empty list) or unknown user → record the event (`WithSystem`) → 200; warn `billing_webhook_unknown_user` when there were ids.
   - Otherwise, in one `WithUser` transaction: insert the event (0 rows → done), lock the user row, re-fetch each subscription (`ErrNotFound` → log, skip; other error → fail), `applySubscription`.
-  - Any error → `s.an.CaptureError` with `webhook_id`, `event_type`, `op`; return the raw error (not `contract.Err`) so A-03's handler answers 500 `internal_error`; rolled back so Dodo retries.
+  - Any error → `s.an.CaptureError` with `webhook_id`, `event_type`, `op`; return the raw error (not `dto.Err`) so A-03's handler answers 500 `internal_error`; rolled back so Dodo retries.
   - Track `plan_changed {from, to}` only after the commit.
 - `applySubscription`: customer guard (`billing_customer_mismatch`, logged and captured, return nil); `decide` then `UpdatePlan`; on free → paid, insert `jobs.RequeueOverQuota{UserID}` in the same transaction; log `billing_plan_changed` and return `{from, to}`.
 - Plan state comes only from `Provider.Subscription`. Never log keys, signatures or emails.
@@ -33,7 +33,7 @@ After a user pays, Dodo tells us by webhook. This part takes a signed event, ask
 
 ## Gives
 
-- `func (s *Service) dodoWebhook(rc *river.Client[pgx.Tx]) func(context.Context, *contract.DodoWebhookInput) (*contract.DodoWebhookOutput, error)`.
+- `func (s *Service) dodoWebhook(rc *river.Client[pgx.Tx]) func(context.Context, *dto.DodoWebhookInput) (*dto.DodoWebhookOutput, error)`.
 - `func (s *Service) applySubscription(ctx context.Context, tx pgx.Tx, rc *river.Client[pgx.Tx], userID uuid.UUID, u dbgen.GetBillingUserForUpdateRow, sub payments.Subscription) (planChange *[2]string, err error)` (L7-07 reuses it).
 - The `DodoWebhook` field in `newHandlers`.
 
@@ -42,7 +42,7 @@ After a user pays, Dodo tells us by webhook. This part takes a signed event, ask
 - `PaymentEventSeen`, `InsertPaymentEvent`, `GetBillingUserForUpdate`, `UpdatePlan`, `app.user_for_dodo_customer` from L7-01.
 - `Service`, `decide`, `track`, `newServiceForTest`, `newRiverForTest`, `jobsFor` from L7-03; `newHandlers` from L7-04 (whichever merges second adds its field: a one-line merge).
 - `payments.Provider` (`VerifyWebhook`, `Subscription`), `dodotest.Sign`, `dodotest.Event`, `dodotest.EventRaw` from L7-02a; `dodotest.NewServer` from L7-02b.
-- `contract.DodoWebhookInput/Output` from A-03; `jobs.RequeueOverQuota`, insert-only `*river.Client[pgx.Tx]` from A-07; `(*analytics.Client).CaptureError` from A-02.
+- `dto.DodoWebhookInput/Output` from A-03; `jobs.RequeueOverQuota`, insert-only `*river.Client[pgx.Tx]` from A-07; `(*analytics.Client).CaptureError` from A-02.
 
 ## Out of scope
 

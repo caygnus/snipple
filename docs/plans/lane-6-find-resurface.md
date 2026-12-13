@@ -4,7 +4,7 @@
 
 **Goal:** Ask your saves with citations, read-only search over MCP for Claude and ChatGPT, the weekly digest and reminders over FCM push and Telegram, and public folders at `/c/<slug>`.
 
-**Architecture:** Two generic blocks (decision 33), each with its own `fx.Module`, README and database-free tests: `pkg/mcpgw`, an OAuth-protected MCP server over `pkg/authjwt`; and `pkg/notify/fcm`, a `notify.Sender` for FCM HTTP v1. Five domain packages fill their Phase A modules: `ask` and `collections` supply `contract.Handlers`; `resurface` supplies handlers, three River workers and the hourly periodic job, and builds the push payload; `mcp` implements `mcpgw.Tools` and mounts the gateway; `public` supplies a raw route. Product events go through `(*analytics.Client).Track`, with the client passed into each constructor that emits one, and deletes archive rows (decision 37). Search, AI and quota come only through `ports.Searcher`, `ports.AI` and `ports.Quota`, and Telegram through `ports.TelegramSender`. Cross-user work goes only through two SECURITY DEFINER functions in block 00600 (three if S1 is no-go) and the Phase A view `app.public_collection_items`.
+**Architecture:** Two generic blocks (decision 33), each with its own `fx.Module`, README and database-free tests: `pkg/mcpgw`, an OAuth-protected MCP server over `pkg/authjwt`; and `pkg/notify/fcm`, a `notify.Sender` for FCM HTTP v1. Five domain packages fill their Phase A modules: `ask` and `collections` supply `api.Handlers`; `resurface` supplies handlers, three River workers and the hourly periodic job, and builds the push payload; `mcp` implements `mcpgw.Tools` and mounts the gateway; `public` supplies a raw route. Product events go through `(*analytics.Client).Track`, with the client passed into each constructor that emits one, and deletes archive rows (decision 37). Search, AI and quota come only through `ports.Searcher`, `ports.AI` and `ports.Quota`, and Telegram through `ports.TelegramSender`. Cross-user work goes only through two SECURITY DEFINER functions in block 00600 (three if S1 is no-go) and the Phase A view `app.public_collection_items`.
 
 **Tech Stack:** Go 1.27.1, Huma v2.41.0 (humatest), fx, pgx v5 + sqlc, goose, River v0.51.2 (+ `rivertest`), `github.com/modelcontextprotocol/go-sdk` v1.9.1 (`mcp`), `golang.org/x/oauth2` v0.38.0 (`google`), zap, `internal/analytics` (PostHog, Phase A), jwx v3 (test token signing only), stdlib `html/template`, `crypto/rand`, `math/rand/v2`, `crypto/sha256`.
 
@@ -50,7 +50,7 @@
 
 | Needs | From | Until then |
 |---|---|---|
-| `contract` types, `Handlers` fields (`Ask`, `ListCollections` … `UnregisterDevice`), `contract.Err` | Phase A A-03 | (frozen at A-GATE) |
+| `contract` types, `Handlers` fields (`Ask`, `ListCollections` … `UnregisterDevice`), `dto.Err` | Phase A A-03 | (frozen at A-GATE) |
 | `pkg/authjwt` (`Verifier.Verify` → `Claims` with `ClientID`, `Role`, `Subject`); `auth.UserID`, `auth.WithUserID` for REST | Phase A A-06 | (frozen) |
 | `pkg/notify` (`Sender`, `Recipient`, `Message`, `Outcome`); `mcpgw` and `notify/fcm` skeleton modules listed in api and worker modes | Phase A A-07 | (frozen) |
 | `*analytics.Client` (`Track`, `FlagString`), `analytics.Nop()` | Phase A A-02 | a no-op client (empty `posthog.key`) |
@@ -120,11 +120,11 @@ Each ticket is its own folder under [docs/tickets/](../tickets/README.md): `spec
 
 ## Contract changes requested
 
-1. **Only on S1 no-go, done by L6-10 itself with the integration owner's review:** add operations `listTokens` GET `/v1/tokens`, `createToken` POST `/v1/tokens` and `revokeToken` DELETE `/v1/tokens/{id}` (already pre-named in A-03), with schemas `ApiToken {id, name, created_at, last_used_at?}` and `CreatedApiToken {id, name, token}`; add the three ids to `contract.OperationIDs()` (`TestEveryOperationRegistered` then expects 44). Also add one A-09 `CrossUser` fixture line for `app.api_tokens`. `TestMigrateIdempotent` stays as it is (it checks `db.PhaseATables` names only); Lane 6 tests its own table. Needed so Claude Desktop and Code can authenticate without OAuth.
+1. **Only on S1 no-go, done by L6-10 itself with the integration owner's review:** add operations `listTokens` GET `/v1/tokens`, `createToken` POST `/v1/tokens` and `revokeToken` DELETE `/v1/tokens/{id}` (already pre-named in A-03), with schemas `ApiToken {id, name, created_at, last_used_at?}` and `CreatedApiToken {id, name, token}`; add the three ids to `api.OperationIDs()` (44 operations). Also add one A-09 `CrossUser` fixture line for `app.api_tokens`. `TestMigrateIdempotent` stays as it is (it checks `db.PhaseATables` names only); Lane 6 tests its own table. Needed so Claude Desktop and Code can authenticate without OAuth.
 2. **Folder outcomes (D48), for A-03 to add before A-GATE:** typed `getFolderOutcome` bodies and the 402 body Android needs, plus `outcomes` on every folder.
    - `Collection` gains `outcomes: ("shopping_list"|"map")[]`, always present (`[]` when none); L6-02a fills it.
    - `OutcomeItem {name: string, quantities: string[], address: string, item_ids: uuid[]}`, all required; `OutcomeCounts {ingredients: int, recipes: int, places: int}`; `FolderOutcome {kind: shopping_list|map, items: OutcomeItem[], maps_urls: string[]}` as the 200 body of `getFolderOutcome` (replacing `items: [...]`).
-   - The 402 body of `getFolderOutcome`: `APIError` plus `kinds: ("shopping_list"|"map")[]` and `counts: OutcomeCounts`, declared in `openapi.yaml`, from a Go type `contract.PaidFeatureError` and `contract.ErrPaidFeature(message string, kinds []string, counts OutcomeCounts) error` (status 402, code `paid_feature`) that the error override passes through with its extra fields.
+   - The 402 body of `getFolderOutcome`: `APIError` plus `kinds: ("shopping_list"|"map")[]` and `counts: OutcomeCounts`, declared in `openapi.yaml`, from a Go type `dto.PaidFeatureError` and `dto.ErrPaidFeature(message string, kinds []string, counts OutcomeCounts) error` (status 402, code `paid_feature`) that the error override passes through with its extra fields.
 3. **Open owner decision:** the API-token prefix `sb_` (L6-10) predates the rename; AGENTS.md puts `snipple` in code. Recommended: `snp_`.
 The push deep links and data keys are no longer a request: Phase A's "Push payload" section pins them, and L6-08b builds them.
 

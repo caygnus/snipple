@@ -27,13 +27,13 @@ People set a one-off reminder on a save ("show me this again in 3 days"), and th
 
 ## Gives
 
-- `resurface.NewHandlers(pool *pgxpool.Pool, rc *river.Client[pgx.Tx], an *analytics.Client, logger *zap.Logger) contract.Handlers` (sets `CreateReminder`, `ListReminders`, `DeleteReminder`, `RegisterDevice`, `UnregisterDevice`; L6-09c adds the digest two).
+- `resurface.NewHandlers(pool *pgxpool.Pool, rc *river.Client[pgx.Tx], an *analytics.Client, logger *zap.Logger) api.Handlers` (sets `CreateReminder`, `ListReminders`, `DeleteReminder`, `RegisterDevice`, `UnregisterDevice`; L6-09c adds the digest two).
 - `resurface/queries.sql`, `dbgen/` and `testapi_test.go` (`newTestAPI`, as in L6-02a), which L6-08b, L6-09a–c extend.
 
 ## Uses
 
 - `app.claim_device` from L6-01.
-- `items.Cards(ctx, tx, ids) ([]contract.ItemCard, error)` from L1-01 (keeps id order, drops archived or foreign ids).
+- `items.Cards(ctx, tx, ids) ([]dto.ItemCard, error)` from L1-01 (keeps id order, drops archived or foreign ids).
 - `jobs.SendReminder` and the insert-only River client (A-07); `contract` types (A-03); `*analytics.Client`, `analytics.Nop()` (A-02); `db.WithUser`, `testdb` (A-05).
 
 ## Out of scope

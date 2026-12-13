@@ -31,10 +31,10 @@ Users own their saves and can take them anywhere (F16). This ticket streams ever
 
 ## Uses
 
-- The `exportData` operation and `contract.Item` from A-03.
+- The `exportData` operation and `dto.Item` from A-03.
 - Items, collections, collection links, reminders and the D43 columns from A-04.
 - `WithUser`, sqlc layout, `testdb` from A-05; `auth.UserID` from A-06.
-- No Lane 1 code: it maps rows to `contract.Item` itself.
+- No Lane 1 code: it maps rows to `dto.Item` itself.
 
 ## Out of scope
 

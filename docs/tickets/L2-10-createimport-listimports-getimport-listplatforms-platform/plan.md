@@ -14,7 +14,7 @@ Depends on: L2-07, L2-08 · Blocks: L2-11 · Parallel with: L2-01…L2-04, L2-12
 **Files** Create `server/internal/service/imports/{handlers.go,platforms.go,detect.go,queries.sql,handlers_test.go,platforms_test.go,isolation_test.go}`. Modify `server/internal/service/imports/module.go`.
 
 **Interfaces:**
-- `newHandlers(pool *pgxpool.Pool, rc *river.Client[pgx.Tx], reg *sources.Registry, store *media.Store, cfg *config.Configuration, an *analytics.Client, logger *zap.Logger) contract.Handlers` (it reads only `cfg.Server.PublicURL`) sets `CreateImport`, `ListImports`, `GetImport` and `ListPlatforms`, into group `"handlers"`.
+- `newHandlers(pool *pgxpool.Pool, rc *river.Client[pgx.Tx], reg *sources.Registry, store *media.Store, cfg *config.Configuration, an *analytics.Client, logger *zap.Logger) api.Handlers` (it reads only `cfg.Server.PublicURL`) sets `CreateImport`, `ListImports`, `GetImport` and `ListPlatforms`, into group `"handlers"`.
 - `detect(r io.ReaderAt, size int64, filename string, reg *sources.Registry) (slug, format string, err error)`:
   - Zip (magic `PK\x03\x04`): for each entry, run every adapter's `ExportParser.Detect(entry.Name, first 4 KB)` (the full path inside the zip); the first match wins.
   - Any single file: `Detect(filename, head)`, where `filename` is the stored name: `path.Base` of the part's file name, cut to 200 runes, or `"export"` when empty. L2-11's single-file `limitFS` exposes the file under this same name.

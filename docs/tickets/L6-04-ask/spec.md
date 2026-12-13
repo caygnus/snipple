@@ -30,7 +30,7 @@ People want to ask a question of their saves ("which paneer recipe had the cashe
 
 ## Gives
 
-- `ask.New(pool *pgxpool.Pool, s ports.Searcher, ai ports.AI, q ports.Quota, cfg *config.Configuration, an *analytics.Client, logger *zap.Logger) contract.Handlers` (sets `Ask`).
+- `ask.New(pool *pgxpool.Pool, s ports.Searcher, ai ports.AI, q ports.Quota, cfg *config.Configuration, an *analytics.Client, logger *zap.Logger) api.Handlers` (sets `Ask`).
 - `buildPrompt(question string, items []askItem) (system, prompt string)` and `parseAnswer(text string, n int) (answer string, cited []int)` (package-internal).
 
 ## Uses

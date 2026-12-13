@@ -39,6 +39,12 @@ func main() {
 			return err
 		}
 
+		if strings.Contains(filepath.ToSlash(path), "internal/api/dto/") {
+			failures = append(failures, path+": DTOs get no tests; test the service or handler that uses them")
+
+			return nil
+		}
+
 		failures = append(failures, check(path)...)
 
 		return nil

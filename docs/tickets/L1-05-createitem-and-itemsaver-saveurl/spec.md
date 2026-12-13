@@ -31,14 +31,14 @@ Saving a link is the core action: from the app, the extension or Telegram. One s
 
 - `items.NewSaver(pool *pgxpool.Pool, rc *river.Client[pgx.Tx], reg *sources.Registry, store *media.Store, cfg *config.Configuration, an *analytics.Client, logger *zap.Logger) *items.Saver` (frozen name), provided as `fx.As(new(ports.ItemSaver))` and `*items.Saver`.
 - `(*Saver).SaveURL` (port, used by Lane 3's Telegram bot).
-- `(*Saver).save(ctx, userID uuid.UUID, r saveInput) (ports.SaveResult, error)` with `saveInput` = `contract.CreateItemRequest` + `HasAudio`, `Frames`, `writeMedia` (used by L1-06).
+- `(*Saver).save(ctx, userID uuid.UUID, r saveInput) (ports.SaveResult, error)` with `saveInput` = `dto.CreateItemRequest` + `HasAudio`, `Frames`, `writeMedia` (used by L1-06).
 - `firstJob(info sources.Info, hasText, hasAudio bool, frames int) river.JobArgs`, `newLimiter(perMinute int)`, `items.postColumns`.
 - Handler `CreateItem` → `CreateItemResponse{item, duplicate, requeued, restored}`.
 
 ## Uses
 
 - `items.Cards` and the migration from L1-01.
-- `contract.CreateItemRequest`, `CreateItemResponse` from A-03; items and collections tables from A-04; `WithUser` from A-05; `jobs.FetchItem`, `jobs.ProcessItem`, `ports.ItemSaver`, `*media.Store` from A-07; `*sources.Registry`, `SavedPost` from A-08; `*analytics.Client` (`Track`; tests use `analytics.Nop()`) from A-02.
+- `dto.CreateItemRequest`, `CreateItemResponse` from A-03; items and collections tables from A-04; `WithUser` from A-05; `jobs.FetchItem`, `jobs.ProcessItem`, `ports.ItemSaver`, `*media.Store` from A-07; `*sources.Registry`, `SavedPost` from A-08; `*analytics.Client` (`Track`; tests use `analytics.Nop()`) from A-02.
 
 ## Out of scope
 

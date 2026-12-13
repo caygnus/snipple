@@ -38,7 +38,7 @@ Lanes need every shared type in place before they start: the job types they enqu
 
 ## Uses
 
-- `contract.ItemCard` from A-03; `sources.SavedPost` from A-08.
+- `dto.ItemCard` from A-03; `sources.SavedPost` from A-08.
 - `analytics.Client` (`CaptureError`, `Nop()`) from A-02.
 - River's tables (A-04's `db.Migrate`) and `testdb` from A-05, for `TestUniqueIgnoresCompleted`.
 

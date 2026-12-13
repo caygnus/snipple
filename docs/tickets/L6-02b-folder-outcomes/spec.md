@@ -32,13 +32,13 @@ A folder of recipes should become one shopping list, and a folder of places shou
 
 ## Gives
 
-- `collections.NewOutcome(pool *pgxpool.Pool, bill *billing.Service) contract.Handlers`, which sets only `GetFolderOutcome` (merged with `collections.New`'s handlers by `contract.Merge`).
+- `collections.NewOutcome(pool *pgxpool.Pool, bill *billing.Service) api.Handlers`, which sets only `GetFolderOutcome` (merged with `collections.New`'s handlers by `api.Merge`).
 - Package-internal `splitQuantity(s string) (qty, name string)`, `singular(name string) string`, `mapsURLs(places []string) []string`.
 
 ## Uses
 
 - `collections.New`, the collection lookup and `newTestAPI` from L6-02a.
-- The `getFolderOutcome` operation from A-03 (D48), with the schemas and error type the lane overview lists in "Contract changes requested" 2: `FolderOutcome`, `OutcomeItem`, `OutcomeCounts`, `contract.ErrPaidFeature`. A-03 owns `internal/api`; this ticket does not edit it.
+- The `getFolderOutcome` operation from A-03 (D48), with the schemas and error type the lane overview lists in "Contract changes requested" 2: `FolderOutcome`, `OutcomeItem`, `OutcomeCounts`, `dto.ErrPaidFeature`. A-03 owns `internal/api`; this ticket does not edit it.
 - `items.structured`, filled by L1-08b with L1-08a's schema, in A-03's `Structured` shape: `structured.recipe.ingredients` (string[]) and `structured.places[]` (`{name, address?, city?, country?}`).
 - `(*billing.Service).IsPaid` from L7-03 (decision 51's one paid check; `true` when `BILLING=off`).
 

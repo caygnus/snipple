@@ -25,6 +25,16 @@ func main() {
 		os.Exit(2)
 	}
 
+	// openapi needs no logger, config or database.
+	if os.Args[1] == config.ModeOpenAPI {
+		if err := runOpenAPI(); err != nil {
+			fmt.Fprintln(os.Stderr, "openapi_failed", err)
+			os.Exit(1)
+		}
+
+		return
+	}
+
 	logConfig := zap.NewProductionConfig()
 	logConfig.OutputPaths = []string{"stdout"}
 

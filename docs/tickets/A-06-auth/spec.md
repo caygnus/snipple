@@ -40,7 +40,7 @@ Every request must prove who the user is. App session tokens work only on the RE
 
 ## Uses
 
-- `contract.NewAPI` and the `bearer` security scheme from A-03.
+- `api.NewAPI` and the `bearer` security scheme from A-03.
 - `db.WithUser` and `testdb.NewUser` from A-05.
 - `SUPABASE_URL` and `PUBLIC_URL` config from A-02.
 - The local ES256 key in `supabase/signing_keys.json` from A-01.

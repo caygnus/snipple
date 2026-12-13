@@ -17,18 +17,18 @@ Split from L7-05. Depends on: L7-01, L7-03 · Blocks: L7-05b, L7-07 · Parallel 
 - Modify: `server/internal/service/billing/module.go` (`DodoWebhook` field in `newHandlers`)
 
 **Interfaces**
-- Consumes: `contract.DodoWebhookInput` (A-03: `WebhookID string` with tag `header:"webhook-id"`, `WebhookTimestamp string` with `header:"webhook-timestamp"`, `WebhookSignature string` with `header:"webhook-signature"`, `RawBody []byte`), `contract.DodoWebhookOutput`, `*river.Client[pgx.Tx]` (api mode, insert-only), `payments.Provider`.
+- Consumes: `dto.DodoWebhookInput` (A-03: `WebhookID string` with tag `header:"webhook-id"`, `WebhookTimestamp string` with `header:"webhook-timestamp"`, `WebhookSignature string` with `header:"webhook-signature"`, `RawBody []byte`), `dto.DodoWebhookOutput`, `*river.Client[pgx.Tx]` (api mode, insert-only), `payments.Provider`.
 - Produces:
-  - `func (s *Service) dodoWebhook(rc *river.Client[pgx.Tx]) func(context.Context, *contract.DodoWebhookInput) (*contract.DodoWebhookOutput, error)`
+  - `func (s *Service) dodoWebhook(rc *river.Client[pgx.Tx]) func(context.Context, *dto.DodoWebhookInput) (*dto.DodoWebhookOutput, error)`
   - `func (s *Service) applySubscription(ctx context.Context, tx pgx.Tx, rc *river.Client[pgx.Tx], userID uuid.UUID, u dbgen.GetBillingUserForUpdateRow, sub payments.Subscription) (planChange *[2]string, err error)`. It returns `{from, to}` when the plan changed, so the caller tracks `plan_changed` after the commit. L7-07 reuses it.
 
 Algorithm (the order is the point; everything else follows from the tests):
 
 ```
-off → contract.Err(404, "not_found", "not found")
+off → dto.Err(404, "not_found", "not found")
 hdr := http.Header{webhook-id: in.WebhookID, webhook-timestamp: in.WebhookTimestamp, webhook-signature: in.WebhookSignature}
 ev, err := s.pay.VerifyWebhook(in.RawBody, hdr)
-    err != nil → contract.Err(400, "invalid_signature", "invalid webhook signature")   // log billing_webhook_rejected
+    err != nil → dto.Err(400, "invalid_signature", "invalid webhook signature")   // log billing_webhook_rejected
 if PaymentEventSeen(ev.ID) → 200                                        // cheap replay exit, no provider call
 subs := ev.SubscriptionIDs when ev.Kind != KindOther, else none
 user := WithSystem(user_for_dodo_customer(ev.CustomerID)) ?? uuid.Parse(ev.Metadata["user_id"])
@@ -38,7 +38,7 @@ WithUser(user, tx):
     u := GetBillingUserForUpdate (no row → return nil: account deleted)  // row lock serialises deliveries per user
     for each sub id: sub := pay.Subscription (ErrNotFound → log, skip; other error → return err)
                      change = applySubscription(tx, rc, user, u, sub)
-any error → s.an.CaptureError(ctx, err, {webhook_id, event_type, op}) → return the raw error, not contract.Err,
+any error → s.an.CaptureError(ctx, err, {webhook_id, event_type, op}) → return the raw error, not dto.Err,
             so A-03's 5xx handler answers 500 {code: "internal_error"} (rolled back, Dodo retries)
 else → if change: track(user, "plan_changed", {from, to})   // after commit only
      → 200
@@ -51,7 +51,7 @@ else → if change: track(user, "plan_changed", {from, to})   // after commit on
 4. If `u.plan != "paid"` and `plan == "paid"`, call `rc.InsertTx(ctx, tx, jobs.RequeueOverQuota{UserID: userID}, nil)`. Phase A's `InsertOpts` gives the queue and uniqueness among unfinished jobs.
 5. When the plan changes, log `billing_plan_changed` with `user_id`, `from`, `to`, `subscription_status`, and return the change; `plan_changed` is tracked after the commit.
 
-- [ ] Step 1: failing tests in `webhook_test.go`. All go through `humatest` + `contract.Register(api, newHandlers(s, newRiverForTest(t, env.Pool)))` with `POST /v1/payments/webhook`, `dodotest.Event` bodies (`dodotest.EventRaw` where noted), `dodotest.Sign`, and the `dodotest` server. Names start with `TestWebhook` (the gate command).
+- [ ] Step 1: failing tests in `webhook_test.go`. All go through `humatest` + `api.Register(api, newHandlers(s, newRiverForTest(t, env.Pool)))` with `POST /v1/payments/webhook`, `dodotest.Event` bodies (`dodotest.EventRaw` where noted), `dodotest.Sign`, and the `dodotest` server. Names start with `TestWebhook` (the gate command).
   - `TestWebhookBadSignature`: the header signed with another key → 400, body `code == "invalid_signature"`; `GET /subscriptions` count 0; no `payment_events` row.
   - `TestWebhookStaleTimestamp`: `ts = now-6m`, correctly signed → 400; `ts = now+6m` → 400; `ts = now-4m` → 200.
   - `TestWebhookReplayAppliedOnce`: the same `webhook-id` twice → both 200; `GET` count 1; one `payment_events` row; one `requeue_over_quota` job for the user.

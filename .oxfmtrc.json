@@ -13,6 +13,8 @@
     ".claude/settings*.json",
     "CLAUDE.md",
     "docs/**",
+    "api/**",
+    "packages/api-client/src/schema.d.ts",
     "supabase/**",
     "savebench/**",
     "bench/**",
