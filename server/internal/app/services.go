@@ -5,6 +5,7 @@ import (
 	"go.uber.org/fx"
 
 	"github.com/omkar273/snipple/server/internal/api"
+	searchapi "github.com/omkar273/snipple/server/internal/api/v1/search"
 	"github.com/omkar273/snipple/server/internal/config"
 	"github.com/omkar273/snipple/server/internal/domain/ports"
 	"github.com/omkar273/snipple/server/internal/service"
@@ -39,7 +40,9 @@ func ServiceModule() fx.Option { //nolint:ireturn // fx modules are only availab
 	))
 }
 
-func provideHandlers() []api.Handlers { return nil }
+func provideHandlers(searcher ports.Searcher) []api.Handlers {
+	return []api.Handlers{searchapi.Handlers(searcher)}
+}
 
 func provideRoutes() []Route { return nil }
 
