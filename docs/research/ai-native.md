@@ -128,6 +128,7 @@ PR #207 adds `.coderabbit.yaml`. Points that matter for an autonomous loop:
   - Reply to a comment and mention `@coderabbitai` to teach it.
   - Learnings are repo-local on public repos.
   - The owner curates them at app.coderabbit.ai [cr-learnings].
+- **Rate limit.** The free open-source plan caps reviews per hour. On 2026-12-14, PR #215 got "Review limit reached… Next included review available in 55 minutes" instead of a review. Parallel agents will queue behind each other. An agent that sees this note waits until the time it gives, then comments `@coderabbitai review`; it doesn't merge without the review [cr-ratelimits].
 - **Commands:** `@coderabbitai review`, `full review`, `pause`, `resume` and `resolve` [cr-commands]. An agent must never use `resolve` to skip fixes.
 - **How an agent knows the review is done:**
   1. The `CodeRabbit` status on the head commit is no longer pending.
@@ -239,7 +240,8 @@ Ranked by how much each item cuts wasted or duplicated agent work, per unit of e
 2. `gh repo edit omkar273/snipple --delete-branch-on-merge --enable-auto-merge`.
 3. Decide A-14 (A-GATE) and close A-12 (#36) and A-13 (#37), or tell an agent to.
 4. Approve the bulk rewrite of the issue bodies (item 12).
-5. Optional: install the Claude GitHub App and add `CLAUDE_CODE_OAUTH_TOKEN` (item 16); decide on Copilot's cloud agent (item 17).
+5. Decide whether CodeRabbit's free review limit is enough for parallel lanes, or whether to pay for a plan; with the ruleset's required `CodeRabbit` status, the limit sets merge throughput.
+6. Optional: install the Claude GitHub App and add `CLAUDE_CODE_OAUTH_TOKEN` (item 16); decide on Copilot's cloud agent (item 17).
 
 ## 9. The loop, end to end
 
@@ -287,6 +289,7 @@ Ranked by how much each item cuts wasted or duplicated agent work, per unit of e
 - [cr-autoapprove] CodeRabbit automatic approvals: https://docs.coderabbit.ai/pr-reviews/automatic-approvals
 - [cr-learnings] CodeRabbit learnings: https://docs.coderabbit.ai/knowledge-base/learnings
 - [cr-commands] CodeRabbit commands: https://docs.coderabbit.ai/guides/commands
+- [cr-ratelimits] CodeRabbit rate limits: https://docs.coderabbit.ai/management/rate-limits
 - [gh-rulesets] About rulesets: https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/about-rulesets
 - [gh-rules-available] Available rules: https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/available-rules-for-rulesets
 - [gh-closing] Linking a PR to an issue: https://docs.github.com/en/issues/tracking-your-work-with-issues/using-issues/linking-a-pull-request-to-an-issue
