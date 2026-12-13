@@ -380,7 +380,7 @@ internal/
 │   └── v1/           Huma handlers, one file or folder per feature: items/, search/, billing/, health.go
 ├── rest/middleware/  RequestLog, Recover, CORS, auth glue (Huma and net/http middleware)
 ├── service/<feature>/    business logic, fx.Module, jobs workers, tests (items, billing, pipeline, ...)
-├── domain/<feature>/     types and small interfaces a feature needs; domain/ports and domain/jobs are the shared ones
+├── domain/<feature>/     model.go (entities, no database types) and the repository interface; domain/ports and domain/jobs are the shared ones
 ├── repository/postgres/<feature>/ queries.sql and generated dbgen, only through db.WithUser
 ├── config/ db/ auth/ analytics/ reqctx/ testdb/ webui/   infrastructure, unchanged names
 ├── errors/ types/    the registry of error codes (imported as ierr) and id prefixes with the id maker (types/uid.go); no other file defines a code or makes an id

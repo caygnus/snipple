@@ -4,20 +4,18 @@ package auth
 
 import (
 	"context"
-	"errors"
 	"sync"
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"go.uber.org/fx"
 	"go.uber.org/zap"
 
 	"github.com/caygnus/snipple/server/internal/config"
-	"github.com/caygnus/snipple/server/internal/db"
+	domain "github.com/caygnus/snipple/server/internal/domain/auth"
 	ierr "github.com/caygnus/snipple/server/internal/errors"
+	postgres "github.com/caygnus/snipple/server/internal/repository/postgres/auth"
 	"github.com/caygnus/snipple/server/pkg/authjwt"
 )
 
@@ -34,13 +32,10 @@ const (
 // ClientIDClaim is the OAuth client claim; the S1 spike confirms its name.
 const ClientIDClaim = "client_id"
 
-// foreignKeyViolation is Postgres' SQLSTATE for a missing referenced row.
-const foreignKeyViolation = "23503"
-
 // Verifier checks bearer tokens and makes sure the user has an app.users row.
 type Verifier struct {
 	jwt       *authjwt.Verifier
-	pool      *pgxpool.Pool
+	users     domain.Repository
 	logger    *zap.Logger
 	publicURL string
 }
@@ -73,7 +68,7 @@ func NewVerifier(lc fx.Lifecycle, cfg *config.Configuration, pool *pgxpool.Pool,
 		return nil, err //nolint:wrapcheck // authjwt names the failing step
 	}
 
-	return &Verifier{jwt: jwt, pool: pool, logger: logger, publicURL: cfg.Server.PublicURL}, nil
+	return &Verifier{jwt: jwt, users: postgres.New(pool), logger: logger, publicURL: cfg.Server.PublicURL}, nil
 }
 
 // Verify returns the user a bearer token belongs to, creating their app.users row on first sight.
@@ -106,23 +101,14 @@ func (v *Verifier) verify(ctx context.Context, bearer string, kind Kind) (uuid.U
 	return userID, claims.ClientID, nil
 }
 
-// ensureUser inserts app.users once per user per process; a missing auth.users row means the account was deleted.
+// ensureUser creates the user once per process; a deleted account comes back as account_deleted.
 func (v *Verifier) ensureUser(ctx context.Context, userID uuid.UUID, email string) error {
 	if _, ok := seen.Load(userID); ok {
 		return nil
 	}
 
-	err := db.WithUser(ctx, v.pool, userID, func(tx pgx.Tx) error {
-		_, err := tx.Exec(ctx, "insert into app.users (id, email) values ($1, $2) on conflict (id) do nothing", userID, email)
-
-		return err //nolint:wrapcheck // classified by the caller
-	})
-	if err != nil {
-		if pgErr, ok := errors.AsType[*pgconn.PgError](err); ok && pgErr.Code == foreignKeyViolation {
-			return ierr.Wrap(err, ierr.CodeAccountDeleted, "account deleted")
-		}
-
-		return err //nolint:wrapcheck // an unclassified database error is a generic 500
+	if _, err := v.users.EnsureUser(ctx, domain.User{ID: userID, Email: email}); err != nil {
+		return err //nolint:wrapcheck // the repository classifies its errors
 	}
 
 	seen.Store(userID, struct{}{})
