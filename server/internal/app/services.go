@@ -5,6 +5,7 @@ import (
 	"go.uber.org/fx"
 
 	"github.com/omkar273/snipple/server/internal/api"
+	"github.com/omkar273/snipple/server/internal/config"
 	"github.com/omkar273/snipple/server/internal/domain/ports"
 	"github.com/omkar273/snipple/server/internal/service"
 	"github.com/omkar273/snipple/server/internal/service/ai"
@@ -13,11 +14,14 @@ import (
 	"github.com/omkar273/snipple/server/internal/service/quota"
 	"github.com/omkar273/snipple/server/internal/service/search"
 	"github.com/omkar273/snipple/server/internal/service/telegram"
+	tgnotify "github.com/omkar273/snipple/server/pkg/notifications/telegram"
 )
 
 func ServiceModule() fx.Option { //nolint:ireturn // fx modules are only available as fx.Option
 	return fx.Module("services", fx.Provide(
 		service.NewParams,
+
+		func(cfg *config.Configuration) tgnotify.Config { return tgnotify.Config{Token: cfg.Telegram.BotToken} },
 
 		fx.Annotate(ai.NewClient, fx.As(new(ports.AI))),
 		fx.Annotate(quota.New, fx.As(new(ports.Quota))),
