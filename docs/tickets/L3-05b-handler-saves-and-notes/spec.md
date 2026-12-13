@@ -39,7 +39,7 @@ This is the bot's main job: every link a linked user sends is saved, and plain t
 
 - `Handler`, `Incoming`, `Handle`, `linkText` from L3-05a.
 - `extractURLs` from L3-04.
-- `*sources.Registry.Parse` (the registry comes from `builtin.Module`; tests use `builtin.NewRegistry(sources.Config{})`) and `sources.SavedPost` from A-08.
+- `*sources.Registry.Parse` (the registry comes from `builtin.Module()`; tests use `builtin.NewRegistry(sources.Config{})`) and `sources.SavedPost` from A-08.
 - `ports.ItemSaver`, `portstest.FakeSaver{Calls []SaveCall; ErrFor map[string]error; PanicOn string}` (keys are `Post.URL`), `jobs.Reembed` from A-07 (Lane 1 implements `SaveURL` and the reembed worker).
 - `recTracker` from L3-05a's `handler_test.go`.
 

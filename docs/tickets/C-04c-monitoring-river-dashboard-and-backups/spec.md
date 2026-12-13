@@ -20,7 +20,7 @@ A live instance must tell the operator when it is down or overspending, let them
 - PostHog (EU project, decision 35): session replay is off in the project settings. Turning "Share usage data" off for a test user stops their events. The `item_saved` and error-tracking checks need real traffic and are C-03's.
 - UptimeRobot HTTP monitor on `https://snipple.caygnus.com/healthz` every 5 min, alerting the operator's email.
 - `OPERATOR_TELEGRAM_CHAT_ID` set. Confirm Lane 3's `ops_alerts` fires: set `AI_DAILY_BUDGET_USD=0.000001` in Infisical `prod`, redeploy, wait for the alert, then restore the value and redeploy.
-- River dashboard at `/admin/river/`, served by the api through a Phase C-owned `server/internal/service/admin/module.go`:
+- River dashboard at `/admin/river/`, served by the api through a Phase C-owned `server/internal/app/services.go`:
   - `admin.Module`, an `app.Route` wrapping `riverqueue.com/riverui` v0.23.0, added to the api mode list in `cmd/snipple/modes.go`;
   - in-app basic auth: user `admin`, password `ADMIN_PASSWORD`, both compared with `crypto/subtle.ConstantTimeCompare`;
   - 404 when `ADMIN_PASSWORD` is empty (self-host default).
@@ -32,7 +32,7 @@ A live instance must tell the operator when it is down or overspending, let them
 
 ## Gives
 
-- `server/internal/service/admin/module.go`, `server/internal/service/admin/auth.go`, `server/internal/service/admin/auth_test.go`; `riverqueue.com/riverui v0.23.0` in `server/go.mod`/`go.sum`; `admin.Module` in the api mode list in `server/cmd/snipple/modes.go`.
+- `server/internal/app/services.go`, `server/internal/service/admin/auth.go`, `server/internal/service/admin/auth_test.go`; `riverqueue.com/riverui v0.23.0` in `server/go.mod`/`go.sum`; `admin.Module` in the api mode list in `server/cmd/snipple/modes.go`.
 - `deploy/backup.sh`; `deploy/README.md` sections "Monitoring", "River dashboard", "Backups" (setup, cron line) and "Restore" (the commands below).
 - UptimeRobot monitor, `ops_alerts` confirmed, root crontab entry on the VPS.
 

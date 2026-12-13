@@ -112,7 +112,7 @@ Lane 2 also owns `listPlatforms` with the icon route (L2-10) and `sources.ParseP
 
 | Needed | From | Until it lands |
 |---|---|---|
-| `contract.{CreateImport,ListImports,GetImport,ListPlatforms}*`, `SavedPost`, `PlatformInfo`, `Import`, `ierr.New` | Phase A A-03 | — (A-GATE) |
+| `dto.{CreateImport,ListImports,GetImport,ListPlatforms}*`, `SavedPost`, `PlatformInfo`, `Import`, `ierr.New` | Phase A A-03 | — (A-GATE) |
 | `sources.{SavedPost, Info, Adapter, ExportParser, MetadataSource, FetchPolicy, Registry, Normalize}`, the seven adapters' URL rules and `icon.svg` | Phase A A-08 | — |
 | `media.Store`, `jobs.*`, `db.WithUser/WithSystem`, `testdb`, `analytics.Client`, `app.Route`/`WorkerReg`/periodic groups, config `media.dir`, `fetcher.*`, `youtube.api_key` | Phase A | — |
 | `process_item` sets `processed_at = coalesce(processed_at, now())`, keeps `blocked` and deletes `items/<id>/`; text-only import processing is free (D31); a non-null `transcript` (from captions, L2-13a–c) skips transcription and its audio charge, and a stored `language` is kept | Lane 1 (L1-08a–c) | `rivertest.RequireInsertedTx[jobs.ProcessItem]`; L2-15 registers a fake `process_item` |
@@ -158,7 +158,7 @@ D43's richer `SavedPost` added L2-16 (2 h) and 2.5 h across L2-01, L2-02, L2-03,
 
 ## Tickets
 
-Each ticket is its own folder under [docs/tickets/](../tickets/README.md): `spec.md` (what and why) and `plan.md` (test-first steps). The front-matter in each `spec.md` is the source for sizes and dependencies; IDs in the graph above that end in a letter range (for example `L1-08a–c`) were split.
+Each ticket is its own folder under [docs/tickets/](../tickets/README.md): `spec.md` (what and why) and `plan.md` (build steps and proposed tests). The front-matter in each `spec.md` is the source for sizes and dependencies; IDs in the graph above that end in a letter range (for example `L1-08a–c`) were split.
 
 | Ticket | Title | Size | Waits for |
 |---|---|---|---|
@@ -214,7 +214,7 @@ The menu paths in each app's steps come from third-party guides; the research fi
 Earlier requests were accepted and are now in Phase A: TikTok `tiktokv.com` with id-only canonical URLs (now in `pkg/sources/tiktok`), no content-type restriction on `createImport` plus a documented 429, api `TMPDIR=/media/tmp`, smokescreen built from source, fetcher `tmpfs /tmp:size=256m`, uid 65532, the `ssrf` CI job (written in A-11), and `too_large` in the item lifecycle. New requests:
 
 1. **`pkg/sources` core: `var ErrNoMetadata = errors.New("sources: metadata source unavailable")`.** A `MetadataSource` returns it when it can't answer right now (YouTube with no API key, or quota exhausted). Without it, the worker could only tell "unavailable" from "failed" by naming a platform.
-2. **`pkg/sources` config for the YouTube key.** `builtin.Module` (`pkg/sources/builtin`; `builtin.NewRegistry(cfg sources.Config) *sources.Registry`) takes a `sources.Config{YouTubeAPIKey string}` and passes it to `youtube.New(key)`; `internal/app` supplies it from `youtube.api_key`. A-08's `MetadataSource.Lookup` signature has no place for credentials, and a block can't read Snipple config.
+2. **`pkg/sources` config for the YouTube key.** `builtin.Module()` (`pkg/sources/builtin`; `builtin.NewRegistry(cfg sources.Config) *sources.Registry`) takes a `sources.Config{YouTubeAPIKey string}` and passes it to `youtube.New(key)`; `internal/app` supplies it from `youtube.api_key`. A-08's `MetadataSource.Lookup` signature has no place for credentials, and a block can't read Snipple config.
 3. **Caddyfile: add `/platform-icons/*`** to the `reverse_proxy … api:8080` list. Without it, `PlatformInfo.icon_url` hits the SPA fallback and returns `index.html`.
 4. **Lane 2 writes `pkg/sources/postfile.go`**, a new core file, as the coordinator asked. The integration owner reviews it as a core change.
 5. **`pkg/sources` core: the optional capability `FetchMapper{ MapFetch(base SavedPost, entries []json.RawMessage) (SavedPost, error) }`** (L2-16). yt-dlp's info dict means different things per extractor (Instagram's `uploader` is the display name, TikTok's the handle), so the mapping is adapter knowledge, and `pkg/fetch` can't import `pkg/sources`. Applied to Phase A A-08 and the Fetcher internal API on 2026-12-13.

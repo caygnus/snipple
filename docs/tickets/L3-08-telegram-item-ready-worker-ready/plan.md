@@ -15,7 +15,7 @@ Depends on: L3-03a, L3-03b · Blocks: L3-10 · Parallel with: L3-05a, L3-05b, L3
 **Files**
 - Create `server/internal/service/telegram/ready.go`, `server/internal/service/telegram/ready_test.go`.
 - Modify `server/internal/repository/postgres/telegram/queries.sql`: `-- name: ItemForReply :one` `select id, url, coalesce(title, '')::text as title, coalesce(summary, '')::text as summary, tags, status, coalesce(error, '')::text as error, (processed_at is not null)::boolean as processed from app.items where id = @id and record_status = 'active';` → `ItemForReplyRow{ID string; Url string; Title string; Summary string; Tags []string; Status string; Error string; Processed bool}`. The casts keep every field a plain Go type, so tests build rows by hand without `pgtype`. (`url`, `tags` and `status` are `not null`, A-04.)
-- Modify `server/internal/service/telegram/module.go` (an `app.WorkerReg` into group `"workers"`).
+- Modify `server/internal/app/services.go` (an `app.WorkerReg` returned from `provideWorkers`).
 
 **Interfaces**
 - `type readyWorker struct { river.WorkerDefaults[jobs.TelegramItemReady]; ... }`.
@@ -24,8 +24,8 @@ Depends on: L3-03a, L3-03b · Blocks: L3-10 · Parallel with: L3-05a, L3-05b, L3
   - Build the text with `readyText`, then `SendToUser`.
   - `sent == false` → nil.
   - An error → return it. River retries, and `jobs.TelegramItemReady` already sets `MaxAttempts` 5 (A-07), so a stale "ready" reply is dropped without extra code.
-- `readyText(it dbgen.ItemForReplyRow, related []dto.ItemCard) string`. Every link comes from DB rows, never from model text. "title or url" is `it.Title` when not empty, else `it.Url`.
-  - `cardLabel(c dto.ItemCard) string` returns the card's title when set and not empty, else `c.URL`. It is the only code that reads `ItemCard.Title`, typed as A-03 generates it; the tests' `card(title, url string) dto.ItemCard` helper is the only other place.
+- `readyText(it dbgen.ItemForReplyRow, related []items.Card) string`. Every link comes from DB rows, never from model text. "title or url" is `it.Title` when not empty, else `it.Url`.
+  - `cardLabel(c items.Card) string` returns the card's title when set and not empty, else `c.URL`. It is the only code that reads `ItemCard.Title`, typed as A-03 generates it; the tests' `card(title, url string) items.Card` helper is the only other place.
   - `Work` calls `related, err := searcher.Related(ctx, uid, itemID, 3)` only when `it.Status == "ready"`; every other status passes `nil`.
   - `ready`: `<title or url>\n<summary>\n#tag1 #tag2`. Empty lines are dropped; spaces in tags become `_`. Then, when `related` is not empty, add `"\n\nRelated:\n"` and `"n. " + cardLabel(c) + "\n" + c.URL` lines joined with `\n`. When `Related` errors, the reply goes without the related part and `telegram_related_failed` is logged with `user_id`, `item_id` and the error.
   - `blocked`: the `ready` body without any `Related:` section when a title exists, else `<url>` alone (Lane 2 enqueues this job for a text-less block too), then `"\n\nCouldn't download the post itself, so it's searchable by its link and caption. Reply with a note to add context."`
@@ -35,7 +35,7 @@ Depends on: L3-03a, L3-03b · Blocks: L3-10 · Parallel with: L3-05a, L3-05b, L3
   - `needs_retry` (Lane 1 enqueues this job for it too): `"Saved <url>, but couldn't summarise it yet. It's searchable by its caption; send it again to retry."` Sending the same link again requeues it, per the lifecycle row `failed`/`needs_retry`/`blocked` → `queued`.
   - Any other status (`queued`, `fetching`, `processing`) → no message, return nil.
 
-- [ ] **Step 1: Failing tests** (`testdb` items inserted as owner; `relatedStub{cards []dto.ItemCard; err error; calls int}` in `ready_test.go`, implementing `ports.Searcher` with `Search` returning an empty result and `Related` returning `cards, err`; `telegramtest`; pure `readyText` cases build `dbgen.ItemForReplyRow` literals):
+- [ ] **Step 1: proposed tests** (written only when asked, each justified in the PR) (`testdb` items inserted as owner; `relatedStub{cards []items.Card; err error; calls int}` in `ready_test.go`, implementing `ports.Searcher` with `Search` returning an empty result and `Related` returning `cards, err`; `telegramtest`; pure `readyText` cases build `dbgen.ItemForReplyRow` literals):
   - `TestReadyReplyFormat`: title `T`, summary `S`, tags `{recipe, quick dinner}`, 2 related cards → exactly `"T\nS\n#recipe #quick_dinner\n\nRelated:\n1. R1\nhttps://r/1\n2. R2\nhttps://r/2"`.
   - `TestReadyNoRelated`: no `Related:` section.
   - `TestReadyRelatedErrorStillSends`: `relatedStub{err: errors.New("boom")}` → the reply is sent without `Related:`, `Work` returns nil, and one `telegram_related_failed` entry is logged.

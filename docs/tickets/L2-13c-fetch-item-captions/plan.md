@@ -18,7 +18,7 @@ Split from L2-13 (part 3 of 3). Depends on: L2-13a · Blocks: L2-14 · Parallel 
 `Work`, step 5, fetcher path, addition:
 - **Captions before transcription.** When `Want` is `media`, the outcome is ok, the item's `transcript` is null and `post.Captions` (else the stored `caption_hints`) is not empty, call `client.Caption({url: captions[0].url, item_id})` before opening the outcome tx (no tx is held across it). Its text → `transcript`, and the track's `language` → `language` when empty, in the outcome tx. Lane 1's pipeline then skips transcription and charges no audio seconds (L1-08). A caption error changes nothing else, so the audio is transcribed as before; `fetch_done` gets `caption: "ok" | "failed" | "none"`.
 
-- [ ] Step 1: Write failing tests (`testdb`, `rivertest`, an httptest fetcher using L2-01's types, `NewPacing` on `testdb`, the worker's `GapFor` set to L2-13a's 1 ns gap, a zap observer):
+- [ ] Step 1: proposed tests (written only when asked, each justified in the PR) (`testdb`, `rivertest`, an httptest fetcher using L2-01's types, `NewPacing` on `testdb`, the worker's `GapFor` set to L2-13a's 1 ns gap, a zap observer):
   - `TestFetchCaptionsBeforeTranscription`: a youtube `Want:"media"` whose entry has an `en-orig` track → `/caption` called once with that URL; `transcript` = its text, `language "en"`, `caption_hints` stored, `ProcessItem{full}`. A failing `/caption` → `transcript` null, still `ProcessItem{full}`. An item that already has a transcript → no `/caption` call. A `Want:"metadata"` fetch → no `/caption` call.
 - [ ] Step 2: FAIL. **Step 3:** Implement. **Step 4:** PASS.
 

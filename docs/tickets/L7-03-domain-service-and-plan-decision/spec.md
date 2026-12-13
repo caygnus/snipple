@@ -17,7 +17,7 @@ Every billing handler and worker needs one shared `Service` and one rule that tu
 ## What it must do
 
 - `Service` holds the pool, config, `payments.Provider`, analytics client (`*analytics.Client`, before the logger), logger, a `now` clock and a `track` func (defaults to the method value `p.Analytics.Track`; tests pass `analytics.Nop()` and swap in a recorder).
-- `NewAccount(p Params)` keeps the frozen constructor name. `module.go` provides it, `ports.BillingAccount` (`func(s *Service) ports.BillingAccount { return s }`, replacing A-07's `fx.As` stub), and `paymentsConfig`.
+- `NewAccount(p Params)` keeps the frozen constructor name. `internal/app/services.go` provides it, `ports.BillingAccount` (`func(s *Service) ports.BillingAccount { return s }`, replacing A-07's `fx.As` stub), and `paymentsConfig`.
 - A stub `CancelSubscription` returning nil in `account.go` (replaced in L7-08), so the `ports.BillingAccount` binding compiles now.
 - `paymentsConfig` maps `billing.dodo.api_key`, `webhook_key` and `environment` into `payments.Config`; the block never sees Snipple config.
 - `decide(status, periodEnd, storedPaidUntil, now)` returns plan and `paid_until`:
@@ -34,7 +34,7 @@ Every billing handler and worker needs one shared `Service` and one rule that tu
 - `func paymentsConfig(c *config.Configuration) payments.Config`.
 - `func decide(status payments.Status, periodEnd time.Time, storedPaidUntil *time.Time, now time.Time) (plan string, paidUntil *time.Time)`.
 - `func (s *Service) IsPaid(ctx context.Context, userID uuid.UUID) (bool, error)` (decision 51's `billing.IsPaid`; used by L6-02b's folder outcomes).
-- `ports.BillingAccount` binding in `module.go`, with a stub `CancelSubscription` (the real one comes in L7-08).
+- `ports.BillingAccount` binding in `internal/app/services.go`, with a stub `CancelSubscription` (the real one comes in L7-08).
 - Test helpers `newServiceForTest(t, env *testdb.Env, srv *dodotest.Server, enabled bool) *Service`, `newRiverForTest(t, pool *pgxpool.Pool) *river.Client[pgx.Tx]` and `jobsFor(t, pool, kind string, userID uuid.UUID) []*rivertype.JobRow`.
 
 ## Uses

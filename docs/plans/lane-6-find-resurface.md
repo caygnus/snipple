@@ -25,7 +25,7 @@
 - Platforms are free-text slugs `^[a-z0-9][a-z0-9-]{0,39}$` (decision 34). No code in this lane branches on a platform name. `ItemCard.author` is `Author{id?, name?, handle?, url?, avatar_url?}` (README D43); this lane passes on only `{name, handle, url}`.
 - Soft delete (decision 37): `deleteCollection`, `removeCollectionItem`, `deleteReminder` and `unregisterDevice` set `record_status = 'archived'`, as does an FCM `gone` outcome. Every read in this lane filters `record_status = 'active'` on `items`, `collections`, `collection_items`, `reminders` and `devices`, which A-09's `TestQueriesFilterArchived` checks. Each package has `TestArchived…` tests.
 - Analytics (decision 35): `an.Track` on the `*analytics.Client` that `ask.New`, `mcp.NewTools`, `resurface.NewHandlers` and the resurface notifier take as a parameter right before `logger` (tests pass `analytics.Nop()`, or `analytics.New` against a fake PostHog server to assert an event), with only the frozen events and props: `ask {result_count, fell_back}`, `mcp_tool_called {tool}`, `digest_sent {item_count, channels}`, `digest_opened {}`, `reminder_set {source}`, `reminder_sent {channel}`. Never content.
-- `TestModesResolve` stays green after every ticket that touches a `module.go`. `TestWorkerPeriodicKinds` stays red until every lane merges: no Lane 6 ticket runs it (C-01 and C-02 do).
+- `TestModesResolve` stays green after every ticket that touches a `internal/app/services.go`. `TestWorkerPeriodicKinds` stays red until every lane merges: no Lane 6 ticket runs it (C-01 and C-02 do).
 - Item cards: any card this lane builds from item ids (reminders, the latest digest) comes from Lane 1's `items.Cards` (L1-01).
 - Hostile text: the Ask question and the MCP `search_saves` query go through `textclean.Clean` (L1-15) first; NUL-only input → the empty result, never a 500.
 
@@ -56,7 +56,7 @@
 | `*analytics.Client` (`Track`, `FlagString`), `analytics.Nop()` | Phase A A-02 | a no-op client (empty `posthog.key`) |
 | `items.Cards` (L1-01); `textclean.Clean` (L1-15) | Lane 1 | none: L6-08a waits for L1-01, L6-04 and L6-06 wait for L1-15 |
 | `db.WithUser`, `db.WithSystem`, `testdb.New`, `Env.NewUser`, `Env.Owner` | Phase A A-05 | (frozen) |
-| `jobs.DigestTick`, `jobs.WeeklyDigest`, `jobs.SendReminder`; `app.Route`, `app.WorkerReg`, `"periodic"` group; insert-only `*river.Client[pgx.Tx]` in api mode | Phase A A-07 | (frozen) |
+| `jobs.DigestTick`, `jobs.WeeklyDigest`, `jobs.SendReminder`; `app.Route`, `app.WorkerReg`, `providePeriodic`; insert-only `*river.Client[pgx.Tx]` in api mode | Phase A A-07 | (frozen) |
 | `ports.Searcher.Search` (hybrid mode, filters) | Lane 1 `search` | `portstest.FakeSearcher` returning fixture items inserted with `Env.Owner` |
 | `ports.AI.Complete` (refusal → `Refused`, `ErrAIDisabled`, `AIUnavailableError`) | Lane 1 `ai` | `portstest.FakeAI` |
 | `ports.Quota.Reserve(…, "asks", 1)` | Lane 1 `quota` | `portstest.FakeQuota` |
@@ -98,7 +98,7 @@ Total: 21.75 h (with L6-11), or 24.25 h with L6-10. L6-05 runs first on track A 
 
 ## Tickets
 
-Each ticket is its own folder under [docs/tickets/](../tickets/README.md): `spec.md` (what and why) and `plan.md` (test-first steps). The front-matter in each `spec.md` is the source for sizes and dependencies; IDs in the graph above that end in a letter range (for example `L1-08a–c`) were split.
+Each ticket is its own folder under [docs/tickets/](../tickets/README.md): `spec.md` (what and why) and `plan.md` (build steps and proposed tests). The front-matter in each `spec.md` is the source for sizes and dependencies; IDs in the graph above that end in a letter range (for example `L1-08a–c`) were split.
 
 | Ticket | Title | Size | Waits for |
 |---|---|---|---|
@@ -124,7 +124,7 @@ Each ticket is its own folder under [docs/tickets/](../tickets/README.md): `spec
 2. **Folder outcomes (D48), for A-03 to add before A-GATE:** typed `getFolderOutcome` bodies and the 402 body Android needs, plus `outcomes` on every folder.
    - `Collection` gains `outcomes: ("shopping_list"|"map")[]`, always present (`[]` when none); L6-02a fills it.
    - `OutcomeItem {name: string, quantities: string[], address: string, item_ids: string[]}`, all required; `OutcomeCounts {ingredients: int, recipes: int, places: int}`; `FolderOutcome {kind: shopping_list|map, items: OutcomeItem[], maps_urls: string[]}` as the 200 body of `getFolderOutcome` (replacing `items: [...]`).
-   - The 402 body of `getFolderOutcome`: `APIError` plus `kinds: ("shopping_list"|"map")[]` and `counts: OutcomeCounts`, declared in `openapi.yaml`, from a Go type `dto.PaidFeatureError` and `dto.ErrPaidFeature(message string, kinds []string, counts OutcomeCounts) error` (status 402, code `paid_feature`) that the error override passes through with its extra fields.
+   - The 402 body of `getFolderOutcome`: `APIError` plus `kinds: ("shopping_list"|"map")[]` and `counts: OutcomeCounts`, declared in `openapi.yaml`, from `ierr.New(ierr.CodePaidFeature, message).WithDetails(...)` (status 402, code `paid_feature`, already in the `internal/errors` registry) that the error override passes through with its extra fields.
 3. **Open owner decision:** the API-token prefix `sb_` (L6-10) predates the rename; AGENTS.md puts `snipple` in code. Recommended: `snp_`.
 The push deep links and data keys are no longer a request: Phase A's "Push payload" section pins them, and L6-08b builds them.
 

@@ -25,7 +25,7 @@ export function deleteErrorMessage(e: unknown): string; // 502 → "We couldn't 
 - Interactive part (`delete-flow.svelte`, mounted in the browser only): no session → "Sign in to continue" → `/sign-in?next=/delete-account`; signed in → shows the email, `export-buttons` first ("Download your data first"), then the `DELETE` field and a `danger` button enabled only when `canDelete`; `deleteMe({ confirm: "DELETE" })`; 204 → `signOut()` and "Your account is deleted."; error → `deleteErrorMessage` with the button enabled again.
 - `/privacy` and `/delete-account` link to each other; the settings page links to both (L4B-08).
 
-- [ ] Step 1: Failing tests (`delete.test.ts`): `canDelete("DELETE")`, `canDelete(" DELETE ")` true; `canDelete("delete")`, `canDelete("")` false; `deleteErrorMessage(new ApiError(502, "bad_gateway", "x"))` is the 502 copy; `(new ApiError(0, "network", ""))` is the network copy.
+- [ ] Step 1: proposed tests (written only when asked, each justified in the PR) (`delete.test.ts`): `canDelete("DELETE")`, `canDelete(" DELETE ")` true; `canDelete("delete")`, `canDelete("")` false; `deleteErrorMessage(new ApiError(502, "bad_gateway", "x"))` is the 502 copy; `(new ApiError(0, "network", ""))` is the network copy.
 - [ ] Step 2: FAIL. Step 3: Implement. Step 4: PASS; `bun run --cwd apps/web build` writes `build/privacy.html` and `build/delete-account.html`, and `grep -c "can't be undone" apps/web/build/delete-account.html` = 1.
 
 **Done when:** `bun run --cwd apps/web test -- delete && bun run --cwd apps/web build && grep -q "Privacy policy" apps/web/build/privacy.html` exits 0.

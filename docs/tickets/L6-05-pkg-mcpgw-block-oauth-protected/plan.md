@@ -32,7 +32,7 @@ type Tools interface { Register(s *mcp.Server, caller authjwt.Claims) }
 func New(cfg Config, v *authjwt.Verifier, tools Tools) *Gateway
 func (g *Gateway) Handler() http.Handler          // mount at the resource path (all methods)
 func (g *Gateway) MetadataHandler() http.Handler  // mount at /.well-known/oauth-protected-resource and …/<resource path>
-var Module = fx.Module("mcpgw", fx.Provide(New)) // the caller supplies Config, Tools and authjwt.Config (for authjwt.Module's *Verifier); L6-06 does
+func Module() fx.Option { return fx.Module("mcpgw", fx.Provide(New)) } // the caller supplies Config, Tools and authjwt.Config (for authjwt.Module()'s *Verifier); L6-06 does
 ```
 - **`Handler` steps, in order:**
   1. Read `Authorization: Bearer <t>`. If it is missing → 401.
@@ -44,7 +44,7 @@ var Module = fx.Module("mcpgw", fx.Provide(New)) // the caller supplies Config, 
 - **Every 401** carries `WWW-Authenticate: Bearer resource_metadata="<origin of ResourceURL>/.well-known/oauth-protected-resource"`, and the body is `{"error":"invalid_token"}`. The body never includes the reason.
 - **Metadata (RFC 9728):** `{"resource", "authorization_servers", "bearer_methods_supported": ["header"], "resource_name"}`, sent with `Content-Type: application/json`, `Access-Control-Allow-Origin: *` and `Cache-Control: public, max-age=3600`.
 - **README:** what the block does, `Config`, the `Tools` contract, a 20-line example mounting one `echo` tool, and the security notes (stateless sessions, `client_id` required).
-- [ ] **Step 1: Failing tests** in `mcpgw_test.go`. Tests sign with an ES256 key generated in the test, serve a JWKS from `httptest`, and use a go-sdk client with `&sdk.StreamableClientTransport{Endpoint: srv.URL + "/mcp", HTTPClient: <adds bearer>}`. No Snipple database.
+- [ ] **Step 1: proposed tests** (written only when asked, each justified in the PR) in `mcpgw_test.go`. Tests sign with an ES256 key generated in the test, serve a JWKS from `httptest`, and use a go-sdk client with `&sdk.StreamableClientTransport{Endpoint: srv.URL + "/mcp", HTTPClient: <adds bearer>}`. No Snipple database.
   - `TestGatewayCallsToolAsCaller`: an `echo` tool registered by a test `Tools` that captures `caller.Subject` → a token with `sub = "u1"` and `client_id = "c1"` → the tool result is `"u1"`.
   - `TestGatewayRejects`: each of these → 401 with a `WWW-Authenticate` header containing `resource_metadata=`: no header; a token without `client_id`; an expired token; a wrong issuer; a token signed by another key; `Audience: "mcp"` set and the token lacks it; `Accept` returning an error.
   - `TestGatewayNoSessionCarryOver`: two requests with different subjects in sequence → each tool call sees its own subject.

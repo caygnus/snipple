@@ -21,13 +21,13 @@ Split from L1-03 (part 1 of 2; L1-03b adds the guard: kill switch, spend cap, br
 ```go
 type Config struct {
     Enabled bool; BaseURL, APIKey string
-    DailyBudgetUSD  float64
+    DailyBudgetUSD  decimal.Decimal
     BreakerFailures int           // default 5
     BreakerOpen     time.Duration // default 3 * time.Minute
     Prices          map[string]Price // nil = DefaultPrices
     HTTP *http.Client; Now func() time.Time // tests
 }
-type Price struct{ InPerM, OutPerM, InPerMLong, OutPerMLong float64; LongAbove int64; PerSecond float64 } // USD
+type Price struct{ InPerM, OutPerM, InPerMLong, OutPerMLong, PerSecond decimal.Decimal; LongAbove int64 } // USD
 type SpendStore interface { // the caller implements it (snipple: app.ai_spend)
     SpentOn(ctx context.Context, day time.Time) (usdMicros int64, err error)
     Add(ctx context.Context, day time.Time, usdMicros int64) error
@@ -47,7 +47,7 @@ func (c *Client) Embed(ctx context.Context, model string, texts []string, inputT
 func (c *Client) Transcribe(ctx context.Context, model string, audio []byte, mediaType string) (Transcript, error)
 var ErrDisabled, ErrPermanent error
 type UnavailableError struct{ RetryAt time.Time; Reason string } // "spend_cap" | "circuit_open"
-var Module = fx.Module("ai", fx.Provide(New)) // Config and SpendStore come from the app (internal/service/ai)
+func Module() fx.Option { return fx.Module("ai", fx.Provide(New)) // Config and SpendStore come from the app (internal/service/ai) }
 ```
 
 This part declares every type above (including `ErrDisabled` and `UnavailableError`, in `errors.go`); L1-03b makes the guard return them.
@@ -59,7 +59,7 @@ This part declares every type above (including `ErrDisabled` and `UnavailableErr
 - After every call with usage: `spend.Add(today, CostMicros)` (from the guard rules of L1-03b; this part needs it for the cost assertions below).
 - `DefaultPrices` (USD per M tokens, so `CostMicros = ceil(in*InPerM + out*OutPerM)`): `claude-haiku-5-5` 0.10/0.50 (0.50/2.50 above 100k input tokens), `claude-sonnet-5-5` 2/10, `voyage/voyage-4` 0.06 input, `openai/gpt-transcribe` `PerSecond` 0.000075 ($0.27/h). Lookup strips a Gateway provider prefix (`anthropic/claude-haiku-5-5`). Unknown model → Sonnet rates and `Usage.Model` marked `unpriced:` so the adapter can log it; the cap still binds.
 
-- [ ] Step 1: failing tests (`httptest.Server` playing the Gateway, in-memory `SpendStore`, `Now` fixed at 2026-12-13T10:00Z):
+- [ ] Step 1: proposed tests (written only when asked, each justified in the PR) (`httptest.Server` playing the Gateway, in-memory `SpendStore`, `Now` fixed at 2026-12-13T10:00Z):
   - `TestUnderstandRequest`: path `/v1/messages`, model `claude-haiku-5-5`, 2 image blocks then text, `output_config.format.type = "json_schema"`; reply usage 8000/1000 and `{"title":"x"}` → `JSON` equal; `CostMicros = 1300`; store has 1300 for 2026-12-13. `Understand` without a schema → error, no request.
   - `TestCompleteRefusal` (`Refused`, nil error, cost still added); `TestCompleteInvalidJSON`, `TestCompleteMaxTokens` → `errors.Is(err, ErrPermanent)`.
   - `TestEmbedShapes`: 130 inputs → 2 requests; `input_type = "query"` passed through; unit length; 512-dim reply → `ErrPermanent`.

@@ -50,7 +50,7 @@ export type SignInReply = { ok: true } | { ok: false; code: 'cancelled' | 'faile
 export function send<T>(m: Msg): Promise<T>;   // browser.runtime.sendMessage, typed
 ```
 
-- [ ] **Step 1: Failing test** `manifest.test.ts` reads `.output/chrome-mv3/manifest.json` and `.output/firefox-mv3/manifest.json`:
+- [ ] **Step 1: proposed tests** (written only when asked, each justified in the PR) `manifest.test.ts` reads `.output/chrome-mv3/manifest.json` and `.output/firefox-mv3/manifest.json`:
   - `built manifests have exactly the five permissions`: both have `manifest_version === 3` and sorted `permissions` equal to `['activeTab','contextMenus','identity','scripting','storage']`; neither has `content_scripts`.
   - `no build has host permissions` (D27): the dev builds have neither `host_permissions` nor `optional_host_permissions`; the store build's missing `key` is checked in L5-09 (`test` builds without `SNIPPLE_STORE_BUILD`, as CI does, and needs no env).
   - `dev build pins ids`: Chrome `key` is a non-empty string; Firefox `browser_specific_settings.gecko.id === 'snipple@snipple.extension'` and `strict_min_version === '140.0'`.

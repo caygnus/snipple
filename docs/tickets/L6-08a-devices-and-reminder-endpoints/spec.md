@@ -22,7 +22,7 @@ People set a one-off reminder on a save ("show me this again in 3 days"), and th
   - 201 Reminder; track `reminder_set {source: "app"}` with `an.Track`; log `reminder_created`.
 - `listReminders`: unsent, active reminders on active items, `due_at asc`; each `item` card comes from Lane 1's `items.Cards` (L1-01).
 - `deleteReminder`: archives; 0 rows → 404. `registerDevice`: `select app.claim_device($1)` inside `WithUser` → 204. `unregisterDevice`: archives the caller's row for that token → 204 either way.
-- `module.go` provides the handlers into group `"handlers"`.
+- `internal/app/services.go` provides the handlers returned from `provideHandlers` (`internal/app/services.go`).
 - Tests: the six in the plan, including `TestCreateReminderIsolation`.
 
 ## Gives
@@ -33,7 +33,7 @@ People set a one-off reminder on a save ("show me this again in 3 days"), and th
 ## Uses
 
 - `app.claim_device` from L6-01.
-- `items.Cards(ctx, tx, ids) ([]dto.ItemCard, error)` from L1-01 (keeps id order, drops archived or foreign ids).
+- `items.Cards(ctx, tx, ids) ([]items.Card, error)` from L1-01 (keeps id order, drops archived or foreign ids).
 - `jobs.SendReminder` and the insert-only River client (A-07); `contract` types (A-03); `*analytics.Client`, `analytics.Nop()` (A-02); `db.WithUser`, `testdb` (A-05).
 
 ## Out of scope

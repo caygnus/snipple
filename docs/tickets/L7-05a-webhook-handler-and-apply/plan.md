@@ -14,7 +14,7 @@ Split from L7-05. Depends on: L7-01, L7-03 · Blocks: L7-05b, L7-07 · Parallel 
 
 **Files**
 - Create: `server/internal/service/billing/webhook.go`, `server/internal/service/billing/apply.go`, `server/internal/service/billing/webhook_test.go`
-- Modify: `server/internal/service/billing/module.go` (`DodoWebhook` field in `newHandlers`)
+- Modify: `server/internal/app/services.go` (`DodoWebhook` field in `newHandlers`)
 
 **Interfaces**
 - Consumes: `dto.DodoWebhookInput` (A-03: `WebhookID string` with tag `header:"webhook-id"`, `WebhookTimestamp string` with `header:"webhook-timestamp"`, `WebhookSignature string` with `header:"webhook-signature"`, `RawBody []byte`), `dto.DodoWebhookOutput`, `*river.Client[pgx.Tx]` (api mode, insert-only), `payments.Provider`.
@@ -51,7 +51,7 @@ else → if change: track(user, "plan_changed", {from, to})   // after commit on
 4. If `u.plan != "paid"` and `plan == "paid"`, call `rc.InsertTx(ctx, tx, jobs.RequeueOverQuota{UserID: userID}, nil)`. Phase A's `InsertOpts` gives the queue and uniqueness among unfinished jobs.
 5. When the plan changes, log `billing_plan_changed` with `user_id`, `from`, `to`, `subscription_status`, and return the change; `plan_changed` is tracked after the commit.
 
-- [ ] Step 1: failing tests in `webhook_test.go`. All go through `humatest` + `api.Register(api, newHandlers(s, newRiverForTest(t, env.Pool)))` with `POST /v1/payments/webhook`, `dodotest.Event` bodies (`dodotest.EventRaw` where noted), `dodotest.Sign`, and the `dodotest` server. Names start with `TestWebhook` (the gate command).
+- [ ] Step 1: proposed tests (written only when asked, each justified in the PR) in `webhook_test.go`. All go through `humatest` + `api.Register(api, newHandlers(s, newRiverForTest(t, env.Pool)))` with `POST /v1/payments/webhook`, `dodotest.Event` bodies (`dodotest.EventRaw` where noted), `dodotest.Sign`, and the `dodotest` server. Names start with `TestWebhook` (the gate command).
   - `TestWebhookBadSignature`: the header signed with another key → 400, body `code == "invalid_signature"`; `GET /subscriptions` count 0; no `payment_events` row.
   - `TestWebhookStaleTimestamp`: `ts = now-6m`, correctly signed → 400; `ts = now+6m` → 400; `ts = now-4m` → 200.
   - `TestWebhookReplayAppliedOnce`: the same `webhook-id` twice → both 200; `GET` count 1; one `payment_events` row; one `requeue_over_quota` job for the user.

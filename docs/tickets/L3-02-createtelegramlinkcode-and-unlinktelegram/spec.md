@@ -29,7 +29,7 @@ A user links Telegram from Settings in the app: the app asks for a one-time code
 
 ## Gives
 
-- `newHandlers(cfg *config.Configuration, pool *pgxpool.Pool, logger *zap.Logger) api.Handlers`, setting only `CreateTelegramLinkCode` and `UnlinkTelegram`, provided into group `"handlers"`.
+- `newHandlers(cfg *config.Configuration, pool *pgxpool.Pool, logger *zap.Logger) api.Handlers`, setting only `CreateTelegramLinkCode` and `UnlinkTelegram`, returned from `provideHandlers` (`internal/app/services.go`).
 - `newCode() (string, error)`.
 
 ## Uses

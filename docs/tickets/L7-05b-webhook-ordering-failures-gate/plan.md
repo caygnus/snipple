@@ -22,7 +22,7 @@ Algorithm and `applySubscription` as in L7-05a; this part adds step 2 of `applyS
 
 2. Stale-subscription guard: if `u.dodo_subscription_id` is set and differs from `sub.ID`, and `u.subscription_status == "active"`, and `sub.Status != active`, return nil.
 
-- [ ] Step 1: failing tests in `webhook_test.go`, set up as in L7-05a (`humatest` + `api.Register(api, newHandlers(s, newRiverForTest(t, env.Pool)))`, `POST /v1/payments/webhook`, `dodotest.Event` bodies, `dodotest.Sign`, the `dodotest` server). Names start with `TestWebhook` (the gate command).
+- [ ] Step 1: proposed tests (written only when asked, each justified in the PR) in `webhook_test.go`, set up as in L7-05a (`humatest` + `api.Register(api, newHandlers(s, newRiverForTest(t, env.Pool)))`, `POST /v1/payments/webhook`, `dodotest.Event` bodies, `dodotest.Sign`, the `dodotest` server). Names start with `TestWebhook` (the gate command).
   - `TestWebhookOutOfOrderEndsInDodoState`:
     1. Deliver `subscription.cancelled` (`wh_2`) first; the fake returns `active` with period end `2027-02-15`.
     2. Then deliver `subscription.active` (`wh_1`); the fake returns `active` again.

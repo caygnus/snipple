@@ -15,7 +15,7 @@ Depends on: A-GATE · Blocks: L3-03b, L3-07a, L3-08, L3-09 · Parallel with: L3-
 **Files**
 - Block (create): `server/pkg/notifications/telegram/{telegram.go,README.md,telegram_test.go}` and `server/pkg/notifications/telegram/telegramtest/{fakeapi.go,fakeapi_test.go}`.
 - Block (modify): `server/pkg/notifications/telegram/module.go`, A-07's empty skeleton that `cmd/snipple/modes.go` already lists in api and worker modes (as `notifications/fcm` is for L6-07).
-- Domain (modify): `server/internal/service/telegram/module.go`, one provide for `tgnotify.Config`.
+- Domain (modify): `server/internal/app/services.go`, one provide for `tgnotify.Config`.
 
 **Interfaces: the block** (package `telegram`; domain code imports it as `tgnotify`; no Snipple imports):
 - `type Config struct{ Token, ServerURL string }`. An empty `Token` means disabled. An empty `ServerURL` means the library default, `https://api.telegram.org`.
@@ -30,8 +30,8 @@ Depends on: A-GATE · Blocks: L3-03b, L3-07a, L3-08, L3-09 · Parallel with: L3-
   - `errors.Is(err, bot.ErrorForbidden)` → `(gone, nil)`. In a private chat every 403 is permanent until the user acts; that includes "bot was blocked by the user" and "user is deactivated".
   - Anything else (429, 5xx, transport) → `(failed, err)`. The error text has the token replaced by `<token>`, because the library masks the token only inside `*url.Error`.
 - `CapText(s string) string` and `const MaxText = 4000`. Cuts at 4000 UTF-16 units without splitting a rune (count with `utf16.RuneLen`), matching legacy `MAX_REPLY` and staying under Telegram's 4096-unit limit.
-- `var Module = fx.Module("notify-telegram", fx.Provide(New))`. Per the Phase A rule, it provides only the concrete `*telegram.Sender` and never `notifications.Sender`, so fx never sees two providers of one interface (Lane 6's block provides `*fcm.Sender`). Consumers take `*tgnotify.Sender` and keep it behind their own local interfaces. The mode list (A-07) owns `Module`; no Lane 3 module adds it a second time, or fx fails on a duplicate `*tgnotify.Sender`.
-- The caller supplies `Config`: add `fx.Provide(func(cfg *config.Configuration) tgnotify.Config { return tgnotify.Config{Token: cfg.Telegram.BotToken} })` to `internal/service/telegram/module.go`. It lands here, not in L3-03b, because L3-09's `ops` also takes `*tgnotify.Sender` and waits only for this ticket.
+- `func Module() fx.Option { return fx.Module("notify-telegram", fx.Provide(New)) }`. Per the Phase A rule, it provides only the concrete `*telegram.Sender` and never `notifications.Sender`, so fx never sees two providers of one interface (Lane 6's block provides `*fcm.Sender`). Consumers take `*tgnotify.Sender` and keep it behind their own local interfaces. The mode list (A-07) owns `Module`; no Lane 3 module adds it a second time, or fx fails on a duplicate `*tgnotify.Sender`.
+- The caller supplies `Config`: add `fx.Provide(func(cfg *config.Configuration) tgnotify.Config { return tgnotify.Config{Token: cfg.Telegram.BotToken} })` to `internal/app/services.go`. It lands here, not in L3-03b, because L3-09's `ops` also takes `*tgnotify.Sender` and waits only for this ticket.
 - `golangci-lint`: A-01's `depguard` rule forbids one block importing another, but packages inside one block are fine (its plan names `pkg/notifications/fcm` → `pkg/notifications`), so `pkg/notifications/telegram` → `pkg/notifications` needs no exception.
 - `telegramtest.New(t testing.TB, token string) *API` is an `httptest.Server` serving `/bot<token>/<method>`, exported so `internal/service/telegram` reuses it.
   - `getUpdates` returns updates queued with `QueueUpdates(...models.Update)` once. When the queue is empty, it waits 50 ms and returns `[]`.

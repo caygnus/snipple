@@ -28,7 +28,7 @@ Depends on: L2-01 · Blocks: L2-03 · Parallel with: L2-07…L2-11 · Size: 1.5 
   - `HasMedia` → yt-dlp (L2-03); when yt-dlp gives no formats and isn't blocked, page text is the fallback.
 - `/resolve` follows redirects through the proxy client until `Resolver.Final(location)` is true; that `Location` is returned as `FinalURL`. Five hops with no `Final` → `fetch_failed`.
 
-- [ ] Step 1: Write failing tests (`fakeProxy(t, h)`: an httptest server answering absolute-form proxy requests):
+- [ ] Step 1: proposed tests (written only when asked, each justified in the PR) (`fakeProxy(t, h)`: an httptest server answering absolute-form proxy requests):
   - `TestClientDialsOnlyProxy`
   - `TestRedirectToPrivateRefused`: a 302 to `http://127.0.0.1/` → error, target gets 0 hits.
   - `TestRedirectToFileRefused`

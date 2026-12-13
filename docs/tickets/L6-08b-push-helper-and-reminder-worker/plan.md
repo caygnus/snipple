@@ -11,7 +11,7 @@
 ### L6-08b: Push helper and reminder worker
 Split from L6-08 (the endpoints are L6-08a). Depends on: L6-08a, L6-07 · Blocks: L6-09b · Parallel with: L6-09a, L6-09c · Size: 1.5 h · Features: F13
 
-**Files:** create `server/internal/service/resurface/{notifications.go,reminder_worker.go,reminder_test.go}`; modify `server/internal/service/resurface/{queries.sql,module.go}`; regenerate `dbgen/`.
+**Files:** create `server/internal/service/resurface/{notifications.go,reminder_worker.go,reminder_test.go}`; modify `server/internal/repository/postgres/resurface/queries.sql`, `server/internal/app/services.go`; regenerate `dbgen/`.
 
 **Interfaces:**
 - `fcmConfig(cfg *config.Configuration) fcm.Config`: `ProjectID` = A-02's `push.firebase_project_id` and `ServiceAccountJSON` = `push.service_account_json` when `push.mode == "on"` and the JSON is non-empty; otherwise `fcm.Config{}` (so `fcm.New` returns `(nil, nil)`). A-02 requires the JSON only for the worker, so the api process with `PUSH=on` and no JSON still starts.
@@ -27,9 +27,9 @@ Split from L6-08 (the endpoints are L6-08a). Depends on: L6-08a, L6-07 · Blocks
   5. `an.Track(ctx, userID, "reminder_sent", map[string]any{"channel": "push"})` when `delivered > 0`, and with `"telegram"` when `sent == true`. Log `reminder_sent` with `push_delivered` and `telegram`.
   - A push or Telegram error returns the error so River retries. Phase A sets `MaxAttempts` to 5 for `send_reminder`. On the last attempt (`job.Attempt >= job.MaxAttempts`), log `reminder_send_failed` at error level, set `sent_at`, and return nil. Otherwise River would discard the job and the reminder would stay listed as unsent forever.
   - Push goes before Telegram because a repeated push collapses on the phone (`tag`) and a repeated Telegram message doesn't.
-- `module.go`: `fx.Provide(fcmConfig, newNotifier)`; `app.WorkerReg(func(w *river.Workers){ river.AddWorker(w, &SendReminderWorker{…}) })`.
+- `internal/app/services.go`: `fx.Provide(fcmConfig, newNotifier)`; `app.WorkerReg(func(w *river.Workers){ river.AddWorker(w, &SendReminderWorker{…}) })`.
 
-- [ ] **Step 1: Failing tests** in `reminder_test.go` (FCM `httptest` server with `fcm.New(fcm.Config{ProjectID: "p1", BaseURL: srv.URL, HTTPClient: srv.Client()})`; `portstest.FakeTelegram`; `analytics.Nop()` except where fake PostHog is named, as in L6-08a):
+- [ ] **Step 1: proposed tests** (written only when asked, each justified in the PR) in `reminder_test.go` (FCM `httptest` server with `fcm.New(fcm.Config{ProjectID: "p1", BaseURL: srv.URL, HTTPClient: srv.Client()})`; `portstest.FakeTelegram`; `analytics.Nop()` except where fake PostHog is named, as in L6-08a):
   - `TestFCMConfig` (table): `PUSH=off` → `ProjectID == ""`; `PUSH=on` with project `p1` and JSON `{…}` → `ProjectID == "p1"`; `PUSH=on` with empty JSON → `ProjectID == ""`.
   - `TestSendReminderDelivers` (`rivertest.NewWorker`): 2 devices, where the FCM server returns 200 for one and `UNREGISTERED` for the other → 1 active device row left (the other archived); FakeTelegram received `"Reminder: T-TITLE-1\nhttps://example.com/p/1"`; `sent_at` is set. An item with a null title → the push body is `A saved post` and Telegram gets `"Reminder: A saved post\n<url>"`.
   - `TestSendReminderNoopWhenSentOrDeleted`: `sent_at` already set → 0 FCM calls and 0 Telegram calls. A deleted reminder → the same, with nil error.

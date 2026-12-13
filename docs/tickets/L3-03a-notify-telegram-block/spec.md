@@ -27,17 +27,17 @@ Every message the server sends on Telegram (bot replies, "ready" replies, digest
 - Error text never contains the token; it is replaced by `<token>`.
 - Start never needs the network (`bot.WithSkipGetMe()`).
 - The block imports only the stdlib, `go-telegram/bot`, `fx` and `pkg/notifications` types. `golangci-lint` (`depguard`) reports nothing: A-01's rule treats `pkg/notifications/**` as one block (its plan names `pkg/notifications/fcm` → `pkg/notifications` as allowed), so no exception is needed.
-- `Module` provides only the concrete `*telegram.Sender`, never `notifications.Sender`. It fills A-07's skeleton `module.go`, which `cmd/snipple/modes.go` already lists in api and worker modes; no Lane 3 module adds `tgnotify.Module` again.
-- `internal/service/telegram/module.go` provides the block's `tgnotify.Config` from `cfg.Telegram.BotToken`, so `*tgnotify.Sender` resolves for every consumer (L3-03b, L3-09) and `TestModesResolve` stays green.
+- `Module` provides only the concrete `*telegram.Sender`, never `notifications.Sender`. It fills A-07's skeleton `internal/app/services.go`, which `cmd/snipple/modes.go` already lists in api and worker modes; no Lane 3 module adds `tgnotify.Module()` again.
+- `internal/app/services.go` provides the block's `tgnotify.Config` from `cfg.Telegram.BotToken`, so `*tgnotify.Sender` resolves for every consumer (L3-03b, L3-09) and `TestModesResolve` stays green.
 - A README covers what the block does, `Config`, outcomes and how to run its tests. Tests need no database.
 
 ## Gives
 
 - `type Config struct{ Token, ServerURL string }`, `New(c Config) (*Sender, error)`, `(*Sender) Enabled() bool`, `(*Sender) Send(ctx, notifications.Recipient, notifications.Message) (notifications.Outcome, error)`, `ErrDisabled`.
 - `CapText(s string) string`, `const MaxText = 4000`.
-- `var Module = fx.Module("notify-telegram", fx.Provide(New))`.
+- `func Module() fx.Option { return fx.Module("notify-telegram", fx.Provide(New)) }`.
 - `telegramtest.New(t testing.TB, token string) *API` with `QueueUpdates`, `FailNext`, `HoldPolls`, `PollsCancelled() int`, `Sent() []Sent`, `Calls`, `URL`.
-- A `fx.Provide` of `tgnotify.Config` in `internal/service/telegram/module.go`.
+- A `fx.Provide` of `tgnotify.Config` in `internal/app/services.go`.
 
 ## Uses
 

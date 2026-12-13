@@ -14,7 +14,7 @@ Depends on: L7-01, L7-03 · Blocks: L7-09 · Parallel with: L7-05a, L7-05b, L7-0
 
 **Files**
 - Create: `server/internal/service/billing/checkout.go`, `server/internal/service/billing/checkout_test.go`
-- Modify: `server/internal/service/billing/module.go`. Add `newHandlers(s *Service, rc *river.Client[pgx.Tx]) api.Handlers` into group `"handlers"`, setting `CreateCheckoutSession` and `CreatePortalSession`.
+- Modify: `server/internal/app/services.go`. Add `newHandlers(s *Service, rc *river.Client[pgx.Tx]) api.Handlers` returned from `provideHandlers` (`internal/app/services.go`), setting `CreateCheckoutSession` and `CreatePortalSession`.
 
 **Interfaces**
 - Consumes: `auth.UserID(ctx)`, `dto.CreateCheckoutSessionInput/Output`, `dto.CreatePortalSessionInput/Output`, `ierr.New`, `payments.Provider`.
@@ -33,7 +33,7 @@ Behaviour:
 - **Portal:** off → 404 `billing_disabled`; no `dodo_customer_id` → 409 `no_customer`; otherwise `pay.Portal(customerID, ReturnURL)` → `{url}`.
 - **Provider error:** returned (500, generic body) and logged `billing_provider_failed` with `op`.
 
-- [ ] Step 1: failing tests (`checkout_test.go`, `dodotest`, handler methods called with `auth.WithUserID`):
+- [ ] Step 1: proposed tests (written only when asked, each justified in the PR) (`checkout_test.go`, `dodotest`, handler methods called with `auth.WithUserID`):
   - `TestCheckoutCreatesCustomerOnce`: two sequential calls → `POST /customers` count 1; `users.dodo_customer_id = "cus_test_1"`; both URLs `https://test.checkout/s_1`; the checkout body has `metadata.user_id == user.ID.String()`.
   - `TestCheckoutPaidUserGetsPortal`: user `plan='paid', subscription_status='active', dodo_customer_id='cus_X'` → the portal URL; `POST /checkouts` count 0.
   - `TestCheckoutUpgradeDisabled` (D34): `BILLING_UPGRADE_ENABLED=false` → 409 `upgrade_unavailable`; no request reaches the fake.

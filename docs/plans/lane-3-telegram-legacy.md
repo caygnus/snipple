@@ -16,12 +16,12 @@ The file name says "legacy" because the lane once also imported the old bot's `d
 
 - Directories: `server/pkg/notifications/telegram/` (block, including `telegramtest/`), `server/internal/service/telegram/`, `server/internal/service/ops/`, migrations `server/internal/db/migrations/00300-00399`. Nothing else.
 - Block rules (decision 33, enforced by `depguard`): `pkg/notifications/telegram` never imports `internal/*` or Snipple types. Its only imports are the stdlib, `go-telegram/bot`, `fx` and the `pkg/notifications` interface types. It has its own `Config`, `fx.Module`, README, and tests that need no database.
-- Links: parse with `*sources.Registry.Parse` (`pkg/sources`, A-08; the registry comes from `builtin.Module`). Platforms are free-text slugs, and no Lane 3 code branches on one. No reply shows the author, so the `ItemCard.author` object `{name, handle, url}` doesn't touch reply text.
+- Links: parse with `*sources.Registry.Parse` (`pkg/sources`, A-08; the registry comes from `builtin.Module()`). Platforms are free-text slugs, and no Lane 3 code branches on one. No reply shows the author, so the `ItemCard.author` object `{name, handle, url}` doesn't touch reply text.
 - Link code: 8 characters from `[A-Z2-9]`, valid 15 min, single use (A-03).
 - Reply cap: 4000 characters, as legacy `MAX_REPLY`. Counted in UTF-16 units, because Telegram's hard limit is 4096 UTF-16 units.
 - One `worker` replica runs the long-poller (A-10). During a Kamal deploy (architecture decision 39) the old and new workers overlap briefly. The old one stops within Kamal's `stop_wait_time` of 120 s. Until then the new poller gets `409 Conflict`, backs off quietly and keeps trying (L3-07a/b). Otherwise there is exactly one consumer per bot token (Phase C constraint).
 - `TELEGRAM_BOT_TOKEN` empty means the bot is off. `OPERATOR_TELEGRAM_CHAT_ID=0` means alerts are only logged (A-02). Env names in this plan omit the `SNIPPLE_` prefix, as A-02's table does; the real variables are `SNIPPLE_TELEGRAM_BOT_TOKEN` and so on, and code reads them as `cfg.Telegram.BotToken`, `cfg.Telegram.BotUsername`, `cfg.Telegram.OperatorChatID`, `cfg.AI.DailyBudgetUSD`.
-- Wiring: the A-07 mode list owns `tgnotify.Module`; `internal/service/telegram/module.go` provides `tgnotify.Config` (L3-03a), `*Sender` (L3-03b), `*Handler` (L3-05a), the poller (L3-07a) and the ready worker (L3-08).
+- Wiring: the A-07 mode list owns `tgnotify.Module()`; `internal/app/services.go` provides `tgnotify.Config` (L3-03a), `*Sender` (L3-03b), `*Handler` (L3-05a), the poller (L3-07a) and the ready worker (L3-08).
 - Test fakes: A-07's `portstest.FakeSaver{Calls; ErrFor; PanicOn}` and `FakeSearcher{Calls; Results; Err}`. Where a test needs more (a scripted `SaveResult`, `Related` results), it uses a small local stub in its own `_test.go`.
 - `ops_alerts`: periodic 5 min, queue `periodic` (A-07). Each alert kind is deduplicated for 1 h in memory.
 - Search from the bot uses `cfg.Search.DefaultMode` (`DEFAULT_SEARCH_MODE`, default `hybrid`).
@@ -64,7 +64,7 @@ The file name says "legacy" because the lane once also imported the old bot's `d
 | Lane 6 calling `SendToUser` for digests and reminders | Lane 6 (they use `portstest.FakeTelegram`) | Nothing needed. The real path is checked in C-03 Path 6 |
 | Settings screen: "Link Telegram" (calls `createTelegramLinkCode`, opens `deep_link`) and "Unlink" | Lane 4a/4b | `humatest` |
 | `ServerConfig.telegram_bot_username`, `Me.telegram_linked` | Lane 1 (`getConfig`, `getMe`) | Not needed by this lane |
-| Contract types, `jobs`, `ports`, `db.WithUser`/`WithSystem`, `testdb`, `pkg/sources` (`*sources.Registry` from `builtin.Module` in `pkg/sources/builtin`), `pkg/notifications` types, config, the `*river.Client[pgx.Tx]` in worker and api modes | Phase A | Present from A-GATE |
+| Contract types, `jobs`, `ports`, `db.WithUser`/`WithSystem`, `testdb`, `pkg/sources` (`*sources.Registry` from `builtin.Module()` in `pkg/sources/builtin`), `pkg/notifications` types, config, the `*river.Client[pgx.Tx]` in worker and api modes | Phase A | Present from A-GATE |
 
 ## Ticket graph
 
@@ -94,7 +94,7 @@ Total: about 20.25 h.
 
 ## Tickets
 
-Each ticket is its own folder under [docs/tickets/](../tickets/README.md): `spec.md` (what and why) and `plan.md` (test-first steps). The front-matter in each `spec.md` is the source for sizes and dependencies; IDs in the graph above that end in a letter range (for example `L1-08a–c`) were split.
+Each ticket is its own folder under [docs/tickets/](../tickets/README.md): `spec.md` (what and why) and `plan.md` (build steps and proposed tests). The front-matter in each `spec.md` is the source for sizes and dependencies; IDs in the graph above that end in a letter range (for example `L1-08a–c`) were split.
 
 | Ticket | Title | Size | Waits for |
 |---|---|---|---|

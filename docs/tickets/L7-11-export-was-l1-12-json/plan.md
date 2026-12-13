@@ -14,7 +14,7 @@ Depends on: A-GATE · Blocks: L7-09 · Parallel with: L7-10, L7-12 · Size: 1 h 
 
 **Files**
 - Create: `server/internal/service/export/export.go`, `server/internal/service/export/export_test.go`, `server/internal/service/export/isolation_test.go`
-- Modify: `server/internal/repository/postgres/export/queries.sql`, `server/internal/service/export/module.go`
+- Modify: `server/internal/repository/postgres/export/queries.sql`, `server/internal/app/services.go`
 
 **Interfaces**
 - `huma.StreamResponse`; headers `Content-Type` (`application/json` / `text/csv; charset=utf-8`), `Content-Disposition: attachment; filename="snipple-export-<YYYY-MM-DD>.<json|csv>"`, `Cache-Control: no-store`.
@@ -22,7 +22,7 @@ Depends on: A-GATE · Blocks: L7-09 · Parallel with: L7-10, L7-12 · Size: 1 h 
 - JSON: `{"exported_at", "user": {timezone, digest, plan}, "items": [Item…], "collections": [{id, name, public_slug, created_at, item_ids}], "reminders": [{id, item_id, due_at, sent_at}]}` with `Item` as the contract schema (author object, `external_id`, `published_at`, `extra`, transcript, OCR, page text, note, structured included; embeddings excluded). Scope per D18.
 - CSV (items only, header row): `id,url,canonical_url,platform,external_id,source,author_name,author_handle,author_url,saved_at,published_at,status,title,summary,summary_original,tags,note,caption,transcript,ocr_text,page_text,language,content_type,collections,extra` (tags and collection names joined with `; `; `extra` as compact JSON). Every cell starting with `=`, `+`, `-`, `@`, `\t` or `\r` gets a leading `'`.
 
-- [ ] Step 1: failing tests: `TestExportJSONStreams` (1,200 items → valid JSON, 1,200 items, collections with `item_ids`, header `attachment`); `TestExportCSV` (`encoding/csv` re-read: header matches, a multi-line transcript round-trips, Devanagari intact, `extra` re-parses as the stored JSON); `TestCSVNeutralisesFormulas` (captions `=HYPERLINK("http://x")`, `+1`, `-2`, `@SUM(A1)`, `\tx` → each cell starts with `'`); `TestArchivedNotExported` (archived item, collection and link absent from JSON and CSV); `TestIsolationExport` (A's export contains none of B's ids or text in either format).
+- [ ] Step 1: proposed tests (written only when asked, each justified in the PR): `TestExportJSONStreams` (1,200 items → valid JSON, 1,200 items, collections with `item_ids`, header `attachment`); `TestExportCSV` (`encoding/csv` re-read: header matches, a multi-line transcript round-trips, Devanagari intact, `extra` re-parses as the stored JSON); `TestCSVNeutralisesFormulas` (captions `=HYPERLINK("http://x")`, `+1`, `-2`, `@SUM(A1)`, `\tx` → each cell starts with `'`); `TestArchivedNotExported` (archived item, collection and link absent from JSON and CSV); `TestIsolationExport` (A's export contains none of B's ids or text in either format).
 - [ ] Step 2: FAIL. Step 3: implement. Step 4: PASS.
 
 **Done when:** `cd server && go test ./internal/service/export/ -count=1` → `ok`.

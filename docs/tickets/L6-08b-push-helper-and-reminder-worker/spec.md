@@ -23,7 +23,7 @@ A reminder that falls due must reach the phone as a push and the user's Telegram
 - `SendReminderWorker`: skip (nil) when the reminder or item is gone or `sent_at` is set; push first, then Telegram `"Reminder: <title>\n<url>"` (title falls back to `A saved post`, as the push does), then set `sent_at`.
   - Track `reminder_sent {channel}` once for `push` when at least one device delivered, and once for `telegram` when `SendToUser` returned `sent = true`.
   - An error returns for River to retry. On the last attempt (5), log `reminder_send_failed`, set `sent_at`, return nil.
-- `module.go` provides `fcm.Config`, the notifier and the worker.
+- `internal/app/services.go` provides `fcm.Config`, the notifier and the worker.
 - Tests: the six in the plan, including `TestSendReminderNoopWhenSentOrDeleted`.
 
 ## Gives

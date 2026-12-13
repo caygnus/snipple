@@ -44,9 +44,9 @@ func (p *Pacing) Paused(ctx context.Context) (map[string]bool, error) // select 
   - An unpaced `Gap` (zero) skips the table.
 - **Serial.** A serial acquire sets `next_allowed_at = now + InFlightHold + Max`. `release` rewrites it to `now + uniform(Min, Max)`. A fetch cut off by a stop or crash frees the slot after 200 s plus the gap, without a busy flag.
 - **Live before import.** A refused live call stores `liveWaitUntil = now + wait` for its key in `live`. A non-live call on that key with `now < liveWaitUntil + 5 s` returns `wait = liveWaitUntil + 5 s − now` (refused) without opening a tx; otherwise it runs the row rule as usual. Live calls never read the hint.
-  - shortcut: the live hint is per process, so during the minutes two workers overlap in a deploy, the other worker's imports may take one slot first. Upgrade to a column if overlap turns out to matter.
+  - Known limit (state it in the PR): the live hint is per process, so during the minutes two workers overlap in a deploy, the other worker's imports may take one slot first. Upgrade to a column if overlap turns out to matter.
 
-- [ ] Step 1: Write failing tests:
+- [ ] Step 1: proposed tests (written only when asked, each justified in the PR):
   - `pkg/fetch`:
     - `TestAcquireGap`: after `Release` with `Gap{20s,45s,true}` and `u` 0 then 0.999, the next wait is 20 s and just under 45 s.
     - `TestAcquireRespectsPause`: `State{PausedUntil: now+10m, NextAllowedAt: now+1m}` → refused, wait 10 m; `State{PausedUntil: now−1s, NextAllowedAt: now+1m}` → wait 1 m; both in the past → granted.

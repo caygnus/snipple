@@ -11,10 +11,10 @@
 ### L2-10: `createImport`, `listImports`, `getImport`, `listPlatforms`, platform icons
 Depends on: L2-07, L2-08 · Blocks: L2-11 · Parallel with: L2-01…L2-04, L2-12, L2-13a–c · Size: 1.25 h · Features: F02
 
-**Files** Create `server/internal/service/imports/{handlers.go,platforms.go,detect.go,queries.sql,handlers_test.go,platforms_test.go,isolation_test.go}`. Modify `server/internal/service/imports/module.go`.
+**Files** Create `server/internal/service/imports/{platforms.go,detect.go,platforms_test.go,isolation_test.go}`, `server/internal/api/v1/imports/{handlers.go,handlers_test.go}`, `server/internal/repository/postgres/imports/queries.sql`. Modify `server/internal/app/services.go`.
 
 **Interfaces:**
-- `newHandlers(pool *pgxpool.Pool, rc *river.Client[pgx.Tx], reg *sources.Registry, store *media.Store, cfg *config.Configuration, an *analytics.Client, logger *zap.Logger) api.Handlers` (it reads only `cfg.Server.PublicURL`) sets `CreateImport`, `ListImports`, `GetImport` and `ListPlatforms`, into group `"handlers"`.
+- `newHandlers(pool *pgxpool.Pool, rc *river.Client[pgx.Tx], reg *sources.Registry, store *media.Store, cfg *config.Configuration, an *analytics.Client, logger *zap.Logger) api.Handlers` (it reads only `cfg.Server.PublicURL`) sets `CreateImport`, `ListImports`, `GetImport` and `ListPlatforms`, returned from `provideHandlers` (`internal/app/services.go`).
 - `detect(r io.ReaderAt, size int64, filename string, reg *sources.Registry) (slug, format string, err error)`:
   - Zip (magic `PK\x03\x04`): for each entry, run every adapter's `ExportParser.Detect(entry.Name, first 4 KB)` (the full path inside the zip); the first match wins.
   - Any single file: `Detect(filename, head)`, where `filename` is the stored name: `path.Base` of the part's file name, cut to 200 runes, or `"export"` when empty. L2-11's single-file `limitFS` exposes the file under this same name.
@@ -39,7 +39,7 @@ Depends on: L2-07, L2-08 · Blocks: L2-11 · Parallel with: L2-01…L2-04, L2-12
   - The slug must match `^[a-z0-9-]+\.svg$`; strip the suffix and look it up in the registry. A miss → 404.
   - 200 with the adapter's `Info.Icon` and headers `Content-Type: image/svg+xml`, `Cache-Control: public, max-age=86400`, `X-Content-Type-Options: nosniff`, `Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; sandbox`.
 
-- [ ] Step 1: Write failing tests (`humatest`, `testdb`, `media.New(t.TempDir())`, analytics against a fake PostHog):
+- [ ] Step 1: proposed tests (written only when asked, each justified in the PR) (`humatest`, `testdb`, `media.New(t.TempDir())`, analytics against a fake PostHog):
   - `TestCreateImportInstagramZip`: 202 with `platform "instagram"`, `format "instagram-export"`, `status "uploaded"`; the file is in the store; `ImportFile` inserted; `import_started` tracked with exactly `{platform, format}`.
   - `TestCreateImportPostFile`: NDJSON → `platform "snipple"`, `format "snipple.post.v1"`.
   - `TestCreateImportDetectsPlatform`: every L2-08 fixture, zipped.

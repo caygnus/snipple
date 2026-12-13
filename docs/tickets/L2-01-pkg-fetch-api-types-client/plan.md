@@ -49,7 +49,7 @@ func (c *Client) Resolve(ctx context.Context, r ResolveRequest) (ResolveResponse
 func (c *Client) Caption(ctx context.Context, r CaptionRequest) (CaptionResponse, error)
 func NewServer(c Config, r Resolver) *Server
 func (s *Server) Handler() http.Handler // POST /fetch, /prepare, /resolve, /caption; GET /healthz
-var Module = fx.Module("fetch", fx.Provide(NewClient)) // client side; needs a Config in the graph
+func Module() fx.Option { return fx.Module("fetch", fx.Provide(NewClient)) } // client side; needs a Config in the graph
 ```
 
 - Error codes: `invalid_url`, `unsupported`, `gone`, `private`, `too_large`, `no_text`, `timeout`, `fetch_failed`, `unsupported_media`. Block reasons: `platform_block` (from `Target.Blocked`) and `rate_limited` (HTTP 429).
@@ -61,7 +61,7 @@ var Module = fx.Module("fetch", fx.Provide(NewClient)) // client side; needs a C
 - Skeleton behaviour: each POST route validates its request, `/fetch` and `/resolve` call `Resolver.Target`, then answers 501 `{"error":"not_implemented"}` (the client treats it as a 5xx error). L2-02 replaces the `/fetch` page path and `/resolve`; L2-03 the `/fetch` media path, `/prepare` and `/caption`.
 - `README.md` covers what the block does, its HTTP API, the security model (proxy-only, extractor allowlist, ffmpeg whitelists) and how to run it outside snipple.
 
-- [ ] Step 1: Write failing tests (a fake `Resolver`):
+- [ ] Step 1: proposed tests (written only when asked, each justified in the PR) (a fake `Resolver`):
   - `TestServerRejectsBadRequests`: `want:"x"` → 400; `item_id:"../../etc"` → 400; a `Resolver` error → 400 `invalid_url`; a 20 KB body → 400.
   - `TestServerBusy`: with a `Resolver` whose `Target` blocks on a channel, 4 concurrent `/fetch` calls hold the slots, a fifth `/fetch` → 503 `busy` and a fifth `/caption` → 503 `busy`; `/healthz` → 200 meanwhile. After the channel closes, the 4 calls answer 501.
   - `TestHealthz` → 200 `{"ok":true}`.

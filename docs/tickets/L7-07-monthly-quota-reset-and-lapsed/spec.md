@@ -16,7 +16,7 @@ A cancelled user stays paid until the period they paid for ends, and then must t
 
 ## What it must do
 
-- A periodic job, daily at 00:05 UTC, kind `monthly_quota_reset`, provided through `periodicOption` with result tag `group:"periodic,flatten"` (a single job, or the group without `flatten`, is silently ignored). `RunOnStart: false`. `TestPeriodicJobsShape` checks the shape here; `TestWorkerPeriodicKinds` stays red until every lane merges and is run by C-01/C-02.
+- A periodic job, daily at 00:05 UTC, kind `monthly_quota_reset`, returned from `providePeriodic` (`internal/app/services.go`). `RunOnStart: false`. `TestPeriodicJobsShape` checks the shape here; `TestWorkerPeriodicKinds` stays red until every lane merges and is run by C-01/C-02.
 - `dailyAt{hour, minute}.Next(t)` returns the next `hour:minute` UTC strictly after `t`.
 - **Lapse sync, every run, only when billing is on.** For each user from `app.users_due_billing_sync()`, `syncUser(ctx, rc, id)` runs in its own `WithUser` transaction:
   1. `GetBillingUserForUpdate`.
@@ -26,15 +26,15 @@ A cancelled user stays paid until the period they paid for ends, and then must t
   - Per-user errors are logged `billing_sync_failed` and returned joined (`errors.Join`) so River retries; every step is idempotent.
 - **Day-1 requeue (UTC), live saves only (D14).** On day 1, call `requeueUser(..., true)` for each user from `app.users_with_live_over_quota()`. Do not enqueue `RequeueOverQuota` (that means "everything"). Runs whether billing is on or off.
 - Usage needs no reset: `app.usage` is keyed by month.
-- Keep the `// shortcut:` comment about a worker down all of day 1.
+- State the known limit about a worker down all of day 1 in the PR (no code comment).
 - Tests: `TestDailyAtNext`, `TestMonthlyResetDay1RequeuesLiveOnly` (an archived `over_quota` item is not requeued), `TestMonthlyResetOtherDayNoRequeue`, `TestLapseSyncDowngrades`, `TestLapseSyncNoSubscription`, `TestLapseSyncKeepsRenewed`, `TestLapseSyncBillingOffSkips`, `TestPeriodicJobsShape`. Lapse tests use the real clock (the SQL function uses the database `now()`) and call `syncUser`; day-1 tests fix `s.now` and run with billing off.
 
 ## Gives
 
 - `type dailyAt struct{ hour, minute int }` (a `river.PeriodicSchedule`).
-- `func periodicJobs() []*river.PeriodicJob` and `func monthlyResetArgs() (river.JobArgs, *river.InsertOpts)`, provided by `var periodicOption` in group `"periodic"`.
+- `func periodicJobs() []*river.PeriodicJob` and `func monthlyResetArgs() (river.JobArgs, *river.InsertOpts)`, returned from `providePeriodic`.
 - `func (s *Service) syncUser(ctx context.Context, rc *river.Client[pgx.Tx], userID uuid.UUID) error`.
-- `type monthlyResetWorker struct{ river.WorkerDefaults[jobs.MonthlyQuotaReset]; s *Service }` in group `"workers"`.
+- `type monthlyResetWorker struct{ river.WorkerDefaults[jobs.MonthlyQuotaReset]; s *Service }` returned from `provideWorkers`.
 
 ## Uses
 

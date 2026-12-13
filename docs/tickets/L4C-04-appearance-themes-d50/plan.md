@@ -31,7 +31,7 @@ class ThemeStore(preferences: DataStore<Preferences>) {
 ```
 Appearance rows: for each `ThemeChoice` in declaration order, two 20 dp swatches (`mark` and `highlightBg` of `if (dark) choice.dark else choice.light`), `label`, and a check on the chosen one; tap → `themeStore.set(choice)`, applied at once through `MainActivity`. All eight free, device only; Marker stays the brand everywhere else (icon, store, web, extension, share cards).
 
-- [ ] Step 1: failing tests in `ThemesTest`:
+- [ ] Step 1: proposed tests (written only when asked, each justified in the PR) in `ThemesTest`:
   - `eightThemes`: `ThemeChoice.entries.map { it.label } == ["Marker", "Coral", "Lamp", "Night", "Periwinkle", "Ink and sage", "Clay", "Rose"]`; `MARKER.light === MarkerLight`, `MARKER.dark === MarkerDark`.
   - `spotValues` (from colour.md): `CORAL.light.actionPrimaryBg == Color(0xFFCF3440)`, `CORAL.dark.accentText == Color(0xFFFF8A8F)`; `LAMP.dark.highlightBg == Color(0xFF5C3A12)`; `NIGHT.dark.actionPrimaryBg == Color(0xFFFFE14D)` and `NIGHT.dark.highlightText == NIGHT.dark.surfacePage` (`0xFF0E0E0D`); `PERIWINKLE.dark.mark == Color(0xFF9DA2FF)`; `INK_AND_SAGE.light.mark == Color(0xFF111111)`; `CLAY.light.mark == Color(0xFFC0582F)`, `CLAY.dark.mark == Color(0xFFE07A55)`; `ROSE.light.highlightBg == Color(0xFFFFE1E5)`.
   - `contrast`: for every theme and mode, WCAG contrast of `textPrimary` on `surfacePage` ≥ 4.5 (relative luminance formula in the test).

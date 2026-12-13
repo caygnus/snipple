@@ -34,13 +34,13 @@ The operator needs to hear when jobs pile up, fail too often, or AI spend nears 
 
 ## Gives
 
-- `opsWorker` (`river.WorkerDefaults[jobs.OpsAlerts]`) as `WorkerReg`, and a `[]*river.PeriodicJob` with `fx.ResultTags(`group:"periodic,flatten"`)`.
-- `metrics`, `readMetrics`, `evaluate(m metrics, budgetUSD float64) []alert`, `alerter`, `newAlerter(n notifier, chatID int64, an *analytics.Client, logger *zap.Logger) *alerter`. Nothing other tickets use.
+- `opsWorker` (`river.WorkerDefaults[jobs.OpsAlerts]`) as `WorkerReg`, and a `[]*river.PeriodicJob` returned from `providePeriodic` (`internal/app/services.go`).
+- `metrics`, `readMetrics`, `evaluate(m metrics, budgetUSD decimal.Decimal) []alert`, `alerter`, `newAlerter(n notifier, chatID int64, an *analytics.Client, logger *zap.Logger) *alerter`. Nothing other tickets use.
 
 ## Uses
 
 - `*tgnotify.Sender` (`Send`, `Enabled`) from L3-03a.
-- `jobs.OpsAlerts`, the `periodic` group, `TestWorkerPeriodicKinds` from A-07; `app.ai_spend` from A-04; config `cfg.AI.DailyBudgetUSD float64` (key `ai.daily_budget_usd`, env `SNIPPLE_AI_DAILY_BUDGET_USD`) and `cfg.Telegram.OperatorChatID int64` (key `telegram.operator_chat_id`, env `SNIPPLE_OPERATOR_TELEGRAM_CHAT_ID`) from A-02; `*analytics.Client` and `analytics.Nop()` from A-02.
+- `jobs.OpsAlerts`, the `periodic` group, `TestWorkerPeriodicKinds` from A-07; `app.ai_spend` from A-04; config `cfg.AI.DailyBudgetUSD decimal.Decimal` (key `ai.daily_budget_usd`, env `SNIPPLE_AI_DAILY_BUDGET_USD`) and `cfg.Telegram.OperatorChatID int64` (key `telegram.operator_chat_id`, env `SNIPPLE_OPERATOR_TELEGRAM_CHAT_ID`) from A-02; `*analytics.Client` and `analytics.Nop()` from A-02.
 - The `tgnotify.Config` provider L3-03a adds, so `*tgnotify.Sender` resolves.
 - Rows in `app.ai_spend`: Lane 1 `ai` (tests upsert their own).
 

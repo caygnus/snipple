@@ -24,12 +24,12 @@ A free user needs a way to pay, and a paying user needs a way to manage or cance
   5. `Checkout` with `billing.dodo.product_id`, the customer, `ReturnURL` `<WEB_APP_URL>/settings?billing=return`, metadata `{"user_id": <uuid>}` → `{url}`.
 - `POST /v1/billing/portal` (`createPortalSession`): off → 404 `billing_disabled`; no customer → 409 `no_customer`; else the portal `{url}`.
 - A provider error → 500 with a generic body, logged `billing_provider_failed` with `op`. Never log the URLs.
-- Add `newHandlers(s, rc)` into group `"handlers"`, setting `CreateCheckoutSession` and `CreatePortalSession`.
+- Add `newHandlers(s, rc)` returned from `provideHandlers` (`internal/app/services.go`), setting `CreateCheckoutSession` and `CreatePortalSession`.
 - Tests: `TestCheckoutCreatesCustomerOnce`, `TestCheckoutPaidUserGetsPortal`, `TestCheckoutUpgradeDisabled`, `TestPortalNoCustomer`, `TestBillingOffEndpoints404`, `TestIsolationCheckoutUsesOwnCustomer`, `TestCheckoutProviderDown`.
 
 ## Gives
 
-- `func newHandlers(s *Service, rc *river.Client[pgx.Tx]) api.Handlers` in group `"handlers"` (L7-05a adds `DodoWebhook` to it).
+- `func newHandlers(s *Service, rc *river.Client[pgx.Tx]) api.Handlers` returned from `provideHandlers` (L7-05a adds `DodoWebhook` to it).
 - `(s *Service) createCheckoutSession`, `(s *Service) createPortalSession`, `(s *Service) ensureCustomer(ctx, userID, u dbgen.GetBillingUserRow) (string, error)`.
 
 ## Uses

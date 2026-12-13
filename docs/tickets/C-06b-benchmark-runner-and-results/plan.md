@@ -38,7 +38,7 @@ The runner keeps `bench/metrics.py` and the protocol; it stops importing the Pyt
   - otherwise `(after.ai_tokens - before.ai_tokens) * price / 1e6 / n`, where `price` is `price_embed` for `embedding`/`hybrid` and `price_rerank` for `rerank`.
 - Run from the repo root: `infisical run --env=prod --path=/bench -- uv run --project bench python bench/run.py`, and likewise `bench/export.py --out bench/posts.csv`.
 
-- [ ] **Step 1: Failing tests** in `bench/tests/`, all with `httpx.MockTransport`:
+- [ ] **Step 1: proposed tests** (written only when asked, each justified in the PR) in `bench/tests/`, all with `httpx.MockTransport`:
   - `test_bench_run.py`:
     - `test_wait_stops_on_terminal_status`: parametrized over `ready`, `failed`, `blocked`, `over_quota`, `needs_retry`. The transport answers `processing` once, then the status → `wait` returns that status after 2 polls.
     - `test_wait_times_out`: always `processing`, `timeout_s=0` → `status == "timeout"`.

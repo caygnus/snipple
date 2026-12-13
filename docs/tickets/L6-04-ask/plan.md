@@ -11,7 +11,7 @@
 ### L6-04: Ask
 Depends on: A-GATE, L1-15 (`textclean.Clean`) · Blocks: L6-11 · Parallel with: L6-01, L6-02a, L6-02b, L6-06, L6-07 · Size: 2.5 h · Features: F11
 
-**Files:** create `server/internal/service/ask/{ask.go,prompt.go,queries.sql,ask_test.go,prompt_test.go,testapi_test.go}`; modify `server/internal/service/ask/module.go`.
+**Files:** create `server/internal/service/ask/{ask.go,prompt.go,ask_test.go,prompt_test.go}`, `server/internal/api/v1/ask/testapi_test.go`, `server/internal/repository/postgres/ask/queries.sql`; modify `server/internal/app/services.go`.
 
 **Interfaces:**
 - Consumes `ports.Searcher`, `ports.AI`, `ports.Quota`, `*analytics.Client` (A-02) and `textclean.Clean` (L1-15).
@@ -41,7 +41,7 @@ Depends on: A-GATE, L1-15 (`textclean.Clean`) · Blocks: L6-11 · Parallel with:
 - Find `\[(\d+)\]`. Keep markers with `1 ≤ n ≤ len(items)` and delete the others from the text.
 - Citations are unique `n` in order of first appearance.
 
-- [ ] **Step 1: Failing tests** (FakeSearcher returns 3 fixture items inserted as owner; FakeAI is scripted; `analytics.Nop()` except where a test says fake PostHog, which is `analytics.New` against a fake PostHog `httptest` server as in L1-02's `TestQuotaRefusedTracked`):
+- [ ] **Step 1: proposed tests** (written only when asked, each justified in the PR) (FakeSearcher returns 3 fixture items inserted as owner; FakeAI is scripted; `analytics.Nop()` except where a test says fake PostHog, which is `analytics.New` against a fake PostHog `httptest` server as in L1-02's `TestQuotaRefusedTracked`):
   - `TestAskCitesItems`: the AI returns `"Use the paneer one [2], see also [1] and [2]."` → `citations` has n `[2, 1]` and items equal to cards 2 and 1. `FakeAI` recorded `Model = "claude-sonnet-5-5"` and `Purpose = "ask"`. `FakeQuota` recorded one `asks` reserve of 1.
   - `TestAskDropsOutOfRangeCitations`: `"See [9] and [0] and [3]"` → the answer contains neither `[9]` nor `[0]`; citations = `[3]`.
   - `TestAskStripsModelURLs`: `"Visit https://evil.example/x now [1]"` → the answer has no `evil.example`; citation 1 still holds.

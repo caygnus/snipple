@@ -1,8 +1,8 @@
 # Tickets
 
-Every v1 ticket has its own folder: `spec.md` says what and why, `plan.md` gives the test-first steps. Built from each spec's front-matter by `.scratch/tickets/build_board.py`; edit the specs, not this table.
+Every v1 ticket has its own folder: `spec.md` says what and why, `plan.md` gives the build steps and proposed tests. Built from each spec's front-matter by `.scratch/tickets/build_board.py`; edit the specs, not this table.
 
-**Picking a ticket:** read its `spec.md`, then check every ticket in "Waits for" is merged into `main` ("After Phase A" means it needs only the frozen contract). Write the tests first and finish when the spec's "Done when" passes. Lane rules (global constraints) live in the lane overview the spec links to; `docs/architecture.md` wins any disagreement.
+**Picking a ticket:** read its `spec.md`, then check every ticket in "Waits for" is merged into `main` ("After Phase A" means it needs only the frozen contract). Write tests only when the human asks (AGENTS.md, Rules), and finish when the spec's "Done when" passes. Lane rules (global constraints) live in the lane overview the spec links to; `docs/architecture.md` wins any disagreement.
 
 159 tickets, 223.75 h in all; 23 lane tickets can start the moment Phase A is done. Lanes are suggested owners, not walls.
 
@@ -269,3 +269,15 @@ Older docs may name these IDs; each became the parts listed.
 - L6-09 → L6-09a, L6-09b, L6-09c
 - L7-02 → L7-02a, L7-02b
 - L7-05 → L7-05a, L7-05b
+
+## Conventions that supersede older ticket wording
+
+Where a ticket or lane plan still reads differently, these win (architecture decisions 54 to 57 and AGENTS.md):
+
+- **Layout:** services in `internal/service/<feature>`, models and repository interfaces in `internal/domain/<feature>/model.go`, repositories in `internal/repository/postgres/<feature>/` with `queries.sql` and `dbgen` beside them, handlers in `internal/api/v1/<feature>`, request and response types in `internal/api/dto`; `Handlers`, `Merge`, `Register` and the `<Op>Op()` functions live in `internal/api`.
+- **Ids:** `<prefix>_<ULID>` text from `types.GenerateUIDWithPrefix` only; id columns are `text` with no default; only `users.id` and `devices.id` stay `uuid`.
+- **Errors:** `internal/errors` (`ierr`) holds every code; services and repositories return `*ierr.Error`; handlers return it; one middleware renders it. A lane adds a code to the registry, never its own.
+- **Wiring:** no `Module()` per lane and no fx groups. A lane adds its constructor to `app.ServiceModule` and its handlers, routes, workers, periodic jobs and background services to `provideHandlers`, `provideRoutes`, `provideWorkers`, `providePeriodic` and `provideBackground` in `internal/app/services.go`. Blocks under `pkg/` keep a `Module()` function.
+- **Tests:** a ticket's test list is a proposal, written only when the human asks and justified in the PR. A service test runs the real service over `testutil.Stores`; SQL and RLS behaviour runs on `testdb`; no tests for DTOs, static schema, defaults, tags or constants.
+- **Go style:** no comments (a why goes in the commit, PR or docs; a known limit goes in the PR); no `any` as a type; money and exact values are `decimal.Decimal`; prefer `samber/lo` to hand-written loops.
+- **Names:** `pkg/notifications` (`notifications.Sender`, `notifications/fcm`, `notifications/telegram`); `domain/ports` returns `items.Card`; `auth.NewVerifier` takes a `domain/auth` Repository and `Forget` is a method on the Verifier.

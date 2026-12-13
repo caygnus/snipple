@@ -30,7 +30,7 @@ Depends on: L3-07a · Blocks: L3-10 · Parallel with: L3-06, L3-08, L3-09 · Siz
   - The library's own ≤5 s backoff runs on top of this; that's harmless.
 - `onError(err)`: when the wrapper's `conflict` flag is set, log `telegram_poll_conflict` at `warn` with `wait_ms`, and no `CaptureError`. An overlap during a deploy is expected, not a failure. Otherwise keep L3-07a's `telegram_poll_failed` path.
 
-- [ ] **Step 1: Failing test** (`telegramtest` from L3-03a; set-up as in L3-07a):
+- [ ] **Step 1: proposed tests** (written only when asked, each justified in the PR) (`telegramtest` from L3-03a; set-up as in L3-07a):
   - `TestPollConflictBacksOffQuietly`: `FailNext("getUpdates", 409, "Conflict: terminated by other getUpdates request", 0)` three times, then one queued update; the test sets `p.cc.base = 10*time.Millisecond` and `p.cc.cap = 60*time.Millisecond` before `Start`.
     - The update's reply arrives.
     - The recorded `waits` are 3 values, each within ±20 % of 10, 20 and 40 ms.

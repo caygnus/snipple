@@ -26,7 +26,7 @@ type Config struct {
 }
 func New(cfg Config) (*Sender, error)
 func (s *Sender) Send(ctx context.Context, to notifications.Recipient, m notifications.Message) (notifications.Outcome, error)
-var Module = fx.Module("notifications/fcm", fx.Provide(New)) // provides *fcm.Sender (never notifications.Sender); the caller supplies Config
+func Module() fx.Option { return fx.Module("notifications/fcm", fx.Provide(New)) } // provides *fcm.Sender (never notifications.Sender); the caller supplies Config
 ```
 - `New`: empty `ProjectID` → `(nil, nil)`. `HTTPClient` non-nil → used as is, `ServiceAccountJSON` ignored. Every send runs under `context.WithTimeout(ctx, Timeout)` (default 10 s), whichever client is used, so `TestTimeout` holds with an injected client. Otherwise `New` uses `google.CredentialsFromJSONWithType(context.Background(), cfg.ServiceAccountJSON, google.ServiceAccount, "https://www.googleapis.com/auth/firebase.messaging")`, then `oauth2.NewClient` with `Timeout`. The token source caches and refreshes the access token. Empty or bad JSON → an error at start. `New` takes no `context.Context` (fx provides none), so `fcm.Module` resolves under `TestModesResolve`; the token itself is fetched lazily on the first send.
 - `Send` needs `to.Channel == "fcm"` (any other value is an error) and posts to `<BaseURL>/v1/projects/<ProjectID>/messages:send`:
@@ -42,7 +42,7 @@ var Module = fx.Module("notifications/fcm", fx.Provide(New)) // provides *fcm.Se
   - 404, or `details[].errorCode == "UNREGISTERED"` → `gone`.
   - 400 `INVALID_ARGUMENT` whose `error.message` contains `registration token` → `gone`.
   - Every other response or transport error → `failed`, with an error naming the HTTP status and FCM `status`, never the token. That includes other 400s, 401, 403, 429 and 5xx.
-- [ ] **Step 1: Failing tests** (`httptest`; `HTTPClient` injected, no Google credentials):
+- [ ] **Step 1: proposed tests** (written only when asked, each justified in the PR) (`httptest`; `HTTPClient` injected, no Google credentials):
   - `TestPayloadGolden`: the server captures the body → JSON equals the golden above for `{ID: "reminder:r1", AndroidChannel: "reminders", Data: {"link":"snipple://item/x","notification_id":"reminder:r1","kind":"reminder"}}`; the path is `/v1/projects/p1/messages:send`. A 100-rune title arrives as 65 runes ending in `…`; a 300-rune body as 200 ending in `…`.
   - `TestOutcomes`: 200 → delivered. 404 `UNREGISTERED` → gone. 400 `"The registration token is not a valid FCM registration token"` → gone. 503 → failed with a non-nil error that doesn't contain the token.
   - `TestInvalidMessageIsNotGone`: 400 `INVALID_ARGUMENT` `"Invalid value at 'message.android.priority'"` → failed, not gone.

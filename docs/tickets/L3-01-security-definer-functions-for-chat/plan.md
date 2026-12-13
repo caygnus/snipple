@@ -56,7 +56,7 @@ drop function app.redeem_telegram_link_code(text, bigint);
 drop function app.user_for_telegram_chat(bigint);
 ```
 
-- [ ] **Step 1: Failing tests** (`testdb.New`, two users A and B; codes inserted through `WithUser`):
+- [ ] **Step 1: proposed tests** (written only when asked, each justified in the PR) (`testdb.New`, two users A and B; codes inserted through `WithUser`):
   - `TestRedeemLinksChat`: redeem A's live code with chat 777 → returns A; `UserForChat(777)` = A.
   - `TestRedeemSingleUse`: a second redeem of the same code → NULL.
   - `TestRedeemExpired`: a code with `expires_at = now() - 1s` → NULL.

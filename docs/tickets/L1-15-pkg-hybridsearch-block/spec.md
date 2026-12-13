@@ -35,7 +35,7 @@ Keyword, vector and hybrid search over a user's rows is generic, so it lives in 
 
 - `Schema`, `Mode`, `Cond`, `Query` types.
 - `(Schema).Build(q Query) (sql string, args []any, err error)` (rows `(id, score float8)`, best first).
-- `Terms(text string) []string`; `Module = fx.Module("hybridsearch")`.
+- `Terms(text string) []string`; `func Module() fx.Option { return fx.Module("hybridsearch") }`.
 - `textclean.Clean(s string) string` (`server/pkg/textclean`; used by L1-09 and Lane 6's Ask).
 
 ## Uses

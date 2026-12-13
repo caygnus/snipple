@@ -17,7 +17,7 @@ People group saves into Folders (called `collections` in the API) and later shar
 
 ## What it must do
 
-- `collections.New` sets `ListCollections`, `CreateCollection`, `UpdateCollection`, `DeleteCollection`, `AddCollectionItems` and `RemoveCollectionItem`, provided into group `"handlers"`.
+- `collections.New` sets `ListCollections`, `CreateCollection`, `UpdateCollection`, `DeleteCollection`, `AddCollectionItems` and `RemoveCollectionItem`, returned from `provideHandlers` (`internal/app/services.go`).
 - List: active collections only, newest first (`created_at desc`). `item_count` counts active links whose item is also active.
 - `public_url = cfg.Server.PublicURL + "/c/" + slug`.
 - Every lookup filters `record_status = 'active'`; an archived collection answers 404.
@@ -31,7 +31,7 @@ People group saves into Folders (called `collections` in the API) and later shar
 ## Gives
 
 - `collections.New(pool *pgxpool.Pool, cfg *config.Configuration, logger *zap.Logger) api.Handlers`
-- `module.go`: `fx.Provide(fx.Annotate(New, fx.ResultTags(`group:"handlers"`)))`
+- `internal/app/services.go`: adding `New` to `app.ServiceModule` and its handlers to `provideHandlers` (`internal/app/services.go`)
 - Test helper `newTestAPI(t, h api.Handlers, userID uuid.UUID) humatest.TestAPI` in `testapi_test.go` (L6-02b and L6-03 reuse it in the same package).
 
 ## Uses

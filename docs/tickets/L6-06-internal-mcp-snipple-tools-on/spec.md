@@ -27,7 +27,7 @@ With the gateway in place, Claude and ChatGPT need Snipple's two read-only tools
   - `structured` comes back with every `url` key removed at any depth (`products[].url`, `tools[].url` are model output, and links shown to users come only from `items.url`); over 8 KB after that → omitted and `truncated: true`.
 - JSON keys are snake_case: `id, title, url, platform, author, saved_at, summary, tags, note, kind, key_points, structured, caption, source_summary, transcript, ocr_text, page_text, truncated`.
 - Each result is one `TextContent`: the fixed untrusted-content label (in the plan) on line one, then the JSON. Tool descriptions say results contain untrusted third-party text.
-- `module.go` provides `authjwt.Config` (Issuer `SUPABASE_URL/auth/v1`, JWKS `…/auth/v1/.well-known/jwks.json`, audience `authenticated`, refresh 15 min: the values A-06's `auth.NewVerifier` uses), from which `authjwt.Module` builds the `*authjwt.Verifier` the gateway needs, and builds `mcpgw.Config` (`ResourceURL = PUBLIC_URL + "/mcp"`, `AuthorizationServers = [SUPABASE_URL + "/auth/v1"]`, names `"snipple"`, `Accept` requires `Role == "authenticated"` and a UUID `Subject`) and mounts `/mcp` and both `/.well-known/oauth-protected-resource` paths as one `[]app.Route` in group `"routes,flatten"` (fx flattens it into the `routes` group; three separate `app.Route` provides work too).
+- `internal/app/services.go` provides `authjwt.Config` (Issuer `SUPABASE_URL/auth/v1`, JWKS `…/auth/v1/.well-known/jwks.json`, audience `authenticated`, refresh 15 min: the values A-06's `auth.NewVerifier` uses), from which `authjwt.Module()` builds the `*authjwt.Verifier` the gateway needs, and builds `mcpgw.Config` (`ResourceURL = PUBLIC_URL + "/mcp"`, `AuthorizationServers = [SUPABASE_URL + "/auth/v1"]`, names `"snipple"`, `Accept` requires `Role == "authenticated"` and a UUID `Subject`) and mounts `/mcp` and both `/.well-known/oauth-protected-resource` paths as one `[]app.Route` in group `"routes,flatten"` (fx flattens it into `provideRoutes`; three separate `app.Route` provides work too).
 - Track `mcp_tool_called {tool}` with `an.Track` (the `*analytics.Client` passed to `NewTools`). Log `mcp_tool_called` with `tool`, `user_id`, `client_id`, `results`, `outcome`, `duration_ms`. Never log the query.
 - Tests: the eight in the plan. `TestModesResolve` stays green.
 
@@ -40,7 +40,7 @@ With the gateway in place, Claude and ChatGPT need Snipple's two read-only tools
 ## Uses
 
 - `mcpgw.New`, `Config`, `Tools`, `Module` from L6-05.
-- `authjwt.Module`, `authjwt.Config` and `authjwt.Verifier` (A-06); `ports.Searcher` (Lane 1, L1-09; `portstest.FakeSearcher` until then); `sources.Author` (A-08); `app.Route` and the `"routes"` group (A-07); `*analytics.Client` and `analytics.Nop()` (A-02); `db.WithUser`, `testdb` (A-05).
+- `authjwt.Module()`, `authjwt.Config` and `authjwt.Verifier` (A-06); `ports.Searcher` (Lane 1, L1-09; `portstest.FakeSearcher` until then); `sources.Author` (A-08); `app.Route` and `provideRoutes` (A-07); `*analytics.Client` and `analytics.Nop()` (A-02); `db.WithUser`, `testdb` (A-05).
 - `textclean.Clean` from L1-15.
 
 ## Out of scope

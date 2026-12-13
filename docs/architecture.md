@@ -110,7 +110,7 @@ Not abstracted, on purpose: Postgres (the data model and RLS are the product), R
 Rules that keep blocks swappable and extractable:
 - `pkg/*` never imports `internal/*` or Snipple types; a block knows nothing about items, users' plans or the schema. `golangci-lint`'s `depguard` enforces it in CI.
 - A block depends only on the standard library, its own third-party package and its own config struct. Blocks don't import each other, except `pkg/mcpgw`, which uses `pkg/authjwt`.
-- Each block ships its own `fx.Module`, README and tests that run without the Snipple database.
+- Each block ships its own `Module()` function (an `fx.Option`), README and tests that run without the Snipple database.
 - Domain code (`internal/`) uses blocks through small interfaces declared where they're used (`internal/domain/ports`), so swapping a block means writing one adapter.
 - v1 keeps everything in one Go module and one repo. Extracting a block later means moving `pkg/<block>` to its own repo and changing import paths, with no redesign. Separate repos, `go.work` multi-module setups and versioned APIs between blocks are not in v1.
 - License: the repo is AGPL-3.0. An extracted block that should be adopted widely may need a permissive license (MIT or Apache-2.0); decide per block when it's extracted.
@@ -379,7 +379,7 @@ internal/
 │   ├── dto/          request/response types, error shape, JSON schema (one file per area); never tested
 │   └── v1/           Huma handlers, one file or folder per feature: items/, search/, billing/, health.go
 ├── rest/middleware/  RequestLog, Recover, CORS, auth glue (Huma and net/http middleware)
-├── service/<feature>/    business logic, fx.Module, jobs workers, tests (items, billing, pipeline, ...)
+├── service/<feature>/    business logic, job workers, tests; built by `app.ServiceModule` (decision 57) (items, billing, pipeline, ...)
 ├── domain/<feature>/     model.go (entities, no database types) and the repository interface; domain/ports and domain/jobs are the shared ones
 ├── repository/postgres/<feature>/ queries.sql and generated dbgen, only through db.WithUser
 ├── config/ db/ auth/ analytics/ reqctx/ testdb/ webui/   infrastructure, unchanged names
@@ -438,7 +438,7 @@ Rule: the team's kip stack where it covers a job (Huma, Viper, validator, zap, f
 ### Server (Go 1.27.1)
 | Job | Package | Version | Used for |
 |---|---|---|---|
-| Wiring | `go.uber.org/fx` | v1.24.0 | One `fx.Module` per lane; `cmd/snipple` lists modules per mode (`api`, `worker`, `fetcher`, `migrate`, `openapi`) |
+| Wiring | `go.uber.org/fx` | v1.24.0 | One service list (`app.ServiceModule`, decision 57) plus the blocks' `Module()` functions; `cmd/snipple` lists them per mode (`api`, `worker`, `fetcher`, `migrate`, `openapi`) |
 | HTTP framework | `github.com/danielgtaylor/huma/v2` (`humago` adapter on `net/http` `ServeMux`) | v2.41.0 | Typed handlers, request validation from schema tags, OpenAPI 3.1 generation, multipart uploads, raw-body webhooks; `/mcp` and `/c/<slug>` mount on the same mux |
 | Config | `github.com/spf13/viper` | v1.21.0 | Embedded `config.yaml` defaults, env overrides (kip's `internal/config`) |
 | Config checks | `github.com/go-playground/validator/v10` | v10.30.6 | Fails start with the variable's name; HTTP input is validated by Huma |

@@ -14,7 +14,7 @@ Depends on: L1-01 · Blocks: L1-04, L1-08b, L1-14 · Parallel with: L1-03a, L1-0
 
 **Files**
 - Create: `server/internal/service/quota/quota.go`, `server/internal/service/quota/quota_test.go`, `server/internal/service/quota/isolation_test.go`
-- Modify: `server/internal/repository/postgres/quota/queries.sql`, `server/internal/service/quota/module.go`
+- Modify: `server/internal/repository/postgres/quota/queries.sql`, `server/internal/app/services.go`
 
 **Interfaces**
 - Consumes: `cfg.PlanLimits(plan)` (monthly limits, `-1` = unlimited, all `-1` when `BILLING=off`), `config.Configuration.Limits.PaidDaily` (daily limits, paid only), `BillingEnabled()`; `*analytics.Client` (`Track`) from A-02.
@@ -41,7 +41,7 @@ returning 1;
 
 No row returned (`pgx.ErrNoRows`) = over quota. `@user_id` is the `ReserveTx` argument, so the RLS `with check` on `app.usage` rejects any id other than `app.current_user_id()` (error, not `false`).
 
-- [ ] Step 1: failing tests (`testdb`, `Now` fixed at 2026-12-13T10:00Z):
+- [ ] Step 1: proposed tests (written only when asked, each justified in the PR) (`testdb`, `Now` fixed at 2026-12-13T10:00Z):
   - `TestReserveFreeLimit`: free limit saves 3 (config override) → three `Reserve(saves,1)` true, fourth false; `usage.saves = 3`.
   - `TestReserveConcurrentAtLimit` (deploy gate): usage at `limit-1`; 20 goroutines `Reserve(saves,1)` → exactly 1 true; final `saves = limit`. Same for a paid user at daily `limit-1` with monthly room.
   - `TestReserveFirstRowRespectsLimit`: no usage row, limit 0 → false and no row inserted.

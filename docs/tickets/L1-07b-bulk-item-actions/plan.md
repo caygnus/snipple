@@ -13,7 +13,7 @@
 Split from L1-07 (part 2 of 2). Depends on: L1-07a · Blocks: L1-14 · Size: 1 h · Features: F10 (Clean-up mode, D48)
 
 **Files**
-- Modify: `server/internal/api/v1/items.go`, `server/internal/repository/postgres/items/queries.sql`, `server/internal/service/items/read_test.go` (bulk tests; the file comes from L1-07a)
+- Modify: `server/internal/api/v1/items/handlers.go`, `server/internal/repository/postgres/items/queries.sql`, `server/internal/service/items/read_test.go` (bulk tests; the file comes from L1-07a)
 
 **Interfaces**
 - Consumes: the `bulkItems` operation and its types from the Phase A contract (A-03); `listItems` from L1-07a (used by the tests); `jobs.SendReminder` from A-07; the items handlers' `rc *river.Client[pgx.Tx]` (L1-05).
@@ -26,6 +26,6 @@ Split from L1-07 (part 2 of 2). Depends on: L1-07a · Blocks: L1-14 · Size: 1 h
 
 Tests: `TestBulkArchiveRestore` (archive 3 → hidden from `listItems`; restore → back), `TestBulkIgnoresOthers` (B's id in the list → `done` excludes it, B's row untouched), `TestBulkMove` (2 active items + 1 archived item into A's folder → `done = 2`, two active links with `added_by = 'user'`; an item whose link to that folder is archived → link active again, counted; B's folder → 404), `TestBulkRemind` (archived item → skipped, `done` excludes it), `TestBulkRemindReturnsIds` (`remind`, `days: 7`, `item_ids = [a3, a1, a2, a1, b1]` (A's 3 items, a duplicate, B's 1) → `done = 3`, `reminder_ids` has 3 ids whose `app.reminders.item_id` are `[a3, a1, a2]` in that order, each of user A with `due_at` within 1 min of now + 7 days; `rivertest.RequireManyInsertedTx` finds 3 `jobs.SendReminder` jobs, one per reminder id, each with `ScheduledAt` equal to its `due_at`; an `archive` call → `reminder_ids` is `[]` in the JSON), `TestBulkLimit` (201 ids → 422).
 
-- [ ] Step 1: failing tests above. Step 2: `go test ./internal/service/items/ -run Bulk` → FAIL. Step 3: implement. Step 4: PASS.
+- [ ] Step 1: proposed tests (written only when asked, each justified in the PR) above. Step 2: `go test ./internal/service/items/ -run Bulk` → FAIL. Step 3: implement. Step 4: PASS.
 
 **Done when:** `cd server && go test ./internal/service/items/ -run Bulk -count=1` → `ok`.

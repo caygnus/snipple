@@ -35,7 +35,7 @@ type Query struct {
 }
 func (s Schema) Build(q Query) (sql string, args []any, err error) // rows: (id, score float8), best first
 func Terms(text string) []string // strings.ToValidUTF8(text, "") and NUL bytes removed, then whitespace split; empty and punctuation-only dropped by the SQL; at most 32
-var Module = fx.Module("hybridsearch")
+func Module() fx.Option { return fx.Module("hybridsearch") }
 ```
 
 ```go
@@ -45,7 +45,7 @@ package textclean // server/pkg/textclean: stdlib only, no fx.Module (a pure fun
 func Clean(s string) string { return strings.ReplaceAll(strings.ToValidUTF8(s, ""), "\x00", "") }
 ```
 
-`pkg/hybridsearch` may not import `pkg/textclean` (blocks import no other `pkg/*`), so `Terms` repeats the same two calls with a one-line comment naming `textclean.Clean`.
+`pkg/hybridsearch` may not import `pkg/textclean` (blocks import no other `pkg/*`), so `Terms` repeats the same two calls (name the duplication in the PR, no code comment).
 
 - Placeholders: `$1` is always `Owner`; then the terms in order (`$2` …); then the vector (keyword-less embedding mode: `$2`); then each `Cond`'s args in `Where` order. `Limit`, `Pool` and `K` are written as integer literals (they are ints, never user text).
 
@@ -54,7 +54,7 @@ func Clean(s string) string { return strings.ReplaceAll(strings.ToValidUTF8(s, "
 - Hybrid: two CTEs of `Pool` rows each, `row_number()` ranks, `sum(1.0/(K + r))` grouped by id, `order by score desc, id`; an empty vector side gives keyword order (legacy `hybrid` with no embeddings).
 - Every CTE has `d.<Owner> = $owner` (and `v.<VecOwner> = $owner`), `DocScope` (the vector CTE joins the docs table so it applies there too) plus every `Cond` (placeholders renumbered); identifiers come only from `Schema`, never from input.
 
-- [ ] Step 1: failing tests:
+- [ ] Step 1: proposed tests (written only when asked, each justified in the PR):
   - `builder_test.go` (no DB): `TestBuildKeywordParams` (`"ramen tokyo"` → SQL contains `plainto_tsquery('simple', $2) || plainto_tsquery('simple', $3)` and args hold the terms verbatim); `TestBuildRenumbersConds` (two `Cond`s with `?` → `$n` in order); `TestTermsCap` (40 words → 32); `TestTermsCleans` (`Terms("a\x00b \xff\xfe c")` → `["ab", "c"]`); `TestBuildDefaults` (`Pool: 0, K: 0` hybrid → SQL has `limit 50` and `60 + r`; `Limit: 0` → error); `TestBuildEmbeddingParams` (mode embedding, two `Cond`s → owner `$1`, vector `$2`, conds `$3`, `$4`); `textclean_test.go` `TestClean` (`"a\x00b"` → `"ab"`; `"ok \xff\xfeपोहे"` → `"ok पोहे"`; valid text unchanged); `TestBuildHybridShape` (golden SQL with `limit 50` twice and `1.0 / (60 + r)`).
   - `pg_test.go` (skips without `HYBRIDSEARCH_TEST_DATABASE_URL`; CI points it at the local Supabase owner URL and the test creates and drops its own schema `hybridsearch_test` with a docs and a vecs table, so no Snipple tables are used): `TestKeywordHostileInput` (each of `'`, `a & b`, `foo:*`, `!x`, `a <-> b`, `\`, `)(`, `"; DROP`, `...`, 500 × `|`, `a\x00b`, `\xff\xfe` executes without error); `TestKeywordOrSemantics` ("stripe ramen" finds both docs); `TestKeywordDevanagari` ("पाककृती" finds "मराठी पाककृती पोहे"); `TestHybridRRF` (a doc first in keyword and third in vectors outranks one only in vectors; ids unique; ≤ limit); `TestOwnerScoped` (owner B's matching doc never returned for owner A in any mode); `TestDocScopeApplied` (a doc excluded by `DocScope` never returned in any mode, including the vector side).
 - [ ] Step 2: FAIL. Step 3: implement. Step 4: `go test ./pkg/hybridsearch/ ./pkg/textclean/` → PASS; depguard clean.

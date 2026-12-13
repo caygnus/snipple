@@ -14,10 +14,10 @@ Depends on: L3-03a, L3-03b, L3-05a, L3-05b · Blocks: L3-07b, L3-10 · Parallel 
 
 **Files**
 - Create `server/internal/service/telegram/poller.go`, `server/internal/service/telegram/poller_test.go`.
-- Modify `server/internal/service/telegram/module.go`.
+- Modify `server/internal/app/services.go`.
 
 **Interfaces**
-- `newPoller(cfg *config.Configuration, h *Handler, s *Sender, an *analytics.Client, logger *zap.Logger) app.Background` returns `newPollerWithURL(cfg, h, s, an, logger, "")`. Provided with `fx.Provide(fx.Annotate(newPoller, fx.ResultTags(`group:"background"`)))` in `module.go`. Only `app.WorkerModule` consumes that group, so fx never builds the poller in api mode. `*Handler` (L3-05a) and `*Sender` (L3-03b) are already provided there.
+- `newPoller(cfg *config.Configuration, h *Handler, s *Sender, an *analytics.Client, logger *zap.Logger) app.Background` returns `newPollerWithURL(cfg, h, s, an, logger, "")`. Provided with adding `newPoller` to `provideBackground` (`internal/app/services.go`). Only `app.WorkerModule` consumes that group, so fx never builds the poller in api mode. `*Handler` (L3-05a) and `*Sender` (L3-03b) are already provided there.
 - `newPollerWithURL(cfg *config.Configuration, h *Handler, s *Sender, an *analytics.Client, logger *zap.Logger, serverURL string) *poller`. `""` means the library default URL. Tests call it with `api.URL()` and get the concrete `*poller`, so they can overwrite fields before `Start`.
 - `type poller struct { cfg *config.Configuration; h *Handler; s *Sender; tr tracker; logger *zap.Logger; serverURL string; now func() time.Time; mu sync.Mutex; lastCapture time.Time; cancel context.CancelFunc; done chan struct{} }`. `tr` holds `an` behind L3-05a's `tracker` interface; `now` defaults to `time.Now`.
 - `Start(ctx)`:
@@ -25,7 +25,7 @@ Depends on: L3-03a, L3-03b, L3-05a, L3-05b · Blocks: L3-07b, L3-10 · Parallel 
   - Otherwise build a receive-only `bot.New(token, bot.WithSkipGetMe(), [bot.WithServerURL(url) when set], bot.WithDefaultHandler(p.onUpdate), bot.WithErrorsHandler(p.onError), bot.WithAllowedUpdates(bot.AllowedUpdates{"message"}), bot.WithNotAsyncHandlers())`. Receiving is snipple-specific, so it stays in the domain package; every reply goes out through `*Sender` and the block.
   - Start `go b.Start(pollCtx)`. `pollCtx` comes from `context.Background()` with its own cancel, not from fx's start context, which has a timeout.
   - Log `telegram_poller_started`.
-  - `WithNotAsyncHandlers` keeps updates in order, so a note typed right after a link lands on that link, as the legacy single loop did. Saves are a DB insert plus an enqueue, so this is fast. **shortcut:** a slow `/find` (rerank) delays other chats' updates by a few seconds. Switch to per-chat ordering if there are more than ~50 active chats.
+  - `WithNotAsyncHandlers` keeps updates in order, so a note typed right after a link lands on that link, as the legacy single loop did. Saves are a DB insert plus an enqueue, so this is fast. **Known limit (state it in the PR):** a slow `/find` (rerank) delays other chats' updates by a few seconds. Switch to per-chat ordering if there are more than ~50 active chats.
 - `Stop(ctx)`: cancel `pollCtx` at once. Every request and every backoff wait uses that context, so the open long poll aborts at once instead of running out its timeout, and the deploy overlap stays short. Then wait for the `b.Start` goroutine or for `ctx` to end.
 - `onUpdate(ctx, b, u)`:
   - Skip when `u.Message == nil`, `From == nil`, or `messageText == ""`.
@@ -35,7 +35,7 @@ Depends on: L3-03a, L3-03b, L3-05a, L3-05b · Blocks: L3-07b, L3-10 · Parallel 
 - `onError(err)`: log `telegram_poll_failed` at `error` level with `error = strings.ReplaceAll(err.Error(), token, "<token>")`. Also `p.tr.CaptureError` the redacted error (`errors.New(redacted)`) with `{"component": "telegram_poller"}`, but only when `p.now().Sub(p.lastCapture) >= time.Minute` (then set `lastCapture`, under `mu`), so an outage doesn't flood PostHog. A redaction test asserts the captured error has no token either. (The 409 branch, `telegram_poll_conflict`, is L3-07b.)
 - **Backoff:** v1.31.1's `getUpdates` loop already backs off, from 100 ms doubling to a 5 s cap, honours `retry_after` on a 429, and resets after a good batch. We rely on that instead of porting legacy `_loop`'s 2 s → 60 s schedule. At most 12 calls a minute during an outage is harmless, and the tests below pin recovery instead of exact sleeps.
 
-- [ ] **Step 1: Failing tests** (`telegramtest` from L3-03a, serving both the poller and the block's `Config.ServerURL`; `s := NewSender(cfg, pool, tgSender, logger)` with `tgSender` from `tgnotify.New(tgnotify.Config{Token: tok, ServerURL: api.URL()})`; `p := newPollerWithURL(cfg, h, s, analytics.Nop(), logger, api.URL())`, then `p.tr = &recTracker{}`; the poller is started and stopped in each test; `testdb` user linked to chat 1, `FakeSaver` with `PanicOn: "https://a.com/boom"` where a test needs a panic). Ported from the `_loop` tests:
+- [ ] **Step 1: proposed tests** (written only when asked, each justified in the PR) (`telegramtest` from L3-03a, serving both the poller and the block's `Config.ServerURL`; `s := NewSender(cfg, pool, tgSender, logger)` with `tgSender` from `tgnotify.New(tgnotify.Config{Token: tok, ServerURL: api.URL()})`; `p := newPollerWithURL(cfg, h, s, analytics.Nop(), logger, api.URL())`, then `p.tr = &recTracker{}`; the poller is started and stopped in each test; `testdb` user linked to chat 1, `FakeSaver` with `PanicOn: "https://a.com/boom"` where a test needs a panic). Ported from the `_loop` tests:
   - `TestLoopSendsProgressThenReply`: update `https://a.com/ok` → the fake's `Sent()` texts are `["Saving...", "Saved: https://a.com/ok"]`, in order.
   - `TestLoopSurvivesFailedProgressNote`: `FailNext("sendMessage", 500, "", 0)` → sent is `["Saved: https://a.com/ok"]` and the saver has 1 call.
   - `TestLoopReportsErrorsAndContinues`: two updates, `https://a.com/boom` then `https://a.com/ok`; the saver panics on the first → sent is `["Saving...", "Something went wrong saving that, try again", "Saving...", "Saved: https://a.com/ok"]`.
