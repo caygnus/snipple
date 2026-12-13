@@ -104,10 +104,11 @@ const tiles = {
   </section>
 
   <section class="sec s88 works">
-    <div class="in">
-      <div class="cap center">Works with anything you can share a link from</div>
-      <div class="works-row">
-        {apps.map((a) => <span>{a}</span>)}
+    <div class="cap center">Works with anything you can share a link from</div>
+    <div class="strip">
+      <div class="strip-track">
+        <ul>{apps.map((a) => <li>{a}</li>)}</ul>
+        <ul class="strip-dup" aria-hidden="true">{apps.map((a) => <li>{a}</li>)}</ul>
       </div>
     </div>
   </section>
