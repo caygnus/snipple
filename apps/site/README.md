@@ -1,6 +1,6 @@
 # @snipple/site
 
-The marketing site: landing, pricing, docs and blog. Static [Astro](https://astro.build), no API calls, no cookies, no third-party scripts (fonts are bundled from npm).
+The marketing site: landing, pricing, docs and blog. Static [Astro](https://astro.build), no API calls, no cookies, no third-party scripts (fonts are bundled from npm). The only script is a few lines inline that remember the light or dark choice in `localStorage`; the page is light by default and works without it.
 
 ```sh
 bun run --cwd apps/site dev          # http://localhost:4321
