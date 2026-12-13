@@ -133,10 +133,11 @@ func serve() {
 			return
 		}
 		iss, _ := tok.Issuer()
+		exp, _ := tok.Expiration()
 		aud, _ := tok.Audience()
 		var clientID string
 		_ = tok.Get("client_id", &clientID)
-		fmt.Printf("token iss=%s aud=%v client_id=%q exp=%v\n", iss, aud, clientID, tok.Expiration())
+		fmt.Printf("token iss=%s aud=%v client_id=%q exp=%v\n", iss, aud, clientID, exp)
 		mcpHandler.ServeHTTP(w, r)
 	})
 	mux.HandleFunc("/.well-known/oauth-protected-resource", func(w http.ResponseWriter, _ *http.Request) {
