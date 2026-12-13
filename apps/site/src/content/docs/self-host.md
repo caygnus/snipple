@@ -14,9 +14,10 @@ AI Gateway key with transcription turned on. A Telegram bot token is optional.
 
 1. In Supabase, turn on Google and magic-link sign-in, the OAuth 2.1 server, and
    dynamic client registration (Claude and ChatGPT sign in through it).
-2. Copy `deploy/.env.example` to `deploy/.env`. Set `BILLING=off` and
-   `SITE_DOMAIN=<your-domain>`, and point `DATABASE_URL` at Supabase's session
-   pooler (port 5432), not the transaction pooler.
+2. Copy `deploy/.env.example` to `deploy/.env`. Set `SNIPPLE_BILLING=off` and
+   `SITE_DOMAIN=<your-domain>`. Point `SNIPPLE_DATABASE_URL` (the `app_rw` role)
+   and `SNIPPLE_MIGRATE_DATABASE_URL` (the `postgres` role) at Supabase's
+   session pooler (port 5432), not the transaction pooler, with their passwords.
 3. From the repo root, run the migrations, then start the stack:
 
    ```sh
