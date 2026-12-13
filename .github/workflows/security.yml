@@ -2,6 +2,10 @@ name: security
 
 on:
   pull_request:
+    paths:
+      - .github/**
+      - server/go.mod
+      - server/go.sum
   push:
     branches: [main]
   schedule:
