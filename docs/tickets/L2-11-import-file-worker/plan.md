@@ -49,10 +49,11 @@ Depends on: L2-10 · Blocks: L2-14 · Parallel with: L2-12, L2-13a–c · Size: 
      - Collections:
 
        ```sql
-       insert into app.collections (user_id, name, origin) select @user_id, n, 'import' from unnest(@names::text[]) n
+       insert into app.collections (id, user_id, name, origin) select t.id, @user_id, t.n, 'import' from unnest(@ids::text[], @names::text[]) as t(id, n)
          on conflict (user_id, lower(name)) where record_status = 'active' do nothing
        ```
 
+       `@ids` holds one `types.GenerateUIDWithPrefix(types.PrefixFolder)` id per name (the id is unused when the row already exists).
        The conflict target is A-04's active-name index `(user_id, lower(name)) where record_status = 'active'`. `@names` is deduped in memory by `strings.ToLower` first (the first spelling wins). Then read the ids back: `select id, lower(name) from app.collections where user_id = @user_id and lower(name) = any(@lowered_names) and record_status = 'active'`, and link each post's collections by their lower-cased name, so an existing `recipes` takes the export's `Recipes`.
      - Links: item ids come from `select id, canonical_url from app.items where canonical_url = any(@c) and record_status = 'active'`. Then `insert into app.collection_items (collection_id, item_id, user_id) … on conflict (collection_id, item_id) do nothing`, so an archived link stays archived.
      - Finally `update imports set status='running', total=<inserted>`.

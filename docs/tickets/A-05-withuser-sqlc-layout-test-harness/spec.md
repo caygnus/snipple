@@ -24,7 +24,7 @@ Every user query must run inside one helper that sets the user for RLS. Every la
 - `testdb` reads the owner URL, API URL, anon key and service key from `supabase status -o env` and exposes the keys on `Env` (A-07b's api-graph test and A-09's anon test use them).
 - `testdb` does not migrate: when `app.users` is missing it fails with "schema not migrated: run bun run db:reset".
 - When the local Supabase is down, `testdb` skips with a clear message, but fails when `CI=true`.
-- `sqlc.yaml`: one entry per lane package, `pgx/v5`, `emit_interface: true` (so each `dbgen` has `querier.go`), `uuid` → `github.com/google/uuid.UUID` (nullable → `NullUUID`), `vector` / `extensions.vector` → `pgvector-go.Vector`.
+- `sqlc.yaml`: one entry per lane package, `pgx/v5`, `emit_interface: true` (so each `dbgen` has `querier.go`), `uuid` → `github.com/google/uuid.UUID` (nullable → `NullUUID`; only user ids and `devices.id` are `uuid` columns, since entity ids are `text` and come out as Go `string` with no override, decision 55), `vector` / `extensions.vector` → `pgvector-go.Vector`.
 - The `server` `gen` script becomes `go tool sqlc generate && go run ./cmd/snipple openapi`.
 - A placeholder `queries.sql` (`-- name: Ping :one`) in each of the 17 lane packages, so `bun run gen` makes all 17 `dbgen` packages.
 

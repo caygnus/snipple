@@ -27,9 +27,9 @@ The weekly digest brings back up to 5 saves the user forgot. Older, never-opened
 
 ## Gives
 
-- `pick(cands []candidate, now time.Time, w weights, r *rand.Rand, n int) []uuid.UUID`
+- `pick(cands []candidate, now time.Time, w weights, r *rand.Rand, n int) []string`
 - `type weights struct{ Ka, Ko, Ks float64 }`, `var defaultWeights = weights{2, 1, 2}`, `parseWeights(s string) weights`, `weight(c candidate, now time.Time, w weights) float64`, `seedFor(now time.Time, userID uuid.UUID) *rand.Rand`
-- `candidate{ID uuid.UUID; SavedAt time.Time; Opened bool; Related float64}`
+- `candidate{ID string; SavedAt time.Time; Opened bool; Related float64}`
 - sqlc query `DigestCandidates` in `server/internal/repository/resurface/queries.sql`
 
 ## Uses

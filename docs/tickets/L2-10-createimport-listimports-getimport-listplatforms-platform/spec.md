@@ -20,7 +20,7 @@ The import screen needs to upload an export, see which platform it came from, an
   1. Sniff the first 512 bytes: zip, JSON/NDJSON or CSV text, else 415 `unsupported_file`. The part's `Content-Type` is ignored (a LinkedIn CSV sent as `application/vnd.ms-excel` is accepted).
   2. `detect` the platform; nothing found → 422 `unrecognised_export`, with no row and no file left behind. Sniffing and `detect` read the part through `io.ReaderAt` (`multipart.File` implements it), which leaves the read offset at 0, so nothing is written before detection succeeds and `store.Put` still gets the whole file.
   3. 3 or more active imports in `uploaded|parsing|running` → 429 `too_many_imports`.
-  4. Store the upload at `imports/<id>/upload` (≤100 MB) with a `uuid.NewV7()` id. `media.ErrTooLarge` → delete `imports/<id>/` and answer 413 `file_too_large`, with no row.
+  4. Store the upload at `imports/<id>/upload` (≤100 MB) with an `types.GenerateUIDWithPrefix(types.PrefixImport)` id. `media.ErrTooLarge` → delete `imports/<id>/` and answer 413 `file_too_large`, with no row.
   5. In one `WithUser` tx, insert the import (`platform`, `format`, `filename` base ≤200 runes or `"export"`, `upload_path`) and an `ImportFile` job; on error delete `imports/<id>/`.
   6. After commit, track `import_started` with exactly `{platform, format}`. Respond 202.
 - `detect`: in a zip, the first entry (by its full path, `zip.File.Name`) any adapter's `ExportParser.Detect` matches wins; a single file is checked by its stored name (the part's base file name, ≤200 runes, else `"export"`; the same name L2-11's `limitFS` exposes) and head; else a `snipple.post.v1` file → `("snipple", "snipple.post.v1")`; else `ErrUnrecognised`. The `platform` form field is used only as the plan allows.

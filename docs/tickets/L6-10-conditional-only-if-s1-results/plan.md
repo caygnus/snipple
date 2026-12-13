@@ -20,11 +20,11 @@ On no-go, claude.ai and ChatGPT move to post-v1, and Claude Desktop and Claude C
 
 **Interfaces:**
 - Contract (in `ops_find.go`, A-03's conventions; the routes A-03 pre-named):
-  - `listTokens` GET `/v1/tokens` → 200 `ApiToken[]`; `createToken` POST `/v1/tokens` `{name: string (minLength 1, maxLength 100)}` → 201 `CreatedApiToken`; `revokeToken` DELETE `/v1/tokens/{id}` (uuid) → 204; all `Security: bearer`.
-  - `ApiToken {id: uuid, name, created_at: date-time, last_used_at?: date-time}`; `CreatedApiToken {id: uuid, name, token}` (snake_case JSON).
+  - `listTokens` GET `/v1/tokens` → 200 `ApiToken[]`; `createToken` POST `/v1/tokens` `{name: string (minLength 1, maxLength 100)}` → 201 `CreatedApiToken`; `revokeToken` DELETE `/v1/tokens/{id}` (a `tok_` id) → 204; all `Security: bearer`.
+  - `ApiToken {id: string (a `tok_` id, decision 55), name, created_at: date-time, last_used_at?: date-time}`; `CreatedApiToken {id: string (a `tok_` id), name, token}` (snake_case JSON).
   - `api.Handlers` gains `ListTokens`, `CreateToken`, `RevokeToken`; `api.OperationIDs()` gains `listTokens`, `createToken`, `revokeToken`; the contract then has 44 operations.
-  - A-09 `isolation_test.go`: the fixture builder gains `"api_tokens"`: `insert into app.api_tokens (user_id, name, token_hash) values ($1, 'x', sha256(gen_random_uuid()::text::bytea))`.
-- Table `app.api_tokens`: `id uuid pk default app.uuid_v7()` (D11), `user_id` (→ `app.users` on delete cascade), `name text not null check (length(name) between 1 and 100)`, `token_hash bytea not null unique`, `record_status text not null default 'active' check (record_status in ('active','archived'))` (revoking archives, per decision 37), `created_at timestamptz not null default now()`, `last_used_at timestamptz`, `metadata jsonb not null default '{}'` (decision 44). RLS plus the owner policy `api_tokens_owner`.
+  - A-09 `isolation_test.go`: the fixture builder gains `"api_tokens"` (`$1` = `types.GenerateUIDWithPrefix(types.PrefixToken)`, `$2` = the user): `insert into app.api_tokens (id, user_id, name, token_hash) values ($1, $2, 'x', sha256(gen_random_uuid()::text::bytea))`.
+- Table `app.api_tokens`: `id text primary key` (no default: Go supplies the `tok_` id) (decision 55), `user_id` (→ `app.users` on delete cascade), `name text not null check (length(name) between 1 and 100)`, `token_hash bytea not null unique`, `record_status text not null default 'active' check (record_status in ('active','archived'))` (revoking archives, per decision 37), `created_at timestamptz not null default now()`, `last_used_at timestamptz`, `metadata jsonb not null default '{}'` (decision 44). RLS plus the owner policy `api_tokens_owner`.
 - Lookup function:
 ```sql
 create function app.user_for_api_token(p_hash bytea) returns uuid

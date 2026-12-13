@@ -141,7 +141,7 @@ After A-14, shared files (the list in the Phase A plan, section "Shared files") 
 | D7 | The Android share sheet sends the shared URL and text only; the phone does not fetch post metadata itself. |
 | D8 | Quota hard limits on saves, audio seconds and asks; AI tokens are recorded, not limited (the global daily spend cap still bounds cost). |
 | D9 | Models (architecture decision 17): Haiku 5.5 for understand and rerank, Sonnet 5.5 for Ask, all env vars. |
-| D11 | Ids are UUIDv7: `app.uuid_v7()` as the column default, `uuid.NewV7()` from `github.com/google/uuid` in Go (this also approves `google/uuid`). Supabase user ids stay as they are. |
+| D11 | Ids were to be UUIDv7 (this still approves `github.com/google/uuid`, for user ids). Decision 55 sets the format: entity ids are `<prefix>_<ulid>` `text` ids (no column default, `types.GenerateUIDWithPrefix(types.Prefix<Kind>)` in Go). Supabase user ids stay uuids. |
 | D12 | Telegram: a plain-text note or `/remind` attaches to the newest save from any source (legacy behaviour); the bot works in private chats only. |
 | D13 | Public folder pages (`/c/<slug>`) may be indexed by search engines. |
 | D14 | The monthly quota reset requeues over-quota live saves only; an upgrade requeues everything, imports included. |

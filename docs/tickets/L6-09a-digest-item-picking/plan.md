@@ -14,7 +14,7 @@ Split from L6-09 (sending is L6-09b, the read and opened endpoints L6-09c). Depe
 **Files:** create `server/internal/service/resurface/{pick.go,pick_test.go,digest_test.go}`; modify `server/internal/repository/resurface/queries.sql`.
 
 **Interfaces:**
-- `pick(cands []candidate, now time.Time, w weights, r *rand.Rand, n int) []uuid.UUID`, where `candidate{ID uuid.UUID; SavedAt time.Time; Opened bool; Related float64}` (`math/rand/v2`).
+- `pick(cands []candidate, now time.Time, w weights, r *rand.Rand, n int) []string`, where `candidate{ID string; SavedAt time.Time; Opened bool; Related float64}` (`math/rand/v2`).
 - `type weights struct{ Ka, Ko, Ks float64 }`; `var defaultWeights = weights{2, 1, 2}`; `parseWeights(s string) weights` (`strings.Split(s, ",")`, exactly 3 parts, each `strconv.ParseFloat` with `0 ≤ v ≤ 10`, else `defaultWeights`); `weight(c candidate, now time.Time, w weights) float64`; `seedFor(now time.Time, userID uuid.UUID) *rand.Rand` returns `rand.New(rand.NewPCG(uint64(now.UnixNano()), binary.BigEndian.Uint64(userID[8:])))`.
 - `DigestCandidates` (sqlc, runs inside `WithUser`):
 ```sql
@@ -35,7 +35,7 @@ order by i.id;
   - `o = 1` if never opened, else 0
   - `s = clamp((related − 0.3) / 0.5, 0, 1)`
 
-  With the default, `w` runs from 1 to 6. Selection is weighted without replacement (Efraimidis–Spirakis): `key = (1 − r.Float64())^(1/w)`, and the `n` largest keys win. Candidates arrive sorted by id, so a fixed seed gives a fixed pick. Production seeds with `seedFor(now, userID)` (a UUIDv7 starts with its timestamp, so the random tail is the useful seed).
+  With the default, `w` runs from 1 to 6. Selection is weighted without replacement (Efraimidis–Spirakis): `key = (1 − r.Float64())^(1/w)`, and the `n` largest keys win. Candidates arrive sorted by id, so a fixed seed gives a fixed pick. Production seeds with `seedFor(now, userID)` (the user id is a UUIDv7 and starts with its timestamp, so the random tail is the useful seed).
   - Items saved in the last 7 days and items shown in the last 8 weeks are excluded. Such items aren't "resurfacing", and repeats week after week feel broken.
 
 - [ ] **Step 1: Failing tests:**

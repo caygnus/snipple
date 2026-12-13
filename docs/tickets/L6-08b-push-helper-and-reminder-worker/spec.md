@@ -30,7 +30,7 @@ A reminder that falls due must reach the phone as a push and the user's Telegram
 
 - `fcmConfig(cfg *config.Configuration) fcm.Config`.
 - `notifier` with `(n *notifier) pushAll(ctx, userID uuid.UUID, m notify.Message) (delivered int, err error)`; `newNotifier(push *fcm.Sender, tg ports.TelegramSender, pool *pgxpool.Pool, an *analytics.Client, logger *zap.Logger) *notifier`.
-- `pushMessage(kind string, id uuid.UUID, title, body, link string) notify.Message`.
+- `pushMessage(kind string, id string, title, body, link string) notify.Message`.
 - `SendReminderWorker` and its give-up pattern, which L6-09b reuses.
 
 ## Uses

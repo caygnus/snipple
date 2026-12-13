@@ -21,18 +21,18 @@ Split from A-07 (part 1 of 2; A-07b is the modules, HTTP and worker wiring and t
 
 | Type | `Kind()` | Fields | Queue / priority | Worker owner |
 |---|---|---|---|---|
-| `ProcessItem` | `process_item` | `UserID, ItemID uuid.UUID; Depth string` (`text`/`full`); `Live bool` | `live` p1 when `Live`, else `bulk` p3 (imports, requeues) | Lane 1 |
-| `FetchItem` | `fetch_item` | `UserID uuid.UUID; ItemIDs []uuid.UUID` (1, or ≤50 YouTube ids of one user); `Want string` (`metadata`/`media`/`prepare`); `Live bool` | `fetch`; p1 when `Live`, else p3 | Lane 2 |
-| `ImportFile` | `import_file` | `UserID, ImportID uuid.UUID` | `bulk` | Lane 2 |
+| `ProcessItem` | `process_item` | `UserID uuid.UUID; ItemID string; Depth string` (`text`/`full`); `Live bool` | `live` p1 when `Live`, else `bulk` p3 (imports, requeues) | Lane 1 |
+| `FetchItem` | `fetch_item` | `UserID uuid.UUID; ItemIDs []string` (1, or ≤50 YouTube ids of one user); `Want string` (`metadata`/`media`/`prepare`); `Live bool` | `fetch`; p1 when `Live`, else p3 | Lane 2 |
+| `ImportFile` | `import_file` | `UserID uuid.UUID; ImportID string` | `bulk` | Lane 2 |
 | `ImportTick` | `import_tick` | none; periodic 30 s | `periodic` | Lane 2 |
-| `DeepenItem` | `deepen_item` | `UserID, ItemID uuid.UUID` | `live` p2 | Lane 1 |
-| `Reembed` | `reembed` | `UserID uuid.UUID; ItemIDs []uuid.UUID` (empty = all the user's items) | `bulk` | Lane 1 |
+| `DeepenItem` | `deepen_item` | `UserID uuid.UUID; ItemID string` | `live` p2 | Lane 1 |
+| `Reembed` | `reembed` | `UserID uuid.UUID; ItemIDs []string` (empty = all the user's items) | `bulk` | Lane 1 |
 | `MediaSweep` | `media_sweep` | none; periodic 1 h | `periodic` | Lane 2 |
-| `TelegramItemReady` | `telegram_item_ready` | `UserID, ItemID uuid.UUID` | `live` p1 | Lane 3 |
+| `TelegramItemReady` | `telegram_item_ready` | `UserID uuid.UUID; ItemID string` | `live` p1 | Lane 3 |
 | `OpsAlerts` | `ops_alerts` | none; periodic 5 min | `periodic` | Lane 3 |
 | `DigestTick` | `digest_tick` | none; periodic hourly at :00 | `periodic` | Lane 6 |
 | `WeeklyDigest` | `weekly_digest` | `UserID uuid.UUID` | `live` p4 | Lane 6 |
-| `SendReminder` | `send_reminder` | `UserID, ReminderID uuid.UUID`; inserted with `ScheduledAt = due_at` | `live` p2 | Lane 6 |
+| `SendReminder` | `send_reminder` | `UserID uuid.UUID; ReminderID string`; inserted with `ScheduledAt = due_at` | `live` p2 | Lane 6 |
 | `MonthlyQuotaReset` | `monthly_quota_reset` | none; periodic daily 00:05 UTC, acts on day 1 | `periodic` | Lane 7 |
 | `RequeueOverQuota` | `requeue_over_quota` | `UserID uuid.UUID` | `bulk` | Lane 7 |
 
@@ -80,13 +80,13 @@ var ErrAIPermanent = errors.New("ai permanent failure")             // wrapped w
 
 type SearchParams struct {
     Query string; Mode string; Limit int
-    Platforms []string; Author, Tag string; CollectionID *uuid.UUID; From, To *time.Time
+    Platforms []string; Author, Tag string; CollectionID *string; From, To *time.Time
 }
 type SearchResult struct { Items []dto.ItemCard; Scores []float64; ModeUsed string; FellBackToKeyword bool }
 type Searcher interface { // Lane 1 (search)
     Search(ctx context.Context, userID uuid.UUID, p SearchParams) (SearchResult, error)
     // Related: up to n nearest items saved before itemID (exact cosine); empty when itemID has no embedding yet.
-    Related(ctx context.Context, userID, itemID uuid.UUID, n int) ([]dto.ItemCard, error)
+    Related(ctx context.Context, userID uuid.UUID, itemID string, n int) ([]dto.ItemCard, error)
 }
 
 type SaveRequest struct { // CreateItemRequest's fields (A-03), plus Note for callers that build no SavedPost note (Telegram)
@@ -94,9 +94,9 @@ type SaveRequest struct { // CreateItemRequest's fields (A-03), plus Note for ca
     Source       string     // app | extension | telegram
     ThumbnailURL string
     Note         string     // non-empty wins over Post.Note (A-04 mapping)
-    CollectionID *uuid.UUID // optional: file the item into this folder
+    CollectionID *string // optional: file the item into this folder
 }
-type SaveResult struct { ItemID uuid.UUID; Duplicate, Requeued bool; Status, Title string }
+type SaveResult struct { ItemID string; Duplicate, Requeued bool; Status, Title string }
 type ItemSaver interface { // Lane 1 (items); same path as POST /v1/items
     SaveURL(ctx context.Context, userID uuid.UUID, r SaveRequest) (SaveResult, error)
 }
@@ -111,8 +111,8 @@ type TelegramSender interface { // Lane 3; (false, nil) when the user has no lin
 ```
 
 - `portstest` (one shape for every fake: exported `Calls` recorded in order, scripted results and errors as exported fields set before use; a `sync.Mutex` makes each fake safe across goroutines; read `Calls` after the code under test returns):
-  - `FakeSaver{Calls []SaveCall; ErrFor map[string]error; PanicOn string; Result ports.SaveResult}` with `SaveCall{UserID uuid.UUID; Req ports.SaveRequest}`: `ErrFor` is keyed by `Req.Post.URL`; `PanicOn` is a URL whose call panics (to test recover paths); otherwise returns `Result`, or when `Result.ItemID` is zero, `SaveResult{ItemID: uuid.NewV7(), Status: "queued"}`.
-  - `FakeSearcher{Calls []SearchCall; Results []ports.SearchResult; Err error; RelatedCalls []RelatedCall; Related []dto.ItemCard}` with `SearchCall{UserID uuid.UUID; Params ports.SearchParams}`, `RelatedCall{UserID, ItemID uuid.UUID; N int}`: call i returns `Results[i]` (the last one repeats; zero value when empty) or `Err`; `Related` returns at most `N` of `Related`.
+  - `FakeSaver{Calls []SaveCall; ErrFor map[string]error; PanicOn string; Result ports.SaveResult}` with `SaveCall{UserID uuid.UUID; Req ports.SaveRequest}`: `ErrFor` is keyed by `Req.Post.URL`; `PanicOn` is a URL whose call panics (to test recover paths); otherwise returns `Result`, or when `Result.ItemID` is empty, `SaveResult{ItemID: types.GenerateUIDWithPrefix(types.PrefixItem), Status: "queued"}`.
+  - `FakeSearcher{Calls []SearchCall; Results []ports.SearchResult; Err error; RelatedCalls []RelatedCall; Related []dto.ItemCard}` with `SearchCall{UserID uuid.UUID; Params ports.SearchParams}`, `RelatedCall{UserID uuid.UUID; ItemID string; N int}`: call i returns `Results[i]` (the last one repeats; zero value when empty) or `Err`; `Related` returns at most `N` of `Related`.
   - `FakeAI{CompleteCalls []ports.CompleteRequest; Responses []ports.CompleteResponse; CompleteErr error; EmbedCalls [][]string; EmbedErr error; Transcript ports.Transcript; TranscribeCalls []string; TranscribeErr error}`: `Complete` returns `Responses[i]` (last repeats) or `CompleteErr`; `Embed` is deterministic (SHA-256 of each text expanded to 1024 floats, normalised to unit length) unless `EmbedErr`; `Transcribe` records the path and returns `Transcript` or `TranscribeErr`.
   - `FakeQuota{Calls []QuotaCall; Refuse map[ports.QuotaKind]bool; Err error}` with `QuotaCall{UserID uuid.UUID; Kind ports.QuotaKind; N int64; Record bool}`: `Reserve` returns `!Refuse[kind]` or `Err`; `Record` never refuses.
   - `FakeBilling{Calls []uuid.UUID; Err error}`.

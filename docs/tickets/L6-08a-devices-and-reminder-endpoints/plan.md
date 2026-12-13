@@ -19,7 +19,7 @@ Split from L6-08 (the push helper and reminder worker are L6-08b). Depends on: L
   - Exactly one of `days` or `due_at` must be given, else 422 `days_or_due_at`.
   - `due = now + days×24h`, or `due_at`, which must satisfy `now < due_at ≤ now + 366 days`, else 422 `invalid_due_at`.
   - Inside one `WithUser` tx: load the active item (404 if not visible or archived, which covers Review Focus 1), insert the reminder, then `rc.InsertTx(ctx, tx, jobs.SendReminder{UserID, ReminderID}, &river.InsertOpts{ScheduledAt: due})`.
-  - Returns 201 Reminder (its `item` from `items.Cards(ctx, tx, []uuid.UUID{itemID})[0]`). `an.Track(ctx, user, "reminder_set", map[string]any{"source": "app"})` (Lane 3 tracks `source: "telegram"` for `/remind`). Logs `reminder_created` with `reminder_id`, `item_id` and `days_ahead`.
+  - Returns 201 Reminder (its `item` from `items.Cards(ctx, tx, []string{itemID})[0]`). `an.Track(ctx, user, "reminder_set", map[string]any{"source": "app"})` (Lane 3 tracks `source: "telegram"` for `/remind`). Logs `reminder_created` with `reminder_id`, `item_id` and `days_ahead`.
 - `listReminders`: query `ListReminders` (`select r.id, r.item_id, r.due_at, r.sent_at from app.reminders r join app.items i on i.id = r.item_id where r.sent_at is null and r.record_status = 'active' and i.record_status = 'active' order by r.due_at, r.id`), then `items.Cards(ctx, tx, itemIDs)` (L1-01) in the same tx; a reminder whose card is missing is dropped.
 - `deleteReminder`: archives the active reminder; 0 rows → 404; logs `reminder_deleted`.
 - `registerDevice`: `select app.claim_device($1)` inside `WithUser` → 204 (reactivates an archived token row).

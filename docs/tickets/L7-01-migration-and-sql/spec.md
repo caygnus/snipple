@@ -54,5 +54,5 @@ Billing needs a few columns, functions and queries before any handler can run. T
 
 - Lane overview: [docs/plans/lane-7-billing.md](../../plans/lane-7-billing.md)
 - Plan: [plan.md](plan.md)
-- docs/architecture.md: "Billing and quotas", "Data model (schema `app`)", "Tenant isolation (applies to every component)"; decisions 6, 30 (SECURITY DEFINER for cross-user work), 32 (UUIDv7), 37 (soft delete).
+- docs/architecture.md: "Billing and quotas", "Data model (schema `app`)", "Tenant isolation (applies to every component)"; decisions 6, 30 (SECURITY DEFINER for cross-user work), 32 (UUIDv7; its id format is superseded by 55), 37 (soft delete).
 - docs/plans/README.md: D14.

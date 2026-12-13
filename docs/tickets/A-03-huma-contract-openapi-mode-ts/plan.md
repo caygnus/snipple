@@ -58,7 +58,7 @@ Item         = ItemCard + {canonical_url, source, external_id?, published_at?, e
               card?: LinkCard, quote?: PostRef, in_reply_to?: PostRef}   # source fields from the SavedPost (D43); `tags` stays the AI tags
 ItemDetail   = Item + {related: ItemCard[]}            # 3 nearest earlier saves; [] until the item has an embedding
 CreateItemRequest = Go struct { sources.SavedPost (anonymous, embedded); Source string `json:"source,omitempty" enum:"app,extension,telegram" default:"app"`;
-              ThumbnailURL string `json:"thumbnail_url,omitempty" maxLength:"2048"`; CollectionID *uuid.UUID `json:"collection_id,omitempty" format:"uuid"` }
+              ThumbnailURL string `json:"thumbnail_url,omitempty" maxLength:"2048"`; CollectionID *dto.FolderID `json:"collection_id,omitempty"` }
               # Huma flattens the embedded struct's fields into this one object schema (as encoding/json does), so a bare SavedPost
               # is a valid body; `note` (≤5000) is SavedPost's own field, there is no second one
 CreateItemResponse {item: ItemCard, duplicate: bool, requeued: bool, restored: bool}
@@ -71,8 +71,8 @@ AskResponse  {answer: string, citations: [{n: int, item: ItemCard}], fallback_re
 Import       {id, platform: Platform (detected adapter slug, or `snipple` for a SavedPost file), format: string (`<slug>-export` for an official export, or `snipple.post.v1`), filename, status: uploaded|parsing|running|done|failed,
               total: int, searchable: int, waiting: int, failed: int, error?, created_at, finished_at?}
 Collection   {id, name (1..100), origin: Origin, item_count: int, public_slug?, public_url?, created_at}
-OutcomeItem  {name, quantities?: string[] (shopping_list only; [] when none), item_ids?: uuid[] (shopping_list only),
-              address?: string (map only), item_id?: uuid (map only)}   # one struct; fields of the other kind are omitted
+OutcomeItem  {name, quantities?: string[] (shopping_list only; [] when none), item_ids?: ItemID[] (shopping_list only),
+              address?: string (map only), item_id?: ItemID (map only)}   # one struct; fields of the other kind are omitted
 FolderOutcome {kind: shopping_list|map, items: OutcomeItem[], maps_urls: string[] ([] for shopping_list; each URL ≤9 waypoints for map)}
 Reminder     {id, item: ItemCard, due_at, sent_at?}
 Digest       {id, sent_at, items: ItemCard[]}
@@ -103,8 +103,8 @@ UrlResponse  {url}
 | `updateItem` | PATCH `/v1/items/{id}` | `{note: string ≤5000}` → 200 ItemCard | 1 |
 | `deleteItem` | DELETE `/v1/items/{id}` | → 204 (archives: `record_status = 'archived'`) | 1 |
 | `openItem` | POST `/v1/items/{id}/open` | → 200 `{item: ItemCard, deepening: bool}` (sets `opened_at`; enqueues `deepen_item` when depth=text and the platform has media) | 1 |
-| `transcribeItems` | POST `/v1/items/transcribe` | `{item_ids: uuid[] (1..100)}` → 202 `{queued: int, skipped: int}` | 1 |
-| `bulkItems` | POST `/v1/items/bulk` | `{item_ids: uuid[] (1..200), action: archive \| restore \| remind \| move, days?: 1..365 (remind), collection_id?: uuid (move)}` → 200 `{done: int, reminder_ids: uuid[]}` (`reminder_ids`: the reminders action `remind` created, in `item_ids` order; `[]` for other actions; D48, D51). Clean-up mode's undo sends the inverse (`restore` after `archive`; `move` back; `deleteReminder` for each id in `reminder_ids`) | 1 |
+| `transcribeItems` | POST `/v1/items/transcribe` | `{item_ids: ItemID[] (1..100)}` → 202 `{queued: int, skipped: int}` | 1 |
+| `bulkItems` | POST `/v1/items/bulk` | `{item_ids: ItemID[] (1..200), action: archive \| restore \| remind \| move, days?: 1..365 (remind), collection_id?: FolderID (move)}` → 200 `{done: int, reminder_ids: ReminderID[]}` (`reminder_ids`: the reminders action `remind` created, in `item_ids` order; `[]` for other actions; D48, D51). Clean-up mode's undo sends the inverse (`restore` after `archive`; `move` back; `deleteReminder` for each id in `reminder_ids`) | 1 |
 | `search` | GET `/v1/search` | query: `q` (1..500), `mode`? (default `DEFAULT_SEARCH_MODE`), `limit`? (default 10, max 50), filter params as `listItems` except `status` (search covers every status) → 200 SearchResponse | 1 |
 | `exportData` | GET `/v1/export` | query `format=json|csv` → 200 `application/json` or `text/csv` stream (Huma `StreamResponse`) with `Content-Disposition: attachment` | 7 (L7-11) |
 | `ask` | POST `/v1/ask` | AskRequest → 200 AskResponse | 6 |
@@ -115,7 +115,7 @@ UrlResponse  {url}
 | `createCollection` | POST `/v1/collections` | `{name}` → 201 Collection; 409 `name_taken` | 6 |
 | `updateCollection` | PATCH `/v1/collections/{id}` | `{name}` → 200 Collection; 409 `name_taken` | 6 |
 | `deleteCollection` | DELETE `/v1/collections/{id}` | → 204 (archives: `record_status = 'archived'`) | 6 |
-| `addCollectionItems` | POST `/v1/collections/{id}/items` | `{item_ids: uuid[] (1..200)}` → 204 | 6 |
+| `addCollectionItems` | POST `/v1/collections/{id}/items` | `{item_ids: ItemID[] (1..200)}` → 204 | 6 |
 | `removeCollectionItem` | DELETE `/v1/collections/{id}/items/{item_id}` | → 204 (archives: `record_status = 'archived'`) | 6 |
 | `publishCollection` | POST `/v1/collections/{id}/publish` | → 200 Collection (slug set) | 6 |
 | `unpublishCollection` | DELETE `/v1/collections/{id}/publish` | → 200 Collection | 6 |

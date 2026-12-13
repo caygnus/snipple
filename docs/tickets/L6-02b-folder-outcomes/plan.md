@@ -21,7 +21,7 @@ Split from L6-02 (CRUD and items are in L6-02a). Depends on: L6-02a, L7-03 (`bil
       Name       string      `json:"name"`
       Quantities []string    `json:"quantities"` // shopping_list; [] for map
       Address    string      `json:"address"`    // map; "" for shopping_list
-      ItemIDs    []uuid.UUID `json:"item_ids"`   // map: exactly one id
+      ItemIDs    []string    `json:"item_ids"`   // map: exactly one id
   }
   type OutcomeCounts struct{ Ingredients, Recipes, Places int } // json: ingredients, recipes, places
   // GetFolderOutcomeOutput.Body

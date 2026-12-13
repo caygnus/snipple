@@ -20,7 +20,7 @@ Every link a user saves or imports is fetched by a separate, locked-down fetcher
 - Status codes: 200 for every classified outcome; 400 for bad JSON, a bad `want` or `item_id`, a body over 16 KB, or a `Resolver.Target` error (`invalid_url`); 503 `busy` when a fifth request arrives while 4 run; 422 when `/prepare` refuses the input.
 - The four POST routes share one 4-slot semaphore, taken before the body is read; `/healthz` takes no slot.
 - Skeleton: until L2-02 and L2-03 fill them in, each POST route validates its request, `/fetch` and `/resolve` call `Resolver.Target`, then answers 501 `{"error":"not_implemented"}`.
-- `item_id` must be a UUID, because it is the media directory key (`../../etc` → 400).
+- `item_id` must be a valid item id (`types.HasPrefix(types.PrefixItem, id)`), because it is the media directory key (`../../etc` → 400).
 - Error codes: `invalid_url`, `unsupported`, `gone`, `private`, `too_large`, `no_text`, `timeout`, `fetch_failed`, `unsupported_media`. Block reasons: `platform_block` and `rate_limited`.
 - The client returns an error only for transport failures, 400 and 5xx. A 422 on prepare becomes `Error: "unsupported_media"` with a nil error.
 - The client sets each call's timeout itself (callers set none): `Fetch` 60 s for `metadata` and 200 s for `media`, `Prepare` 90 s, `Resolve` 30 s, `Caption` 30 s.

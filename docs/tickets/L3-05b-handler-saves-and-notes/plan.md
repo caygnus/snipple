@@ -19,8 +19,8 @@ Depends on: L3-04, L3-05a · Blocks: L3-06, L3-07a · Parallel with: L3-03a, L3-
 **Interfaces**
 - Consumes `Handler`, `Incoming` and `Handle` from L3-05a, and `extractURLs` from L3-04.
 - Queries:
-  - `LastItem :one`: `select id, coalesce(title, url)::text as title from app.items where record_status = 'active' order by saved_at desc, id desc limit 1`. The `::text` makes sqlc type `Title` as `string` (a bare `coalesce` can come out as `interface{}`); row `LastItemRow{ID uuid.UUID; Title string}`. This is the user's newest active save from any source, matching legacy `last_id` (README D12). An archived item is never a target.
-  - `AppendNote :exec`: `update app.items set note = left(case when coalesce(note,'') = '' then @note::text else note || E'\n' || @note::text end, 5000), updated_at = now() where id = @id and record_status = 'active'` → `AppendNote(ctx, arg AppendNoteParams{Note string; ID uuid.UUID}) error`. `left(…, 5000)` keeps a chain of notes inside the 5000-character cap that `updateItem` enforces (A-03).
+  - `LastItem :one`: `select id, coalesce(title, url)::text as title from app.items where record_status = 'active' order by saved_at desc, id desc limit 1`. The `::text` makes sqlc type `Title` as `string` (a bare `coalesce` can come out as `interface{}`); row `LastItemRow{ID string; Title string}`. This is the user's newest active save from any source, matching legacy `last_id` (README D12). An archived item is never a target.
+  - `AppendNote :exec`: `update app.items set note = left(case when coalesce(note,'') = '' then @note::text else note || E'\n' || @note::text end, 5000), updated_at = now() where id = @id and record_status = 'active'` → `AppendNote(ctx, arg AppendNoteParams{Note string; ID string}) error`. `left(…, 5000)` keeps a chain of notes inside the 5000-character cap that `updateItem` enforces (A-03).
 
 **Decision order** in `Handle` (steps 1-4 are L3-05a):
 
@@ -34,7 +34,7 @@ Depends on: L3-04, L3-05a · Blocks: L3-06, L3-07a · Parallel with: L3-03a, L3-
    - Replies are joined with `"\n\n"`.
 6. Plain text → `LastItem`.
    - None → `"No saves yet. Send me a link first."`
-   - Otherwise `AppendNote`, and in the same transaction `rc.InsertTx(ctx, tx, jobs.Reembed{UserID: uid, ItemIDs: []uuid.UUID{id}}, nil)`, because the note is part of the embedded text (architecture pipeline step 5). Reply `"Note added to: <title>"`.
+   - Otherwise `AppendNote`, and in the same transaction `rc.InsertTx(ctx, tx, jobs.Reembed{UserID: uid, ItemIDs: []string{id}}, nil)`, because the note is part of the embedded text (architecture pipeline step 5). Reply `"Note added to: <title>"`.
 7. A `recover` around steps 3-6 turns a panic into `"Something went wrong saving that, try again"`, but only once the chat resolved to a user. Strangers never get it. Log `telegram_update_failed`, and call `CaptureError(ctx, err, {"component": "telegram_handler"})`.
 
 - [ ] **Step 1: Failing tests** (`testdb`, `portstest.FakeSaver`, `portstest.FakeSearcher`, set up as in L3-05a; user A linked to chat 42). A `FakeSaver` with no `ErrFor` entry returns a zero `ports.SaveResult` (a new save). Ported cases keep the legacy names:

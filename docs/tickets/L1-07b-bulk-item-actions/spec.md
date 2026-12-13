@@ -24,7 +24,7 @@ Clean-up mode lets people swipe through a backlog of old saves and archive, keep
 - `remind` inserts one reminder per item, due in `days` (1 to 365), with the same rules as `createReminder` (L6-08): in the same transaction, one `jobs.SendReminder{UserID, ReminderID}` per reminder with `ScheduledAt = due_at`, or the reminder is never sent.
 - `move` inserts `collection_items` with `added_by = 'user'` into a folder the user owns; a folder that is not theirs → 404. An item already linked there (active or archived link) is set active and counted in `done`.
 - Archived items disappear from `listItems`; restored items come back.
-- Returns 200 `{done: int, reminder_ids: uuid[]}` (decision 51): `reminder_ids` lists the reminders `remind` created, in `item_ids` order, so Clean-up's undo can delete them through `deleteReminder`; `[]` (never null) for the other actions.
+- Returns 200 `{done: int, reminder_ids: string[]}` (decision 51): `reminder_ids` lists the reminders `remind` created, in `item_ids` order, so Clean-up's undo can delete them through `deleteReminder`; `[]` (never null) for the other actions.
 
 ## Gives
 
