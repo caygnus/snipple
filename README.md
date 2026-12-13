@@ -23,6 +23,7 @@
   <a href="#bring-your-saves-to-claude-and-chatgpt"><b>Claude &amp; ChatGPT</b></a> ·
   <a href="docs/self-host.md"><b>Self-host</b></a> ·
   <a href="docs/faq.md"><b>Questions</b></a> ·
+  <a href="#documentation"><b>Docs</b></a> ·
   <a href="CONTRIBUTING.md"><b>Contribute</b></a>
 </p>
 
@@ -115,9 +116,55 @@ Then run `/mcp` in Claude Code and choose Snipple to sign in. In claude.ai, add 
 
 Snipple is open source under AGPL-3.0, and the whole stack runs on your own server with Docker Compose: bring a Supabase project and an AI Gateway key. [Self-hosting guide →](docs/self-host.md)
 
+## Documentation
+
+Everything we know is in [`docs/`](docs/). Start from what you want to do.
+
+| I want to… | Read |
+|---|---|
+| Use Snipple, or check what it does with my data | [FAQ](docs/faq.md) · [what we build and why](docs/product.md) |
+| Run my own copy | [Self-hosting guide](docs/self-host.md) |
+| Deploy, roll back or run the hosted service | [Operator guide](deploy/README.md) |
+| Understand how it's built, and why | [Architecture](docs/architecture.md), with its numbered decision log |
+| See the build order and what's left | [Roadmap](docs/roadmap.md) · [ticket board](docs/tickets/README.md) · [plans](docs/plans/README.md) |
+| Call the API | [`api/openapi.yaml`](api/openapi.yaml) |
+| Design a screen or write copy | [Brand book](docs/brand/README.md) |
+| See the evidence behind a decision | [Research](docs/research/) |
+| Check how search is measured | [Benchmark](bench/README.md) · [protocol](bench/PROTOCOL.md) |
+| Report a security problem | [SECURITY.md](SECURITY.md) |
+| Work as a coding agent | [AGENTS.md](AGENTS.md) |
+
+## How it fits together
+
+```text
+ Android app · web app · browser extension · Telegram bot · MCP (Claude, ChatGPT)
+                              │  one REST API  (api/openapi.yaml)
+                              ▼
+                 Go server:  api · worker · fetcher
+                    │                        │  only exit: an egress proxy
+                    ▼                        ▼
+        Supabase (Postgres, Auth)     the sites you save from
+```
+
+One Go server, many clients. The hosted service runs on a VPS with Kamal, and the web app and marketing site are static pages on Cloudflare. [How it deploys →](deploy/README.md) · [Why →](docs/architecture.md)
+
+## Where it stands
+
+Snipple v1 is being built from specs: every piece of work is a [ticket](docs/tickets/README.md) with a spec, a plan and a "done when" check. Two things run today: the [Telegram bot prototype](savebench/README.md) and the [search benchmark](bench/README.md). Nothing is deployed yet; the [roadmap](docs/roadmap.md) has the order.
+
+## Develop
+
+```sh
+mise install && bun install   # toolchains and dependencies
+bun run ci                    # format, lint, generated code, types, tests
+bun run up                    # the self-host stack in Docker Compose
+```
+
+`bun run ci` runs the same checks as CI, locally. [CONTRIBUTING.md](CONTRIBUTING.md) maps the repo and says how we work.
+
 ## Contribute
 
-Pick a ticket from [the board](docs/tickets/README.md), read [CONTRIBUTING.md](CONTRIBUTING.md), and open a draft pull request. Snipple grew from a [research prototype](savebench/README.md) and an open [search benchmark](bench/README.md); both still run.
+Pick a ticket from [the board](docs/tickets/README.md), read [CONTRIBUTING.md](CONTRIBUTING.md), and open a pull request. Snipple grew from a [research prototype](savebench/README.md) and an open [search benchmark](bench/README.md); both still run.
 
 <br>
 
