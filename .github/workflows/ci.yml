@@ -52,7 +52,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: ./.github/actions/setup
+      - uses: $/.github/actions/setup
       - run: bun run format:check
       - run: bun run lint:static
       - run: bun run check-types:ts
@@ -70,7 +70,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: ./.github/actions/setup
+      - uses: $/.github/actions/setup
         with:
           go-cache: "true"
       - run: bun run check-types:go
@@ -88,7 +88,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: ./.github/actions/setup
+      - uses: $/.github/actions/setup
         with:
           go-cache: "true"
       - run: bun run gen:check
@@ -107,7 +107,7 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
-      - uses: ./.github/actions/setup
+      - uses: $/.github/actions/setup
       - run: bun run test:ts
 
   go-test:
@@ -124,10 +124,10 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
-      - uses: ./.github/actions/setup
+      - uses: $/.github/actions/setup
         with:
           go-cache: "true"
-      - uses: ./.github/actions/local-db
+      - uses: $/.github/actions/local-db
       - run: bun run test:go
 
   ci:
@@ -154,10 +154,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: ./.github/actions/setup
+      - uses: $/.github/actions/setup
         with:
           go-cache: "true"
-      - uses: ./.github/actions/local-db
+      - uses: $/.github/actions/local-db
       - run: go test -race ./...
         working-directory: server
 
