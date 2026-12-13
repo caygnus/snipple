@@ -1,7 +1,7 @@
 {
   "name": "snipple",
   "private": true,
-  "packageManager": "bun@1.4.2",
+  "packageManager": "bun@1.4.5",
   "scripts": {
     "gen": "turbo run gen",
     "gen:check": "bun run gen && git diff --exit-code",
@@ -14,7 +14,7 @@
     "up": "docker compose -f deploy/compose.yaml --profile tools run --rm migrate && docker compose -f deploy/compose.yaml up --build -d"
   },
   "devDependencies": {
-    "@types/bun": "1.4.4",
+    "@types/bun": "1.4.5",
     "oxfmt": "0.82.0",
     "oxlint": "1.97.0",
     "oxlint-tsgolint": "7.0.2009",
