@@ -36,7 +36,7 @@ People group saves into Folders (called `collections` in the API) and later shar
 
 ## Uses
 
-- `api.Handlers`, `Collection` (with `origin`, and `outcomes` from the lane overview's "Contract changes requested" 2), `dto.Err`, `api.Register` from A-03.
+- `api.Handlers`, `Collection` (with `origin`, and `outcomes` from the lane overview's "Contract changes requested" 2), `ierr.New`, `api.Register` from A-03.
 - `auth.WithUserID` from A-06; `db.WithUser`, `testdb` from A-05.
 - The `collections` and `collection_items` tables, their partial unique index and same-owner foreign keys from A-04.
 - The empty `collections` module from A-07.

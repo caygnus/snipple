@@ -628,7 +628,7 @@ export interface components {
     schemas: {
         APIError: {
             code: string;
-            errors?: components["schemas"]["ErrorDetail"][] | null;
+            errors?: components["schemas"]["Detail"][] | null;
             message: string;
             /** Format: int64 */
             status: number;
@@ -659,10 +659,7 @@ export interface components {
         BulkItemsInputBody: {
             /** @enum {string} */
             action: "archive" | "restore" | "remind" | "move";
-            /**
-             * Format: uuid
-             * @description For move.
-             */
+            /** @description For move. */
             collection_id?: string;
             /**
              * Format: int64
@@ -690,7 +687,6 @@ export interface components {
         Collection: {
             /** Format: date-time */
             created_at: string;
-            /** Format: uuid */
             id: string;
             /** Format: int64 */
             item_count: number;
@@ -707,7 +703,6 @@ export interface components {
             author?: components["schemas"]["Author"];
             captions?: components["schemas"]["CaptionTrack"][] | null;
             card?: components["schemas"]["LinkCard"];
-            /** Format: uuid */
             collection_id?: string;
             collections?: string[] | null;
             community?: string;
@@ -756,15 +751,18 @@ export interface components {
             days?: number;
             /** Format: date-time */
             due_at?: string;
-            /** Format: uuid */
             item_id: string;
         };
         DeleteMeInputBody: {
             /** @enum {string} */
             confirm: "DELETE";
         };
+        Detail: {
+            location?: string;
+            message?: string;
+            value?: unknown;
+        };
         Digest: {
-            /** Format: uuid */
             id: string;
             items: components["schemas"]["ItemCard"][] | null;
             /** Format: date-time */
@@ -787,18 +785,9 @@ export interface components {
             /** Format: int64 */
             hour?: number;
         };
-        ErrorDetail: {
-            /** @description Where the error occurred, e.g. 'body.items[3].tags' or 'path.thing-id' */
-            location?: string;
-            /** @description Error message text */
-            message?: string;
-            /** @description The value at the given location */
-            value?: unknown;
-        };
         Filters: {
             /** @description Matches an author's name or handle. */
             author?: string;
-            /** Format: uuid */
             collection_id?: string;
             /** Format: date-time */
             from?: string;
@@ -815,7 +804,6 @@ export interface components {
             maps_urls: string[] | null;
         };
         FolderRef: {
-            /** Format: uuid */
             id: string;
             name: string;
             /** @enum {string} */
@@ -832,7 +820,6 @@ export interface components {
             finished_at?: string;
             /** @description <slug>-export for an official export, or snipple.post.v1. */
             format: string;
-            /** Format: uuid */
             id: string;
             /** @description The detected adapter slug, or snipple for a SavedPost file. */
             platform: string;
@@ -865,7 +852,6 @@ export interface components {
             author?: components["schemas"]["Author"];
             /** @enum {string} */
             depth: "text" | "full";
-            /** Format: uuid */
             id: string;
             kind?: string;
             note?: string;
@@ -907,7 +893,6 @@ export interface components {
             extra?: {
                 [key: string]: unknown;
             };
-            /** Format: uuid */
             id: string;
             in_reply_to?: components["schemas"]["PostRef"];
             key_points: string[] | null;
@@ -998,10 +983,7 @@ export interface components {
         OutcomeItem: {
             /** @description Map only. */
             address?: string;
-            /**
-             * Format: uuid
-             * @description Map only.
-             */
+            /** @description Map only. */
             item_id?: string;
             /** @description Shopping list only. */
             item_ids?: string[] | null;
@@ -1048,7 +1030,6 @@ export interface components {
         Reminder: {
             /** Format: date-time */
             due_at: string;
-            /** Format: uuid */
             id: string;
             item: components["schemas"]["ItemCard"];
             /** Format: date-time */

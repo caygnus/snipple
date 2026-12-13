@@ -19,7 +19,7 @@ type PlatformInfo struct {
 
 // ItemCard is an item as a list shows it. opened_at is null until the item is opened.
 type ItemCard struct {
-	ID           uuid.UUID       `json:"id" format:"uuid"`
+	ID           ItemID          `json:"id"`
 	URL          string          `json:"url"`
 	Platform     string          `json:"platform" pattern:"^[a-z0-9][a-z0-9-]{0,39}$"`
 	Kind         string          `json:"kind,omitempty"`
@@ -64,9 +64,9 @@ type Structured struct {
 
 // FolderRef is a folder an item sits in.
 type FolderRef struct {
-	ID     uuid.UUID `json:"id" format:"uuid"`
-	Name   string    `json:"name"`
-	Origin string    `json:"origin" enum:"user,auto,import"`
+	ID     FolderID `json:"id"`
+	Name   string   `json:"name"`
+	Origin string   `json:"origin" enum:"user,auto,import"`
 }
 
 // Item is ItemCard plus everything the pipeline and the SavedPost fields hold.
@@ -113,9 +113,9 @@ type ItemDetail struct {
 type CreateItemRequest struct {
 	sources.SavedPost
 
-	Source       string     `json:"source,omitempty" enum:"app,extension,telegram" default:"app"`
-	ThumbnailURL string     `json:"thumbnail_url,omitempty" maxLength:"2048"`
-	CollectionID *uuid.UUID `json:"collection_id,omitempty" format:"uuid"`
+	Source       string   `json:"source,omitempty" enum:"app,extension,telegram" default:"app"`
+	ThumbnailURL string   `json:"thumbnail_url,omitempty" maxLength:"2048"`
+	CollectionID FolderID `json:"collection_id,omitempty"`
 }
 
 // CreateItemResponse says what the save did.
@@ -130,7 +130,7 @@ type CreateItemResponse struct {
 type Filters struct {
 	Platforms    []string   `json:"platforms,omitempty" pattern:"^[a-z0-9][a-z0-9-]{0,39}$"`
 	Author       string     `json:"author,omitempty" doc:"Matches an author's name or handle."`
-	CollectionID *uuid.UUID `json:"collection_id,omitempty" format:"uuid"`
+	CollectionID FolderID   `json:"collection_id,omitempty"`
 	Tag          string     `json:"tag,omitempty"`
 	From         *time.Time `json:"from,omitempty"`
 	To           *time.Time `json:"to,omitempty"`
@@ -166,7 +166,7 @@ type AskResponse struct {
 
 // Import is one uploaded export and how far it got.
 type Import struct {
-	ID         uuid.UUID  `json:"id" format:"uuid"`
+	ID         ImportID   `json:"id"`
 	Platform   string     `json:"platform" pattern:"^[a-z0-9][a-z0-9-]{0,39}$" doc:"The detected adapter slug, or snipple for a SavedPost file."`
 	Format     string     `json:"format" doc:"<slug>-export for an official export, or snipple.post.v1."`
 	Filename   string     `json:"filename"`
@@ -182,7 +182,7 @@ type Import struct {
 
 // Collection is a folder; apps label it "Folder".
 type Collection struct {
-	ID         uuid.UUID `json:"id" format:"uuid"`
+	ID         FolderID  `json:"id"`
 	Name       string    `json:"name" minLength:"1" maxLength:"100"`
 	Origin     string    `json:"origin" enum:"user,auto,import"`
 	ItemCount  int       `json:"item_count"`
@@ -193,11 +193,11 @@ type Collection struct {
 
 // OutcomeItem is one line of a shopping list or one stop on a map; fields of the other kind are omitted.
 type OutcomeItem struct {
-	Name       string      `json:"name"`
-	Quantities []string    `json:"quantities,omitempty" doc:"Shopping list only; [] when none."`
-	ItemIDs    []uuid.UUID `json:"item_ids,omitempty" format:"uuid" doc:"Shopping list only."`
-	Address    string      `json:"address,omitempty" doc:"Map only."`
-	ItemID     *uuid.UUID  `json:"item_id,omitempty" format:"uuid" doc:"Map only."`
+	Name       string   `json:"name"`
+	Quantities []string `json:"quantities,omitempty" doc:"Shopping list only; [] when none."`
+	ItemIDs    []ItemID `json:"item_ids,omitempty" doc:"Shopping list only."`
+	Address    string   `json:"address,omitempty" doc:"Map only."`
+	ItemID     ItemID   `json:"item_id,omitempty" doc:"Map only."`
 }
 
 // FolderOutcome is what a folder's items add up to.
@@ -209,7 +209,7 @@ type FolderOutcome struct {
 
 // Reminder is an item due back.
 type Reminder struct {
-	ID     uuid.UUID  `json:"id" format:"uuid"`
+	ID     ReminderID `json:"id"`
 	Item   ItemCard   `json:"item"`
 	DueAt  time.Time  `json:"due_at"`
 	SentAt *time.Time `json:"sent_at,omitempty"`
@@ -217,7 +217,7 @@ type Reminder struct {
 
 // Digest is one weekly digest.
 type Digest struct {
-	ID     uuid.UUID  `json:"id" format:"uuid"`
+	ID     DigestID   `json:"id"`
 	SentAt time.Time  `json:"sent_at"`
 	Items  []ItemCard `json:"items"`
 }
@@ -246,7 +246,7 @@ type DigestSettings struct {
 	Hour    int  `json:"hour" minimum:"0" maximum:"23"`
 }
 
-// Me is the signed-in user.
+// Me is the signed-in user; its id is the Supabase auth uuid, so it carries no prefix.
 type Me struct {
 	ID             uuid.UUID      `json:"id" format:"uuid"`
 	Email          string         `json:"email,omitempty"`

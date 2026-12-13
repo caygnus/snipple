@@ -11,6 +11,7 @@ import (
 
 	"github.com/caygnus/snipple/server/internal/analytics"
 	"github.com/caygnus/snipple/server/internal/api/dto"
+	"github.com/caygnus/snipple/server/internal/rest/middleware"
 )
 
 // contractVersion is the OpenAPI document's version, bumped by a contract change.
@@ -29,7 +30,7 @@ func NewAPI(mux *http.ServeMux, an *analytics.Client, logger *zap.Logger) huma.A
 		BearerScheme: {Type: "http", Scheme: "bearer", BearerFormat: "JWT"},
 	}
 
-	dto.UseErrorShape(an, logger)
+	middleware.UseErrorShape(an, logger)
 
 	return humago.New(mux, cfg)
 }

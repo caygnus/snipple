@@ -50,7 +50,7 @@
 
 | Needs | From | Until then |
 |---|---|---|
-| `contract` types, `Handlers` fields (`Ask`, `ListCollections` … `UnregisterDevice`), `dto.Err` | Phase A A-03 | (frozen at A-GATE) |
+| `contract` types, `Handlers` fields (`Ask`, `ListCollections` … `UnregisterDevice`), `ierr.New` | Phase A A-03 | (frozen at A-GATE) |
 | `pkg/authjwt` (`Verifier.Verify` → `Claims` with `ClientID`, `Role`, `Subject`); `auth.UserID`, `auth.WithUserID` for REST | Phase A A-06 | (frozen) |
 | `pkg/notify` (`Sender`, `Recipient`, `Message`, `Outcome`); `mcpgw` and `notify/fcm` skeleton modules listed in api and worker modes | Phase A A-07 | (frozen) |
 | `*analytics.Client` (`Track`, `FlagString`), `analytics.Nop()` | Phase A A-02 | a no-op client (empty `posthog.key`) |

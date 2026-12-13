@@ -8,7 +8,6 @@ import (
 	"testing"
 
 	"github.com/danielgtaylor/huma/v2/humatest"
-	"github.com/google/uuid"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"go.uber.org/zap"
@@ -17,6 +16,8 @@ import (
 	"github.com/caygnus/snipple/server/internal/analytics"
 	"github.com/caygnus/snipple/server/internal/api"
 	"github.com/caygnus/snipple/server/internal/api/dto"
+	ierr "github.com/caygnus/snipple/server/internal/errors"
+	"github.com/caygnus/snipple/server/internal/ids"
 	"github.com/caygnus/snipple/server/internal/reqctx"
 )
 
@@ -36,10 +37,10 @@ func newAPI(t *testing.T, h api.Handlers) (humatest.TestAPI, *observer.ObservedL
 }
 
 // errorBody decodes the shared error shape.
-func errorBody(t *testing.T, raw []byte) dto.APIError {
+func errorBody(t *testing.T, raw []byte) ierr.APIError {
 	t.Helper()
 
-	var e dto.APIError
+	var e ierr.APIError
 	require.NoError(t, json.Unmarshal(raw, &e))
 
 	return e
@@ -91,17 +92,14 @@ func TestServerErrorBodyIsGeneric(t *testing.T) {
 func TestHandlerErrorKeepsItsCode(t *testing.T) {
 	ta, _ := newAPI(t, api.Handlers{
 		GetItem: func(context.Context, *dto.GetItemInput) (*dto.GetItemOutput, error) {
-			return nil, dto.Err(http.StatusNotFound, "collection_not_found", "no such folder")
+			return nil, ierr.New(ierr.CodeCollectionNotFound, "no such folder")
 		},
 		DeleteMe: func(context.Context, *dto.DeleteMeInput) (*dto.DeleteMeOutput, error) {
-			return nil, dto.Err(http.StatusBadGateway, "upstream_failed", "try again")
+			return nil, ierr.Wrap(errDB, ierr.CodeUpstreamFailed, "try again")
 		},
 	})
 
-	id, err := uuid.NewV7()
-	require.NoError(t, err)
-
-	resp := ta.Get("/v1/items/" + id.String())
+	resp := ta.Get("/v1/items/" + ids.New(ids.Item))
 	require.Equal(t, http.StatusNotFound, resp.Code)
 	assert.Equal(t, "collection_not_found", errorBody(t, resp.Body.Bytes()).Code)
 
@@ -113,4 +111,11 @@ func TestHandlerErrorKeepsItsCode(t *testing.T) {
 	resp = ta.Post("/v1/me/delete", map[string]any{"confirm": "no"})
 	require.Equal(t, http.StatusUnprocessableEntity, resp.Code)
 	assert.Equal(t, "unprocessable_entity", errorBody(t, resp.Body.Bytes()).Code)
+}
+
+func TestAnIDOfAnotherKindIsRefused(t *testing.T) {
+	ta, _ := newAPI(t, api.Handlers{})
+
+	assert.Equal(t, http.StatusUnprocessableEntity, ta.Get("/v1/items/"+ids.New(ids.Folder)).Code)
+	assert.Equal(t, http.StatusNotImplemented, ta.Get("/v1/items/"+ids.New(ids.Item)).Code)
 }

@@ -7,7 +7,7 @@ components:
           type: string
         errors:
           items:
-            $ref: "#/components/schemas/ErrorDetail"
+            $ref: "#/components/schemas/Detail"
           type:
             - array
             - "null"
@@ -26,7 +26,7 @@ components:
       properties:
         item_ids:
           items:
-            format: uuid
+            pattern: ^itm_[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$
             type: string
           maxItems: 200
           minItems: 1
@@ -109,7 +109,7 @@ components:
           type: string
         collection_id:
           description: For move.
-          format: uuid
+          pattern: ^fld_[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$
           type: string
         days:
           description: For remind.
@@ -119,7 +119,7 @@ components:
           type: integer
         item_ids:
           items:
-            format: uuid
+            pattern: ^itm_[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$
             type: string
           maxItems: 200
           minItems: 1
@@ -138,7 +138,7 @@ components:
           type: integer
         reminder_ids:
           items:
-            format: uuid
+            pattern: ^rem_[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$
             type: string
           type:
             - array
@@ -181,7 +181,7 @@ components:
           format: date-time
           type: string
         id:
-          format: uuid
+          pattern: ^fld_[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$
           type: string
         item_count:
           format: int64
@@ -232,7 +232,7 @@ components:
         card:
           $ref: "#/components/schemas/LinkCard"
         collection_id:
-          format: uuid
+          pattern: ^fld_[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$
           type: string
         collections:
           items:
@@ -358,7 +358,7 @@ components:
           format: date-time
           type: string
         item_id:
-          format: uuid
+          pattern: ^itm_[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$
           type: string
       required:
         - item_id
@@ -373,11 +373,20 @@ components:
       required:
         - confirm
       type: object
+    Detail:
+      additionalProperties: false
+      properties:
+        location:
+          type: string
+        message:
+          type: string
+        value: {}
+      type: object
     Digest:
       additionalProperties: false
       properties:
         id:
-          format: uuid
+          pattern: ^dig_[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$
           type: string
         items:
           items:
@@ -430,18 +439,6 @@ components:
           minimum: 0
           type: integer
       type: object
-    ErrorDetail:
-      additionalProperties: false
-      properties:
-        location:
-          description: Where the error occurred, e.g. 'body.items[3].tags' or 'path.thing-id'
-          type: string
-        message:
-          description: Error message text
-          type: string
-        value:
-          description: The value at the given location
-      type: object
     Filters:
       additionalProperties: false
       properties:
@@ -449,7 +446,7 @@ components:
           description: Matches an author's name or handle.
           type: string
         collection_id:
-          format: uuid
+          pattern: ^fld_[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$
           type: string
         from:
           format: date-time
@@ -497,7 +494,7 @@ components:
       additionalProperties: false
       properties:
         id:
-          format: uuid
+          pattern: ^fld_[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$
           type: string
         name:
           type: string
@@ -532,7 +529,7 @@ components:
           description: <slug>-export for an official export, or snipple.post.v1.
           type: string
         id:
-          format: uuid
+          pattern: ^imp_[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$
           type: string
         platform:
           description: The detected adapter slug, or snipple for a SavedPost file.
@@ -616,7 +613,7 @@ components:
             - full
           type: string
         id:
-          format: uuid
+          pattern: ^itm_[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$
           type: string
         kind:
           type: string
@@ -715,7 +712,7 @@ components:
           additionalProperties: {}
           type: object
         id:
-          format: uuid
+          pattern: ^itm_[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$
           type: string
         in_reply_to:
           $ref: "#/components/schemas/PostRef"
@@ -963,12 +960,12 @@ components:
           type: string
         item_id:
           description: Map only.
-          format: uuid
+          pattern: ^itm_[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$
           type: string
         item_ids:
           description: Shopping list only.
           items:
-            format: uuid
+            pattern: ^itm_[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$
             type: string
           type:
             - array
@@ -1097,7 +1094,7 @@ components:
           format: date-time
           type: string
         id:
-          format: uuid
+          pattern: ^rem_[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$
           type: string
         item:
           $ref: "#/components/schemas/ItemCard"
@@ -1256,7 +1253,7 @@ components:
       properties:
         item_ids:
           items:
-            format: uuid
+            pattern: ^itm_[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$
             type: string
           maxItems: 100
           minItems: 1
@@ -1533,7 +1530,7 @@ paths:
           name: id
           required: true
           schema:
-            format: uuid
+            pattern: ^fld_[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$
             type: string
       responses:
         "204":
@@ -1569,7 +1566,7 @@ paths:
           name: id
           required: true
           schema:
-            format: uuid
+            pattern: ^fld_[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$
             type: string
       requestBody:
         content:
@@ -1622,7 +1619,7 @@ paths:
           name: id
           required: true
           schema:
-            format: uuid
+            pattern: ^fld_[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$
             type: string
       requestBody:
         content:
@@ -1665,13 +1662,13 @@ paths:
           name: id
           required: true
           schema:
-            format: uuid
+            pattern: ^fld_[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$
             type: string
         - in: path
           name: item_id
           required: true
           schema:
-            format: uuid
+            pattern: ^itm_[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$
             type: string
       responses:
         "204":
@@ -1708,7 +1705,7 @@ paths:
           name: id
           required: true
           schema:
-            format: uuid
+            pattern: ^fld_[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$
             type: string
         - explode: false
           in: query
@@ -1764,7 +1761,7 @@ paths:
           name: id
           required: true
           schema:
-            format: uuid
+            pattern: ^fld_[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$
             type: string
       responses:
         "200":
@@ -1804,7 +1801,7 @@ paths:
           name: id
           required: true
           schema:
-            format: uuid
+            pattern: ^fld_[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$
             type: string
       responses:
         "200":
@@ -1938,7 +1935,7 @@ paths:
           name: id
           required: true
           schema:
-            format: uuid
+            pattern: ^dig_[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$
             type: string
       responses:
         "204":
@@ -2099,7 +2096,7 @@ paths:
           name: id
           required: true
           schema:
-            format: uuid
+            pattern: ^imp_[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$
             type: string
       responses:
         "200":
@@ -2157,7 +2154,7 @@ paths:
           in: query
           name: collection_id
           schema:
-            format: uuid
+            pattern: ^fld_[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$
             type: string
         - explode: false
           in: query
@@ -2452,7 +2449,7 @@ paths:
           name: id
           required: true
           schema:
-            format: uuid
+            pattern: ^itm_[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$
             type: string
       responses:
         "204":
@@ -2488,7 +2485,7 @@ paths:
           name: id
           required: true
           schema:
-            format: uuid
+            pattern: ^itm_[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$
             type: string
       responses:
         "200":
@@ -2528,7 +2525,7 @@ paths:
           name: id
           required: true
           schema:
-            format: uuid
+            pattern: ^itm_[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$
             type: string
       requestBody:
         content:
@@ -2575,7 +2572,7 @@ paths:
           name: id
           required: true
           schema:
-            format: uuid
+            pattern: ^itm_[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$
             type: string
       responses:
         "200":
@@ -2842,7 +2839,7 @@ paths:
           name: id
           required: true
           schema:
-            format: uuid
+            pattern: ^rem_[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$
             type: string
       responses:
         "204":
@@ -2895,7 +2892,7 @@ paths:
           in: query
           name: collection_id
           schema:
-            format: uuid
+            pattern: ^fld_[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$
             type: string
         - explode: false
           in: query

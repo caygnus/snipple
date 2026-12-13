@@ -25,7 +25,7 @@ After a user pays, Dodo tells us by webhook. This part takes a signed event, ask
   - Find the user by `app.user_for_dodo_customer`, else by `metadata.user_id`.
   - No subscription ids (`KindOther` or empty list) or unknown user → record the event (`WithSystem`) → 200; warn `billing_webhook_unknown_user` when there were ids.
   - Otherwise, in one `WithUser` transaction: insert the event (0 rows → done), lock the user row, re-fetch each subscription (`ErrNotFound` → log, skip; other error → fail), `applySubscription`.
-  - Any error → `s.an.CaptureError` with `webhook_id`, `event_type`, `op`; return the raw error (not `dto.Err`) so A-03's handler answers 500 `internal_error`; rolled back so Dodo retries.
+  - Any error → `s.an.CaptureError` with `webhook_id`, `event_type`, `op`; return the raw error (not `ierr.New`) so A-03's handler answers 500 `internal_error`; rolled back so Dodo retries.
   - Track `plan_changed {from, to}` only after the commit.
 - `applySubscription`: customer guard (`billing_customer_mismatch`, logged and captured, return nil); `decide` then `UpdatePlan`; on free → paid, insert `jobs.RequeueOverQuota{UserID}` in the same transaction; log `billing_plan_changed` and return `{from, to}`.
 - Plan state comes only from `Provider.Subscription`. Never log keys, signatures or emails.

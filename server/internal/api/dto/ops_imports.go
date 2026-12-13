@@ -2,7 +2,6 @@ package dto
 
 import (
 	"github.com/danielgtaylor/huma/v2"
-	"github.com/google/uuid"
 )
 
 // ListPlatformsInput is GET /v1/platforms.
@@ -33,7 +32,7 @@ type ListImportsOutput struct{ Body []Import }
 
 // GetImportInput is GET /v1/imports/{id}; clients poll every 2 s while it is uploaded, parsing or running.
 type GetImportInput struct {
-	ID uuid.UUID `path:"id" format:"uuid"`
+	ID ImportID `path:"id"`
 }
 
 // GetImportOutput is one import.

@@ -36,7 +36,7 @@ A free user needs a way to pay, and a paying user needs a way to manage or cance
 
 - `GetBillingUser`, `SetCustomerIfNull` from L7-01.
 - `Service`, `newServiceForTest` from L7-03; `payments.Provider` (`CreateCustomer`, `Checkout`, `Portal`) from L7-02b; `dodotest` from L7-02a/L7-02b.
-- `dto.CreateCheckoutSessionInput/Output`, `dto.CreatePortalSessionInput/Output`, `dto.Err` from A-03; `auth.UserID(ctx)` from A-06; `billing.upgrade_enabled`, `cfg.WebAppURL()` from A-02.
+- `dto.CreateCheckoutSessionInput/Output`, `dto.CreatePortalSessionInput/Output`, `ierr.New` from A-03; `auth.UserID(ctx)` from A-06; `billing.upgrade_enabled`, `cfg.WebAppURL()` from A-02.
 
 ## Out of scope
 
