@@ -22,7 +22,7 @@ Depends on: L7-01, L7-03 · Blocks: L7-07, L7-09 · Parallel with: L7-04, L7-05a
   - `func (s *Service) requeueUser(ctx context.Context, rc *river.Client[pgx.Tx], userID uuid.UUID, liveOnly bool) (int, error)`. L7-07 calls it with `liveOnly=true`.
   - `type requeueWorker struct { river.WorkerDefaults[jobs.RequeueOverQuota]; s *Service }`. Its `Work` calls `requeueUser(..., false)`: an upgrade requeues everything (D14).
 
-`requeueUser` loop: start with `after := uuid.Nil`. Each batch is its own `WithUser` transaction:
+`requeueUser` loop: start with `after := ""`. Each batch is its own `WithUser` transaction:
 1. `ids := OverQuotaBatch(after, 100, liveOnly)`.
 2. `RequeueItems(ids)`. Its row count equals `len(ids)`: `OverQuotaBatch` locked those rows in this transaction, so none can change in between. The logged `count` is the sum of these row counts.
 3. `InsertManyTx` one `jobs.ProcessItem{UserID, ItemID, Depth: "text", Live: false}` per id (bulk, priority 3, through Phase A's `InsertOpts`).

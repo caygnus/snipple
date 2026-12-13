@@ -33,7 +33,7 @@ After a link is saved from Telegram, the user gets a second reply once processin
 
 - `readyWorker` (`river.WorkerDefaults[jobs.TelegramItemReady]`), registered as an `app.WorkerReg` in group `"workers"`.
 - `readyText(it dbgen.ItemForReplyRow, related []dto.ItemCard) string`.
-- Query `ItemForReply :one`, returning plain Go types: `ItemForReplyRow{ID uuid.UUID; Url string; Title, Summary string; Tags []string; Status string; Error string; Processed bool}` (empty string for a NULL text column; `Processed` is `processed_at is not null`). Nothing else other tickets use.
+- Query `ItemForReply :one`, returning plain Go types: `ItemForReplyRow{ID string; Url string; Title, Summary string; Tags []string; Status string; Error string; Processed bool}` (empty string for a NULL text column; `Processed` is `processed_at is not null`). Nothing else other tickets use.
 
 ## Uses
 

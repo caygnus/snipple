@@ -28,7 +28,7 @@ The pipeline needs three item columns to remember what it has already charged an
 ## Gives
 
 - Columns `app.items.saves_charged_at timestamptz`, `app.items.audio_charged_at timestamptz`, `app.items.understood_depth text`.
-- `items.Cards(ctx context.Context, tx pgx.Tx, ids []uuid.UUID) ([]dto.ItemCard, error)`, used by search, export, `Related` and every items handler.
+- `items.Cards(ctx context.Context, tx pgx.Tx, ids []string) ([]dto.ItemCard, error)`, used by search, export, `Related` and every items handler.
 
 ## Uses
 

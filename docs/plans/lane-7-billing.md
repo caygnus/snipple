@@ -24,7 +24,7 @@ Cross-user lookups go only through three SECURITY DEFINER functions in block 007
 - "Block and package ownership" (`pkg/payments` and `internal/service/billing` are Lane 7's);
 - A-02 (billing config keys, including `billing.upgrade_enabled`);
 - A-03 (`createCheckoutSession`, `createPortalSession`, `dodoWebhook`);
-- A-04 (`app.users` billing columns, `app.payment_events`, the SECURITY DEFINER rule, `app.uuid_v7()` defaults);
+- A-04 (`app.users` billing columns, `app.payment_events`, the SECURITY DEFINER rule, `app.uuid_v7()` inside the prefixed `text` id defaults, decision 55);
 - A-07 (`jobs.MonthlyQuotaReset`, `jobs.RequeueOverQuota`, `jobs.ProcessItem`, `ports.BillingAccount`, fx groups, the `pkg/payments` skeleton);
 - the item lifecycle (`over_quota → queued` is Lane 7's).
 
@@ -62,7 +62,7 @@ Also `docs/roadmap.md` Lane 7, and `docs/plans/phase-c-integrate-ship.md` C-02 (
   - The lapsed-plan sync runs every day.
 - **Account deletion:** `CancelSubscription` calls `Provider.CancelAtPeriodEnd`, which sets Dodo's `cancel_at_next_billing_date = true` (D16): no refund, no further renewal.
 - **Provider errors on the webhook path:** a provider error other than `ErrNotFound` → 500 (generic body), the transaction rolls back, and Dodo retries (8 attempts over about 27 h).
-- **Ids** are UUIDv7 (D11): rows get them from the DB default `app.uuid_v7()`. Go code and tests that make an id use `uuid.NewV7()`, never `uuid.New()`. Test fixtures insert items without `id`.
+- **Ids** are `<prefix>_<uuidv7>` strings (D11, decision 55): rows get them from the DB default `'<prefix>_' || app.uuid_v7()`. Go code and tests that make an id use `ids.New(ids.<Kind>)`, never `uuid.New*`. Test fixtures insert items without `id`.
 - **Soft delete** (architecture decision 37): every query in `internal/repository/billing/queries.sql` that reads or updates `app.items` filters `record_status = 'active'`, so an archived over-quota item is never requeued. This covers `OverQuotaBatch`, `RequeueItems`, `app.users_with_live_over_quota()` and the partial index. `app.users` and `app.payment_events` have no `record_status`. A-09's `TestQueriesFilterArchived` checks the rule; this lane's behavioural tests are named `TestArchived…`.
 - **Analytics** (architecture decision 35, Phase A `internal/analytics`):
   - A plan change emits `plan_changed {from, to}` through the `*analytics.Client` method `Track(ctx, userID, "plan_changed", map[string]any{"from": old, "to": new})` (A-02), only **after** the transaction commits, so a rolled-back delivery never emits.

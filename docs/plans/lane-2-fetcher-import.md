@@ -46,7 +46,7 @@
 - Turning yt-dlp output or page metadata into `SavedPost` fields is platform knowledge: it lives in each adapter's `FetchMapper` (L2-16), never in `pkg/fetch` or `internal/`.
 - Ids stay strings. yt-dlp and platform JSON is decoded with `json.Decoder.UseNumber()` or into string fields, so Instagram, TikTok and X ids (19 digits, above 2^53) never pass through a float.
 - Media files go through `pkg/media.Store` (`Put`, `Open`, `Path`, `Delete`, `Sweep`). `pkg/fetch` gets a plain directory path from `Store.Path`.
-- Ids are created with `uuid.NewV7()` (D11).
+- Ids are created with `ids.New(ids.<Kind>)` (D11, decision 55).
 - Soft delete (decision 37):
   - Every read in `internal/service/fetcher` and `internal/service/imports` filters `record_status = 'active'`.
   - README D37: an import restores an archived item whose canonical URL it contains (`record_status = 'active'`), the same as a manual re-save. The item's content and status are kept, and it counts as `restored`, not skipped.

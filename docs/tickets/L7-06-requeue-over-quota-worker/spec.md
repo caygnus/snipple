@@ -16,7 +16,7 @@ Items a free user saves past the limit wait as `over_quota`. When the user upgra
 
 ## What it must do
 
-- `requeueUser(ctx, rc, userID, liveOnly)` loops from `after := uuid.Nil`, each batch in its own `WithUser` transaction:
+- `requeueUser(ctx, rc, userID, liveOnly)` loops from `after := ""`, each batch in its own `WithUser` transaction:
   1. `OverQuotaBatch(after, 100, liveOnly)`.
   2. `RequeueItems(ids)`.
   3. `InsertManyTx` one `jobs.ProcessItem{UserID, ItemID, Depth: "text", Live: false}` per id (queue `bulk`, priority 3, D15).

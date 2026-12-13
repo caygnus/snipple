@@ -20,7 +20,7 @@ With the gateway in place, Claude and ChatGPT need Snipple's two read-only tools
 - `Register` parses `caller.Subject` as the user id; the handlers close over it.
 - `search_saves`: `query` 1..500 runes; `limit` default 5, clamped 1..10; `platform` any slug matching `^[a-z0-9][a-z0-9-]{0,39}$` (no list of names, decision 34); `from`/`to` RFC 3339 or `YYYY-MM-DD`. Bad input → tool error. `query` goes through `textclean.Clean` (L1-15) and is trimmed first; empty after that (for example `"\u0000"`) → 0 hits, no search. Calls `Searcher.Search` with `cfg.Search.DefaultMode`.
 - Hits: `URL` from the DB row; `Author` only `{name, handle, url}`. Caps: summary 500, note 300, author name and handle 100 each.
-- `get_save`: `id` must be a UUID; loads inside `WithUser`, active only. Not found → tool error `"no save with that id"`.
+- `get_save`: `id` must be a valid item id (`ids.Valid(ids.Item, id)`); loads inside `WithUser`, active only. Not found → tool error `"no save with that id"`.
   - Adds `Kind`, `KeyPoints`, `Structured`, `Caption`, `SourceSummary`, `Transcript`, `OCRText`, `PageText`, `Truncated`.
   - Caps: caption 2,000, source_summary 1,000, transcript 4,000, ocr_text 1,000, page_text 4,000, note 2,000.
   - Never returns `extra`, the link card, quoted posts, or any media or avatar URL.

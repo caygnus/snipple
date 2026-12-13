@@ -33,7 +33,7 @@ grant select, insert, update on app.fetch_pacing to app_rw;
 
 -- +goose StatementBegin
 create function app.next_import_items(per_user int, max_total int, include text[], exclude text[], with_caption boolean)
-returns table (item_id uuid, user_id uuid, platform text)
+returns table (item_id text, user_id uuid, platform text)
 language plpgsql security definer set search_path = app, pg_temp as $$
 #variable_conflict use_column
 declare budget int := max_total;
@@ -70,7 +70,7 @@ end $$;
 -- +goose StatementEnd
 
 create function app.finish_imports()
-returns table (import_id uuid, user_id uuid, platform text, item_count int, failed_count int)
+returns table (import_id text, user_id uuid, platform text, item_count int, failed_count int)
 language sql security definer set search_path = app, pg_temp as $$
   with done as (
     update app.imports im set status = 'done', finished_at = now()

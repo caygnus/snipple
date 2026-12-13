@@ -70,7 +70,7 @@ All eleven queries (nullable columns come back as `pgtype.Text` / `pgtype.Timest
   - `TestUserForDodoCustomer`: set user A's `dodo_customer_id='cus_A'` as owner; `WithSystem` → `select app.user_for_dodo_customer('cus_A')` = A.ID, and `'cus_missing'` → NULL.
   - `TestUsersWithLiveOverQuota`: A has 2 `over_quota` app items, B has 1 `ready`, C has only `over_quota` import items, D has only an archived `over_quota` app item → the result contains A, and none of B, C or D.
   - `TestUsersDueBillingSync`: A `plan='paid', paid_until=now()-1h` is in the result; B `paid, now()+1h` and C `free, now()-1h` are not.
-  - `TestIsolationOverQuotaBatch`: inside `WithUser(A)`, `OverQuotaBatch(uuid.Nil, 100, false)` returns only A's items while B also has `over_quota` items; with `live_only=true` it leaves out A's import items.
+  - `TestIsolationOverQuotaBatch`: inside `WithUser(A)`, `OverQuotaBatch("", 100, false)` returns only A's items while B also has `over_quota` items; with `live_only=true` it leaves out A's import items.
   - `TestUpdatePlanEmptyIsNull`: inside `WithUser(A)` and then `WithUser(B)`, `UpdatePlan("free", "", "", "", pgtype.Timestamptz{})` → no error for either (no unique clash), and the owner pool reads `subscription_status`, `dodo_subscription_id`, `dodo_customer_id` and `paid_until` as NULL for both.
 
   The anon/authenticated lock is covered by A-09's catalog test.

@@ -22,7 +22,7 @@ People need to get into the app: with Google in one tap or an email link, on the
 - Google sign-in sends Google the SHA-256 hex of the nonce and Supabase the raw nonce (Review Focus 3).
 - Magic link: OTP with redirect `snipple://auth`; a link opened on another device says "Open the link on this phone".
 - Sign-out calls `beforeSignOut()` first, then signs out; falls back to local sign-out if the server call fails. `forgetLocally()` clears saved config except `server_url`.
-- Deep links: `snipple://item/<uuid>`, `snipple://digest[/<uuid>]`, `snipple://auth`, and the App Link `https://snipple.caygnus.com/items/<uuid>` (D41); anything else opens Home. `LinkIntent` reads the link from `intent.data` or from push extras.
+- Deep links: `snipple://item/<item id>`, `snipple://digest[/<digest id>]`, `snipple://auth`, and the App Link `https://snipple.caygnus.com/items/<item id>` (D41); anything else opens Home. `LinkIntent` reads the link from `intent.data` or from push extras.
 - Manifest: `MainActivity` `singleTask` with a `snipple` VIEW filter and an `autoVerify` https filter on `${appLinkHost}`, `pathPrefix="/items/"`.
 - Debug-only shortcut: when `getConfig` answers 501, use `DEBUG_SUPABASE_*` with billing and push off (removed in L4A-16).
 - Welcome before Sign in (D47): "Saving is easy. Finding is Snipple.", one quote-card example, "No passwords to your apps, ever". Sign in shows Google first, email link second, "Using your own server?" last and small.
