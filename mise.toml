@@ -3,7 +3,7 @@ idiomatic_version_file_enable_tools = ["bun"]
 
 [tools]
 node = "24"
-go = "1.27.1"
+go = "1.27.5"
 golangci-lint = "2.16.0"
 infisical = "0.43.138"
 supabase = "3.6.0"
