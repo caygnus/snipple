@@ -1,4 +1,5 @@
-package app
+// Package middleware holds the net/http middleware every mode shares.
+package middleware
 
 import (
 	"crypto/rand"

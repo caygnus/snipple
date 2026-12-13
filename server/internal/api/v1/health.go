@@ -1,5 +1,5 @@
-// Package app holds the HTTP middleware and routes every mode shares.
-package app
+// Package v1 holds the Huma handlers of the REST API.
+package v1
 
 import (
 	"context"
