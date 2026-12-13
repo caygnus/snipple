@@ -1,0 +1,478 @@
+version: "2"
+sql:
+  - engine: postgresql
+    schema: internal/db/migrations
+    queries: internal/repository/postgres/items/queries.sql
+    gen:
+      go:
+        package: dbgen
+        out: internal/repository/postgres/items/dbgen
+        sql_package: pgx/v5
+        emit_json_tags: true
+        emit_interface: true
+        emit_empty_slices: true
+        overrides:
+          - { db_type: uuid, go_type: github.com/google/uuid.UUID }
+          - {
+              db_type: uuid,
+              nullable: true,
+              go_type: { import: github.com/google/uuid, type: NullUUID },
+            }
+          - {
+              db_type: vector,
+              go_type:
+                { import: github.com/pgvector/pgvector-go, type: Vector },
+            }
+          - {
+              db_type: extensions.vector,
+              go_type:
+                { import: github.com/pgvector/pgvector-go, type: Vector },
+            }
+  - engine: postgresql
+    schema: internal/db/migrations
+    queries: internal/repository/postgres/pipeline/queries.sql
+    gen:
+      go:
+        package: dbgen
+        out: internal/repository/postgres/pipeline/dbgen
+        sql_package: pgx/v5
+        emit_json_tags: true
+        emit_interface: true
+        emit_empty_slices: true
+        overrides:
+          - { db_type: uuid, go_type: github.com/google/uuid.UUID }
+          - {
+              db_type: uuid,
+              nullable: true,
+              go_type: { import: github.com/google/uuid, type: NullUUID },
+            }
+          - {
+              db_type: vector,
+              go_type:
+                { import: github.com/pgvector/pgvector-go, type: Vector },
+            }
+          - {
+              db_type: extensions.vector,
+              go_type:
+                { import: github.com/pgvector/pgvector-go, type: Vector },
+            }
+  - engine: postgresql
+    schema: internal/db/migrations
+    queries: internal/repository/postgres/search/queries.sql
+    gen:
+      go:
+        package: dbgen
+        out: internal/repository/postgres/search/dbgen
+        sql_package: pgx/v5
+        emit_json_tags: true
+        emit_interface: true
+        emit_empty_slices: true
+        overrides:
+          - { db_type: uuid, go_type: github.com/google/uuid.UUID }
+          - {
+              db_type: uuid,
+              nullable: true,
+              go_type: { import: github.com/google/uuid, type: NullUUID },
+            }
+          - {
+              db_type: vector,
+              go_type:
+                { import: github.com/pgvector/pgvector-go, type: Vector },
+            }
+          - {
+              db_type: extensions.vector,
+              go_type:
+                { import: github.com/pgvector/pgvector-go, type: Vector },
+            }
+  - engine: postgresql
+    schema: internal/db/migrations
+    queries: internal/repository/postgres/quota/queries.sql
+    gen:
+      go:
+        package: dbgen
+        out: internal/repository/postgres/quota/dbgen
+        sql_package: pgx/v5
+        emit_json_tags: true
+        emit_interface: true
+        emit_empty_slices: true
+        overrides:
+          - { db_type: uuid, go_type: github.com/google/uuid.UUID }
+          - {
+              db_type: uuid,
+              nullable: true,
+              go_type: { import: github.com/google/uuid, type: NullUUID },
+            }
+          - {
+              db_type: vector,
+              go_type:
+                { import: github.com/pgvector/pgvector-go, type: Vector },
+            }
+          - {
+              db_type: extensions.vector,
+              go_type:
+                { import: github.com/pgvector/pgvector-go, type: Vector },
+            }
+  - engine: postgresql
+    schema: internal/db/migrations
+    queries: internal/repository/postgres/export/queries.sql
+    gen:
+      go:
+        package: dbgen
+        out: internal/repository/postgres/export/dbgen
+        sql_package: pgx/v5
+        emit_json_tags: true
+        emit_interface: true
+        emit_empty_slices: true
+        overrides:
+          - { db_type: uuid, go_type: github.com/google/uuid.UUID }
+          - {
+              db_type: uuid,
+              nullable: true,
+              go_type: { import: github.com/google/uuid, type: NullUUID },
+            }
+          - {
+              db_type: vector,
+              go_type:
+                { import: github.com/pgvector/pgvector-go, type: Vector },
+            }
+          - {
+              db_type: extensions.vector,
+              go_type:
+                { import: github.com/pgvector/pgvector-go, type: Vector },
+            }
+  - engine: postgresql
+    schema: internal/db/migrations
+    queries: internal/repository/postgres/account/queries.sql
+    gen:
+      go:
+        package: dbgen
+        out: internal/repository/postgres/account/dbgen
+        sql_package: pgx/v5
+        emit_json_tags: true
+        emit_interface: true
+        emit_empty_slices: true
+        overrides:
+          - { db_type: uuid, go_type: github.com/google/uuid.UUID }
+          - {
+              db_type: uuid,
+              nullable: true,
+              go_type: { import: github.com/google/uuid, type: NullUUID },
+            }
+          - {
+              db_type: vector,
+              go_type:
+                { import: github.com/pgvector/pgvector-go, type: Vector },
+            }
+          - {
+              db_type: extensions.vector,
+              go_type:
+                { import: github.com/pgvector/pgvector-go, type: Vector },
+            }
+  - engine: postgresql
+    schema: internal/db/migrations
+    queries: internal/repository/postgres/ai/queries.sql
+    gen:
+      go:
+        package: dbgen
+        out: internal/repository/postgres/ai/dbgen
+        sql_package: pgx/v5
+        emit_json_tags: true
+        emit_interface: true
+        emit_empty_slices: true
+        overrides:
+          - { db_type: uuid, go_type: github.com/google/uuid.UUID }
+          - {
+              db_type: uuid,
+              nullable: true,
+              go_type: { import: github.com/google/uuid, type: NullUUID },
+            }
+          - {
+              db_type: vector,
+              go_type:
+                { import: github.com/pgvector/pgvector-go, type: Vector },
+            }
+          - {
+              db_type: extensions.vector,
+              go_type:
+                { import: github.com/pgvector/pgvector-go, type: Vector },
+            }
+  - engine: postgresql
+    schema: internal/db/migrations
+    queries: internal/repository/postgres/fetcher/queries.sql
+    gen:
+      go:
+        package: dbgen
+        out: internal/repository/postgres/fetcher/dbgen
+        sql_package: pgx/v5
+        emit_json_tags: true
+        emit_interface: true
+        emit_empty_slices: true
+        overrides:
+          - { db_type: uuid, go_type: github.com/google/uuid.UUID }
+          - {
+              db_type: uuid,
+              nullable: true,
+              go_type: { import: github.com/google/uuid, type: NullUUID },
+            }
+          - {
+              db_type: vector,
+              go_type:
+                { import: github.com/pgvector/pgvector-go, type: Vector },
+            }
+          - {
+              db_type: extensions.vector,
+              go_type:
+                { import: github.com/pgvector/pgvector-go, type: Vector },
+            }
+  - engine: postgresql
+    schema: internal/db/migrations
+    queries: internal/repository/postgres/imports/queries.sql
+    gen:
+      go:
+        package: dbgen
+        out: internal/repository/postgres/imports/dbgen
+        sql_package: pgx/v5
+        emit_json_tags: true
+        emit_interface: true
+        emit_empty_slices: true
+        overrides:
+          - { db_type: uuid, go_type: github.com/google/uuid.UUID }
+          - {
+              db_type: uuid,
+              nullable: true,
+              go_type: { import: github.com/google/uuid, type: NullUUID },
+            }
+          - {
+              db_type: vector,
+              go_type:
+                { import: github.com/pgvector/pgvector-go, type: Vector },
+            }
+          - {
+              db_type: extensions.vector,
+              go_type:
+                { import: github.com/pgvector/pgvector-go, type: Vector },
+            }
+  - engine: postgresql
+    schema: internal/db/migrations
+    queries: internal/repository/postgres/telegram/queries.sql
+    gen:
+      go:
+        package: dbgen
+        out: internal/repository/postgres/telegram/dbgen
+        sql_package: pgx/v5
+        emit_json_tags: true
+        emit_interface: true
+        emit_empty_slices: true
+        overrides:
+          - { db_type: uuid, go_type: github.com/google/uuid.UUID }
+          - {
+              db_type: uuid,
+              nullable: true,
+              go_type: { import: github.com/google/uuid, type: NullUUID },
+            }
+          - {
+              db_type: vector,
+              go_type:
+                { import: github.com/pgvector/pgvector-go, type: Vector },
+            }
+          - {
+              db_type: extensions.vector,
+              go_type:
+                { import: github.com/pgvector/pgvector-go, type: Vector },
+            }
+  - engine: postgresql
+    schema: internal/db/migrations
+    queries: internal/repository/postgres/ops/queries.sql
+    gen:
+      go:
+        package: dbgen
+        out: internal/repository/postgres/ops/dbgen
+        sql_package: pgx/v5
+        emit_json_tags: true
+        emit_interface: true
+        emit_empty_slices: true
+        overrides:
+          - { db_type: uuid, go_type: github.com/google/uuid.UUID }
+          - {
+              db_type: uuid,
+              nullable: true,
+              go_type: { import: github.com/google/uuid, type: NullUUID },
+            }
+          - {
+              db_type: vector,
+              go_type:
+                { import: github.com/pgvector/pgvector-go, type: Vector },
+            }
+          - {
+              db_type: extensions.vector,
+              go_type:
+                { import: github.com/pgvector/pgvector-go, type: Vector },
+            }
+  - engine: postgresql
+    schema: internal/db/migrations
+    queries: internal/repository/postgres/mcp/queries.sql
+    gen:
+      go:
+        package: dbgen
+        out: internal/repository/postgres/mcp/dbgen
+        sql_package: pgx/v5
+        emit_json_tags: true
+        emit_interface: true
+        emit_empty_slices: true
+        overrides:
+          - { db_type: uuid, go_type: github.com/google/uuid.UUID }
+          - {
+              db_type: uuid,
+              nullable: true,
+              go_type: { import: github.com/google/uuid, type: NullUUID },
+            }
+          - {
+              db_type: vector,
+              go_type:
+                { import: github.com/pgvector/pgvector-go, type: Vector },
+            }
+          - {
+              db_type: extensions.vector,
+              go_type:
+                { import: github.com/pgvector/pgvector-go, type: Vector },
+            }
+  - engine: postgresql
+    schema: internal/db/migrations
+    queries: internal/repository/postgres/ask/queries.sql
+    gen:
+      go:
+        package: dbgen
+        out: internal/repository/postgres/ask/dbgen
+        sql_package: pgx/v5
+        emit_json_tags: true
+        emit_interface: true
+        emit_empty_slices: true
+        overrides:
+          - { db_type: uuid, go_type: github.com/google/uuid.UUID }
+          - {
+              db_type: uuid,
+              nullable: true,
+              go_type: { import: github.com/google/uuid, type: NullUUID },
+            }
+          - {
+              db_type: vector,
+              go_type:
+                { import: github.com/pgvector/pgvector-go, type: Vector },
+            }
+          - {
+              db_type: extensions.vector,
+              go_type:
+                { import: github.com/pgvector/pgvector-go, type: Vector },
+            }
+  - engine: postgresql
+    schema: internal/db/migrations
+    queries: internal/repository/postgres/resurface/queries.sql
+    gen:
+      go:
+        package: dbgen
+        out: internal/repository/postgres/resurface/dbgen
+        sql_package: pgx/v5
+        emit_json_tags: true
+        emit_interface: true
+        emit_empty_slices: true
+        overrides:
+          - { db_type: uuid, go_type: github.com/google/uuid.UUID }
+          - {
+              db_type: uuid,
+              nullable: true,
+              go_type: { import: github.com/google/uuid, type: NullUUID },
+            }
+          - {
+              db_type: vector,
+              go_type:
+                { import: github.com/pgvector/pgvector-go, type: Vector },
+            }
+          - {
+              db_type: extensions.vector,
+              go_type:
+                { import: github.com/pgvector/pgvector-go, type: Vector },
+            }
+  - engine: postgresql
+    schema: internal/db/migrations
+    queries: internal/repository/postgres/collections/queries.sql
+    gen:
+      go:
+        package: dbgen
+        out: internal/repository/postgres/collections/dbgen
+        sql_package: pgx/v5
+        emit_json_tags: true
+        emit_interface: true
+        emit_empty_slices: true
+        overrides:
+          - { db_type: uuid, go_type: github.com/google/uuid.UUID }
+          - {
+              db_type: uuid,
+              nullable: true,
+              go_type: { import: github.com/google/uuid, type: NullUUID },
+            }
+          - {
+              db_type: vector,
+              go_type:
+                { import: github.com/pgvector/pgvector-go, type: Vector },
+            }
+          - {
+              db_type: extensions.vector,
+              go_type:
+                { import: github.com/pgvector/pgvector-go, type: Vector },
+            }
+  - engine: postgresql
+    schema: internal/db/migrations
+    queries: internal/repository/postgres/public/queries.sql
+    gen:
+      go:
+        package: dbgen
+        out: internal/repository/postgres/public/dbgen
+        sql_package: pgx/v5
+        emit_json_tags: true
+        emit_interface: true
+        emit_empty_slices: true
+        overrides:
+          - { db_type: uuid, go_type: github.com/google/uuid.UUID }
+          - {
+              db_type: uuid,
+              nullable: true,
+              go_type: { import: github.com/google/uuid, type: NullUUID },
+            }
+          - {
+              db_type: vector,
+              go_type:
+                { import: github.com/pgvector/pgvector-go, type: Vector },
+            }
+          - {
+              db_type: extensions.vector,
+              go_type:
+                { import: github.com/pgvector/pgvector-go, type: Vector },
+            }
+  - engine: postgresql
+    schema: internal/db/migrations
+    queries: internal/repository/postgres/billing/queries.sql
+    gen:
+      go:
+        package: dbgen
+        out: internal/repository/postgres/billing/dbgen
+        sql_package: pgx/v5
+        emit_json_tags: true
+        emit_interface: true
+        emit_empty_slices: true
+        overrides:
+          - { db_type: uuid, go_type: github.com/google/uuid.UUID }
+          - {
+              db_type: uuid,
+              nullable: true,
+              go_type: { import: github.com/google/uuid, type: NullUUID },
+            }
+          - {
+              db_type: vector,
+              go_type:
+                { import: github.com/pgvector/pgvector-go, type: Vector },
+            }
+          - {
+              db_type: extensions.vector,
+              go_type:
+                { import: github.com/pgvector/pgvector-go, type: Vector },
+            }
