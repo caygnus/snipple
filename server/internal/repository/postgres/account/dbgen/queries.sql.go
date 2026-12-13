@@ -7,7 +7,128 @@ package dbgen
 
 import (
 	"context"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgtype"
 )
+
+const getAccount = `-- name: GetAccount :one
+select id, email, timezone, digest_enabled, digest_dow, digest_hour, plan,
+       (telegram_chat_id is not null)::boolean as telegram_linked, share_usage_data, auto_file
+from app.users
+where id = $1
+`
+
+type GetAccountRow struct {
+	ID             uuid.UUID   `json:"id"`
+	Email          pgtype.Text `json:"email"`
+	Timezone       string      `json:"timezone"`
+	DigestEnabled  bool        `json:"digest_enabled"`
+	DigestDow      int16       `json:"digest_dow"`
+	DigestHour     int16       `json:"digest_hour"`
+	Plan           string      `json:"plan"`
+	TelegramLinked bool        `json:"telegram_linked"`
+	ShareUsageData bool        `json:"share_usage_data"`
+	AutoFile       bool        `json:"auto_file"`
+}
+
+func (q *Queries) GetAccount(ctx context.Context, id uuid.UUID) (GetAccountRow, error) {
+	row := q.db.QueryRow(ctx, getAccount, id)
+	var i GetAccountRow
+	err := row.Scan(
+		&i.ID,
+		&i.Email,
+		&i.Timezone,
+		&i.DigestEnabled,
+		&i.DigestDow,
+		&i.DigestHour,
+		&i.Plan,
+		&i.TelegramLinked,
+		&i.ShareUsageData,
+		&i.AutoFile,
+	)
+	return i, err
+}
+
+const getMonthUsage = `-- name: GetMonthUsage :one
+select saves, audio_seconds, asks, ai_tokens
+from app.usage
+where user_id = $1 and month = $2
+`
+
+type GetMonthUsageParams struct {
+	UserID uuid.UUID   `json:"user_id"`
+	Month  pgtype.Date `json:"month"`
+}
+
+type GetMonthUsageRow struct {
+	Saves        int32 `json:"saves"`
+	AudioSeconds int32 `json:"audio_seconds"`
+	Asks         int32 `json:"asks"`
+	AiTokens     int64 `json:"ai_tokens"`
+}
+
+func (q *Queries) GetMonthUsage(ctx context.Context, arg GetMonthUsageParams) (GetMonthUsageRow, error) {
+	row := q.db.QueryRow(ctx, getMonthUsage, arg.UserID, arg.Month)
+	var i GetMonthUsageRow
+	err := row.Scan(
+		&i.Saves,
+		&i.AudioSeconds,
+		&i.Asks,
+		&i.AiTokens,
+	)
+	return i, err
+}
+
+const listImportIDs = `-- name: ListImportIDs :many
+select id from app.imports
+`
+
+// reads-archived: account deletion removes the media of every row
+func (q *Queries) ListImportIDs(ctx context.Context) ([]string, error) {
+	rows, err := q.db.Query(ctx, listImportIDs)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []string{}
+	for rows.Next() {
+		var id string
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listItemIDs = `-- name: ListItemIDs :many
+select id from app.items
+`
+
+// reads-archived: account deletion removes the media of every row
+func (q *Queries) ListItemIDs(ctx context.Context) ([]string, error) {
+	rows, err := q.db.Query(ctx, listItemIDs)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []string{}
+	for rows.Next() {
+		var id string
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
 
 const ping = `-- name: Ping :one
 select 1
@@ -18,4 +139,38 @@ func (q *Queries) Ping(ctx context.Context) (int32, error) {
 	var column_1 int32
 	err := row.Scan(&column_1)
 	return column_1, err
+}
+
+const updateSettings = `-- name: UpdateSettings :exec
+update app.users set
+  timezone = coalesce($1, timezone),
+  digest_enabled = coalesce($2, digest_enabled),
+  digest_dow = coalesce($3, digest_dow),
+  digest_hour = coalesce($4, digest_hour),
+  share_usage_data = coalesce($5, share_usage_data),
+  auto_file = coalesce($6, auto_file)
+where id = $7
+`
+
+type UpdateSettingsParams struct {
+	Timezone       pgtype.Text `json:"timezone"`
+	DigestEnabled  pgtype.Bool `json:"digest_enabled"`
+	DigestDow      pgtype.Int2 `json:"digest_dow"`
+	DigestHour     pgtype.Int2 `json:"digest_hour"`
+	ShareUsageData pgtype.Bool `json:"share_usage_data"`
+	AutoFile       pgtype.Bool `json:"auto_file"`
+	ID             uuid.UUID   `json:"id"`
+}
+
+func (q *Queries) UpdateSettings(ctx context.Context, arg UpdateSettingsParams) error {
+	_, err := q.db.Exec(ctx, updateSettings,
+		arg.Timezone,
+		arg.DigestEnabled,
+		arg.DigestDow,
+		arg.DigestHour,
+		arg.ShareUsageData,
+		arg.AutoFile,
+		arg.ID,
+	)
+	return err
 }
