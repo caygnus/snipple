@@ -1,5 +1,6 @@
 <script lang="ts">
   import { goto } from "$app/navigation";
+  import { base } from "#lib/base.ts";
   import { page } from "$app/state";
   import { onMount } from "svelte";
   import { Alert, Button, Spinner } from "@snipple/ui";
@@ -40,7 +41,7 @@
 >
   {#if message}
     <div class="w-full"><Alert tone="error">{message}</Alert></div>
-    <Button href="/sign-in">Back to sign-in</Button>
+    <Button href="{base}/sign-in">Back to sign-in</Button>
   {:else}
     <p class="flex items-center gap-2 text-body" role="status">
       <Spinner /> Signing you in

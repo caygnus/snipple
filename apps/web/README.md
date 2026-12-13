@@ -14,5 +14,6 @@ bun run --cwd apps/web build        # writes apps/web/build/
 
 ## Decisions
 
-- The bundle is not copied into the server. `apps/web/build/` is deployed on its own host (`app.`) with an `index.html` fallback for SPA routes; the Go `api` neither embeds nor serves it (decision 60).
+- The bundle is not copied into the server. Hosted, `apps/edge` serves `apps/web/build/` under `/app` on the web host with an `index.html` fallback for SPA routes (decision 63); the Go `api` neither embeds nor serves it (decision 60).
+- `PUBLIC_API_URL` sets the API origin (unset: the page's own origin) and `PUBLIC_BASE_PATH` the base path (hosted `/app`, unset: the host root). Every in-app link and redirect goes through `#lib/base.ts`.
 - No `{@html` in any `.svelte` file of `apps/web` or `packages/ui`: `src/no-html.test.ts` fails the build if one appears.

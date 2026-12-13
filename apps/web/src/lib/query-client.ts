@@ -1,4 +1,5 @@
 import { goto } from "$app/navigation";
+import { base } from "#lib/base.ts";
 import { MutationCache, QueryCache, QueryClient } from "@tanstack/svelte-query";
 import { ApiError } from "./api-error";
 
@@ -9,7 +10,7 @@ const signInAgain = async (): Promise<void> => {
     await signOut();
   } finally {
     await goto(
-      `/sign-in?next=${encodeURIComponent(location.pathname + location.search)}`,
+      `${base}/sign-in?next=${encodeURIComponent(location.pathname + location.search)}`,
     );
   }
 };

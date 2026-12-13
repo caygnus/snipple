@@ -1,8 +1,9 @@
+import { base } from "#lib/base.ts";
 import type { Runtime } from "#lib/runtime.ts";
 import { safeNext } from "#lib/safe-next.ts";
 
 export const callbackUrl = (origin: string, next: string): string =>
-  `${origin}/auth/callback?next=${encodeURIComponent(safeNext(next))}`;
+  `${origin}${base}/auth/callback?next=${encodeURIComponent(safeNext(next))}`;
 
 export const signInWithGoogle = async (
   rt: Runtime,
