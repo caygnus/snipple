@@ -10,7 +10,7 @@
 
 ### A-07b: Lane modules, HTTP and worker wiring, modes
 
-Split from A-07 (part 2 of 2; A-07a is jobs, ports, fakes, media and notify). Depends on: A-06, A-07a · Blocks: A-10, A-14 · Parallel with: A-09 · Size: 1.25 h
+Split from A-07 (part 2 of 2; A-07a is jobs, ports, fakes, media and notifications). Depends on: A-06, A-07a · Blocks: A-10, A-14 · Parallel with: A-09 · Size: 1.25 h
 
 **Files:**
 - Create: `server/internal/app/modules.go` (ConfigModule, CoreModule, HTTPModule, WorkerModule, fx group types), `server/internal/rest/middleware/cors.go`, `server/internal/app/optout.go` (`NewUsageOptOut`), `server/internal/app/modules_test.go` (`TestUsageOptOutReadsSetting`, `TestCORSExtensionOnly`, `TestWebFallback`), `server/internal/webui/{webui.go,dist/index.html,webui_test.go}`, `server/cmd/snipple/modes.go`, `server/cmd/snipple/modes_test.go`, and for each lane package a `module.go` skeleton (list below), plus `server/internal/service/fetcher/server_module.go`.
@@ -45,7 +45,7 @@ Split from A-07 (part 2 of 2; A-07a is jobs, ports, fakes, media and notify). De
 A lane adds to its own module: `fx.Provide(fx.Annotate(newHandlers, fx.ResultTags(`group:"handlers"`)))`, routes, worker registrations, periodic jobs, background services. It never edits another module or `cmd/snipple`.
 
 **Modes (`cmd/snipple/modes.go`):**
-- `api` (`apiOptions()`): `app.ConfigModule("api")`, `app.CoreModule`, `app.HTTPModule`, every block module (`authjwt.Module`, `builtin.Module` (A-08's `pkg/sources/builtin`), `media.Module`, `ai.Module`, `hybridsearch.Module`, `fetch.Module`, `mcpgw.Module`, `fcm.Module`, `telegram.Module` (the empty `pkg/notify/{fcm,telegram}` modules from A-07a), `payments.Module`) and every domain module.
+- `api` (`apiOptions()`): `app.ConfigModule("api")`, `app.CoreModule`, `app.HTTPModule`, every block module (`authjwt.Module`, `builtin.Module` (A-08's `pkg/sources/builtin`), `media.Module`, `ai.Module`, `hybridsearch.Module`, `fetch.Module`, `mcpgw.Module`, `fcm.Module`, `telegram.Module` (the empty `pkg/notifications/{fcm,telegram}` modules from A-07a), `payments.Module`) and every domain module.
 - `worker` (`workerOptions()`): `app.ConfigModule("worker")`, `app.CoreModule`, `app.WorkerModule`, the same block and domain modules.
 - `fetcher` (`fetcherOptions()`): `app.ConfigModule("fetcher")`, `media.Module`, `builtin.Module` and `fetcher.ServerModule` (Lane 2's service built on `pkg/fetch`) only: no DB, no secrets.
 - `migrate`: no fx graph; `main` calls A-04's `runMigrate(logger)`.

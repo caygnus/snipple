@@ -101,7 +101,7 @@ Snipple is built as layers of swappable blocks, on top of a platform-neutral dat
 | Platform sources | `pkg/sources` | One adapter per platform, registered in a registry: URL matching and canonical form, plus optional export parsing, metadata lookup and fetch pacing; every adapter outputs `SavedPost` (see Platform-neutral data layer) | Instagram, TikTok, YouTube, LinkedIn, X, Reddit, and a generic web adapter for everything else | Any platform anyone writes an adapter or transformer for | **Yes**: "saved posts from any platform, one format" (existing export parsers keep breaking) |
 | AI client | `pkg/ai` | `Understand`, `Embed`, `Transcribe`, `Complete` | Vercel AI Gateway, with spend cap, circuit breaker and usage reporting | Direct provider keys, local models for self-host | Maybe |
 | Hybrid search | `pkg/hybridsearch` | SQL builder for keyword + vector + reciprocal rank fusion, scoped by owner | Postgres full-text + pgvector exact search | ANN index, another ranker | Maybe |
-| Notifier | `pkg/notify` | `Send(ctx, recipient, Message) (Outcome, error)` | FCM, Telegram | Web push, email | Maybe |
+| Notifier | `pkg/notifications` | `Send(ctx, recipient, Message) (Outcome, error)` | FCM, Telegram | Web push, email | Maybe |
 | Payments | `pkg/payments` | `CreateCustomer`, `Checkout`, `Portal`, `Subscription`, `CancelAtPeriodEnd`, `VerifyWebhook` | Dodo Payments | Razorpay, Stripe | No |
 | Media store | `pkg/media` | `Put`, `Open`, `Delete`, `Sweep` | Shared Docker volume | S3 / R2 | No |
 

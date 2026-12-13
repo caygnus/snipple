@@ -41,7 +41,7 @@ Every lane package must already be listed in the binary, with the HTTP and worke
 - `auth.NewVerifier`, `auth.JWTConfig`, `auth.HumaMiddleware`, `authjwt.Module` from A-06.
 - `config`, `analytics` (`analytics.New`, `analytics.UsageOptOut`), `middleware.RequestLog`, `middleware.Recover`, `v1.Health`, `run` from A-02.
 - `builtin.Module` and `sources.Config` from A-08.
-- `jobs`, `ports`, `media.Module`, `media.Config`, the empty block modules and `pkg/notify/{fcm,telegram}` modules from A-07a.
+- `jobs`, `ports`, `media.Module`, `media.Config`, the empty block modules and `pkg/notifications/{fcm,telegram}` modules from A-07a.
 
 ## Out of scope
 

@@ -1,19 +1,19 @@
-# L6-07: `pkg/notify/fcm` block Implementation Plan
+# L6-07: `pkg/notifications/fcm` block Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** `pkg/notify/fcm` block
+**Goal:** `pkg/notifications/fcm` block
 
 **Spec:** [spec.md](spec.md); lane rules in [docs/plans/lane-6-find-resurface.md](../../plans/lane-6-find-resurface.md) ("Global Constraints" apply to this ticket).
 
 ---
 
-### L6-07: `pkg/notify/fcm` block
+### L6-07: `pkg/notifications/fcm` block
 Depends on: A-GATE · Blocks: L6-08b · Parallel with: L6-01 … L6-06 · Size: 1.5 h · Features: F13
 
-This block implements Phase A's `notify.Sender` (`pkg/notify`) for FCM HTTP v1. It imports `pkg/notify` (its own block's interface package; Phase A's depguard allows imports inside one block), the stdlib and `golang.org/x/oauth2`. It knows nothing about digests or items, and it doesn't log.
+This block implements Phase A's `notifications.Sender` (`pkg/notifications`) for FCM HTTP v1. It imports `pkg/notifications` (its own block's interface package; Phase A's depguard allows imports inside one block), the stdlib and `golang.org/x/oauth2`. It knows nothing about digests or items, and it doesn't log.
 
-**Files:** create `server/pkg/notify/fcm/{fcm.go,module.go,README.md,fcm_test.go}`.
+**Files:** create `server/pkg/notifications/fcm/{fcm.go,module.go,README.md,fcm_test.go}`.
 
 **Interfaces:**
 ```go
@@ -25,8 +25,8 @@ type Config struct {
     HTTPClient         *http.Client  // tests only; when set, used as is and no credentials are built
 }
 func New(cfg Config) (*Sender, error)
-func (s *Sender) Send(ctx context.Context, to notify.Recipient, m notify.Message) (notify.Outcome, error)
-var Module = fx.Module("notify/fcm", fx.Provide(New)) // provides *fcm.Sender (never notify.Sender); the caller supplies Config
+func (s *Sender) Send(ctx context.Context, to notifications.Recipient, m notifications.Message) (notifications.Outcome, error)
+var Module = fx.Module("notifications/fcm", fx.Provide(New)) // provides *fcm.Sender (never notifications.Sender); the caller supplies Config
 ```
 - `New`: empty `ProjectID` → `(nil, nil)`. `HTTPClient` non-nil → used as is, `ServiceAccountJSON` ignored. Every send runs under `context.WithTimeout(ctx, Timeout)` (default 10 s), whichever client is used, so `TestTimeout` holds with an injected client. Otherwise `New` uses `google.CredentialsFromJSONWithType(context.Background(), cfg.ServiceAccountJSON, google.ServiceAccount, "https://www.googleapis.com/auth/firebase.messaging")`, then `oauth2.NewClient` with `Timeout`. The token source caches and refreshes the access token. Empty or bad JSON → an error at start. `New` takes no `context.Context` (fx provides none), so `fcm.Module` resolves under `TestModesResolve`; the token itself is fetched lazily on the first send.
 - `Send` needs `to.Channel == "fcm"` (any other value is an error) and posts to `<BaseURL>/v1/projects/<ProjectID>/messages:send`:
@@ -37,7 +37,7 @@ var Module = fx.Module("notify/fcm", fx.Provide(New)) // provides *fcm.Sender (n
     "data":m.Data}}
   ```
   - **Idempotent by `Message.ID`:** `tag = m.ID`, so a repeated send replaces the shown notification instead of adding a second one. Title over 65 runes → first 64 runes + `…`; body over 200 runes → first 199 + `…`.
-- Outcomes (`notify.Outcome`):
+- Outcomes (`notifications.Outcome`):
   - 200 → `delivered`.
   - 404, or `details[].errorCode == "UNREGISTERED"` → `gone`.
   - 400 `INVALID_ARGUMENT` whose `error.message` contains `registration token` → `gone`.
@@ -50,6 +50,6 @@ var Module = fx.Module("notify/fcm", fx.Provide(New)) // provides *fcm.Sender (n
   - `TestDisabledWhenNoProject`: `New(Config{})` → `(nil, nil)`.
   - `TestNewNeedsCredentials`: `New(Config{ProjectID: "p1"})` → error; `New(Config{ProjectID: "p1", ServiceAccountJSON: []byte("{")})` → error; `New(Config{ProjectID: "p1", HTTPClient: srv.Client()})` → non-nil sender, nil error.
   - `TestRejectsOtherChannel`: `Recipient{Channel: "telegram"}` → error.
-- [ ] **Step 2:** FAIL. **Step 3:** Implement and write the README. **Step 4:** `cd server && go test ./pkg/notify/fcm/ -count=1` → PASS.
+- [ ] **Step 2:** FAIL. **Step 3:** Implement and write the README. **Step 4:** `cd server && go test ./pkg/notifications/fcm/ -count=1` → PASS.
 
-**Done when:** `cd server && go test ./pkg/notify/fcm/ -count=1 && golangci-lint run ./pkg/notify/...` → `ok` and no issues.
+**Done when:** `cd server && go test ./pkg/notifications/fcm/ -count=1 && golangci-lint run ./pkg/notifications/...` → `ok` and no issues.

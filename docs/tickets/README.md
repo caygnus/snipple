@@ -18,7 +18,7 @@ Overview: [docs/plans/phase-a-foundation.md](../plans/phase-a-foundation.md)
 | [A-04](A-04-migrations-and-the-migrate-mode/spec.md) | Migrations and the `migrate` mode | 1 h | A-02 | — |
 | [A-05](A-05-withuser-sqlc-layout-test-harness/spec.md) | `WithUser`, sqlc layout, test harness | 0.75 h | A-04 | — |
 | [A-06](A-06-auth/spec.md) | Auth | 0.75 h | A-03, A-05 | — |
-| [A-07a](A-07a-job-kinds-ports-media-notify/spec.md) | Job kinds, ports, media and notify | 1 h | A-03, A-05 | — |
+| [A-07a](A-07a-job-kinds-ports-media-notify/spec.md) | Job kinds, ports, media and notifications | 1 h | A-03, A-05 | — |
 | [A-07b](A-07b-lane-modules-http-worker-wiring/spec.md) | Lane modules, HTTP and worker wiring, modes | 1.25 h | A-06, A-07a | — |
 | [A-08](A-08-platform-sources-core-pkg-sources/spec.md) | Platform sources core (`pkg/sources`) | 1.25 h | A-01 | — |
 | [A-09](A-09-isolation-tests-deploy-gate/spec.md) | Isolation tests (deploy gate) | 0.75 h | A-04, A-05 | — |
@@ -84,7 +84,7 @@ Overview: [docs/plans/lane-3-telegram-legacy.md](../plans/lane-3-telegram-legacy
 |---|---|---|---|---|
 | [L3-01](L3-01-security-definer-functions-for-chat/spec.md) | SECURITY DEFINER functions for chat lookup and code redemption | 1.5 h | A-GATE | yes |
 | [L3-02](L3-02-createtelegramlinkcode-and-unlinktelegram/spec.md) | `createTelegramLinkCode` and `unlinkTelegram` | 1.5 h | L3-01 | no |
-| [L3-03a](L3-03a-notify-telegram-block/spec.md) | Block `pkg/notify/telegram` | 2 h | A-GATE | yes |
+| [L3-03a](L3-03a-notify-telegram-block/spec.md) | Block `pkg/notifications/telegram` | 2 h | A-GATE | yes |
 | [L3-03b](L3-03b-telegram-sender-adapter/spec.md) | The `ports.TelegramSender` adapter | 1 h | L3-01, L3-03a | no |
 | [L3-04](L3-04-text-parsing-port-of-message/spec.md) | Text parsing (port of `message_text`, `URL_RE`, command split) | 1.25 h | A-GATE | yes |
 | [L3-05a](L3-05a-handler-linking-find-help/spec.md) | Message handler: linking, strangers, groups, `/find`, help | 1.5 h | L3-01, L3-04 | no |
@@ -191,7 +191,7 @@ Overview: [docs/plans/lane-6-find-resurface.md](../plans/lane-6-find-resurface.m
 | [L6-04](L6-04-ask/spec.md) | Ask | 2.5 h | A-GATE, L1-15 | no |
 | [L6-05](L6-05-pkg-mcpgw-block-oauth-protected/spec.md) | `pkg/mcpgw` block (OAuth-protected MCP server) | 2 h | A-GATE | yes |
 | [L6-06](L6-06-internal-mcp-snipple-tools-on/spec.md) | `internal/service/mcp`: Snipple tools on the gateway | 2.25 h | L6-05, L1-15 | no |
-| [L6-07](L6-07-pkg-notify-fcm-block/spec.md) | `pkg/notify/fcm` block | 1.5 h | A-GATE | yes |
+| [L6-07](L6-07-pkg-notify-fcm-block/spec.md) | `pkg/notifications/fcm` block | 1.5 h | A-GATE | yes |
 | [L6-08a](L6-08a-devices-and-reminder-endpoints/spec.md) | Devices and reminder endpoints | 1.25 h | L6-01, L1-01 | no |
 | [L6-08b](L6-08b-push-helper-and-reminder-worker/spec.md) | Push helper and reminder worker | 1.5 h | L6-08a, L6-07 | no |
 | [L6-09a](L6-09a-digest-item-picking/spec.md) | Digest item picking | 1 h | L6-08a | no |

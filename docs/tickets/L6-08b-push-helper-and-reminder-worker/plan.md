@@ -11,14 +11,14 @@
 ### L6-08b: Push helper and reminder worker
 Split from L6-08 (the endpoints are L6-08a). Depends on: L6-08a, L6-07 · Blocks: L6-09b · Parallel with: L6-09a, L6-09c · Size: 1.5 h · Features: F13
 
-**Files:** create `server/internal/service/resurface/{notify.go,reminder_worker.go,reminder_test.go}`; modify `server/internal/service/resurface/{queries.sql,module.go}`; regenerate `dbgen/`.
+**Files:** create `server/internal/service/resurface/{notifications.go,reminder_worker.go,reminder_test.go}`; modify `server/internal/service/resurface/{queries.sql,module.go}`; regenerate `dbgen/`.
 
 **Interfaces:**
 - `fcmConfig(cfg *config.Configuration) fcm.Config`: `ProjectID` = A-02's `push.firebase_project_id` and `ServiceAccountJSON` = `push.service_account_json` when `push.mode == "on"` and the JSON is non-empty; otherwise `fcm.Config{}` (so `fcm.New` returns `(nil, nil)`). A-02 requires the JSON only for the worker, so the api process with `PUSH=on` and no JSON still starts.
-- `notify.go`:
-  - `type notifier struct{ push notify.Sender; tg ports.TelegramSender; pool *pgxpool.Pool; an *analytics.Client; logger *zap.Logger }`; `newNotifier(push *fcm.Sender, tg ports.TelegramSender, pool *pgxpool.Pool, an *analytics.Client, logger *zap.Logger) *notifier`. `push` is set to a nil interface when `fcm.New` returned nil (push off). Assigning a nil `*fcm.Sender` directly would give a non-nil interface.
-  - `(n *notifier) pushAll(ctx, userID uuid.UUID, m notify.Message) (delivered int, err error)` lists the user's active devices inside `WithUser` and sends each `notify.Recipient{Channel: "fcm", Address: token}` outside that transaction. `gone` archives the row by `id` in its own `WithUser` (log `device_gone` with `device_id`). A non-nil `err` means at least one device failed. A nil `push` returns `(0, nil)`.
-  - `pushMessage(kind string, id string, title, body, link string) notify.Message` builds Phase A's "Push payload": `ID = kind + ":" + id` (`reminder:<reminder_id>` or `digest:<digest_id>`, the deterministic format Phase A pins), `AndroidChannel` `reminders` or `digest`, `Data = {link, notification_id: ID, kind}`.
+- `notifications.go`:
+  - `type notifier struct{ push notifications.Sender; tg ports.TelegramSender; pool *pgxpool.Pool; an *analytics.Client; logger *zap.Logger }`; `newNotifier(push *fcm.Sender, tg ports.TelegramSender, pool *pgxpool.Pool, an *analytics.Client, logger *zap.Logger) *notifier`. `push` is set to a nil interface when `fcm.New` returned nil (push off). Assigning a nil `*fcm.Sender` directly would give a non-nil interface.
+  - `(n *notifier) pushAll(ctx, userID uuid.UUID, m notifications.Message) (delivered int, err error)` lists the user's active devices inside `WithUser` and sends each `notifications.Recipient{Channel: "fcm", Address: token}` outside that transaction. `gone` archives the row by `id` in its own `WithUser` (log `device_gone` with `device_id`). A non-nil `err` means at least one device failed. A nil `push` returns `(0, nil)`.
+  - `pushMessage(kind string, id string, title, body, link string) notifications.Message` builds Phase A's "Push payload": `ID = kind + ":" + id` (`reminder:<reminder_id>` or `digest:<digest_id>`, the deterministic format Phase A pins), `AndroidChannel` `reminders` or `digest`, `Data = {link, notification_id: ID, kind}`.
 - `SendReminderWorker` (`river.WorkerDefaults[jobs.SendReminder]`, fields `n *notifier`, `pool`, `logger`):
   1. Load the reminder and item (`title`, `url`) inside `WithUser`, both `record_status = 'active'`. No row (deleted, archived, or its item archived), or `sent_at` already set → return nil (log `reminder_skipped`).
   2. Outside any transaction, call `pushAll` with `pushMessage("reminder", reminderID, "Reminder", title, "snipple://item/<item_id>")`, where `title` is the item title or `A saved post` when null.

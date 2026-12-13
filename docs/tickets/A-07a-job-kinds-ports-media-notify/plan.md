@@ -1,19 +1,19 @@
-# A-07a: Job kinds, ports, media and notify Implementation Plan
+# A-07a: Job kinds, ports, media and notifications Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Job kinds, ports, media and notify
+**Goal:** Job kinds, ports, media and notifications
 
 **Spec:** [spec.md](spec.md); lane rules in [docs/plans/phase-a-foundation.md](../../plans/phase-a-foundation.md) ("Global Constraints" apply to this ticket).
 
 ---
 
-### A-07a: Job kinds, ports, media and notify
+### A-07a: Job kinds, ports, media and notifications
 
 Split from A-07 (part 1 of 2; A-07b is the modules, HTTP and worker wiring and the modes). Depends on: A-03 (`dto.ItemCard`), A-05 (`testdb`, River tables) · Blocks: A-07b, A-14 · Parallel with: A-06, A-09 · Size: 1 h
 
 **Files:**
-- Create: `server/pkg/media/{media.go,module.go,README.md,media_test.go}`, `server/pkg/notify/{notify.go,README.md}`, `server/pkg/notify/fcm/module.go` and `server/pkg/notify/telegram/module.go` (empty `var Module = fx.Module("notify/fcm")` / `fx.Module("notify/telegram")`; L6-07 and L3-03a fill them and add READMEs), empty block skeletons (`module.go` with `var Module = fx.Module("<block>")` + `README.md` stating the interface from architecture.md "Blocks and layers") for `server/pkg/{ai,hybridsearch,fetch,mcpgw,payments}`, `server/internal/domain/jobs/{jobs.go,middleware.go,jobs_test.go,middleware_test.go}`, `server/internal/domain/ports/ports.go`, `server/internal/domain/ports/portstest/{fakes.go,fakes_test.go}`.
+- Create: `server/pkg/media/{media.go,module.go,README.md,media_test.go}`, `server/pkg/notifications/{notifications.go,README.md}`, `server/pkg/notifications/fcm/module.go` and `server/pkg/notifications/telegram/module.go` (empty `var Module = fx.Module("notifications/fcm")` / `fx.Module("notifications/telegram")`; L6-07 and L3-03a fill them and add READMEs), empty block skeletons (`module.go` with `var Module = fx.Module("<block>")` + `README.md` stating the interface from architecture.md "Blocks and layers") for `server/pkg/{ai,hybridsearch,fetch,mcpgw,payments}`, `server/internal/domain/jobs/{jobs.go,middleware.go,jobs_test.go,middleware_test.go}`, `server/internal/domain/ports/ports.go`, `server/internal/domain/ports/portstest/{fakes.go,fakes_test.go}`.
 
 **`internal/domain/jobs`** (River `JobArgs`; every lane enqueues through these types and never imports another lane's package):
 
@@ -43,7 +43,7 @@ Split from A-07 (part 1 of 2; A-07b is the modules, HTTP and worker wiring and t
 
 **`pkg/media`** (block, complete in Phase A): `media.New(dir string) *media.Store`; `Put(ctx, key string, r io.Reader, maxBytes int64) (n int64, err error)` (writes `<dir>/<key>` atomically via a temp file + rename, refuses keys with `..` or a leading `/`, `ErrTooLarge` past `maxBytes`); `Open(key) (*os.File, error)`; `Path(key) (string, error)` (for ffmpeg and the fetcher, which need a file path); `Delete(prefix string) error` (removes a key or a key prefix such as `items/<id>/`); `Sweep(olderThan time.Duration, prefix string) (removed int, err error)`. `type Config struct{ Dir string }`; `var Module = fx.Module("media", fx.Provide(func(c Config) *Store { return New(c.Dir) }))` (A-07b's `app.ConfigModule` provides `media.Config` from `media.dir`; the block never reads Snipple config). Keys follow the "Media volume" layout in the overview. Tests on `t.TempDir()`: `TestPutRejectsTraversal`, `TestPutTooLarge`, `TestSweepOlderThan`.
 
-**`pkg/notify`** (block; interface only in Phase A): `type Recipient struct{ Channel string; Address string }` (`Channel` `fcm` or `telegram`; `Address` an FCM token or a chat id); `type Message struct{ Title, Body string; Data map[string]string; AndroidChannel string; ID string }`; `type Outcome string` (`delivered`, `gone`, `failed`); `type Sender interface{ Send(ctx context.Context, to Recipient, m Message) (Outcome, error) }`. Lane 6 implements `pkg/notify/fcm`, Lane 3 `pkg/notify/telegram`, each in the empty module this ticket creates, with tests against `httptest`. Rule for every block module: provide the concrete type (`*fcm.Sender`, `*telegram.Sender`), never the shared interface, so two blocks can't both provide `notify.Sender` and crash fx; domain code that wants the interface asks for the concrete type and stores it as `notify.Sender`.
+**`pkg/notifications`** (block; interface only in Phase A): `type Recipient struct{ Channel string; Address string }` (`Channel` `fcm` or `telegram`; `Address` an FCM token or a chat id); `type Message struct{ Title, Body string; Data map[string]string; AndroidChannel string; ID string }`; `type Outcome string` (`delivered`, `gone`, `failed`); `type Sender interface{ Send(ctx context.Context, to Recipient, m Message) (Outcome, error) }`. Lane 6 implements `pkg/notifications/fcm`, Lane 3 `pkg/notifications/telegram`, each in the empty module this ticket creates, with tests against `httptest`. Rule for every block module: provide the concrete type (`*fcm.Sender`, `*telegram.Sender`), never the shared interface, so two blocks can't both provide `notifications.Sender` and crash fx; domain code that wants the interface asks for the concrete type and stores it as `notifications.Sender`.
 
 **`internal/domain/ports`** (implemented by the named lane; fakes in `portstest` for other lanes' tests):
 

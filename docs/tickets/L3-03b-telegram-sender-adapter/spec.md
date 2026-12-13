@@ -19,7 +19,7 @@ Other parts of the server send to a user, not to a chat id. This adapter looks u
 
 - `SendToUser` reads the chat with `ChatForUser` (`pgtype.Int8`) inside `WithUser(userID)`.
 - Bot off, or no linked chat → `(false, nil)` and nothing is sent.
-- It sends `notify.Recipient{Channel: "telegram", Address: <chat id>}` with `notify.Message{Body: text}`.
+- It sends `notifications.Recipient{Channel: "telegram", Address: <chat id>}` with `notifications.Message{Body: text}`.
 - `delivered` → `(true, nil)`.
 - `gone` → `ClearChat`, log `telegram_chat_cleared` with `user_id`, return `(false, nil)`.
 - `failed` → `(false, err)`, so River retries. The chat stays linked.
@@ -38,7 +38,7 @@ Other parts of the server send to a user, not to a chat id. This adapter looks u
 
 - `*tgnotify.Sender`, `tgnotify.New`, `tgnotify.Config` (and its provider in `internal/service/telegram/module.go`) and the `telegramtest` fake API from L3-03a; `tgnotify.Module` from the A-07 mode list.
 - `ChatForUser`, `ClearChat`, `RedeemLinkCode` (in the relink test) from L3-01.
-- `ports.TelegramSender`, `notify` types from A-07; `db.WithUser`, `testdb` from A-05; config from A-02.
+- `ports.TelegramSender`, `notifications` types from A-07; `db.WithUser`, `testdb` from A-05; config from A-02.
 
 ## Out of scope
 

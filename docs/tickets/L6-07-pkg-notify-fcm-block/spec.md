@@ -1,6 +1,6 @@
 ---
 id: L6-07
-title: "`pkg/notify/fcm` block"
+title: "`pkg/notifications/fcm` block"
 lane: lane-6-find-resurface
 size_h: 1.5
 waits_for: [A-GATE]
@@ -8,7 +8,7 @@ blocks: [L6-08b]
 features: [F13]
 ---
 
-# L6-07: `pkg/notify/fcm` block
+# L6-07: `pkg/notifications/fcm` block
 
 ## Why
 
@@ -16,7 +16,7 @@ Digests and reminders reach Android phones through Firebase Cloud Messaging, sen
 
 ## What it must do
 
-- Implements Phase A's `notify.Sender`. Imports only `pkg/notify`, the stdlib and `golang.org/x/oauth2`. Knows nothing about digests or items; doesn't log.
+- Implements Phase A's `notifications.Sender`. Imports only `pkg/notifications`, the stdlib and `golang.org/x/oauth2`. Knows nothing about digests or items; doesn't log.
 - `New`: empty `ProjectID` → `(nil, nil)` (push off). `HTTPClient` set → used as is, no Google credentials built (`ServiceAccountJSON` ignored). Otherwise builds Google credentials with scope `https://www.googleapis.com/auth/firebase.messaging` and an `oauth2` client; every send runs under a `Timeout` context (default 10 s) whichever client is used; empty or bad JSON → error at start. Takes no context; the token is fetched on first send. The caller passes an empty `ProjectID` when it has no service account (L6-08b does this in api mode).
 - `Send` requires `to.Channel == "fcm"` (else error) and posts to `<BaseURL>/v1/projects/<ProjectID>/messages:send` with the JSON body in the plan: `notification {title, body}`, `android {priority: "high", notification {channel_id, tag: m.ID}}`, `data`.
 - `tag = m.ID`, so a repeated send replaces the shown notification. A title over 65 runes becomes its first 64 runes + `…` (65 in all); a body over 200 runes becomes its first 199 + `…`.
@@ -32,24 +32,24 @@ Digests and reminders reach Android phones through Firebase Cloud Messaging, sen
 
 - `fcm.Config{ProjectID, ServiceAccountJSON, BaseURL, Timeout, HTTPClient}`
 - `func New(cfg Config) (*Sender, error)`
-- `func (s *Sender) Send(ctx context.Context, to notify.Recipient, m notify.Message) (notify.Outcome, error)`
-- `var Module = fx.Module("notify/fcm", fx.Provide(New))`, providing `*fcm.Sender` (never `notify.Sender`).
-- `server/pkg/notify/fcm/README.md`
+- `func (s *Sender) Send(ctx context.Context, to notifications.Recipient, m notifications.Message) (notifications.Outcome, error)`
+- `var Module = fx.Module("notifications/fcm", fx.Provide(New))`, providing `*fcm.Sender` (never `notifications.Sender`).
+- `server/pkg/notifications/fcm/README.md`
 
 ## Uses
 
-- `pkg/notify` (`Sender`, `Recipient`, `Message`, `Outcome`) and the `notify/fcm` skeleton module listed in api and worker modes, from A-07.
+- `pkg/notifications` (`Sender`, `Recipient`, `Message`, `Outcome`) and the `notifications/fcm` skeleton module listed in api and worker modes, from A-07.
 - The depguard rule from A-01.
 
 ## Out of scope
 
 - Which devices to send to, the push payload's deep links, and archiving `gone` devices: L6-08b.
-- Telegram sending: Lane 3 (`pkg/notify/telegram`, L3-03a).
+- Telegram sending: Lane 3 (`pkg/notifications/telegram`, L3-03a).
 - Real delivery on a phone: C-03.
 
 ## Done when
 
-`cd server && go test ./pkg/notify/fcm/ -count=1 && golangci-lint run ./pkg/notify/...` → `ok` and no issues.
+`cd server && go test ./pkg/notifications/fcm/ -count=1 && golangci-lint run ./pkg/notifications/...` → `ok` and no issues.
 
 ## Read first
 

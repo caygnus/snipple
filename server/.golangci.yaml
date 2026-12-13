@@ -119,11 +119,11 @@ linters:
           deny:
             - pkg: github.com/dodopayments/dodopayments-go
               desc: payments go through pkg/payments
-        fcm-auth-only-in-notify:
-          files: ["$all", "!**/pkg/notify/**"]
+        fcm-auth-only-in-notifications:
+          files: ["$all", "!**/pkg/notifications/**"]
           deny:
             - pkg: golang.org/x/oauth2/google
-              desc: the FCM service-account token belongs to pkg/notify
+              desc: the FCM service-account token belongs to pkg/notifications
         no-mocks:
           deny:
             - pkg: github.com/stretchr/testify/mock
@@ -178,7 +178,7 @@ linters:
               desc: blocks do not import each other (only mcpgw may import authjwt)
             - pkg: github.com/caygnus/snipple/server/pkg/hybridsearch
               desc: blocks do not import each other (only mcpgw may import authjwt)
-            - pkg: github.com/caygnus/snipple/server/pkg/notify
+            - pkg: github.com/caygnus/snipple/server/pkg/notifications
               desc: blocks do not import each other (only mcpgw may import authjwt)
             - pkg: github.com/caygnus/snipple/server/pkg/payments
               desc: blocks do not import each other (only mcpgw may import authjwt)
@@ -195,7 +195,7 @@ linters:
               desc: blocks do not import each other (only mcpgw may import authjwt)
             - pkg: github.com/caygnus/snipple/server/pkg/hybridsearch
               desc: blocks do not import each other (only mcpgw may import authjwt)
-            - pkg: github.com/caygnus/snipple/server/pkg/notify
+            - pkg: github.com/caygnus/snipple/server/pkg/notifications
               desc: blocks do not import each other (only mcpgw may import authjwt)
             - pkg: github.com/caygnus/snipple/server/pkg/payments
               desc: blocks do not import each other (only mcpgw may import authjwt)
@@ -214,7 +214,7 @@ linters:
               desc: blocks do not import each other (only mcpgw may import authjwt)
             - pkg: github.com/caygnus/snipple/server/pkg/hybridsearch
               desc: blocks do not import each other (only mcpgw may import authjwt)
-            - pkg: github.com/caygnus/snipple/server/pkg/notify
+            - pkg: github.com/caygnus/snipple/server/pkg/notifications
               desc: blocks do not import each other (only mcpgw may import authjwt)
             - pkg: github.com/caygnus/snipple/server/pkg/payments
               desc: blocks do not import each other (only mcpgw may import authjwt)
@@ -233,7 +233,7 @@ linters:
               desc: blocks do not import each other (only mcpgw may import authjwt)
             - pkg: github.com/caygnus/snipple/server/pkg/hybridsearch
               desc: blocks do not import each other (only mcpgw may import authjwt)
-            - pkg: github.com/caygnus/snipple/server/pkg/notify
+            - pkg: github.com/caygnus/snipple/server/pkg/notifications
               desc: blocks do not import each other (only mcpgw may import authjwt)
             - pkg: github.com/caygnus/snipple/server/pkg/payments
               desc: blocks do not import each other (only mcpgw may import authjwt)
@@ -252,7 +252,7 @@ linters:
               desc: blocks do not import each other (only mcpgw may import authjwt)
             - pkg: github.com/caygnus/snipple/server/pkg/hybridsearch
               desc: blocks do not import each other (only mcpgw may import authjwt)
-            - pkg: github.com/caygnus/snipple/server/pkg/notify
+            - pkg: github.com/caygnus/snipple/server/pkg/notifications
               desc: blocks do not import each other (only mcpgw may import authjwt)
             - pkg: github.com/caygnus/snipple/server/pkg/payments
               desc: blocks do not import each other (only mcpgw may import authjwt)
@@ -271,14 +271,14 @@ linters:
               desc: blocks do not import each other (only mcpgw may import authjwt)
             - pkg: github.com/caygnus/snipple/server/pkg/ai
               desc: blocks do not import each other (only mcpgw may import authjwt)
-            - pkg: github.com/caygnus/snipple/server/pkg/notify
+            - pkg: github.com/caygnus/snipple/server/pkg/notifications
               desc: blocks do not import each other (only mcpgw may import authjwt)
             - pkg: github.com/caygnus/snipple/server/pkg/payments
               desc: blocks do not import each other (only mcpgw may import authjwt)
             - pkg: github.com/caygnus/snipple/server/pkg/media
               desc: blocks do not import each other (only mcpgw may import authjwt)
-        block-notify:
-          files: ["**/pkg/notify/**"]
+        block-notifications:
+          files: ["**/pkg/notifications/**"]
           deny:
             - pkg: github.com/caygnus/snipple/server/pkg/authjwt
               desc: blocks do not import each other (only mcpgw may import authjwt)
@@ -311,7 +311,7 @@ linters:
               desc: blocks do not import each other (only mcpgw may import authjwt)
             - pkg: github.com/caygnus/snipple/server/pkg/hybridsearch
               desc: blocks do not import each other (only mcpgw may import authjwt)
-            - pkg: github.com/caygnus/snipple/server/pkg/notify
+            - pkg: github.com/caygnus/snipple/server/pkg/notifications
               desc: blocks do not import each other (only mcpgw may import authjwt)
             - pkg: github.com/caygnus/snipple/server/pkg/media
               desc: blocks do not import each other (only mcpgw may import authjwt)
@@ -330,7 +330,7 @@ linters:
               desc: blocks do not import each other (only mcpgw may import authjwt)
             - pkg: github.com/caygnus/snipple/server/pkg/hybridsearch
               desc: blocks do not import each other (only mcpgw may import authjwt)
-            - pkg: github.com/caygnus/snipple/server/pkg/notify
+            - pkg: github.com/caygnus/snipple/server/pkg/notifications
               desc: blocks do not import each other (only mcpgw may import authjwt)
             - pkg: github.com/caygnus/snipple/server/pkg/payments
               desc: blocks do not import each other (only mcpgw may import authjwt)

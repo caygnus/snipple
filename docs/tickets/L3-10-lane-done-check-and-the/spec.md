@@ -18,7 +18,7 @@ The lane is done when the current bot's behaviour works against the Go server. T
 
 - Check the parity table: each `tests/test_bot.py` test maps to a Go test. `test_load_env_*` is not ported (Viper replaces `.env` loading, A-02).
 - Every Go test named in the parity table exists (the Step 1 `grep` loop prints nothing).
-- Run the lane suite, isolation and archive tests, `TestModesResolve`, `TestQueriesFilterArchived`, `TestSecurityDefinerFunctionsLocked` and `golangci-lint run ./pkg/notify/...`; all pass. `TestWorkerPeriodicKinds` is not run here (C-01 and C-02 run it).
+- Run the lane suite, isolation and archive tests, `TestModesResolve`, `TestQueriesFilterArchived`, `TestSecurityDefinerFunctionsLocked` and `golangci-lint run ./pkg/notifications/...`; all pass. `TestWorkerPeriodicKinds` is not run here (C-01 and C-02 run it).
 - Manual smoke on local Compose (`bun run up` with `SNIPPLE_TELEGRAM_BOT_TOKEN` and `SNIPPLE_TELEGRAM_BOT_USERNAME`) with a separate test bot token from @BotFather, never the production one:
   - Link through the `deep_link` → "Linked…".
   - Two links → "Saving..." and two "Saved:" lines.

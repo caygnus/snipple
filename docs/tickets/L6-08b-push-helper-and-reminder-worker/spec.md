@@ -29,8 +29,8 @@ A reminder that falls due must reach the phone as a push and the user's Telegram
 ## Gives
 
 - `fcmConfig(cfg *config.Configuration) fcm.Config`.
-- `notifier` with `(n *notifier) pushAll(ctx, userID uuid.UUID, m notify.Message) (delivered int, err error)`; `newNotifier(push *fcm.Sender, tg ports.TelegramSender, pool *pgxpool.Pool, an *analytics.Client, logger *zap.Logger) *notifier`.
-- `pushMessage(kind string, id string, title, body, link string) notify.Message`.
+- `notifier` with `(n *notifier) pushAll(ctx, userID uuid.UUID, m notifications.Message) (delivered int, err error)`; `newNotifier(push *fcm.Sender, tg ports.TelegramSender, pool *pgxpool.Pool, an *analytics.Client, logger *zap.Logger) *notifier`.
+- `pushMessage(kind string, id string, title, body, link string) notifications.Message`.
 - `SendReminderWorker` and its give-up pattern, which L6-09b reuses.
 
 ## Uses
@@ -38,7 +38,7 @@ A reminder that falls due must reach the phone as a push and the user's Telegram
 - `resurface` package, `queries.sql` and the reminder rows from L6-08a.
 - `fcm.New`, `fcm.Module`, `*fcm.Sender` from L6-07.
 - `ports.TelegramSender.SendToUser` (Lane 3, L3-03b; `portstest.FakeTelegram` until then).
-- `jobs.SendReminder`, `app.WorkerReg`, `notify` types (A-07); `*analytics.Client` (A-02); `push.*` config keys (A-02).
+- `jobs.SendReminder`, `app.WorkerReg`, `notifications` types (A-07); `*analytics.Client` (A-02); `push.*` config keys (A-02).
 
 ## Out of scope
 
