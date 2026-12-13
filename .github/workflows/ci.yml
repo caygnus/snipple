@@ -9,13 +9,97 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
-permissions:
-  contents: read
+permissions: {}
 
 jobs:
-  ci:
+  changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      go: ${{ steps.paths.outputs.go }}
+      gen: ${{ steps.paths.outputs.gen }}
+      ts: ${{ steps.paths.outputs.ts }}
+      images: ${{ steps.paths.outputs.images }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - id: paths
+        env:
+          BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || github.event.before }}
+        run: |
+          if files=$(git diff --name-only "$BASE...HEAD" 2>/dev/null); then all=false; else all=true; fi
+          infra='^(\.github/|package\.json|bun\.lock|bunfig\.toml|turbo\.json|mise\.toml|\.oxlintrc\.json)'
+          hit() { [ "$all" = true ] || grep -qE "$infra|$1" <<<"$files" && echo true || echo false; }
+          {
+            echo "go=$(hit '^(server/|supabase/|tooling/go-)')"
+            echo "gen=$(hit '^(server/|api/|packages/)')"
+            echo "ts=$(hit '^(apps/|packages/|api/)')"
+            echo "images=$(hit '^(deploy/|server/)')"
+          } | tee -a "$GITHUB_OUTPUT"
+
+  lint:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    permissions:
+      contents: read
+    env:
+      CI: "true"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: $/.github/actions/setup
+      - run: bun run format:check
+      - run: bun run lint:static
+      - run: bun run check-types:ts
+
+  go-lint:
+    needs: changes
+    if: needs.changes.outputs.go == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    env:
+      CI: "true"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: $/.github/actions/setup
+        with:
+          go-cache: "true"
+      - run: bun run check-types:go
+
+  gen:
+    needs: changes
+    if: needs.changes.outputs.gen == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    env:
+      CI: "true"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: $/.github/actions/setup
+        with:
+          go-cache: "true"
+      - run: bun run gen:check
+
+  ts-test:
+    needs: changes
+    if: needs.changes.outputs.ts == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
     env:
       CI: "true"
     steps:
@@ -23,32 +107,67 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
-      - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
-      - run: bun install --frozen-lockfile
-      - run: supabase start -x studio,imgproxy,inbucket,edge-runtime,logflare,vector
-      - run: bun run --cwd server migrate:local
-      - run: bun run ci
+      - uses: $/.github/actions/setup
+      - run: bun run test:ts
 
-  server-tests-full:
-    if: github.event_name == 'push'
+  go-test:
+    needs: changes
+    if: needs.changes.outputs.go == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    permissions:
+      contents: read
     env:
       CI: "true"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
-      - run: bun install --frozen-lockfile
-      - run: supabase start -x studio,imgproxy,inbucket,edge-runtime,logflare,vector
-      - run: bun run --cwd server migrate:local
+          fetch-depth: 0
+      - uses: $/.github/actions/setup
+        with:
+          go-cache: "true"
+      - uses: $/.github/actions/local-db
+      - run: bun run test:go
+
+  ci:
+    if: always()
+    needs: [changes, lint, go-lint, gen, ts-test, go-test]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    env:
+      NEEDS: ${{ toJSON(needs) }}
+    steps:
+      - run: jq -e 'all(.[]; .result == "success" or .result == "skipped")' <<<"$NEEDS"
+
+  server-tests-full:
+    needs: changes
+    if: github.event_name == 'push' && needs.changes.outputs.go == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    env:
+      CI: "true"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: $/.github/actions/setup
+        with:
+          go-cache: "true"
+      - uses: $/.github/actions/local-db
       - run: go test -race ./...
         working-directory: server
 
   images:
+    needs: changes
+    if: needs.changes.outputs.images == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -64,6 +183,8 @@ jobs:
   ssrf:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
