@@ -1,6 +1,7 @@
 ---
 import { links } from "../links";
 import Logo from "./Logo.astro";
+import ThemeToggle from "./ThemeToggle.astro";
 
 interface Props {
   active?: string;
@@ -22,6 +23,7 @@ const nav = [
     </nav>
     <div class="nav-right">
       <a class="nl nl-signin" href={links.appUrl}>Sign in</a>
+      <span class="tt-desk"><ThemeToggle /></span>
       {links.playStore && <a class="btn solid sm" href={links.playStore}>Get the app</a>}
       <details class="menu">
         <summary aria-label="Menu">
@@ -30,6 +32,7 @@ const nav = [
         <nav aria-label="Menu" class="menu-panel">
           {nav.map(([t, h]) => <a href={h}>{t}</a>)}
           <a href={links.appUrl}>Sign in</a>
+          <div class="menu-theme"><span>Dark mode</span><ThemeToggle /></div>
         </nav>
       </details>
     </div>

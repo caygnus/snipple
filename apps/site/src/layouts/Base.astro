@@ -18,7 +18,7 @@ const fullTitle = title ? `${title} · Snipple` : "Snipple: find what you saved"
 ---
 
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="light">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -26,6 +26,15 @@ const fullTitle = title ? `${title} · Snipple` : "Snipple: find what you saved"
     <meta name="description" content={description} />
     <link rel="canonical" href={new URL(Astro.url.pathname.replace(/(\/index)?\.html$/, ""), Astro.site)} />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <script is:inline>
+      try {
+        const saved = localStorage.getItem("snipple-theme");
+        if (saved === "dark" || saved === "light") document.documentElement.dataset.theme = saved;
+      } catch {
+        document.documentElement.dataset.theme = "light";
+      }
+      document.documentElement.dataset.js = "";
+    </script>
   </head>
   <body>
     <Header active={active} />
@@ -33,5 +42,27 @@ const fullTitle = title ? `${title} · Snipple` : "Snipple: find what you saved"
       <slot />
     </main>
     <Footer />
+    <script is:inline>
+      {
+        const root = document.documentElement;
+        const sync = () => {
+          for (const button of document.querySelectorAll(".theme-toggle")) {
+            button.setAttribute("aria-checked", String(root.dataset.theme === "dark"));
+          }
+        };
+        document.addEventListener("click", (event) => {
+          if (!event.target.closest(".theme-toggle")) return;
+          const next = root.dataset.theme === "dark" ? "light" : "dark";
+          root.dataset.theme = next;
+          try {
+            localStorage.setItem("snipple-theme", next);
+          } catch {
+            root.dataset.theme = next;
+          }
+          sync();
+        });
+        sync();
+      }
+    </script>
   </body>
 </html>

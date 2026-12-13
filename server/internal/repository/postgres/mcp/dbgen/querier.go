@@ -9,6 +9,7 @@ import (
 )
 
 type Querier interface {
+	GetSave(ctx context.Context, arg GetSaveParams) (GetSaveRow, error)
 	Ping(ctx context.Context) (int32, error)
 }
 
