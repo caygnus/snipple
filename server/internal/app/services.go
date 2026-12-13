@@ -9,6 +9,7 @@ import (
 
 	"github.com/omkar273/snipple/server/internal/api"
 	accountapi "github.com/omkar273/snipple/server/internal/api/v1/account"
+	askapi "github.com/omkar273/snipple/server/internal/api/v1/ask"
 	itemsapi "github.com/omkar273/snipple/server/internal/api/v1/items"
 	searchapi "github.com/omkar273/snipple/server/internal/api/v1/search"
 	"github.com/omkar273/snipple/server/internal/config"
@@ -18,6 +19,7 @@ import (
 	"github.com/omkar273/snipple/server/internal/service"
 	"github.com/omkar273/snipple/server/internal/service/account"
 	"github.com/omkar273/snipple/server/internal/service/ai"
+	asksvc "github.com/omkar273/snipple/server/internal/service/ask"
 	"github.com/omkar273/snipple/server/internal/service/billing"
 	"github.com/omkar273/snipple/server/internal/service/items"
 	mcptools "github.com/omkar273/snipple/server/internal/service/mcp"
@@ -42,6 +44,7 @@ func ServiceModule() fx.Option { //nolint:ireturn // fx modules are only availab
 		fx.Annotate(search.NewSearcher, fx.As(new(ports.Searcher))),
 		items.NewSaver,
 		items.NewService,
+		asksvc.New,
 		func(s *items.Saver) ports.ItemSaver { return s },
 		fx.Annotate(telegram.NewSender, fx.As(new(ports.TelegramSender))),
 		provideMCPConfig,
@@ -61,8 +64,11 @@ func ServiceModule() fx.Option { //nolint:ireturn // fx modules are only availab
 
 func provideHandlers(
 	searcher ports.Searcher, saver *items.Saver, svc *items.Service, accounts *account.Service, cfg *config.Configuration,
+	asker *asksvc.Service,
 ) []api.Handlers {
-	return []api.Handlers{searchapi.Handlers(searcher), itemsapi.Handlers(saver, svc), accountapi.Handlers(accounts, cfg)}
+	return []api.Handlers{
+		searchapi.Handlers(searcher), itemsapi.Handlers(saver, svc), accountapi.Handlers(accounts, cfg), askapi.Handlers(asker),
+	}
 }
 
 var errNotUserToken = errors.New("not a user token")
