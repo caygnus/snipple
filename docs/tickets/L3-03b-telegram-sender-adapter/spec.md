@@ -26,7 +26,7 @@ Other parts of the server send to a user, not to a chat id. This adapter looks u
 - After a chat moves from user A to user B, `SendToUser(A)` sends nothing and `SendToUser(B)` sends.
 - `SendToChat` sends to a chat id for poller replies. `gone` and `failed` both return an error. `TestSendToChatPostsToChatID` checks it against the `telegramtest` fake API.
 - The block is stored behind a local `notifier` interface. `NewSender` calls an unexported `newSender` that takes the interface; tests call `newSender` with a fake.
-- `module.go` replaces Phase A's stub provide of `NewSender` with one that gives both `*Sender` and `ports.TelegramSender`. It does not add `tgnotify.Module` (the A-07 mode list owns it) or `tgnotify.Config` (L3-03a provides it).
+- `internal/app/services.go` replaces Phase A's stub provide of `NewSender` with one that gives both `*Sender` and `ports.TelegramSender`. It does not add `tgnotify.Module()` (the A-07 mode list owns it) or `tgnotify.Config` (L3-03a provides it).
 
 ## Gives
 
@@ -36,7 +36,7 @@ Other parts of the server send to a user, not to a chat id. This adapter looks u
 
 ## Uses
 
-- `*tgnotify.Sender`, `tgnotify.New`, `tgnotify.Config` (and its provider in `internal/service/telegram/module.go`) and the `telegramtest` fake API from L3-03a; `tgnotify.Module` from the A-07 mode list.
+- `*tgnotify.Sender`, `tgnotify.New`, `tgnotify.Config` (and its provider in `internal/app/services.go`) and the `telegramtest` fake API from L3-03a; `tgnotify.Module()` from the A-07 mode list.
 - `ChatForUser`, `ClearChat`, `RedeemLinkCode` (in the relink test) from L3-01.
 - `ports.TelegramSender`, `notifications` types from A-07; `db.WithUser`, `testdb` from A-05; config from A-02.
 

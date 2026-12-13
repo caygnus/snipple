@@ -30,7 +30,7 @@ Depends on: A-GATE · Blocks: L2-15, L7-09 · Parallel with: L7-01…L7-11 · Si
 - Base URLs are package variables (tests point them at `httptest`).
 - Redirects to another host are refused without touching the caller's client: `c := *hc; c.CheckRedirect = func(req *http.Request, via []*http.Request) error { if req.URL.Host != via[0].URL.Host { return errCrossHost }; return nil }`, and all requests use `&c`. A request that fails with `errCrossHost` → `ErrNoMetadata` for the call (a login wall or a moved page; the fetcher takes over).
 
-- [ ] Step 1: Write failing tests (httptest; each tiktok and reddit test sets `pace = 0` and restores it with `t.Cleanup`):
+- [ ] Step 1: proposed tests (written only when asked, each justified in the PR) (httptest; each tiktok and reddit test sets `pace = 0` and restores it with `t.Cleanup`):
   - `TestYouTubeLookup`: 3 posts and the API returns 2 → one request with `id=` all three, 2 enriched posts with `Author.ID`, `Tags` and `Language` (`defaultAudioLanguage` wins over `defaultLanguage`).
   - `TestYouTubeNoKey` → `ErrNoMetadata` with 0 requests.
   - `TestYouTubeQuota` (403 quotaExceeded) → `ErrNoMetadata`.

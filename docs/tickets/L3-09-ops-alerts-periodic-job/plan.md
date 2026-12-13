@@ -15,7 +15,7 @@ Depends on: L3-03a · Blocks: L3-10 · Parallel with: L3-03b, L3-05a … L3-08 �
 **Files**
 - Create `server/internal/service/ops/alerts.go`, `server/internal/service/ops/alerts_test.go`.
 - Modify `server/internal/repository/postgres/ops/queries.sql` (`SpendToday :one`: `select coalesce((select usd_micros from app.ai_spend where day = (now() at time zone 'utc')::date), 0)::bigint`).
-- Modify `server/internal/service/ops/module.go`.
+- Modify `server/internal/app/services.go`.
 
 **Interfaces**
 - `type metrics struct { Available int64; Finished, Discarded int64; SpendMicros int64 }`.
@@ -26,7 +26,7 @@ Depends on: L3-03a · Blocks: L3-10 · Parallel with: L3-03b, L3-05a … L3-08 �
          count(*) filter (where state = 'discarded' and finalized_at > now() - interval '1 hour')
   from river.river_job
   ```
-- `evaluate(m metrics, budgetUSD float64) []alert`, with `type alert struct{ Kind, Text string }`. Thresholds (planner's choice):
+- `evaluate(m metrics, budgetUSD decimal.Decimal) []alert`, with `type alert struct{ Kind, Text string }`. Thresholds (planner's choice):
 
   | Kind | Fires when | Text |
   |---|---|---|
@@ -37,18 +37,18 @@ Depends on: L3-03a · Blocks: L3-10 · Parallel with: L3-03b, L3-05a … L3-08 �
 
   Why these numbers: imports enter River only a few at a time through `import_tick`, so more than 500 available jobs means the workers are stuck, not busy. "Failed" means discarded after all retries. The 20-job floor stops one failure in a quiet hour from paging.
 
-  Formatting: percentages are `fmt.Sprintf("%.0f%%", 100*float64(part)/float64(whole))` (rounded: 7 of 50 → `14%`, $4.10 of $5.00 → `82%`); dollars are `fmt.Sprintf("$%.2f", float64(SpendMicros)/1e6)` and `fmt.Sprintf("$%.2f", budgetUSD)`.
+  Formatting: percentages are `decimal.NewFromInt(100).Mul(decimal.NewFromInt(part)).Div(decimal.NewFromInt(whole)).StringFixed(0)` + `%` (7 of 50 → `14%`, $4.10 of $5.00 → `82%`); dollars are `decimal.NewFromInt(SpendMicros).Div(decimal.NewFromInt(1_000_000)).StringFixed(2)` and `budgetUSD.StringFixed(2)` (no `float64`; lint rejects it).
 - `type alerter struct { n notifier; chatID int64; tr tracker; logger *zap.Logger; mu sync.Mutex; last map[string]time.Time; now func() time.Time }`, where `notifier interface{ Send(context.Context, notifications.Recipient, notifications.Message) (notifications.Outcome, error); Enabled() bool }` and `tracker interface{ CaptureError(ctx context.Context, err error, tags map[string]string) }` (holds `an`). fx supplies the block's `*tgnotify.Sender` (`pkg/notifications/telegram`), so `ops` never imports `internal/service/telegram`.
 - `newAlerter(n notifier, chatID int64, an *analytics.Client, logger *zap.Logger) *alerter` sets `tr: an`, `last: map[string]time.Time{}`, `now: time.Now`. Tests call it with a fake notifier and `analytics.Nop()`, then overwrite `now` and `tr` (a local `recTracker` in `alerts_test.go`).
-- Config fields: `cfg.Telegram.OperatorChatID int64` (key `telegram.operator_chat_id`, env `SNIPPLE_OPERATOR_TELEGRAM_CHAT_ID`) and `cfg.AI.DailyBudgetUSD float64` (key `ai.daily_budget_usd`, env `SNIPPLE_AI_DAILY_BUDGET_USD`), A-02.
+- Config fields: `cfg.Telegram.OperatorChatID int64` (key `telegram.operator_chat_id`, env `SNIPPLE_OPERATOR_TELEGRAM_CHAT_ID`) and `cfg.AI.DailyBudgetUSD decimal.Decimal` (key `ai.daily_budget_usd`, env `SNIPPLE_AI_DAILY_BUDGET_USD`), A-02.
 - `type opsWorker struct{ river.WorkerDefaults[jobs.OpsAlerts]; a *alerter; pool *pgxpool.Pool; cfg *config.Configuration }`. `Work`:
   1. `readMetrics`, then `evaluate(m, cfg.AI.DailyBudgetUSD)`.
   2. For each alert not sent within the last 1 h: always log `ops_alert` (warn) with `kind` and the numbers, and `CaptureError(ctx, fmt.Errorf("ops alert %s", kind), {"kind": kind})`. That way PostHog also sees it when no chat is set.
   3. Then, if `chatID != 0 && n.Enabled()`, call `n.Send(ctx, notifications.Recipient{Channel: "telegram", Address: strconv.FormatInt(chatID, 10)}, notifications.Message{Body: text})`; any outcome other than `delivered` counts as a failed send. Record `last[kind]` only after a successful send, or after logging when sending is off, so a failed send is tried again next run.
   4. A send failure or a `readMetrics` error is logged and goes to `CaptureError` with `{"component": "ops_alerts"}`. The job returns nil, so a periodic job never piles up retries.
-- Module: `fx.Provide(func(cfg *config.Configuration, n *tgnotify.Sender, an *analytics.Client, logger *zap.Logger) *alerter { return newAlerter(n, cfg.Telegram.OperatorChatID, an, logger) })` (the `chatID` comes from config here), `WorkerReg` for `opsWorker`, plus `[]*river.PeriodicJob{river.NewPeriodicJob(river.PeriodicInterval(5*time.Minute), func() (river.JobArgs, *river.InsertOpts) { return jobs.OpsAlerts{}, nil }, &river.PeriodicJobOpts{RunOnStart: true})}`, provided with `fx.ResultTags(`group:"periodic,flatten"`)`. Without `flatten`, the slice is silently ignored. Phase A's `TestWorkerPeriodicKinds` checks that `ops_alerts` is registered; it stays red until every lane merges, so only C-01 and C-02 run it.
+- Module: `fx.Provide(func(cfg *config.Configuration, n *tgnotify.Sender, an *analytics.Client, logger *zap.Logger) *alerter { return newAlerter(n, cfg.Telegram.OperatorChatID, an, logger) })` (the `chatID` comes from config here), `WorkerReg` for `opsWorker`, plus `[]*river.PeriodicJob{river.NewPeriodicJob(river.PeriodicInterval(5*time.Minute), func() (river.JobArgs, *river.InsertOpts) { return jobs.OpsAlerts{}, nil }, &river.PeriodicJobOpts{RunOnStart: true})}`, returned from `providePeriodic` (`internal/app/services.go`). Without `flatten`, the slice is silently ignored. Phase A's `TestWorkerPeriodicKinds` checks that `ops_alerts` is registered; it stays red until every lane merges, so only C-01 and C-02 run it.
 
-- [ ] **Step 1: Failing tests:**
+- [ ] **Step 1: proposed tests (written only when asked, each justified in the PR):**
   - `TestEvaluateThresholds` (table): `Available` 500 → none; 501 → `queue_depth`. `Finished` 19 with `Discarded` 19 → none; 50/5 → none; 50/6 → `failure_rate`. Budget 5 with spend $3.99 → none; $4.00 → `spend_80`; $5.00 → `spend_100` only. The exact text for 812 jobs is as in the table.
   - `TestAlertDedupeOneHour` (fake sender, fake clock): the same kind at t0, t0 + 59 min and t0 + 61 min → 2 sends.
   - `TestAlertRetriesAfterFailedSend`: the first send errors → the next run sends again.

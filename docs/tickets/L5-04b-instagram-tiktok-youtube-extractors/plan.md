@@ -28,7 +28,7 @@ Split from L5-04 (steps for Instagram, TikTok, YouTube). Depends on: L5-02, L5-0
 - On a known platform with `isPostUrl` false, return `{ url, isPost: false }` and nothing else: saving a feed URL with the feed's text helps nobody.
 - Every field read is wrapped so a missing node yields `undefined`; only `textContent`/`innerText`/attribute values are read, never `innerHTML`.
 
-- [ ] **Step 1: Failing tests.**
+- [ ] **Step 1: proposed tests (written only when asked, each justified in the PR).**
   - Per platform (`instagram.test.ts`, `tiktok.test.ts`, `youtube.test.ts`): fixture `post.html` loaded at the URL in its first-line `<!-- url: … -->` comment (L5-02's fixture conventions) → `platform` is the slug, `text` equals the fixture's invented text exactly, `author.name === 'Fixture Author'` and `author.handle === 'fixture_author'`, `externalId` equals the id in the URL in A-08's form (`instagram.test.ts`: `C1a2B3c4D5e`, and the same page loaded at `https://www.instagram.com/reels/C1a2B3c4D5e/` → `kind === 'video'`, same id; `tiktok.test.ts`: `7301234567890123456`; `youtube.test.ts`: `dQw4w9WgXcQ`), `kind` as the URL rule says, and no `summary`, `siteName` or `language`; `feed.html` → `isPost === false` and no `text`; `ignores embedded JSON whose id differs from the URL` (`stale.html` at its own URL, only for platforms where L5-02 wrote one; else `it.skip` naming the S2 table) → text from the DOM, `externalId` from the URL, no `media` from the JSON; where S2 found a media URL, `post.html` → `media[0]` equals `{ kind: 'video', url: <fixture URL> }` (or `audio`).
 - [ ] **Step 2:** `bun run --cwd apps/extension test -- extract/instagram extract/tiktok extract/youtube` → FAIL.
 - [ ] **Step 3:** Implement per the rules.

@@ -14,7 +14,7 @@ Depends on: L3-01, L3-04 · Blocks: L3-05b, L3-06, L3-07a · Parallel with: L3-0
 
 **Files**
 - Create `server/internal/service/telegram/handler.go`, `server/internal/service/telegram/handler_test.go`.
-- Modify `server/internal/service/telegram/module.go` (add `fx.Provide(NewHandler)`).
+- Modify `server/internal/app/services.go` (add `fx.Provide(NewHandler)`).
 
 **Interfaces**
 - `type Incoming struct { ChatID, FromID int64; Private bool; Text string }`. `Text` is already `messageText`.
@@ -39,7 +39,7 @@ Depends on: L3-01, L3-04 · Blocks: L3-05b, L3-06, L3-07a · Parallel with: L3-0
 
 Every call logs one `telegram_update` event with `user_id` (when linked), `kind` (`start|find|remind|links|note|help|unlinked|ignored`), `links` (count) and `duration_ms`.
 
-- [ ] **Step 1: Failing tests** (`testdb`; `portstest.FakeSaver{}` and `portstest.FakeSearcher{}` from A-07, with `len(saver.Calls)` / `len(searcher.Calls)` as call counts and `searcher.Calls[0]`'s recorded `ports.SearchParams`; `builtin.NewRegistry(sources.Config{})`; `analytics.Nop()` then `h.tr = &recTracker{}`; user A linked to chat 42). Ported cases keep the legacy names:
+- [ ] **Step 1: proposed tests** (written only when asked, each justified in the PR) (`testdb`; `portstest.FakeSaver{}` and `portstest.FakeSearcher{}` from A-07, with `len(saver.Calls)` / `len(searcher.Calls)` as call counts and `searcher.Calls[0]`'s recorded `ports.SearchParams`; `builtin.NewRegistry(sources.Config{})`; `analytics.Nop()` then `h.tr = &recTracker{}`; user A linked to chat 42). Ported cases keep the legacy names:
   - `TestStrangerGetsOnlyLinkText`: an unlinked chat sending `https://x.com/a/status/1` → reply starts `"This chat isn't linked"`; the saver has 0 calls; `progress` was not called.
   - `TestStartWithCodeLinks` and `TestStartBadCode`, with the exact replies above.
   - `TestGroupChatIgnored` (table): `Private:false` from linked user 42 with each of `/find x`, `https://a.com/1`, `a plain note`, `/start ABCD2345` (a live code), and `/remind 1` → every reply is `""`. The saver and searcher have 0 calls, no note is written, no reminder exists, `progress` was not called, and the code is still unredeemed.

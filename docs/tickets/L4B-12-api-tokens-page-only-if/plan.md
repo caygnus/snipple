@@ -21,7 +21,7 @@ export function mcpConfigSnippet(mcpUrl: string, token: string): string; // JSON
 ```
 - List tokens (name, created), "Revoke" with an inline confirm (decision 50): "Revoke <name>? Apps using it stop working.", `Button variant="danger"` "Revoke" and `Button variant="outline"` "Cancel"; confirm → `revokeToken`, then invalidate the token list; "New token" (name 1..100) shows the token once with a copy button and `mcpConfigSnippet(config.mcp_url, token)` under the label "For Claude Code (`.mcp.json`) and other apps that take a URL and headers", then "You won't see this token again."
 
-- [ ] Step 1: Failing test: `JSON.parse(mcpConfigSnippet("https://a.example/mcp", "t1")).mcpServers.snipple` deep-equals `{ type: "http", url: "https://a.example/mcp", headers: { Authorization: "Bearer t1" } }`.
+- [ ] Step 1: proposed tests (written only when asked, each justified in the PR): `JSON.parse(mcpConfigSnippet("https://a.example/mcp", "t1")).mcpServers.snipple` deep-equals `{ type: "http", url: "https://a.example/mcp", headers: { Authorization: "Bearer t1" } }`.
 - [ ] Step 2: FAIL. Step 3: Implement. Step 4: PASS.
 
 **Done when:** `bun run --cwd apps/web test -- tokens && bun run --cwd apps/web check-types` passes.

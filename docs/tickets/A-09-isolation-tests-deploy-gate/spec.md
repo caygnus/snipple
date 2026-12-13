@@ -21,7 +21,7 @@ These tests prove that no user can see, change or link to another user's rows, a
 - `TestCrossUserRowsInvisible`: inside `WithUser(A)`, B's rows in every user table are invisible. Updates and deletes of them change 0 rows, and inserting as B fails with `new row violates row-level security policy`. A table with no fixture fails with "add a fixture for <table>".
 - `TestEveryAppTableHasMetadata`: every `app` table except `goose_db_version` has `metadata jsonb not null default '{}'::jsonb`.
 - `TestSoftDeleteColumns`: exactly the six soft-delete tables have `record_status`.
-- `TestQueriesFilterArchived` reads every `internal/*/queries.sql`. A query that reads one of the six tables must mention `record_status` or carry `-- reads-archived: <reason>`.
+- `TestQueriesFilterArchived` reads every `internal/repository/postgres/*/queries.sql`. A query that reads one of the six tables must mention `record_status` or carry `-- reads-archived: <reason>`.
 - `TestQueriesNoMetadataPredicates`: no `metadata` key operator in `where`, `join … on`, `order by`, `group by` or `having`. This covers queries and SECURITY DEFINER bodies; select-list reads and `||` writes pass.
 - `TestPublicViewColumns`: exactly `slug, collection_name, title, summary, note, url, added_at`, with the visibility rules in the plan.
 - `TestCrossUserForeignKeysRefused`: linking to another user's item or collection fails.

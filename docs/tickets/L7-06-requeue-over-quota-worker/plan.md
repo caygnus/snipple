@@ -14,7 +14,7 @@ Depends on: L7-01, L7-03 · Blocks: L7-07, L7-09 · Parallel with: L7-04, L7-05a
 
 **Files**
 - Create: `server/internal/service/billing/requeue.go`, `server/internal/service/billing/requeue_test.go`
-- Modify: `server/internal/service/billing/module.go` (an `app.WorkerReg` adding the worker)
+- Modify: `server/internal/app/services.go` (an `app.WorkerReg` adding the worker)
 
 **Interfaces**
 - Consumes: `jobs.RequeueOverQuota{UserID}`, `jobs.ProcessItem{UserID, ItemID, Depth, Live}`, `river.ClientFromContext[pgx.Tx](ctx)`. The worker takes the River client from the job context rather than by injection: `WorkerModule` builds the client from the `workers` group, so injecting it would make an fx cycle.
@@ -32,7 +32,7 @@ Depends on: L7-01, L7-03 · Blocks: L7-07, L7-09 · Parallel with: L7-04, L7-05a
 
 A crash resumes safely, because items already set to `queued` are skipped. Log `billing_requeued` with `user_id` and `count`. `Depth: "text"` follows D15: the pipeline deleted the item's media when it set `over_quota` (lifecycle contract), and opening the item deepens it.
 
-- [ ] Step 1: failing tests:
+- [ ] Step 1: proposed tests (written only when asked, each justified in the PR):
   Tests call `s.requeueUser(ctx, newRiverForTest(t, env.Pool), user.ID, liveOnly)` directly, except the first, which runs the job through `rivertest.NewWorker(t, riverpgxv5.New(env.Pool), &river.Config{Schema: "river"}, &requeueWorker{s: s})` so `Work` gets its client from the job context.
   - `TestRequeueMovesAllInBatches`: 250 `over_quota` items + 3 `ready`; run `jobs.RequeueOverQuota{UserID}` through the `rivertest` worker → 250 `queued`, 3 `ready`, 250 `process_item` jobs with `Depth == "text"`, `Live == false`, queue `bulk`, priority 3.
   - `TestRequeueLiveOnly`: `requeueUser(..., true)` with 2 app items and 2 import items → 2 `queued`; both imports still `over_quota`.

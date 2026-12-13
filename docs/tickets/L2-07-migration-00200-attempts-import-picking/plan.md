@@ -91,7 +91,7 @@ drop function app.finish_imports(); drop function app.next_import_items(int,int,
 drop table app.fetch_pacing; drop index app.items_import_pending_idx; alter table app.items drop column import_picked_at, drop column fetch_attempts;
 ```
 
-- [ ] Step 1: Write failing tests (owner-pool fixtures; calls through `db.WithSystem`):
+- [ ] Step 1: proposed tests (written only when asked, each justified in the PR) (owner-pool fixtures; calls through `db.WithSystem`):
   - `TestNextImportItemsRoundRobin`: A has 30 queued `instagram` items with no caption, B has 2. The call `(10, 12, null, '{}', false)` returns 12 rows (10 A, 2 B), all `fetching`. A repeat returns 0.
   - `TestNextImportItemsCaptionLeavesStatus`: 3 rows, still `queued`.
   - `TestNextImportItemsExcludes`: `exclude '{instagram}'` picks only the `tiktok` items, and 40 `fetching` instagram items don't reduce the budget. `include '{youtube}'` picks only youtube. An item with platform `my-forum` is picked when `include` is null. `include '{}'` picks nothing. `exclude` null excludes nothing (the tiktok and instagram items are both picked).

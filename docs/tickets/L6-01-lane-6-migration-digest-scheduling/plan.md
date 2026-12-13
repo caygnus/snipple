@@ -15,7 +15,7 @@ Depends on: A-GATE · Blocks: L6-08a, L6-10 · Parallel with: L6-02a, L6-02b, L6
 
 **Interfaces:** Produces two SQL functions, `app.users_due_for_digest(p_now timestamptz) returns setof uuid` and `app.claim_device(p_token text) returns void`.
 
-- [ ] **Step 1: Failing tests** in `migration_test.go` (fixtures inserted as owner):
+- [ ] **Step 1: proposed tests** (written only when asked, each justified in the PR) in `migration_test.go` (fixtures inserted as owner):
   - `TestUsersDueForDigest`: at `p_now = 2026-12-13T03:30Z` (a Sunday; 09:00 in `Asia/Kolkata`), a user with `timezone 'Asia/Kolkata'`, `digest_dow 0`, `digest_hour 9` and 3 processed items is returned. The same user is not returned when any of these holds: `digest_enabled = false`; `digest_hour = 10`; a `digest_events` row exists with `sent_at = p_now - 5 days`; only 2 processed items exist; 3 processed items exist but one is archived. It is returned again at `p_now + 2 h` (catch-up later the same local day).
   - `TestUsersDueSkipsBadTimezone`: one user with `timezone 'Mars/Olympus'` plus one valid due user → the call does not error and returns the valid user. The bad-timezone user is treated as UTC.
   - `TestClaimDeviceMovesToken`: A claims token `t1`, then B claims `t1` inside `WithUser(B)` → exactly one `devices` row, with `user_id = B`. An archived `t1` row is reactivated (`record_status = 'active'`) by a new claim. Calling outside `WithUser` raises (contains `app.user_id`).

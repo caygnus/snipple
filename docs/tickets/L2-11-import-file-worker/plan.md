@@ -60,7 +60,7 @@ Depends on: L2-10 · Blocks: L2-14 · Parallel with: L2-12, L2-13a–c · Size: 
   5. **Clean up.** After commit, `store.Delete("imports/<id>/")` and set `upload_path = null`. Log `import_parsed` {`import_id`, `platform`, `found`, `inserted`, `restored`, `skipped`, `collections`}. `total` counts inserted rows only, because restored items keep their earlier import's progress.
   6. **Fail.** On a failure status, `Track("import_finished", {platform, count: 0, failed: 0})`. On the last attempt, set `failed` E6, then `CaptureError(err, {kind: "import_file"})`.
 
-- [ ] Step 1: Write failing tests:
+- [ ] Step 1: proposed tests (written only when asked, each justified in the PR):
   - `TestLimitFS`:
     - An entry declaring 1 GB → `errExportTooLarge`.
     - A header claiming 10 bytes over 65 MB of data (built with `zip.Writer.CreateRaw`) → `errExportTooLarge`.

@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Everything the seven Phase B lanes build against: the kip-style toolchain and repo layout, the frozen API contract as Huma types, every table with real RLS, the `WithUser` helper, auth, job kinds, cross-lane interfaces, an empty `fx.Module` per lane already listed in the binary, Compose, CI, and the S1/S3 spikes.
+**Goal:** Everything the seven Phase B lanes build against: the kip-style toolchain and repo layout, the frozen API contract as Huma types, every table with real RLS, the `WithUser` helper, auth, job kinds, cross-lane interfaces, the lane constructors already listed in `app.ServiceModule`, Compose, CI, and the S1/S3 spikes.
 
 **Architecture:** One Go module (`server/`), one binary with modes `api | worker | fetcher | migrate | openapi`, wired with `go.uber.org/fx`. Code is layered as in architecture.md "Blocks and layers" (decision 33): generic blocks in `server/pkg/<block>` (`authjwt`, `mcpgw`, `fetch`, `sources`, `ai`, `hybridsearch`, `notify`, `payments`, `media`), the Snipple domain in `server/internal/`, and the platform-neutral `SavedPost` format (decision 34) as the only shape that enters the backend. Phase A writes every shared file: the Huma contract package (`internal/api`: request/response types and one `huma.Operation` per endpoint, registered with 501 stubs until a lane supplies the handler), `cmd/snipple`, `internal/{app,auth,config,db,testdb,urls}`, `internal/domain/{jobs,ports}`, `internal/rest/middleware`, `sqlc.yaml`, migrations `00001-00099`, and an empty `fx.Module` for each lane package, so lanes only fill in their own directories and never edit wiring. Patterns follow the team's kip backend (`/Users/omkar/src-code/kip/backend`: `internal/config`, `cmd/api/main.go`, `internal/api/{router,errors}.go`).
 
@@ -166,7 +166,7 @@ All files live in `server/internal/db/migrations/`. Lanes 4 and 5 have no migrat
 
 ## Tickets
 
-Each ticket is its own folder under [docs/tickets/](../tickets/README.md): `spec.md` (what and why) and `plan.md` (test-first steps). The front-matter in each `spec.md` is the source for sizes and dependencies; IDs in the graph above that end in a letter range (for example `L1-08a–c`) were split.
+Each ticket is its own folder under [docs/tickets/](../tickets/README.md): `spec.md` (what and why) and `plan.md` (build steps and proposed tests). The front-matter in each `spec.md` is the source for sizes and dependencies; IDs in the graph above that end in a letter range (for example `L1-08a–c`) were split.
 
 | Ticket | Title | Size | Waits for |
 |---|---|---|---|

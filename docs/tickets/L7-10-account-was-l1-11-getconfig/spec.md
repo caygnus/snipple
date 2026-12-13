@@ -17,7 +17,7 @@ Every client needs the server's settings at start, the user's profile, usage and
 ## What it must do
 
 - `getConfig` (no auth): `supabase_url`, `supabase_anon_key`, `web_app_url` (`cfg.WebAppURL()`), `billing_enabled`, `upgrade_enabled` (billing on and `billing.upgrade_enabled`), `push_enabled`, `telegram_bot_username` (only when set), `mcp_url` (`PUBLIC_URL + "/mcp"`), `version`, `posthog_key`/`posthog_host` (absent when `POSTHOG_KEY` is empty), and `play_url` from config `android.play_url` (env `SNIPPLE_ANDROID_PLAY_URL`; empty when unset).
-- `GET /.well-known/assetlinks.json` (D41), raw route in the `routes` group: empty `ANDROID_CERT_SHA256` → 404; else 200 `application/json`, `Cache-Control: public, max-age=3600`, package `cfg.Android.PackageName`, fingerprints split on `,`, trimmed, uppercased. No auth.
+- `GET /.well-known/assetlinks.json` (D41), raw route in `provideRoutes`: empty `ANDROID_CERT_SHA256` → 404; else 200 `application/json`, `Cache-Control: public, max-age=3600`, package `cfg.Android.PackageName`, fingerprints split on `,`, trimmed, uppercased. No auth.
 - `getMe`: fills A-03's `dto.Me` exactly (`email` from `app.users.email`), plus `auto_file` (D46): this UTC month's usage (zeros when no row), `limits` from `cfg.PlanLimits(plan)` (free `100/3600/30`; `BILLING=off` → all `-1`), `telegram_linked`.
 - `updateMe`: partial `timezone`, `digest`, `share_usage_data`, `auto_file` (D46). A timezone that fails `time.LoadLocation`, or is `""` or `Local` → 422 `bad_timezone`. Import `time/tzdata`.
 - `deleteMe` (`confirm == "DELETE"`, else 422):

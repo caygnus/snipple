@@ -30,7 +30,7 @@ Behaviour (D16):
 - Local columns are not written: the user row is deleted right after.
 - After deletion, Dodo still sends events for that customer (the period-end `subscription.cancelled`/`expired`, and possibly an `updated` for this change). `app.user_for_dodo_customer` returns NULL and `metadata.user_id` names no row, so the webhook records the event and answers 200 (L7-05b `TestWebhookDeletedUserIgnored`).
 
-- [ ] Step 1: failing tests:
+- [ ] Step 1: proposed tests (written only when asked, each justified in the PR):
   - `TestCancelSubscriptionIdempotent`: the fake returns `active` with `cancel_at_next_billing_date:false`, then `active` with `true` → two calls both nil; `PATCH` count 1.
   - `TestCancelAlreadyCancelled`: the fake returns `cancelled` → nil, `PATCH` count 0.
   - `TestCancelNoSubscription`: nil, 0 provider calls.

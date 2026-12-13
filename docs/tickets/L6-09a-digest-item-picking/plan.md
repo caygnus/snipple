@@ -28,7 +28,7 @@ from app.items i left join app.item_embeddings e on e.item_id = i.id
 where i.record_status = 'active' and i.processed_at is not null and i.saved_at <= @now::timestamptz - interval '7 days'
   and i.id not in (select id from shown)
 order by i.id;
--- shortcut: scans every candidate against 20 recent vectors; revisit with search's ~50k-items note.
+-- known limit (PR, not a SQL comment): scans every candidate against 20 recent vectors; revisit with search's ~50k-items note.
 ```
 - Weighting (architecture leaves the formula to the builder). Each item gets weight `w = 1 + Ka·a + Ko·o + Ks·s`. The coefficients are `w weights`, which L6-09b gets as `parseWeights(an.FlagString(ctx, "digest_weights", userID, "2,1,2"))`; a bad flag value falls back to `defaultWeights`. So with the default, `w = 1 + 2a + o + 2s`, where:
   - `a = min(age_days, 365) / 365`
@@ -38,7 +38,7 @@ order by i.id;
   With the default, `w` runs from 1 to 6. Selection is weighted without replacement (Efraimidis–Spirakis): `key = (1 − r.Float64())^(1/w)`, and the `n` largest keys win. Candidates arrive sorted by id, so a fixed seed gives a fixed pick. Production seeds with `seedFor(now, userID)` (the user id is a UUIDv7 and starts with its timestamp, so the random tail is the useful seed).
   - Items saved in the last 7 days and items shown in the last 8 weeks are excluded. Such items aren't "resurfacing", and repeats week after week feel broken.
 
-- [ ] **Step 1: Failing tests:**
+- [ ] **Step 1: proposed tests (written only when asked, each justified in the PR):**
   - `TestPickDeterministic`: the same seed `rand.New(rand.NewPCG(1, 2))` twice with `defaultWeights` → equal slices. 3 candidates with `n = 5` → all 3. The result never has duplicates.
   - `TestPickWeights`: candidate X (age 365 d, unopened, related 0.8, so w = 6) and Y (age 7 d, opened, related 0, so w ≈ 1.04), over 2,000 seeds with `defaultWeights` and `n = 1` → X is picked at least 4× as often as Y (expected about 5.8×).
   - `TestDigestCandidates`: excludes an item saved 2 days ago, an unprocessed item and an item in a 3-week-old digest. Includes an item from a 9-week-old digest. An item with no embedding has `related = 0`.

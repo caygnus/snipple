@@ -33,7 +33,7 @@ Digests and reminders reach Android phones through Firebase Cloud Messaging, sen
 - `fcm.Config{ProjectID, ServiceAccountJSON, BaseURL, Timeout, HTTPClient}`
 - `func New(cfg Config) (*Sender, error)`
 - `func (s *Sender) Send(ctx context.Context, to notifications.Recipient, m notifications.Message) (notifications.Outcome, error)`
-- `var Module = fx.Module("notifications/fcm", fx.Provide(New))`, providing `*fcm.Sender` (never `notifications.Sender`).
+- `func Module() fx.Option { return fx.Module("notifications/fcm", fx.Provide(New)) }`, providing `*fcm.Sender` (never `notifications.Sender`).
 - `server/pkg/notifications/fcm/README.md`
 
 ## Uses

@@ -14,7 +14,7 @@ Split from L1-08 (part 2 of 3). Depends on: L1-08a, L1-02, L1-04, L1-05, L1-07a 
 
 **Files**
 - Create: `server/internal/service/pipeline/process.go`, `server/internal/service/pipeline/process_test.go`, `server/internal/service/pipeline/isolation_test.go`
-- Modify: `server/internal/repository/postgres/pipeline/queries.sql`, `server/internal/service/pipeline/module.go`
+- Modify: `server/internal/repository/postgres/pipeline/queries.sql`, `server/internal/app/services.go`
 
 **Interfaces**
 - Consumes: `ports.AI`, `*quota.Service` (`ReserveTx`), `*river.Client[pgx.Tx]`, `*media.Store`, `*sources.Registry`, `cfg.AI.Models`, `*analytics.Client` (A-02); from L1-08a `UnderstandInput`, `buildUnderstandPrompt`, `understandSchema`, `capUnderstand`, `EmbedFields`, `EmbedText`.
@@ -31,7 +31,7 @@ Split from L1-08 (part 2 of 3). Depends on: L1-08a, L1-02, L1-04, L1-05, L1-07a 
 - Errors: `*ports.AIUnavailableError` → `[tx]` status back to `queued` (Phase A lifecycle row "`processing` → `queued`": AI unavailable, the job snoozes; blocked stays blocked), `return river.JobSnooze(time.Until(e.RetryAt))`, media kept. `ErrAIDisabled` → same row and status, snooze 30 min (D17). `ErrAIPermanent` → finalise `failed` with the wrapped reason. Other errors → return them (River backoff); when `job.Attempt >= job.MaxAttempts` (6, Phase A) finalise `failed`, error `ai_unavailable`, before returning.
 - Saving understand output: the caps and write rules of L1-08a ("Saving understand output"), in the step 5 `[tx]`.
 
-- [ ] Step 1: failing tests (`testdb`, `media.New(t.TempDir())`, `portstest.FakeAI` with scripted responses, real `quota.Service`, `rivertest`; call `processWorker.Work` directly):
+- [ ] Step 1: proposed tests (written only when asked, each justified in the PR) (`testdb`, `media.New(t.TempDir())`, `portstest.FakeAI` with scripted responses, real `quota.Service`, `rivertest`; call `processWorker.Work` directly):
   - `TestProcessFullReel`: queued instagram item, `audio.m4a` + 3 frames written through `media.Store`, `source = telegram`; FakeAI transcript "नमस्ते …" language `hi`, understand JSON with `summary_original` in Devanagari, `ocr_text` "३ कप चावल", `structured.kind = recipe` → row `ready`, `depth = full`, all fields saved, `understood_depth = full`, embedding row with model `voyage/voyage-4`, `usage.saves = 1`, `usage.audio_seconds = items.audio_seconds`, `TelegramItemReady` inserted, `items/<id>/` removed; FakeAI got 3 images and a prompt containing `<post>`.
   - `TestRetryDoesNotRepay`: Embed fails transiently on attempt 1 → error returned, media kept; attempt 2 succeeds → `Transcribe` called once, `Complete` once, `usage.saves = 1`, `audio_seconds` charged once.
   - `TestRefusalNeedsRetry`: `Refused` → `needs_retry`, error `refusal`, media removed, `saves` charged once, `TelegramItemReady` inserted for a telegram item; re-save via L1-05 requeues it.

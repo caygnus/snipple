@@ -29,7 +29,7 @@ Depends on: L3-05a, L3-05b · Blocks: L3-10 · Parallel with: L3-07a, L3-07b, L3
 - After the commit: `h.tr.Track(ctx, uid, "reminder_set", map[string]any{"source": "telegram"})`.
 - Reply `"I'll remind you about <title> on <Mon 2 Jan>."`. The date is formatted in `users.timezone` (`time.LoadLocation`, UTC if loading fails). Lane 6 does the sending.
 
-- [ ] **Step 1: Failing tests:**
+- [ ] **Step 1: proposed tests (written only when asked, each justified in the PR):**
   - `TestRemindCreatesReminderAndJob`: `/remind 3` → one `app.reminders` row for A's last item, with `due_at` within 2 s of now + 72 h. A `river.river_job` row exists with `kind = 'send_reminder'`; decoding its args into `jobs.SendReminder` gives that `ReminderID`; the job's `scheduled_at` and the reminder's `due_at`, both read back from the database, are `Equal` after `Truncate(time.Microsecond)` (Postgres keeps microseconds). The tracker recorded exactly one `reminder_set` with props `{source: telegram}`.
   - `TestArchivedNewestItemSkippedForRemind`: the newest item is archived → the reminder's `item_id` is the newest active item.
   - `TestRemindUsageTracksNothing`: a usage error → 0 `Track` calls.

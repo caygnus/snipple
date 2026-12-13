@@ -14,14 +14,14 @@ Depends on: L3-01 · Blocks: L3-10 · Parallel with: L3-03a, L3-03b, L3-04 · Si
 
 **Files**
 - Create `server/internal/service/telegram/linkcode.go`, `server/internal/service/telegram/linkcode_test.go`.
-- Modify `server/internal/service/telegram/module.go`.
+- Modify `server/internal/app/services.go`.
 
 **Interfaces**
 - Consumes: `dto.CreateTelegramLinkCodeInput/Output`, `dto.UnlinkTelegramInput/Output`, `auth.UserID(ctx)`, `db.WithUser`.
-- Produces: `newHandlers(cfg *config.Configuration, pool *pgxpool.Pool, logger *zap.Logger) api.Handlers`. It sets only `CreateTelegramLinkCode` and `UnlinkTelegram` and goes into group `"handlers"`.
+- Produces: `newHandlers(cfg *config.Configuration, pool *pgxpool.Pool, logger *zap.Logger) api.Handlers`. It sets only `CreateTelegramLinkCode` and `UnlinkTelegram` and returned from `provideHandlers` (`internal/app/services.go`).
 - `newCode() (string, error)`: 8 characters, each drawn with `crypto/rand.Int(rand.Reader, big.NewInt(34))` from `ABCDEFGHIJKLMNOPQRSTUVWXYZ23456789`.
 
-- [ ] **Step 1: Failing tests** (`humatest` with `auth.WithUserID`, plus `testdb`):
+- [ ] **Step 1: proposed tests** (written only when asked, each justified in the PR) (`humatest` with `auth.WithUserID`, plus `testdb`):
   - Tests build the config directly, not from env: `cfg := &config.Configuration{}; cfg.Telegram.BotUsername = "snipple_test_bot"`, passed to `newHandlers`.
   - `TestLinkCodeShape`: 201; `code` matches `^[A-Z2-9]{8}$`; `deep_link == "https://t.me/snipple_test_bot?start=" + code`; `expires_at` is within 1 s of now + 15 min.
   - `TestNewCodeReplacesOld`: two calls → only the second code exists in `app.telegram_link_codes` for that user.

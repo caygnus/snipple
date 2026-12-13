@@ -13,7 +13,7 @@
 Split from C-04 · Depends on: C-04a · Blocks: C-05, C-09 · Size: 1.25 h · Owner: integration owner
 
 **Files:**
-- Create: `server/internal/service/admin/module.go`, `server/internal/service/admin/auth.go`, `server/internal/service/admin/auth_test.go`, `deploy/backup.sh`.
+- Create: `server/internal/app/services.go`, `server/internal/service/admin/auth.go`, `server/internal/service/admin/auth_test.go`, `deploy/backup.sh`.
 - Modify: `server/cmd/snipple/modes.go` (`admin.Module` in the api mode list), `server/go.mod`/`server/go.sum` (`riverqueue.com/riverui v0.23.0`), `deploy/README.md` (sections "Monitoring", "River dashboard", "Backups", "Restore").
 - Code goes to `main` by PR; the deploy job ships it.
 
@@ -22,13 +22,13 @@ Split from C-04 · Depends on: C-04a · Blocks: C-05, C-09 · Size: 1.25 h · Ow
   - Empty password → every request gets 404.
   - Otherwise it reads `r.BasicAuth()` and checks the user against `admin` and the password against `password`, each with `subtle.ConstantTimeCompare`. Both comparisons always run.
   - A mismatch gets 401 with `WWW-Authenticate: Basic realm="snipple-admin"`.
-- `module.go`: `var Module = fx.Module("admin", fx.Provide(fx.Annotate(newRoute, fx.ResultTags(`group:"routes"`))))`, with `func newRoute(cfg *config.Config, client *river.Client[pgx.Tx], logger *zap.Logger) (app.Route, error)`.
+- `internal/app/services.go`: `provideRoutes` returns the admin route, built by `func newRoute(cfg *config.Config, client *river.Client[pgx.Tx], logger *zap.Logger) (app.Route, error) }`.
   - It builds riverui's handler with prefix `/admin/river` from the api's River client, per riverui v0.23.0's `riverui.NewHandler` options, and starts it.
   - It returns `app.Route{Pattern: "/admin/river/", Handler: basicAuth(h, cfg.Admin.Password)}`.
   - When `cfg.Admin.Password` is empty it skips riverui and returns `basicAuth(http.NotFoundHandler(), "")`.
   - The constructor calls no `Track` and no flag, so it takes no analytics client.
 
-- [ ] **Step 1: Failing tests** in `auth_test.go` (`httptest`, with a stub `next` that writes 200 `ok`):
+- [ ] **Step 1: proposed tests** (written only when asked, each justified in the PR) in `auth_test.go` (`httptest`, with a stub `next` that writes 200 `ok`):
   - `TestBasicAuthNoHeader` → 401 with the `WWW-Authenticate` header.
   - `TestBasicAuthWrongPassword` (`admin`/`nope`) → 401.
   - `TestBasicAuthWrongUser` (`root`/right password) → 401.

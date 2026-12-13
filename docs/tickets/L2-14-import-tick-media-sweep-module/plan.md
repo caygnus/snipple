@@ -11,7 +11,7 @@
 ### L2-14: `import_tick`, `media_sweep`, module wiring
 Depends on: L2-11, L2-13a, L2-13b, L2-13c · Blocks: L2-15 · Parallel with: L2-06 · Size: 1.25 h · Features: F02
 
-**Files** Create `server/internal/service/imports/{tick.go,tick_test.go}` and `server/internal/service/fetcher/{sweep.go,sweep_test.go}`. Modify both `module.go` files.
+**Files** Create `server/internal/service/imports/{tick.go,tick_test.go}` and `server/internal/service/fetcher/{sweep.go,sweep_test.go}`. Modify both `internal/app/services.go` files.
 
 **Interfaces:**
 - `ImportTickWorker`. Inputs:
@@ -30,14 +30,14 @@ Depends on: L2-11, L2-13a, L2-13b, L2-13c · Blocks: L2-15 · Parallel with: L2-
 - `fetcher.Module`:
   - `fetch.Module`, plus `fx.Provide(newFetchConfig, NewPacing, NewFetchWorker, newSweepWorker)` (`NewPacing` from L2-12, `NewFetchWorker` from L2-13a).
   - `WorkerReg` entries for `fetch_item` and `media_sweep`.
-  - Periodic: `media_sweep` every hour, provided as `[]*river.PeriodicJob` with `fx.ResultTags(`group:"periodic,flatten"`)` even though it is a single job (Phase A pins this; `TestWorkerPeriodicKinds` checks it).
+  - Periodic: `media_sweep` every hour, provided as `[]*river.PeriodicJob` returned from `providePeriodic` (`internal/app/services.go`) even though it is a single job (`providePeriodic` returns the list; `TestWorkerPeriodicKinds` checks it).
 - `imports.Module`:
   - Handlers.
-  - The icon route in group `"routes"`.
+  - The icon route returned from `provideRoutes`.
   - `WorkerReg` entries for `import_file` and `import_tick`.
-  - Periodic: `import_tick` every 30 s, `RunOnStart: true`, provided the same way as `[]*river.PeriodicJob` in group `"periodic,flatten"`.
+  - Periodic: `import_tick` every 30 s, `RunOnStart: true`, provided the same way as `[]*river.PeriodicJob` returned from `providePeriodic`.
 
-- [ ] Step 1: Write failing tests. The tick gets a test registry, `sources.NewRegistry(fakeMeta{}, fakePlain{})` (A-08): `fakemeta` implements `MetadataSource`, `fakeplain` doesn't (L7-12's real metadata adapters arrive only at C-01):
+- [ ] Step 1: proposed tests (written only when asked, each justified in the PR). The tick gets a test registry, `sources.NewRegistry(fakeMeta{}, fakePlain{})` (A-08): `fakemeta` implements `MetadataSource`, `fakeplain` doesn't (L7-12's real metadata adapters arrive only at C-01):
   - `TestImportTickEnqueues`: a running import with 3 caption items, 2 `fakemeta` and 2 `fakeplain` → 3 `ProcessItem{text}`, 1 `FetchItem{metadata}` with 2 ids, 2 single `FetchItem{metadata}`s (none `media`). Caption items stay `queued`; the others become `fetching`.
   - `TestImportTickNoPausesNoMetadata`: registry `sources.NewRegistry(fakePlain{})`, no `app.fetch_pacing` rows, 3 `fakeplain` items → call 2 picks nothing, call 3 picks all 3.
   - `TestImportTickSkipsPaused`: `fakeplain` paused → no `fakeplain` picks.

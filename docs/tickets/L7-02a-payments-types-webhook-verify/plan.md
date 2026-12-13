@@ -93,7 +93,7 @@ Fixtures (the eight handled types):
 - Otherwise hand-write them from the SDK v1.129.0 shapes in `webhookevent.go`: top level `business_id`, `type`, `timestamp`, `data`; `data` has `subscription_id`, `status`, `next_billing_date`, `customer.{customer_id, email, name}`, `metadata` (for `payment.failed`: `payment_id`, `subscription_ids`, `customer`, `metadata`). No Dodo account is needed. List them as synthetic in the README's testing section (L7-02b writes it). When the owner runs Runbook part 1 (L7-09 Step 3) and shares the signed sample bodies, those replace the synthetic files.
 - Customer email and name are always `test@example.com` / `Test`.
 
-- [ ] Step 1: failing tests in `dodo_test.go`. None need a database.
+- [ ] Step 1: proposed tests (written only when asked, each justified in the PR) in `dodo_test.go`. None need a database.
   - `TestVerifyWebhookValid`: `dodotest.Sign` header on a `subscription.active` body → `Kind == KindSubscription`, `SubscriptionIDs == ["sub_1"]`, `CustomerID == "cus_1"`, `Metadata["user_id"] == "u1"`, `ID == "wh_1"`. This also proves `Sign` matches the SDK's scheme.
   - `TestVerifyWebhookBadSignature`: signed with another key → `errors.Is(err, ErrInvalidSignature)`.
   - `TestVerifyWebhookTimestampWindow`: `now-6m` and `now+6m` → `ErrInvalidSignature`; `now-4m` → ok.

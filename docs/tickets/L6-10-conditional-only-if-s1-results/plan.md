@@ -15,7 +15,7 @@ On no-go, claude.ai and ChatGPT move to post-v1, and Claude Desktop and Claude C
 
 **Files:**
 - Create: `server/internal/db/migrations/00601_api_tokens.sql`, `server/internal/service/mcp/{tokens.go,tokens_test.go}`.
-- Modify: `server/internal/service/mcp/{queries.sql,module.go}`, `server/internal/service/resurface/migration_test.go` (L6-01's).
+- Modify: `server/internal/repository/postgres/mcp/queries.sql`, `server/internal/app/services.go`, `server/internal/service/resurface/migration_test.go` (L6-01's).
 - Modify, with the integration owner's review (shared files, `docs/plans/README.md`): `server/internal/api/{ops_find.go,handlers.go,contract_test.go}`, `server/internal/db/isolation_test.go` (A-09); regenerate `api/openapi.yaml` and `packages/api-client/src/schema.d.ts` with `bun run gen`.
 
 **Interfaces:**
@@ -34,13 +34,13 @@ language sql security definer set search_path = app, pg_temp as $$
 $$;  -- + revoke/grant per the rule
 ```
 - Token: `"sb_" + strings.ToLower(rand.Text())`, stored as `sha256` (a 128-bit random token needs no slow hash). It is shown once by `createToken`. (The prefix is an open owner decision; see the lane overview.)
-- Handlers via `mcp.NewTokenHandlers(pool *pgxpool.Pool, logger *zap.Logger) api.Handlers`, provided into group `"handlers"`:
+- Handlers via `mcp.NewTokenHandlers(pool *pgxpool.Pool, logger *zap.Logger) api.Handlers`, returned from `provideHandlers` (`internal/app/services.go`):
   - `listTokens` → `{id, name, created_at, last_used_at?}[]`, `created_at desc`.
   - `createToken {name}`: `strings.TrimSpace(name)` empty or over 100 runes → 422; else 201 `{id, name, token}`. No per-user limit and duplicate names allowed in v1.
   - `revokeToken` archives the token → 204, or 404 for an unknown, foreign or already revoked id. `listTokens` shows active tokens only.
 - `/mcp` auth: `type apiTokens struct{ pool *pgxpool.Pool }` implements `mcpgw.TokenChecker` and is set as `mcpgw.Config.ExtraTokens`. `Check` returns `ok = false` for a bearer not starting with `sb_`, which falls through to OAuth. Otherwise it hashes the bearer and calls `app.user_for_api_token` inside `db.WithSystem`. A hit → `ok` with `authjwt.Claims{Subject: userID, Role: "authenticated", ClientID: "api-token"}`; a miss (`pgx.ErrNoRows` or a null result) or a DB error → an error, which L6-05's gateway turns into 401 `invalid_token` without falling through to OAuth. Each hit updates `last_used_at` (one small write per MCP request, fine at v1 volume).
   - REST never accepts `sb_` tokens, because `internal/auth` is untouched.
-- [ ] **Step 1: Failing tests:**
+- [ ] **Step 1: proposed tests (written only when asked, each justified in the PR):**
   - `TestAPITokenSearches`: create → the go-sdk client with that token calls `search_saves` successfully, and `last_used_at` is set.
   - `TestRevokedTokenRejected` → 401.
   - `TestAPITokenNotAcceptedOnREST`: `GET /v1/items` with an `sb_` token through the real api graph → 401.

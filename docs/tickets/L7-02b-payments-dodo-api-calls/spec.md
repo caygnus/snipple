@@ -35,14 +35,14 @@ Users upgrade through Dodo's hosted checkout and manage the plan in Dodo's porta
 ## Gives
 
 - `*Dodo` methods `CreateCustomer`, `Checkout`, `Portal`, `Subscription`, `CancelAtPeriodEnd`, so `*Dodo` satisfies `payments.Provider`.
-- `var Module = fx.Module("payments", fx.Provide(fx.Annotate(NewDodo, fx.As(new(Provider)))))`.
+- `func Module() fx.Option { return fx.Module("payments", fx.Provide(fx.Annotate(NewDodo, fx.As(new(Provider))))) }`.
 - `dodotest`: `NewServer(t) *Server`, `SetSubscription(id string, states ...payments.Subscription)`, `Calls(method, pathPrefix) int`, `Bodies(method, pathPrefix) [][]byte`, `Fail(method, pathPrefix string, status int, times int)`.
 - `server/pkg/payments/README.md`.
 
 ## Uses
 
 - `Config`, `Subscription`, `CheckoutRequest`, `ErrNotFound`, `Provider`, `NewDodo` from L7-02a.
-- The `pkg/payments` `module.go` and README skeletons from A-07.
+- The `pkg/payments` `internal/app/services.go` and README skeletons from A-07.
 
 ## Out of scope
 

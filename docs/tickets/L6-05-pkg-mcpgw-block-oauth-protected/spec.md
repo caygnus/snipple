@@ -27,14 +27,14 @@ Claude and ChatGPT reach a user's saves through MCP, and only with an OAuth toke
 - Metadata (RFC 9728): `{resource, authorization_servers, bearer_methods_supported: ["header"], resource_name}` with `Content-Type: application/json`, `Access-Control-Allow-Origin: *`, `Cache-Control: public, max-age=3600`.
 - README: what it does, `Config`, the `Tools` contract, a 20-line `echo` example, security notes (stateless sessions, `client_id` required).
 - Tests (no database): `TestGatewayCallsToolAsCaller`, `TestGatewayRejects`, `TestGatewayNoSessionCarryOver`, `TestGatewayExtraTokens`, `TestMetadata`.
-- `New` needs `Config`, `Tools` and `*authjwt.Verifier` in the graph; the caller supplies them (L6-06 provides `Config`, `Tools` and the `authjwt.Config` that `authjwt.Module` turns into the verifier).
+- `New` needs `Config`, `Tools` and `*authjwt.Verifier` in the graph; the caller supplies them (L6-06 provides `Config`, `Tools` and the `authjwt.Config` that `authjwt.Module()` turns into the verifier).
 
 ## Gives
 
 - `mcpgw.Config{ResourceURL, AuthorizationServers, ResourceName, ServerName, ServerVersion, Audience, Accept, ExtraTokens}`; `type TokenChecker interface { Check(ctx context.Context, bearer string) (c authjwt.Claims, ok bool, err error) }`
 - `type Tools interface { Register(s *mcp.Server, caller authjwt.Claims) }`
 - `func New(cfg Config, v *authjwt.Verifier, tools Tools) *Gateway`, `(*Gateway).Handler()`, `(*Gateway).MetadataHandler()`
-- `var Module = fx.Module("mcpgw", fx.Provide(New))` and `server/pkg/mcpgw/README.md`
+- `func Module() fx.Option { return fx.Module("mcpgw", fx.Provide(New)) }` and `server/pkg/mcpgw/README.md`
 
 ## Uses
 

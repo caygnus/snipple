@@ -20,7 +20,7 @@ Split from C-04 · Depends on: C-04a · Blocks: C-09 · Size: 0.75 h · Owner: i
 - `func run(ctx context.Context, base string, token string, c int, d time.Duration, client *http.Client, out io.Writer) (requests, errors int)`. Each of the `c` workers loops over `GET /healthz`, `GET /v1/config`, and `GET /v1/items?limit=1` with `Authorization: Bearer <token>` until `d` passes. Every non-2xx status or transport error prints one line: `ERR <path> <status or error>`. At the end it prints `requests=<n> errors=<n>`.
 - `main`: missing `-url` or `SNIPPLE_TOKEN` → message on stderr, exit 2. Otherwise exit 1 if `errors > 0`, else 0.
 
-- [ ] **Step 1: Failing tests** in `main_test.go`, using `httptest.Server`:
+- [ ] **Step 1: proposed tests** (written only when asked, each justified in the PR) in `main_test.go`, using `httptest.Server`:
   - `TestRunAllOK`: a server that answers 200 everywhere; `run(…, c=2, d=200ms)` → `errors == 0`, `requests > 0`, and the output ends with `requests=` and `errors=0`.
   - `TestRunCountsNon2xx`: `/v1/items` → 503 → `errors > 0`, and the output has `ERR /v1/items?limit=1 503`.
   - `TestRunSendsToken`: the server records `Authorization` on `/v1/items` → `Bearer tok`, and on `/healthz` → empty.

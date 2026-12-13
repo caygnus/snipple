@@ -33,7 +33,7 @@ Every AI call in Snipple (understand, OCR, embeddings, transcription, Ask) goes 
 - `New(cfg Config, spend SpendStore) (*Client, error)`.
 - `(*Client).Complete`, `(*Client).Understand`, `(*Client).Embed`, `(*Client).Transcribe`.
 - `ErrDisabled`, `ErrPermanent`, `UnavailableError{RetryAt, Reason}` (declared here; returned by the guard in L1-03b).
-- `DefaultPrices`, `Module = fx.Module("ai", fx.Provide(New))`.
+- `DefaultPrices`, `func Module() fx.Option { return fx.Module("ai", fx.Provide(New)) }`.
 
 ## Uses
 

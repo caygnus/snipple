@@ -42,9 +42,9 @@ yt-dlp's keys mean different things per extractor (research `post-shapes-instagr
 - Known gaps, not worked around (research):
   - yt-dlp returns no TikTok slideshow images and drops X photos; both stay out of `media`.
   - X text has its newlines flattened, and long posts may be cut: yt-dlp reads neither `note_tweet` (alias `note_post`) nor `referenced_tweets` (alias `referenced_posts`), so X quotes and replies stay empty here. A `SavedPost` from a transformer reading X API v2 carries them (savedpost-shape rule 2).
-- shortcut: an X retweet keeps the retweet's canonical URL and `external_id`, so it doesn't dedupe against a save of the original. Upgrade by re-keying through L2-13a's merge path if that shows up.
+- Known limit (state it in the PR): an X retweet keeps the retweet's canonical URL and `external_id`, so it doesn't dedupe against a save of the original. Upgrade by re-keying through L2-13a's merge path if that shows up.
 
-- [ ] Step 1: Write failing tests:
+- [ ] Step 1: proposed tests (written only when asked, each justified in the PR):
   - `TestInstagramMapReel` (the yt-dlp `Chunk8-jurw` example): `author {id: "25025320", name: "Instagram", handle: "instagram"}`; `title ""`, not `Video by instagram`; `kind "video"`; `published_at 2022-08-26T15:53:51Z`; `media[0].duration 5.016`.
   - `TestInstagramMapCarousel` (3 entries: image, video, image, each repeating the caption `Poha #breakfast #पोहा`): one post, `kind "post"`, `subtype "carousel"`, media kinds `[image, video, image]` in that order, `text` once (`Poha #breakfast #पोहा`, from the first entry), `author` from the first entry, `tags ["breakfast", "पोहा"]`.
   - `TestMapNoEntries`: each of instagram, tiktok, youtube, x and reddit given `base {url, platform, external_id, title: "t", language: "hi"}` and no entries → `base` unchanged.

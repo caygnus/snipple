@@ -101,7 +101,7 @@ Lane 7 owns no product feature F01-F17. It owns "billing", one of the README's "
 | `app.users` columns `plan`, `dodo_customer_id`, `dodo_subscription_id`, `subscription_status`, `plan_updated_at`, `email`; `app.payment_events(webhook_id, type, received_at)` | A-04 | Phase A | — |
 | `db.WithUser`, `db.WithSystem`, `testdb.New`, `Env.NewUser`, `Env.Owner` | A-05 | Phase A | — |
 | `jobs.RequeueOverQuota` (unique `ByArgs` among unfinished states), `jobs.MonthlyQuotaReset`, `jobs.ProcessItem` (with `Live bool`) | A-07 | Phase A | — |
-| `pkg/payments` skeleton (`module.go`, README) listed in api and worker modes | A-07 | Lane 7 fills it (L7-02a/b) | — |
+| `pkg/payments` skeleton (`internal/app/services.go`, README) listed in api and worker modes | A-07 | Lane 7 fills it (L7-02a/b) | — |
 | `ports.BillingAccount` + `fx.Annotate(billing.NewAccount, fx.As(new(ports.BillingAccount)))` | A-07 | Lane 7: L7-03 replaces the binding with `func(s *Service) ports.BillingAccount { return s }` and a nil `CancelSubscription` stub; L7-08 makes it real | L7-10 and Lane 1 tests use `portstest.FakeBilling` |
 | Insert-only `*river.Client[pgx.Tx]` in api mode; full client in worker mode; groups `handlers`, `workers`, `periodic` | A-07 | Phase A | — |
 | `config.billing.*` incl. `upgrade_enabled`; `cfg.BillingEnabled()`, `cfg.WebAppURL()` | A-02 | Phase A | — |
@@ -145,11 +145,11 @@ graph LR
 | B | L7-01 → L7-06 (after L7-03) → L7-04 → L7-08 |
 | C (any gap, no dependencies) | L7-10, L7-11, L7-12 |
 
-L7-01 and L7-02a/b touch different packages and start together. L7-04 and L7-05a/b both add one field to `newHandlers` in `internal/service/billing/module.go`: a one-line merge.
+L7-01 and L7-02a/b touch different packages and start together. L7-04 and L7-05a/b both add one field to `newHandlers` in `internal/app/services.go`: a one-line merge.
 
 ## Tickets
 
-Each ticket is its own folder under [docs/tickets/](../tickets/README.md): `spec.md` (what and why) and `plan.md` (test-first steps). The front-matter in each `spec.md` is the source for sizes and dependencies; IDs in the graph above that end in a letter range (for example `L1-08a–c`) were split.
+Each ticket is its own folder under [docs/tickets/](../tickets/README.md): `spec.md` (what and why) and `plan.md` (build steps and proposed tests). The front-matter in each `spec.md` is the source for sizes and dependencies; IDs in the graph above that end in a letter range (for example `L1-08a–c`) were split.
 
 | Ticket | Title | Size | Waits for |
 |---|---|---|---|

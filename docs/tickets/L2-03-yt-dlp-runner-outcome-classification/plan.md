@@ -49,7 +49,7 @@ Depends on: L2-02 · Blocks: L2-04 · Parallel with: L2-07…L2-11 · Size: 2.5 
   - `/prepare` turns `items/<id>/upload-audio` into `audio.m4a`.
 - `/caption` (`caption.go`): validates `item_id` like `/fetch`, GETs `url` through the proxy client (`newProxyClient(proxy, 20*time.Second)`, ≤2 MB, the page redirect rules), accepts only a body starting `WEBVTT`, and returns plain text: the header, `NOTE` and `STYLE` blocks, cue ids and timing lines dropped, `<…>` tags stripped, entities decoded, a line equal to the one before it dropped (YouTube's rolling auto-captions repeat each line), joined with `\n`, ≤200,000 runes. Not WebVTT → `unsupported`; no text → `no_text`. Nothing is written to disk.
 
-- [ ] Step 1: Write failing tests:
+- [ ] Step 1: proposed tests (written only when asked, each justified in the PR):
   - `TestYtDlpArgsMetadata` and `TestYtDlpArgsMedia` (Target `{Extractors: ["instagram.*"]}`): exact slices; both contain `--proxy`, `--ignore-config` and `--use-extractors instagram.*`; none contains `generic`, `--exec` or `--ffmpeg-location`.
   - `TestNoExtractorsNoYtDlp`: 0 `Run` calls.
   - `TestYtDlpTimeouts`: the fake `Run` records `ctx.Deadline()`: a `metadata` fetch's yt-dlp call ends 45 s ± 1 s after the call, a `media` fetch's 170 s ± 1 s, and every ffprobe/ffmpeg call 60 s ± 1 s.

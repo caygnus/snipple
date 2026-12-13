@@ -41,7 +41,7 @@ features: [F02]
 ## Uses
 
 - `fetch.Target`, `fetch.Resolver`, `fetch.NewServer` from L2-01 to L2-03.
-- `sources.Registry`, `FetchPolicy` interface, `NeedsResolve` from A-08; `builtin.Module` (the built-in adapter registry in `pkg/sources/builtin`) from A-08; `media.Module` and the `fetcher` mode from A-07.
+- `sources.Registry`, `FetchPolicy` interface, `NeedsResolve` from A-08; `builtin.Module()` (the built-in adapter registry in `pkg/sources/builtin`) from A-08; `media.Module()` and the `fetcher` mode from A-07.
 
 ## Out of scope
 

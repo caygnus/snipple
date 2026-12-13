@@ -22,7 +22,7 @@ export function thumbView(card: ItemCard, revealed: boolean): { src?: string; bl
 ```
 - `item-row.svelte` (item only as prop, kip rule): thumbnail from `thumbView` (`safeHref`, `referrerpolicy="no-referrer"`, `loading="lazy"`, `onerror` → platform icon placeholder: signed CDN links expire, architecture "Data model"; a `sensitive` card's thumbnail is blurred with CSS `filter: blur(16px)` under a "Sensitive" label until clicked, revealed state local to the row), `title ?? url host`, `platform-badge`, `authorLabel(author)` (linked to `safeHref(author.url)` when present), `formatDate(saved_at)`, summary clamped to 2 lines, tags; status line when not `ready`: `queued`/`fetching`/`processing` "Processing…", `over_quota` "Waiting: monthly limit reached", `blocked` "Couldn't fetch the post; saved with its text", `failed` "Couldn't process", `needs_retry` "Will retry". Links: the row to `/items/<id>`, "Open original" to `safeHref(url)` in a new tab. All text via `{}` interpolation.
 
-- [ ] Step 1: Failing tests. `thumb.test.ts`: `sensitive: false` → `{ src, blurred: false, sensitiveLabel: false }`; `sensitive: true`, not revealed → `{ src, blurred: true, sensitiveLabel: true }`; revealed → not blurred, no label; `thumbnail_url` `javascript:x` → no `src`.
+- [ ] Step 1: proposed tests (written only when asked, each justified in the PR). `thumb.test.ts`: `sensitive: false` → `{ src, blurred: false, sensitiveLabel: false }`; `sensitive: true`, not revealed → `{ src, blurred: true, sensitiveLabel: true }`; revealed → not blurred, no label; `thumbnail_url` `javascript:x` → no `src`.
 - [ ] Step 2: FAIL. Step 3: Implement. Step 4: PASS.
 
 **Done when:** `bun run --cwd apps/web test -- thumb && bun run --cwd apps/web check-types` passes.

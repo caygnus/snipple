@@ -14,7 +14,7 @@ Split from L1-07 (part 1 of 2; L1-07b adds the bulk endpoint). Depends on: L1-05
 
 **Files**
 - Create: `server/internal/service/items/read.go`, `server/internal/service/items/deepen.go`, `server/internal/service/items/read_test.go`, `server/internal/service/items/isolation_test.go`
-- Modify: `server/internal/api/v1/items.go`, `server/internal/repository/postgres/items/queries.sql`, `server/internal/service/items/module.go`, `server/internal/service/items/cards.go` (L1-01's mapping gains `opened_at`)
+- Modify: `server/internal/api/v1/items/handlers.go`, `server/internal/repository/postgres/items/queries.sql`, `server/internal/app/services.go`, `server/internal/service/items/cards.go` (L1-01's mapping gains `opened_at`)
 
 **Interfaces**
 - Consumes: `ports.Searcher.Related` (L1-09; `portstest.FakeSearcher` until then).
@@ -30,7 +30,7 @@ Split from L1-07 (part 1 of 2; L1-07b adds the bulk endpoint). Depends on: L1-05
 - `deepen_item` worker (registered via `app.WorkerReg`): item not found or archived → `river.JobCancel`; not deepenable any more → return nil; else in one tx set `status = 'queued'` (Phase A lifecycle row "any → `queued` (deepen)"), `error = null` and `InsertTx(jobs.FetchItem{UserID, ItemIDs:[id], Want:"media", Live:true})`.
 - Not found everywhere is 404 `not_found`.
 
-- [ ] Step 1: failing tests:
+- [ ] Step 1: proposed tests (written only when asked, each justified in the PR):
   - `TestListKeyset`: 75 items → pages of 30/30/15, no repeats, last page has no `next_cursor`; two items with equal `saved_at` both appear.
   - `TestListFilters`: platform `[youtube, tiktok]`, author by name case-insensitive and by `@handle`, tag, collection, `from`/`to`, status each narrow correctly.
   - `TestListItemsUnopenedOldestFirst` (decision 51): 5 items with `saved_at` d1 < d2 < d3 < d4 < d5; `openItem` on d1 and d4 → `GET /v1/items?opened=false&sort=oldest&limit=2` → page 1 ids `[d2, d3]` with `next_cursor`; page 2 (same params + cursor) → `[d5]`, no `next_cursor`; `opened=true` → `[d4, d1]` (newest first); unfiltered list → cards d1 and d4 have `opened_at` set, the other three have `"opened_at": null`.

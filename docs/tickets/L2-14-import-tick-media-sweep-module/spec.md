@@ -25,8 +25,8 @@ Imported items should become searchable steadily and fairly across users, withou
 - `metaSlugs` = slugs whose adapter has a `MetadataSource` and whose `<slug>:meta` key isn't paused; `paused` = slugs whose fetch key is paused. Paused keys are read with `select platform from app.fetch_pacing where paused_until > now()`, so `imports` needs no `fetcher` import. All three lists are passed as non-nil slices (`[]string{}` when empty): pgx sends a nil slice as SQL null, and a null `include` means "any slug" (L2-07), so a nil `metaSlugs` would send every item down the metadata path.
 - `MediaSweepWorker`, hourly: `store.Sweep(24h, …)` on `items/`, `imports/` and `tmp/`, then log `media_swept {removed}`. This also removes the audio of an `over_quota` item older than 24 h that waits for a requeue; that is Phase A's media-volume rule, kept as is.
 - `fetcher.Module`: `fetch.Module`, `newFetchConfig`, `NewPacing` (L2-12), `NewFetchWorker` (L2-13a), `newSweepWorker`; `WorkerReg` for `fetch_item` and `media_sweep`.
-- `imports.Module`: handlers, the icon route in group `"routes"`, `WorkerReg` for `import_file` and `import_tick`.
-- Both periodic jobs are provided as `[]*river.PeriodicJob` in group `"periodic,flatten"`, even when single.
+- `imports.Module`: handlers, the icon route returned from `provideRoutes`, `WorkerReg` for `import_file` and `import_tick`.
+- Both periodic jobs are provided as `[]*river.PeriodicJob` returned from `providePeriodic`, even when single.
 - A-07's `TestModesResolve` passes. `TestWorkerPeriodicKinds` stays red until every lane merges and is run by C-01 and C-02, not here; `TestImportTickPeriodic` and `TestMediaSweepPeriodic` check this lane's two periodic jobs instead.
 
 ## Gives

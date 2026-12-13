@@ -13,8 +13,8 @@
 Depends on: L1-01, L1-15 · Blocks: L1-10, L1-14 · Parallel with: L1-05, L1-07a, L1-07b, L1-08a, L1-08b · Size: 1.5 h · Features: F09, F10, F14
 
 **Files**
-- Create: `server/internal/service/search/searcher.go`, `server/internal/api/v1/search.go`, `server/internal/service/search/search_test.go`, `server/internal/service/search/isolation_test.go`
-- Modify: `server/internal/repository/postgres/search/queries.sql`, `server/internal/service/search/module.go`
+- Create: `server/internal/service/search/searcher.go`, `server/internal/api/v1/search/handlers.go`, `server/internal/service/search/search_test.go`, `server/internal/service/search/isolation_test.go`
+- Modify: `server/internal/repository/postgres/search/queries.sql`, `server/internal/app/services.go`
 
 **Interfaces**
 - Produces: `search.NewSearcher(pool *pgxpool.Pool, ai ports.AI, cfg *config.Configuration, an *analytics.Client, logger *zap.Logger) *search.Searcher` (frozen name; `fx.As(new(ports.Searcher))`); handler `Search` (mode default `cfg.Search.DefaultMode`, limit default 10 max 50); results via `items.Cards`.
@@ -26,7 +26,7 @@ Depends on: L1-01, L1-15 · Blocks: L1-10, L1-14 · Parallel with: L1-05, L1-07a
 - `Related(ctx, userID, itemID, n)`: sqlc reads the active target's embedding and `saved_at` (none → empty slice); then `Build{Mode: embedding, Vector: target, Where: [d.saved_at < ?, d.id <> ?], Limit: n}`. Always the 3 nearest, no threshold (D30).
 - Log `search_done` with `mode_used`, `fell_back`, `results`, `duration_ms` (never the query); `s.an.Track(ctx, userID, "search", map[string]any{"mode": modeUsed, "result_count": n, "latency_ms": ms})`. `mode=rerank` answers as `hybrid` until L1-10 (`ModeUsed = "hybrid"`).
 
-- [ ] Step 1: failing tests (`testdb`; embeddings from `FakeAI.Embed` so neighbours are deterministic):
+- [ ] Step 1: proposed tests (written only when asked, each justified in the PR) (`testdb`; embeddings from `FakeAI.Embed` so neighbours are deterministic):
   - `TestSearchModes`: keyword, embedding, hybrid each return the expected top item; note text and `author_handle` are keyword-searchable.
   - `TestSearchHostileInput`: `GET /v1/search?q=` with each hostile string from L1-15 (URL-encoded) → 200; `q=%00` → 200 with `items: []`; `q=%FF%FE` → 200.
   - `TestKeywordDevanagari`: transcript "मराठी पाककृती पोहे" → q "पाककृती" finds it, and q "पाक" and q "कृती" (letters of that word, not words of the text) do not; English summary "Marathi poha recipe" → q "poha" finds it.

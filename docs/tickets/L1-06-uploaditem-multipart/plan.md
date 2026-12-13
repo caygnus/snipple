@@ -14,7 +14,7 @@ Depends on: L1-05 · Blocks: L1-14 · Parallel with: L1-07a, L1-08a, L1-08b · S
 
 **Files**
 - Create: `server/internal/service/items/upload.go`, `server/internal/service/items/upload_test.go`
-- Modify: `server/internal/api/v1/items.go`
+- Modify: `server/internal/api/v1/items/handlers.go`
 
 **Interfaces**
 - Consumes `dto.UploadItemInput` (`meta` text field with the `CreateItemRequest` JSON, `audio` file part, `frames` file parts) and `*media.Store`.
@@ -23,7 +23,7 @@ Depends on: L1-05 · Blocks: L1-14 · Parallel with: L1-07a, L1-08a, L1-08b · S
 - First job via `firstJob(…, hasAudio, frames)`.
 - Duration (architecture: audio ≤10 min) is not checked here: the API never runs ffmpeg, so it has no probe. Lane 2's `/prepare` cuts `audio.m4a` at 600 s (`-t 600`; L2-03 `prepareAudio` returns `truncated`), so a longer upload is kept as its first 10 minutes and charged at most 600 `audio_seconds`.
 
-- [ ] Step 1: failing tests (`humatest` multipart bodies built with `mime/multipart`, `media.New(t.TempDir())`):
+- [ ] Step 1: proposed tests (written only when asked, each justified in the PR) (`humatest` multipart bodies built with `mime/multipart`, `media.New(t.TempDir())`):
   - `TestUploadAudioAndFrames`: 1 KB MP4 header bytes (`\x00\x00\x00\x18ftypmp42…`) + 2 JPEGs → 201; files `upload-audio`, `frame-1.jpg`, `frame-2.jpg` exist; `FetchItem{Want:"prepare", Live:true}` inserted.
   - `TestUploadM4A`: audio part starting `\x00\x00\x00\x1cftypM4A \x00\x00\x02\x00M4A isomiso2` (major brand `M4A `, no `mp4` brand) → 201, `upload-audio` exists, `FetchItem{Want:"prepare"}` inserted.
   - `TestUploadMetaErrors`: `meta` not JSON → 422; `meta.url = "javascript:alert(1)"` → 400 `bad_url`; `meta.platform = "Bad Slug"` → 422; `meta.collection_id` = B's collection → 404 `collection_not_found`; no item row in any case.

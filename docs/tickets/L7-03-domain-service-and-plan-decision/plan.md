@@ -14,7 +14,7 @@ Depends on: L7-01 (`paid_until`, `GetBillingUser` for `IsPaid`), L7-02a, L7-02b 
 
 **Files**
 - Create: `server/internal/service/billing/service.go`, `server/internal/service/billing/account.go` (stub, see below), `server/internal/service/billing/decide.go`, `server/internal/service/billing/decide_test.go`, `server/internal/service/billing/ispaid.go`, `server/internal/service/billing/ispaid_test.go`, `server/internal/service/billing/helpers_test.go`
-- Modify: `server/internal/service/billing/module.go`
+- Modify: `server/internal/app/services.go`
 
 **Interfaces**
 - Produces:
@@ -22,7 +22,7 @@ Depends on: L7-01 (`paid_until`, `GetBillingUser` for `IsPaid`), L7-02a, L7-02b 
   - `type Params struct { fx.In; Cfg *config.Configuration; Pool *pgxpool.Pool; Pay payments.Provider; Analytics *analytics.Client; Logger *zap.Logger }`
   - `func NewAccount(p Params) *Service` keeps the frozen constructor name.
   - `func paymentsConfig(c *config.Configuration) payments.Config` maps `billing.dodo.api_key`, `webhook_key` and `environment`. Domain code owns the translation, so the block never sees Snipple config.
-  - `module.go` provides `NewAccount`, `func(s *Service) ports.BillingAccount { return s }` and `paymentsConfig`, replacing A-07's `fx.Annotate(billing.NewAccount, fx.As(new(ports.BillingAccount)))` stub (with `fx.As`, `*Service` itself would not be in the graph for the handlers).
+  - `internal/app/services.go` provides `NewAccount`, `func(s *Service) ports.BillingAccount { return s }` and `paymentsConfig`, replacing A-07's `fx.Annotate(billing.NewAccount, fx.As(new(ports.BillingAccount)))` stub (with `fx.As`, `*Service` itself would not be in the graph for the handlers).
   - `account.go`: `func (s *Service) CancelSubscription(ctx context.Context, userID uuid.UUID) error { return nil } // replaced in L7-08`, so `*Service` satisfies A-07's `ports.BillingAccount` and `TestModesResolve` passes in this ticket.
   - `func decide(status payments.Status, periodEnd time.Time, storedPaidUntil *time.Time, now time.Time) (plan string, paidUntil *time.Time)`
   - `func (s *Service) IsPaid(ctx context.Context, userID uuid.UUID) (bool, error)`: the one paid check (decision 51, `billing.IsPaid`). `!s.cfg.BillingEnabled()` → `true, nil` with no DB read (self-host). Else `db.WithUser(ctx, s.pool, userID, …)` runs L7-01's `dbgen.GetBillingUser` (the columns of `GetBillingUserForUpdate`, `plan` and `paid_until` included, without the lock) and returns `u.Plan == "paid" && (!u.PaidUntil.Valid || s.now().Before(u.PaidUntil.Time))`; a query error (no row included) is returned as is. The webhook and the daily sync keep `plan` current; the `paid_until` check covers the gap before the daily sync (L7-07) moves a lapsed user to free. `paid` with NULL `paid_until` is only transient: hosted `decide` never writes it, and an owner-set manual grant without a date is moved to free by the next daily sync (`users_due_billing_sync` includes NULL), so a manual grant must set `paid_until`.
@@ -40,7 +40,7 @@ Status mapping, after the re-fetch. Architecture "Billing and quotas" fixes it, 
 
 Only `active` ever extends `paid_until`, so a subscription that never paid stays free (Review Focus 5). The daily sync (L7-07) moves the user to free once `paid_until` passes.
 
-- [ ] Step 1: failing tests in `decide_test.go`. `TestDecide` table with `now = 2027-01-15T00:00Z`, `next = 2027-02-15T00:00Z`, `past = 2027-01-10T00:00Z`:
+- [ ] Step 1: proposed tests (written only when asked, each justified in the PR) in `decide_test.go`. `TestDecide` table with `now = 2027-01-15T00:00Z`, `next = 2027-02-15T00:00Z`, `past = 2027-01-10T00:00Z`:
   - `active`, stored nil → `paid`, `next`.
   - `on_hold`, stored `next` → `paid`, `next`.
   - `on_hold`, stored `past` → `free`, `past`.

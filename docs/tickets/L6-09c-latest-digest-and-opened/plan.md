@@ -11,7 +11,7 @@
 ### L6-09c: Latest digest and opened
 Split from L6-09. Depends on: L6-08a · Blocks: L6-11 · Parallel with: L6-02a … L6-06, L6-09a, L6-09b · Size: 0.5 h · Features: F13
 
-**Files:** modify `server/internal/service/resurface/{handlers.go,queries.sql,digest_test.go}` (create `digest_test.go` if L6-09a hasn't merged yet).
+**Files:** modify `server/internal/service/resurface/digest_test.go`, `server/internal/api/v1/resurface/handlers.go`, `server/internal/repository/postgres/resurface/queries.sql` (create `digest_test.go` if L6-09a hasn't merged yet).
 
 **Interfaces:** `resurface.NewHandlers(pool, rc, an, logger)` (L6-08a) also sets `GetLatestDigest` and `MarkDigestOpened`. Tests insert `digest_events` rows directly as owner (the digest worker is L6-09b).
 
@@ -26,7 +26,7 @@ Split from L6-09. Depends on: L6-08a · Blocks: L6-11 · Parallel with: L6-02a �
     ```
     `pgx.ErrNoRows` (unknown or another user's digest) → 404; else 204. `first_open` → `an.Track(ctx, user, "digest_opened", map[string]any{})`. Logs `digest_opened` with `digest_id` and `hours_after_send` (from `sent_at`).
 
-- [ ] **Step 1: Failing tests:**
+- [ ] **Step 1: proposed tests (written only when asked, each justified in the PR):**
   - `TestGetLatestDigestAndOpened`: `getLatestDigest` → 200 with cards in order. Mark opened twice → 204 both times, `opened_at` is unchanged after the first, and the fake PostHog server (`analytics.New` against an `httptest` server, as in L1-02) got exactly one `digest_opened` with props `{}`. B's digest id → 404 (`TestDigestIsolation`). With no digest → 404.
   - `TestArchivedItemDroppedFromLatestDigest`: an item archived after a digest was sent is dropped from `getLatestDigest`'s cards.
 - [ ] **Step 2:** `cd server && go tool sqlc generate && go test ./internal/service/resurface/ -run 'GetLatestDigest|DigestIsolation|ArchivedItemDropped' -count=1` → FAIL. **Step 3:** Implement. **Step 4:** Run again → PASS.

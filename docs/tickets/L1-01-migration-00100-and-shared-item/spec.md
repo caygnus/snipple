@@ -28,12 +28,12 @@ The pipeline needs three item columns to remember what it has already charged an
 ## Gives
 
 - Columns `app.items.saves_charged_at timestamptz`, `app.items.audio_charged_at timestamptz`, `app.items.understood_depth text`.
-- `items.Cards(ctx context.Context, tx pgx.Tx, ids []string) ([]dto.ItemCard, error)`, used by search, export, `Related` and every items handler.
+- `items.Cards(ctx context.Context, tx pgx.Tx, ids []string) ([]items.Card, error)`, used by search, export, `Related` and every items handler.
 
 ## Uses
 
 - `app.items` table and its `author_*`, `kind`, `sensitive`, `source_gone_at` columns from A-04.
-- `dto.ItemCard` from A-03.
+- `items.Card` from A-03.
 - `db.WithUser`, `testdb` from A-05.
 
 ## Out of scope

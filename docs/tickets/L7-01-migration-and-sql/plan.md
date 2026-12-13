@@ -66,7 +66,7 @@ All eleven queries (nullable columns come back as `pgtype.Text` / `pgtype.Timest
 - `RequeueItems`: `update app.items set status = 'queued', updated_at = now() where id = any($1) and status = 'over_quota' and record_status = 'active'`.
 - `InsertPaymentEvent`: `insert into app.payment_events (webhook_id, type) values ($1, $2) on conflict (webhook_id) do nothing`.
 
-- [ ] Step 1: failing tests in `sql_test.go`:
+- [ ] Step 1: proposed tests (written only when asked, each justified in the PR) in `sql_test.go`:
   - `TestUserForDodoCustomer`: set user A's `dodo_customer_id='cus_A'` as owner; `WithSystem` → `select app.user_for_dodo_customer('cus_A')` = A.ID, and `'cus_missing'` → NULL.
   - `TestUsersWithLiveOverQuota`: A has 2 `over_quota` app items, B has 1 `ready`, C has only `over_quota` import items, D has only an archived `over_quota` app item → the result contains A, and none of B, C or D.
   - `TestUsersDueBillingSync`: A `plan='paid', paid_until=now()-1h` is in the result; B `paid, now()+1h` and C `free, now()-1h` are not.

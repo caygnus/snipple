@@ -11,10 +11,10 @@
 ### L6-02b: Folder outcomes (shopping list, map)
 Split from L6-02 (CRUD and items are in L6-02a). Depends on: L6-02a, L7-03 (`billing.IsPaid`) · Blocks: L6-11 · Size: 1.25 h · Features: F17
 
-**Files:** create `server/internal/service/collections/outcome.go`, `server/internal/service/collections/outcome_test.go`; modify `server/internal/service/collections/{queries.sql,module.go}`; regenerate `server/internal/repository/postgres/collections/dbgen/`.
+**Files:** create `server/internal/service/collections/outcome.go`, `server/internal/service/collections/outcome_test.go`; modify `server/internal/repository/postgres/collections/queries.sql`, `server/internal/app/services.go`; regenerate `server/internal/repository/postgres/collections/dbgen/`.
 
 **Interfaces:**
-- `collections.NewOutcome(pool *pgxpool.Pool, bill *billing.Service) api.Handlers` sets only `GetFolderOutcome` (A-03's `getFolderOutcome`), so `collections.New` (L6-02a) keeps its signature; `module.go` adds `fx.Provide(fx.Annotate(NewOutcome, fx.ResultTags(`group:"handlers"`)))` and `api.Merge` joins the two field-wise. Tests use L6-02a's `newTestAPI` with `NewOutcome`'s handlers.
+- `collections.NewOutcome(pool *pgxpool.Pool, bill *billing.Service) api.Handlers` sets only `GetFolderOutcome` (A-03's `getFolderOutcome`), so `collections.New` (L6-02a) keeps its signature; `internal/app/services.go` adds adding `NewOutcome` to `app.ServiceModule` and its handlers to `provideHandlers` (`internal/app/services.go`) and `api.Merge` joins the two field-wise. Tests use L6-02a's `newTestAPI` with `NewOutcome`'s handlers.
 - Contract types (A-03 adds them; lane overview "Contract changes requested" 2):
   ```go
   type OutcomeItem struct {
@@ -26,13 +26,13 @@ Split from L6-02 (CRUD and items are in L6-02a). Depends on: L6-02a, L7-03 (`bil
   type OutcomeCounts struct{ Ingredients, Recipes, Places int } // json: ingredients, recipes, places
   // GetFolderOutcomeOutput.Body
   type FolderOutcome struct{ Kind string; Items []OutcomeItem; MapsURLs []string } // json: kind, items, maps_urls
-  func ErrPaidFeature(message string, kinds []string, counts OutcomeCounts) error
+  ierr.New(ierr.CodePaidFeature, message).WithDetails(map[string]any{"kinds": kinds, "counts": counts})
   // → 402 {"status":402,"code":"paid_feature","message":…,"kinds":[…],"counts":{"ingredients":…,"recipes":…,"places":…}}
   ```
 - Handler, in order:
   1. `db.WithUser`: load the folder (L6-02a's active-collection lookup; not visible → 404), then query `OutcomeRows`: `select i.id, i.structured->'recipe'->'ingredients' as ingredients, i.structured->'places' as places from app.collection_items ci join app.items i on i.id = ci.item_id where ci.collection_id = @id and ci.record_status = 'active' and i.record_status = 'active' order by i.saved_at, i.id`. Non-array JSON is treated as empty.
   2. Build both outcomes in Go (below) and the counts: `recipes` = rows with at least one ingredient string, `ingredients` = `len(shopping rows)`, `places` = `len(place rows)`; `kinds` = `shopping_list` if `recipes > 0`, then `map` if `places > 0`.
-  3. `bill.IsPaid(ctx, auth.UserID(ctx))` (L7-03, decision 51): error → 500; `false` → `dto.ErrPaidFeature("Folder outcomes are on the paid plan.", kinds, counts)`.
+  3. `bill.IsPaid(ctx, auth.UserID(ctx))` (L7-03, decision 51): error → 500; `false` → `ierr.New(ierr.CodePaidFeature, "Folder outcomes are on the paid plan.")` with `kinds` and `counts` as details.
   4. 200 with the requested kind's rows; `maps_urls` set only for `map` (`[]` for `shopping_list`).
 
 **Folder outcomes (D48, architecture decision 48) (paid when `BILLING=on`):**
@@ -43,7 +43,7 @@ Split from L6-02 (CRUD and items are in L6-02a). Depends on: L6-02a, L7-03 (`bil
 - `map`: each `structured.places[]` entry `{name, address?, city?, country?}` → `{name, quantities: [], address, item_ids: [item id]}`, where `address` = the entry's `address`, else `city` and `country` joined with ", " (empty parts skipped). Entries without a `name` are skipped.
   - `mapsURLs(places []string) []string`: each place string is `name` or `name + ", " + address`; chunks of 10 in order; per chunk the last is the destination and the rest are waypoints: `"https://www.google.com/maps/dir/?" + url.Values{"api": {"1"}, "destination": {last}, "waypoints": {strings.Join(rest, "|")}}.Encode()`, with `waypoints` left out when `rest` is empty. No geocoding API is called.
 
-- [ ] **Step 1: Failing tests** (`billing.NewAccount(billing.Params{Cfg: cfg, Pool: pool})` with a `*config.Configuration` whose billing is on or off; `IsPaid` uses neither `Pay` nor `Analytics`):
+- [ ] **Step 1: proposed tests** (written only when asked, each justified in the PR) (`billing.NewAccount(billing.Params{Cfg: cfg, Pool: pool})` with a `*config.Configuration` whose billing is on or off; `IsPaid` uses neither `Pay` nor `Analytics`):
   - `TestShoppingListMerges`: recipe 1 `structured.recipe.ingredients = ["2 Onion", "salt"]`, recipe 2 `["1 cup onions"]` → one row `name = "onion"`, `quantities = ["2", "1 cup"]`, `item_ids` both, `address = ""`; a `salt` row with `quantities = []`; `maps_urls = []`. `?kind=map` on the same folder → 200, `items = []`. `?kind=pizza` and no `kind` → 422.
   - `TestSplitQuantity` (table): `"½ onion"` → `("½", "onion")`; `"1/2 cup milk"` → `("1/2 cup", "milk")`; `"2 large eggs"` → `("2", "large eggs")`; `"200g paneer"` → `("200g", "paneer")`; `"2 Tbsp oil"` → `("2 Tbsp", "oil")`; `"salt"` → `("", "salt")`.
   - `TestSingular` (table): `onions → onion`, `Tomatoes → tomato`, `berries → berry`, `peaches → peach`, `glass → glass`, `hummus → hummus`, `"  Green   Peppers "` → `green pepper`, `rice → rice`.

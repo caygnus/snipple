@@ -52,7 +52,7 @@ On the evening of day 1 the integration owner merges every lane branch that is g
 ## Uses
 
 - Lane branches and their done checks, whichever are green (for example L1-14, L3-10, L7-09, L7-12).
-- `cmd/snipple` mode list with every lane's `fx.Module`, plus `TestModesResolve` and `TestWorkerPeriodicKinds` from A-07.
+- `cmd/snipple` mode list and `app.ServiceModule` with every lane's constructor, plus `TestModesResolve` and `TestWorkerPeriodicKinds` from A-07.
 - Isolation tests from A-09; `config/deploy.yml`, `.kamal/secrets`, `.kamal/hooks/pre-deploy`, the Dockerfiles and `deploy/.env.example` from A-10; CI from A-11; `migrate:local` from A-04.
 - The Firebase project, Google OAuth web client and upload key from the user before hour 0 (Lane 4a overview).
 

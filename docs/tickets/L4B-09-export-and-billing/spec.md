@@ -18,7 +18,7 @@ People can download everything they saved as JSON or CSV at any time, and on the
 
 - Export buttons "Download JSON" and "Download CSV", each busy while downloading; errors as an error alert with `errorMessage`.
 - `fetchExport` calls `GET /v1/export?format=<json|csv>` through the API client as a blob and returns `{ blob, filename }`; `saveBlob` saves it with an object URL and `<a download>`, then revokes the URL; `downloadExport` runs one then the other. The split keeps the request testable in the `node` test environment (no `document`).
-- Code comment: `// shortcut: the whole export is held in memory as a Blob; fine for v1 libraries (text only), switch to a streamed save if exports pass ~200 MB.`
+- Known limit (state it in the PR, no code comment): the whole export is held in memory as a Blob; fine for v1 libraries (text only), switch to a streamed save if exports pass ~200 MB.
 - `exportFilename` uses the `Content-Disposition` filename, else `snipple-export-YYYY-MM-DD.<format>` with `today`'s local date; a filename with path separators falls back to the default.
 - `billingView(me, config)` decides the billing card, and the card renders only what it returns:
   - `null` when `config.billing_enabled` is not true (no card);

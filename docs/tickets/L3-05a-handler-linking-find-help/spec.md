@@ -31,7 +31,7 @@ The bot now serves many users, so each message must first be tied to the right a
 ## Gives
 
 - `type Incoming struct { ChatID, FromID int64; Private bool; Text string }`
-- `NewHandler(cfg *config.Configuration, pool *pgxpool.Pool, reg *sources.Registry, saver ports.ItemSaver, searcher ports.Searcher, rc *river.Client[pgx.Tx], an *analytics.Client, logger *zap.Logger) *Handler`, provided in `module.go` with `fx.Provide(NewHandler)`.
+- `NewHandler(cfg *config.Configuration, pool *pgxpool.Pool, reg *sources.Registry, saver ports.ItemSaver, searcher ports.Searcher, rc *river.Client[pgx.Tx], an *analytics.Client, logger *zap.Logger) *Handler`, provided in `internal/app/services.go` with `fx.Provide(NewHandler)`.
 - `Handler` fields other tickets use: `tr tracker` (the local interface `tracker{ Track(ctx context.Context, userID uuid.UUID, event string, props map[string]any); CaptureError(ctx context.Context, err error, tags map[string]string) }`, holding `an`) and `now func() time.Time` (default `time.Now`). Tests overwrite both.
 - The stub `(*Handler) remind(ctx context.Context, uid uuid.UUID, arg string) string` returning `helpText` (L3-06 replaces it).
 - `recTracker` in `handler_test.go`, a `tracker` that records `Track` events with props and `CaptureError` tags (reused by L3-05b, L3-06, L3-07a).
@@ -43,7 +43,7 @@ The bot now serves many users, so each message must first be tied to the right a
 - `RedeemLinkCode`, `UserForChat` from L3-01.
 - `parseCommand`, `helpText` from L3-04.
 - `ports.Searcher`, `portstest.FakeSearcher{Calls []SearchCall; Results []ports.SearchResult; Err error}`, `portstest.FakeSaver{Calls []SaveCall; ErrFor map[string]error; PanicOn string}` from A-07 (Lane 1 implements the real searcher).
-- `*sources.Registry` from `builtin.Module`; tests build it with `builtin.NewRegistry(sources.Config{})` (A-08, `pkg/sources/builtin`).
+- `*sources.Registry` from `builtin.Module()`; tests build it with `builtin.NewRegistry(sources.Config{})` (A-08, `pkg/sources/builtin`).
 - `config` (`telegram.*`, `search.default_mode`) from A-02; `analytics.Client` and `analytics.Nop()` from A-02; `db.WithSystem`, `testdb` from A-05.
 
 ## Out of scope

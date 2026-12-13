@@ -14,9 +14,9 @@ Depends on: L3-01, L3-03a · Blocks: L3-07a, L3-08 · Parallel with: L3-02, L3-0
 
 **Files**
 - Domain (create): `server/internal/service/telegram/sender.go`, `server/internal/service/telegram/sender_test.go`.
-- Domain (modify): `server/internal/service/telegram/module.go`.
+- Domain (modify): `server/internal/app/services.go`.
 
-**Interfaces consumed from L3-03a:** `*tgnotify.Sender` (`Send`, `Enabled`), `tgnotify.New`, `tgnotify.Config` (already provided in `module.go` by L3-03a), `telegramtest.New` (tests) (package `pkg/notifications/telegram`). From L3-01: `ChatForUser` (returns `pgtype.Int8`), `ClearChat`.
+**Interfaces consumed from L3-03a:** `*tgnotify.Sender` (`Send`, `Enabled`), `tgnotify.New`, `tgnotify.Config` (already provided in `internal/app/services.go` by L3-03a), `telegramtest.New` (tests) (package `pkg/notifications/telegram`). From L3-01: `ChatForUser` (returns `pgtype.Int8`), `ClearChat`.
 
 **Interfaces: the domain adapter** (`internal/service/telegram`)
 - `type notifier interface{ Send(ctx context.Context, to notifications.Recipient, m notifications.Message) (notifications.Outcome, error); Enabled() bool }`.
@@ -29,7 +29,7 @@ Depends on: L3-01, L3-03a · Blocks: L3-07a, L3-08 · Parallel with: L3-02, L3-0
     - `gone` → `ClearChat`, log `telegram_chat_cleared` with `user_id` → `(false, nil)`.
     - `failed` → `(false, err)` so River retries.
 - `(*Sender) SendToChat(ctx, chatID int64, text string) error`. Used for poller replies. `gone` and `failed` both return an error, which the poller logs.
-- Module change: replace Phase A's stub provide `fx.Annotate(telegram.NewSender, fx.As(new(ports.TelegramSender)))` with `fx.Provide(fx.Annotate(NewSender, fx.As(fx.Self()), fx.As(new(ports.TelegramSender))))`, which also gives the poller `*Sender`. Do not add `tgnotify.Module` (the A-07 mode list already has it; a second copy makes fx fail on a duplicate `*tgnotify.Sender`) or a `tgnotify.Config` provider (L3-03a added it).
+- Module change: replace Phase A's stub provide `fx.Annotate(telegram.NewSender, fx.As(new(ports.TelegramSender)))` with `fx.Provide(fx.Annotate(NewSender, fx.As(fx.Self()), fx.As(new(ports.TelegramSender))))`, which also gives the poller `*Sender`. Do not add `tgnotify.Module()` (the A-07 mode list already has it; a second copy makes fx fail on a duplicate `*tgnotify.Sender`) or a `tgnotify.Config` provider (L3-03a added it).
 
 - [ ] **Step 1: Failing adapter tests** (`internal/service/telegram/sender_test.go`, `testdb` plus `newSender` with `fakeNotifier`; `telegramtest` from L3-03a for `SendToChat`):
   - `TestSendToUserUnlinked` → `(false, nil)` and 0 sends.

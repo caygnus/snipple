@@ -54,7 +54,7 @@ Depends on: A-GATE · Blocks: L2-10 · Parallel with: L2-01…L2-07 · Size: 2.5
   - Ids stay strings: a JSON number in `external_id` or `author.id` fails with `line N: external_id must be a string` (or `author.id`), because a 19-digit id has already lost digits as a JSON number.
   - Records are taken as written. A file's `tags` are the author's hashtags; a transformer from another save app (Karakeep, Raindrop, Readeck) puts the user's labels in `collections` (savedpost-shape rule 7, which A-03 copies into the published schema's descriptions).
 
-- [ ] Step 1: Write failing tests:
+- [ ] Step 1: proposed tests (written only when asked, each justified in the PR):
   - `TestInstagramOldDialect`: 4 posts. AAA has `SavedAt` 1700000000, `Author.Handle "chef.one"` (de-mojibaked), `["Recipes"]` and `Kind "post"`; a `/reel/` post has `Kind "video"`.
   - `TestInstagramCollectionOnlyPost`: DDD gets `SavedAt` 1700000200 and `["Travel"]`. The new-dialect equivalent uses `Update time`. The single-object file parses.
   - `TestInstagramNewDialect`: `Text == "हिंदी रेसिपी #पोहा"` and `Tags == ["पोहा"]`; the reel URL is verbatim with its suffix; the `href`-only post is found.

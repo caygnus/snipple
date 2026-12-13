@@ -17,7 +17,7 @@ This is what turns the handler into a running bot: the worker long-polls Telegra
 
 ## What it must do
 
-- The poller is an `app.Background` in group `"background"`, so it runs only in worker mode (one replica).
+- The poller is an `app.Background` returned from `provideBackground`, so it runs only in worker mode (one replica).
 - Empty token: log `telegram_bot_off`, return nil, make no requests.
 - Otherwise build a receive-only bot with `WithSkipGetMe`, `WithDefaultHandler`, `WithErrorsHandler`, `WithAllowedUpdates{"message"}` and `WithNotAsyncHandlers`, so updates stay in order.
 - Polling runs on its own context from `context.Background()`, not fx's start context. Log `telegram_poller_started`.
@@ -40,7 +40,7 @@ This is what turns the handler into a running bot: the worker long-polls Telegra
 ## Uses
 
 - `telegramtest` (fake API) from L3-03a; `*Sender.SendToChat` from L3-03b.
-- `*Handler` (provided in `module.go` by L3-05a), `Incoming`, `Handle`, `linkText`, the `tracker` interface and `recTracker` from L3-05a; the save path from L3-05b. `*Sender` is provided in `module.go` by L3-03b.
+- `*Handler` (provided in `internal/app/services.go` by L3-05a), `Incoming`, `Handle`, `linkText`, the `tracker` interface and `recTracker` from L3-05a; the save path from L3-05b. `*Sender` is provided in `internal/app/services.go` by L3-03b.
 - `messageText` from L3-04.
 - `app.Background`, `app.WorkerModule` from A-07; `TestModesResolve` from A-07; `analytics.Client`, `CaptureError` and `analytics.Nop()` from A-02.
 - `telegramtest.API.PollsCancelled()` from L3-03a.

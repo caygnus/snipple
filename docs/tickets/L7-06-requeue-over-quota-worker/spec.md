@@ -32,7 +32,7 @@ Items a free user saves past the limit wait as `over_quota`. When the user upgra
 ## Gives
 
 - `func (s *Service) requeueUser(ctx context.Context, rc *river.Client[pgx.Tx], userID uuid.UUID, liveOnly bool) (int, error)` (L7-07 calls it with `liveOnly=true`).
-- `type requeueWorker struct { river.WorkerDefaults[jobs.RequeueOverQuota]; s *Service }`, registered through an `app.WorkerReg` in `module.go` (L7-09 runs it).
+- `type requeueWorker struct { river.WorkerDefaults[jobs.RequeueOverQuota]; s *Service }`, registered through an `app.WorkerReg` in `internal/app/services.go` (L7-09 runs it).
 - Test-only hook `s.afterBatch func()`.
 
 ## Uses

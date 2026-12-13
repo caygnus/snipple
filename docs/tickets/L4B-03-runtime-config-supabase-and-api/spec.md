@@ -30,7 +30,7 @@ Every screen needs the server's config, a signed-in Supabase client and a typed 
 - `safeHref` keeps only `http` and `https` URLs; `javascript:`, `data:`, `vbscript:`, `//host`, empty and null give `undefined`.
 - `platformInfo` resolves `icon_url` against the server URL and drops it if `safeHref` refuses it; an unknown slug shows the slug as its name with no icon.
 - `authorLabel` gives "Name (@handle)", "Name", "@handle", or `undefined`.
-- Dev only: when `SNIPPLE_DEV_CONFIG=1`, `vite.config.ts` answers `GET /v1/config` itself with every `ServerConfig` field the web app reads, including `web_app_url`, `upgrade_enabled` and `play_url` (values in the plan; marked as a shortcut, deleted in L4B-13). Supabase values come from `eval "$(supabase status -o env)"`, which exports `API_URL` and `ANON_KEY`; `telegram_bot_username` comes from the optional `SNIPPLE_DEV_TELEGRAM_BOT` and is omitted when unset (so the Telegram card stays hidden in dev unless you set it).
+- Dev only: when `SNIPPLE_DEV_CONFIG=1`, `vite.config.ts` answers `GET /v1/config` itself with every `ServerConfig` field the web app reads, including `web_app_url`, `upgrade_enabled` and `play_url` (values in the plan; temporary, deleted in L4B-13). Supabase values come from `eval "$(supabase status -o env)"`, which exports `API_URL` and `ANON_KEY`; `telegram_bot_username` comes from the optional `SNIPPLE_DEV_TELEGRAM_BOT` and is omitted when unset (so the Telegram card stays hidden in dev unless you set it).
 
 ## Gives
 

@@ -11,11 +11,11 @@
 ### L6-02a: Collections CRUD and items
 Split from L6-02 (folder outcomes are in L6-02b). Depends on: A-GATE · Blocks: L6-02b, L6-03 · Parallel with: L6-01, L6-04, L6-06, L6-07 · Size: 2.25 h · Features: F17
 
-**Files:** create `server/internal/service/collections/{handlers.go,queries.sql,handlers_test.go,testapi_test.go}`; modify `server/internal/service/collections/module.go`; regenerate `server/internal/repository/postgres/collections/dbgen/`.
+**Files:** create `server/internal/api/v1/collections/{handlers.go,handlers_test.go,testapi_test.go}`, `server/internal/repository/postgres/collections/queries.sql`; modify `server/internal/app/services.go`; regenerate `server/internal/repository/postgres/collections/dbgen/`.
 
 **Interfaces:**
 - Produces `collections.New(pool *pgxpool.Pool, cfg *config.Configuration, logger *zap.Logger) api.Handlers`. It sets `ListCollections`, `CreateCollection`, `UpdateCollection`, `DeleteCollection`, `AddCollectionItems`, `RemoveCollectionItem`, `PublishCollection` and `UnpublishCollection` (the last two in L6-03).
-- `module.go`: `fx.Provide(fx.Annotate(New, fx.ResultTags(`group:"handlers"`)))`.
+- `internal/app/services.go`: adding `New` to `app.ServiceModule` and its handlers to `provideHandlers` (`internal/app/services.go`).
 - `Collection.public_url = cfg.Server.PublicURL + "/c/" + slug`. `item_count` counts active `collection_items` whose item is active. The list shows active collections only, ordered by `created_at desc`. Every collection lookup filters `record_status = 'active'`, so an archived collection answers 404.
 - `DeleteCollection` and `RemoveCollectionItem` archive the row (`record_status = 'archived'`); repeating either → 404. Archiving a collection leaves its links and slug alone: the public view already hides archived collections.
 - Errors: a unique violation (`23505`) on the partial unique index `(user_id, lower(name)) where record_status = 'active'` (A-04) (an archived collection's name can be reused) → `ierr.New(ierr.CodeNameTaken, …)`. An unknown or foreign collection → 404. A name empty after trimming → 422.
@@ -35,7 +35,7 @@ Split from L6-02 (folder outcomes are in L6-02b). Depends on: A-GATE · Blocks: 
   ```
 - `testapi_test.go`: `newTestAPI(t, h api.Handlers, userID uuid.UUID) humatest.TestAPI`. It registers through `api.Register` and adds a middleware that sets `auth.WithUserID`. Each Lane 6 package keeps its own copy (about 10 lines), because test files can't be imported across packages.
 
-- [ ] **Step 1: Failing tests** (humatest, `testdb`):
+- [ ] **Step 1: proposed tests** (written only when asked, each justified in the PR) (humatest, `testdb`):
   - `TestCreateAndListCollection`: create `"Recipes"` → 201, `item_count 0`, no `public_slug`. A second create with `"Recipes"` → 409 with `code = "name_taken"`. List → 1 entry.
   - `TestAddRemoveItems`: add 2 own items twice → 204 both times, `item_count = 2`. Remove one → 204. Remove it again → 404.
   - `TestAddCollectionItemsIsolation`: A adds B's item id to A's collection → 204, but `item_count = 0`. A adds A's own item to B's collection id → 404, and B's collection is still empty when checked as owner.

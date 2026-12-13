@@ -30,13 +30,13 @@ An owner can share a folder with anyone through a link, without the viewer signi
 ## Gives
 
 - `PublishCollection` and `UnpublishCollection` on `collections.New`'s handlers.
-- `public.NewRoute(pool *pgxpool.Pool, logger *zap.Logger) app.Route` → `app.Route{Pattern: "GET /c/{slug}", Handler: h}`, in group `"routes"`.
+- `public.NewRoute(pool *pgxpool.Pool, logger *zap.Logger) app.Route` → `app.Route{Pattern: "GET /c/{slug}", Handler: h}`, returned from `provideRoutes`.
 - The C-02 gate command below.
 
 ## Uses
 
 - `collections.New`, its queries and `newTestAPI` from L6-02a.
-- The view `app.public_collection_items` (A-04), `app.Route` and the `"routes"` group (A-07), `contract` types (A-03).
+- The view `app.public_collection_items` (A-04), `app.Route` and `provideRoutes` (A-07), `contract` types (A-03).
 
 ## Out of scope
 

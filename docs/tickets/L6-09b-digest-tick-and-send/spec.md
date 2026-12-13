@@ -17,7 +17,7 @@ Once a week, at the hour each user chose in their own timezone, Snipple sends "5
 
 ## What it must do
 
-- An hourly periodic job (`hourly.Next` = next full hour) enqueues `jobs.DigestTick`. It is provided as a `[]*river.PeriodicJob` in group `"periodic,flatten"`; anything else is silently ignored.
+- An hourly periodic job (`hourly.Next` = next full hour) enqueues `jobs.DigestTick`. It is provided as a `[]*river.PeriodicJob` returned from `providePeriodic`; anything else is silently ignored.
 - `DigestTickWorker`: inside `db.WithSystem`, call `app.users_due_for_digest($1)` with `p_now` from its injectable clock `now func() time.Time` (default `time.Now`); insert one `jobs.WeeklyDigest{UserID}` per user with `UniqueOpts{ByArgs: true, ByPeriod: time.Hour}`, using `river.ClientFromContext`. These opts replace A-07's `ByState` default on purpose: a completed digest job also blocks a second insert in the same hour. Log `digest_tick` with `due`.
 - `WeeklyDigestWorker` (same injectable `now`). No network call runs inside a transaction, and each state change commits before the next send:
   1. `WithUser` tx 1 (commits): reuse a `digest_events` row sent in the last 6 days (retry path); otherwise `DigestCandidates`, then `pick(…, parseWeights(an.FlagString(…"digest_weights"…)), seedFor(now, userID), 5)`. 0 picks → log `digest_skipped`, return nil. Else insert `digest_events(item_ids)`. Load the picked items' `title` and `url` in `item_ids` order.
@@ -31,14 +31,14 @@ Once a week, at the hour each user chose in their own timezone, Snipple sends "5
 
 ## Gives
 
-- `hourly` schedule, `DigestTickWorker`, `WeeklyDigestWorker`, and their registration plus the periodic job in `resurface/module.go`.
+- `hourly` schedule, `DigestTickWorker`, `WeeklyDigestWorker`, and their registration plus the periodic job in `internal/app/services.go`.
 
 ## Uses
 
 - `pick`, `parseWeights`, `seedFor`, `DigestCandidates` from L6-09a.
 - `pushAll`, `pushMessage`, the notifier (with its `*analytics.Client`) and the give-up pattern from L6-08b.
 - `app.users_due_for_digest` from L6-01; `*fcm.Sender` from L6-07.
-- `jobs.DigestTick`, `jobs.WeeklyDigest`, `app.WorkerReg`, the `"periodic"` group (A-07); `db.WithSystem` (A-05); `an.FlagString` (A-02); `ports.TelegramSender` (L3-03b, `FakeTelegram` until then).
+- `jobs.DigestTick`, `jobs.WeeklyDigest`, `app.WorkerReg`, `providePeriodic` (A-07); `db.WithSystem` (A-05); `an.FlagString` (A-02); `ports.TelegramSender` (L3-03b, `FakeTelegram` until then).
 
 ## Out of scope
 

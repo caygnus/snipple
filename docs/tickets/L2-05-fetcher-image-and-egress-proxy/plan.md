@@ -19,7 +19,7 @@
    - Per `TARGETARCH` (amd64, arm64): `YTDLP_VERSION`/`YTDLP_SHA256_*`. Use the onedir `yt-dlp_linux.zip` / `yt-dlp_linux_aarch64.zip` if the release ships it, else the onefile `yt-dlp_linux`.
    - `FFMPEG_URL_*`/`FFMPEG_SHA256_*`: a BtbN `autobuild-…` tag, `linux64-gpl` static.
    - `DENO_VERSION`/`DENO_SHA256_*`.
-   - Check every download with `sha256sum -c`. Pin the latest stable releases on the build day and comment the versions; if S3 shows Instagram failing on stable yt-dlp, pin a nightly the same way.
+   - Check every download with `sha256sum -c`. Pin the latest stable releases on the build day and record the versions in the PR; if S3 shows Instagram failing on stable yt-dlp, pin a nightly the same way.
 3. `runtime` (`debian:bookworm-slim` + `ca-certificates`):
    - uid/gid 65532, `/opt/yt-dlp` with `/usr/local/bin/yt-dlp`, `/usr/local/bin/deno`, `/opt/ffmpeg/bin/{ffmpeg,ffprobe}` (not on PATH), `/snipple`.
    - `ENV HOME=/tmp XDG_CACHE_HOME=/tmp/cache DENO_DIR=/tmp/deno PATH=/usr/local/bin:/usr/bin:/bin`.

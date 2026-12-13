@@ -33,7 +33,7 @@ Every link a user saves or imports is fetched by a separate, locked-down fetcher
 
 - Types: `Config`, `Tools`, `WantMetadata`, `WantMedia`, `FetchRequest`, `FetchResponse`, `Page`, `CaptionRequest`, `CaptionResponse`, `PrepareRequest`, `PrepareResponse`, `ResolveRequest`, `ResolveResponse`, `Target`, `Resolver`.
 - `ExecRun(ctx, name string, args ...string) (stdout, stderr []byte, err error)`.
-- Client: `NewClient(c Config) *Client` with `Fetch`, `Prepare`, `Resolve`, `Caption`; `var Module = fx.Module("fetch", fx.Provide(NewClient))`.
+- Client: `NewClient(c Config) *Client` with `Fetch`, `Prepare`, `Resolve`, `Caption`; `func Module() fx.Option { return fx.Module("fetch", fx.Provide(NewClient)) }`.
 - Server: `NewServer(c Config, r Resolver) *Server` and `(*Server).Handler() http.Handler`.
 
 ## Uses

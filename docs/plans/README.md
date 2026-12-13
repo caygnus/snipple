@@ -4,7 +4,7 @@ Tickets for the whole v1 build, from the Go port to launch, in the 2-day shape o
 
 Spec: `docs/architecture.md` (final), `docs/roadmap.md`, `docs/product.md`, `docs/research/`. Where a plan departs from those, it is listed below under "Decisions taken" or "Architecture updates needed".
 
-**The tickets themselves live in [docs/tickets/](../tickets/README.md)**: one folder per ticket with `spec.md` (what and why) and `plan.md` (test-first steps), 152 in all (D51). The files below are lane overviews: goal, global constraints, review focus, what the lane needs from others, and the ticket table.
+**The tickets themselves live in [docs/tickets/](../tickets/README.md)**: one folder per ticket with `spec.md` (what and why) and `plan.md` (build steps and proposed tests), 152 in all (D51). The files below are lane overviews: goal, global constraints, review focus, what the lane needs from others, and the ticket table.
 
 | Plan | Phase | Owner | Ticket prefix |
 |---|---|---|---|
@@ -29,7 +29,7 @@ The task brief named one `lane-4-app.md`; architecture decision 21 split the app
 Depends on: A-GATE, L1-01 · Blocks: L1-07a/b · Parallel with: L1-02, L1-03a/b · Size: 1.5 h · Features: F15
 **Files** create / modify / test paths
 **Interfaces** Consumes (exact signatures from other tickets) / Produces (what later tickets rely on)
-- [ ] Step 1: failing tests (names and assertions)
+- [ ] Step 1: proposed tests (written only when asked, each justified in the PR) (names and assertions)
 - [ ] Step 2: run, expect FAIL
 - [ ] Step 3: implement (signature, file, pinned values)
 - [ ] Step 4: run, expect PASS
@@ -216,3 +216,15 @@ No decision is waiting on the user. Still open, by design:
 3. **Library facts to verify on day 1** (each plan marks them): go-telegram/bot option names at v1.31.1, go-sdk stateless MCP mode at v1.9.1, River uniqueness and worker middleware APIs at v0.51.2, WXT 0.21.5 zip/source options, yt-dlp extractor names, smokescreen flags.
 4. ~~`docs/product.md` is stale~~ resolved 2026-12-13: its stack and feature list match architecture.md, which it names as the source of truth.
 5. ~~Repo rename~~ resolved: repo `caygnus/snipple`, module `github.com/caygnus/snipple/server`, domain `snipple.caygnus.com`, applicationId `com.caygnus.snipple` (D23, D40).
+
+## Conventions that supersede older ticket wording
+
+Where a ticket or lane plan still reads differently, these win (architecture decisions 54 to 57 and AGENTS.md):
+
+- **Layout:** services in `internal/service/<feature>`, models and repository interfaces in `internal/domain/<feature>/model.go`, repositories in `internal/repository/postgres/<feature>/` with `queries.sql` and `dbgen` beside them, handlers in `internal/api/v1/<feature>`, request and response types in `internal/api/dto`; `Handlers`, `Merge`, `Register` and the `<Op>Op()` functions live in `internal/api`.
+- **Ids:** `<prefix>_<ULID>` text from `types.GenerateUIDWithPrefix` only; id columns are `text` with no default; only `users.id` and `devices.id` stay `uuid`.
+- **Errors:** `internal/errors` (`ierr`) holds every code; services and repositories return `*ierr.Error`; handlers return it; one middleware renders it. A lane adds a code to the registry, never its own.
+- **Wiring:** no `Module()` per lane and no fx groups. A lane adds its constructor to `app.ServiceModule` and its handlers, routes, workers, periodic jobs and background services to `provideHandlers`, `provideRoutes`, `provideWorkers`, `providePeriodic` and `provideBackground` in `internal/app/services.go`. Blocks under `pkg/` keep a `Module()` function.
+- **Tests:** a ticket's test list is a proposal, written only when the human asks and justified in the PR. A service test runs the real service over `testutil.Stores`; SQL and RLS behaviour runs on `testdb`; no tests for DTOs, static schema, defaults, tags or constants.
+- **Go style:** no comments (a why goes in the commit, PR or docs; a known limit goes in the PR); no `any` as a type; money and exact values are `decimal.Decimal`; prefer `samber/lo` to hand-written loops.
+- **Names:** `pkg/notifications` (`notifications.Sender`, `notifications/fcm`, `notifications/telegram`); `domain/ports` returns `items.Card`; `auth.NewVerifier` takes a `domain/auth` Repository and `Forget` is a method on the Verifier.

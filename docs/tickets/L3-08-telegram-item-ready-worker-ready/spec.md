@@ -31,14 +31,14 @@ After a link is saved from Telegram, the user gets a second reply once processin
 
 ## Gives
 
-- `readyWorker` (`river.WorkerDefaults[jobs.TelegramItemReady]`), registered as an `app.WorkerReg` in group `"workers"`.
-- `readyText(it dbgen.ItemForReplyRow, related []dto.ItemCard) string`.
+- `readyWorker` (`river.WorkerDefaults[jobs.TelegramItemReady]`), registered an `app.WorkerReg` returned from `provideWorkers`.
+- `readyText(it dbgen.ItemForReplyRow, related []items.Card) string`.
 - Query `ItemForReply :one`, returning plain Go types: `ItemForReplyRow{ID string; Url string; Title, Summary string; Tags []string; Status string; Error string; Processed bool}` (empty string for a NULL text column; `Processed` is `processed_at is not null`). Nothing else other tickets use.
 
 ## Uses
 
 - `*Sender.SendToUser` from L3-03b; `telegramtest` from L3-03a.
-- `jobs.TelegramItemReady`, `app.WorkerReg`, `ports.Searcher.Related` from A-07; `dto.ItemCard` from A-03. A-07's `FakeSearcher` has no `Related` results, so tests use a local `relatedStub`.
+- `jobs.TelegramItemReady`, `app.WorkerReg`, `ports.Searcher.Related` from A-07; `items.Card` from A-03. A-07's `FakeSearcher` has no `Related` results, so tests use a local `relatedStub`.
 - Enqueuing this job: Lane 1 `pipeline` (final statuses) and Lane 2 `fetch_item` (`failed`, text-less `blocked`). Tests call `Work` directly.
 
 ## Out of scope
