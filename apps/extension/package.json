@@ -1,0 +1,30 @@
+{
+  "name": "extension",
+  "version": "1.0.0",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "dev": "wxt",
+    "dev:firefox": "wxt -b firefox",
+    "build": "wxt build && wxt build -b firefox",
+    "zip": "SNIPPLE_STORE_BUILD=1 wxt zip && SNIPPLE_STORE_BUILD=1 wxt zip -b firefox",
+    "check-types": "wxt prepare && svelte-check --tsconfig ./tsconfig.json --fail-on-warnings",
+    "test": "wxt build && wxt build -b firefox && vitest run --passWithNoTests",
+    "postinstall": "wxt prepare"
+  },
+  "dependencies": {
+    "@snipple/api-client": "workspace:*",
+    "@snipple/ui": "workspace:*"
+  },
+  "devDependencies": {
+    "@lucide/svelte": "1.89.0",
+    "@tailwindcss/vite": "4.3.5",
+    "@wxt-dev/module-svelte": "2.0.5",
+    "svelte": "5.60.2",
+    "svelte-check": "4.7.9",
+    "tailwindcss": "4.3.5",
+    "typescript": "6.0.3",
+    "vitest": "5.1.2",
+    "wxt": "0.21.5"
+  }
+}
