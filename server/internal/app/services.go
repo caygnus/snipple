@@ -10,17 +10,21 @@ import (
 	"github.com/omkar273/snipple/server/internal/api"
 	accountapi "github.com/omkar273/snipple/server/internal/api/v1/account"
 	askapi "github.com/omkar273/snipple/server/internal/api/v1/ask"
+	collectionsapi "github.com/omkar273/snipple/server/internal/api/v1/collections"
 	itemsapi "github.com/omkar273/snipple/server/internal/api/v1/items"
 	searchapi "github.com/omkar273/snipple/server/internal/api/v1/search"
 	"github.com/omkar273/snipple/server/internal/config"
 	domainaccount "github.com/omkar273/snipple/server/internal/domain/account"
+	domaincollections "github.com/omkar273/snipple/server/internal/domain/collections"
 	"github.com/omkar273/snipple/server/internal/domain/ports"
 	postgresaccount "github.com/omkar273/snipple/server/internal/repository/postgres/account"
+	postgrescollections "github.com/omkar273/snipple/server/internal/repository/postgres/collections"
 	"github.com/omkar273/snipple/server/internal/service"
 	"github.com/omkar273/snipple/server/internal/service/account"
 	"github.com/omkar273/snipple/server/internal/service/ai"
 	asksvc "github.com/omkar273/snipple/server/internal/service/ask"
 	"github.com/omkar273/snipple/server/internal/service/billing"
+	collectionssvc "github.com/omkar273/snipple/server/internal/service/collections"
 	"github.com/omkar273/snipple/server/internal/service/items"
 	mcptools "github.com/omkar273/snipple/server/internal/service/mcp"
 	"github.com/omkar273/snipple/server/internal/service/ops"
@@ -53,6 +57,9 @@ func ServiceModule() fx.Option { //nolint:ireturn // fx modules are only availab
 		fx.Annotate(postgresaccount.New, fx.As(new(domainaccount.Repository))),
 		account.New,
 
+		fx.Annotate(postgrescollections.New, fx.As(new(domaincollections.Repository))),
+		collectionssvc.New,
+
 		provideHandlers,
 		provideRoutes,
 		provideWorkers,
@@ -63,10 +70,11 @@ func ServiceModule() fx.Option { //nolint:ireturn // fx modules are only availab
 
 func provideHandlers(
 	searcher ports.Searcher, saver *items.Saver, svc *items.Service, accounts *account.Service, cfg *config.Configuration,
-	asker *asksvc.Service,
+	asker *asksvc.Service, folders *collectionssvc.Service,
 ) []api.Handlers {
 	return []api.Handlers{
 		searchapi.Handlers(searcher), itemsapi.Handlers(saver, svc), accountapi.Handlers(accounts, cfg), askapi.Handlers(asker),
+		collectionsapi.Handlers(folders),
 	}
 }
 
