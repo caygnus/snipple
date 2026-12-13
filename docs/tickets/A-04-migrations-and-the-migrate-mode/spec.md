@@ -23,7 +23,7 @@ Every Phase A table exists from the start with real row-level security, so lanes
 - Nine migrations, `00001` to `00009`, exactly as the plan lists: schema, role and helper functions; `users`; `imports`, `items`, `item_embeddings`; `collections`, `collection_items`; `usage`, `usage_daily`, `ai_spend`; `reminders`, `digest_events`, `devices`; `telegram_link_codes`; `payment_events`; the public view.
 - `app_rw` is `NOBYPASSRLS`. Never use `FORCE ROW LEVEL SECURITY`.
 - `app.current_user_id()` has no `missing_ok`, so it raises outside `WithUser`.
-- Every entity id is `text` and defaults to `'<prefix>_' || app.uuid_v7()` (decision 55; prefixes in `internal/ids`). User ids and `devices.id` stay `uuid`.
+- Every entity id is `text` with no default: Go supplies it with `types.GenerateUIDWithPrefix` (decision 55). User ids and `devices.id` stay `uuid`; `app.uuid_v7()` remains only as the `devices.id` default.
 - Every table has `metadata jsonb not null default '{}'`.
 - Owner policies on every user table. `ai_spend` and `payment_events` are global, with no RLS and only the grants listed: the default privileges are revoked down to `select, insert, update` on `ai_spend` and `select, insert` on `payment_events`.
 - A child row can only point at a parent with the same owner: references go through `(id, user_id)`.

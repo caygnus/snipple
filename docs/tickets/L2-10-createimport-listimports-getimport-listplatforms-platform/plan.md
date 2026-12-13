@@ -25,7 +25,7 @@ Depends on: L2-07, L2-08 · Blocks: L2-11 · Parallel with: L2-01…L2-04, L2-12
   1. Sniff the first 512 bytes: zip, JSON/NDJSON or CSV text, else 415 `unsupported_file`. The part's `Content-Type` is ignored (A-03). Sniffing and `detect` use `ReadAt` on the `multipart.File` (Huma's `huma.FormFile` embeds it; it implements `io.ReaderAt`), which doesn't move the read offset, so step 4's `store.Put` reads the file from byte 0 and nothing touches disk before detection succeeds.
   2. `detect`; failure → 422 `unrecognised_export`.
   3. ≥3 active imports in `uploaded|parsing|running` → 429 `too_many_imports`.
-  4. `id := ids.New(ids.Import)`, then `store.Put(ctx, "imports/<id>/upload", file, maxUpload)` with package `var maxUpload int64 = 100 << 20` (a var only so the test can lower it). `errors.Is(err, media.ErrTooLarge)` → `store.Delete("imports/<id>/")` and 413 `file_too_large`, no row. (A-03's `MaxBodyBytes` 100 MB usually answers 413 first; this is the backstop.)
+  4. `id := types.GenerateUIDWithPrefix(types.PrefixImport)`, then `store.Put(ctx, "imports/<id>/upload", file, maxUpload)` with package `var maxUpload int64 = 100 << 20` (a var only so the test can lower it). `errors.Is(err, media.ErrTooLarge)` → `store.Delete("imports/<id>/")` and 413 `file_too_large`, no row. (A-03's `MaxBodyBytes` 100 MB usually answers 413 first; this is the backstop.)
   5. `WithUser`: insert the import (`platform`, `format`, `filename` base ≤200 runes or `"export"`, `upload_path`), then `InsertTx(jobs.ImportFile)`. On error, `store.Delete("imports/<id>/")`.
   6. After commit, `analytics.Track(..., "import_started", {platform, format})`. Respond 202.
 - Counts are computed on read, over active items with `import_id = any(@ids)`:

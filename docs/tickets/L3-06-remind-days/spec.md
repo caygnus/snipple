@@ -26,7 +26,7 @@ A user who just saved something can ask the bot to bring it back in a few days. 
 - After the commit, `Track(ctx, uid, "reminder_set", {"source": "telegram"})`, exactly once. A usage error tracks nothing.
 - Reply `"I'll remind you about <title> on <Mon 2 Jan>."`. The date is in `users.timezone` (`time.LoadLocation`, UTC if loading fails).
 - The clock comes from `h.now`, so tests can fix it. Example: Kolkata, clock `2026-12-13T20:00:00Z`, `/remind 1` → `"Tue 15 Dec"`.
-- `app.reminders` rows get their id from the DB default `'rem_' || app.uuid_v7()` (decision 55).
+- `app.reminders` rows get their id from Go: `types.GenerateUIDWithPrefix(types.PrefixReminder)`, with no database default (decision 55).
 
 ## Gives
 
@@ -55,4 +55,4 @@ A user who just saved something can ask the bot to bring it back in a few days. 
 - Lane overview: [docs/plans/lane-3-telegram-legacy.md](../../plans/lane-3-telegram-legacy.md)
 - Plan: [plan.md](plan.md)
 - docs/architecture.md: "Resurfacing", "Product analytics, errors and flags (PostHog)", "Worker (mode `worker`)".
-- Decisions 32 (UUIDv7 ids; the id format is superseded by 55), 35 (`reminder_set` event), 37 (soft delete); planning decision D12 in docs/plans/README.md.
+- Decisions 32 (UUIDv7 ids; its id format is superseded by 55, which makes them ULIDs), 35 (`reminder_set` event), 37 (soft delete); planning decision D12 in docs/plans/README.md.

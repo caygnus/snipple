@@ -16,7 +16,7 @@ Run this ticket only if spike S1 finds that Supabase's OAuth server can't serve 
 
 ## What it must do
 
-- Migration `00601_api_tokens.sql`: table `app.api_tokens` (`id` `text`, default `'tok_' || app.uuid_v7()`, `user_id` cascade, `name` 1..100, `token_hash bytea unique`, `record_status`, `created_at`, `last_used_at`, `metadata jsonb not null default '{}'`), RLS and owner policy `api_tokens_owner`.
+- Migration `00601_api_tokens.sql`: table `app.api_tokens` (`id` `text`, no default: Go makes the `tok_` id, `user_id` cascade, `name` 1..100, `token_hash bytea unique`, `record_status`, `created_at`, `last_used_at`, `metadata jsonb not null default '{}'`), RLS and owner policy `api_tokens_owner`.
 - Function `app.user_for_api_token(p_hash bytea) returns uuid`: sets `last_used_at` on the active row and returns its `user_id`; security definer with the usual revoke and grant.
 - Token: `"sb_" + strings.ToLower(rand.Text())`, stored only as `sha256`, shown once by `createToken`.
 - Contract (this ticket owns it, reviewed by the integration owner before merge, under the shared-files rule in `docs/plans/README.md`): add `listTokens` GET `/v1/tokens`, `createToken` POST `/v1/tokens`, `revokeToken` DELETE `/v1/tokens/{id}` (the routes A-03 pre-named) with schemas `ApiToken {id, name, created_at, last_used_at?}` and `CreatedApiToken {id, name, token}`, the three `api.Handlers` fields and the three ids in `api.OperationIDs()`; the contract then has 44 operations. Run `bun run gen`. Add the `api_tokens` fixture line to A-09's `CrossUser` test.
