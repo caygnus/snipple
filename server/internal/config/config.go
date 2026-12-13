@@ -217,8 +217,7 @@ func newValidator() *validator.Validate {
 	return validate
 }
 
-// bindEnvs binds each leaf key to the variable in its env tag, recording key →
-// variable for errors. Limits have no tag; limits.free.saves is SNIPPLE_LIMIT_FREE_SAVES.
+// Limits have no env tag; limits.free.saves is SNIPPLE_LIMIT_FREE_SAVES.
 func bindEnvs(v *viper.Viper, t reflect.Type, prefix string, envs map[string]string) {
 	for field := range t.Fields() {
 		if !field.IsExported() {

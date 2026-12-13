@@ -51,8 +51,7 @@ func AllKinds() []string {
 	}
 }
 
-// unique is unique among unfinished jobs only: River's default also counts completed ones, which
-// would silently drop a legitimate re-run such as a requeue after over_quota.
+// River's default also counts completed jobs, which would silently drop a legitimate re-run such as a requeue after over_quota.
 func unique() river.UniqueOpts {
 	return river.UniqueOpts{
 		ByArgs: true,

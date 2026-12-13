@@ -50,11 +50,10 @@ type AI interface {
 
 var ErrAIDisabled = errors.New("ai disabled")
 
-// ErrAIPermanent wraps a failure retrying cannot fix: invalid output, unsupported audio.
-// A refusal is CompleteResponse.Refused with a nil error.
+// Retrying cannot fix it (invalid output, unsupported audio); a refusal is CompleteResponse.Refused with a nil error.
 var ErrAIPermanent = errors.New("ai permanent failure")
 
-// AIUnavailableError means the spend cap or an open circuit: snooze until RetryAt.
+// Spend cap or open circuit: snooze until RetryAt.
 type AIUnavailableError struct {
 	RetryAt time.Time
 	Reason  string
@@ -80,11 +79,11 @@ type SearchResult struct {
 
 type Searcher interface {
 	Search(ctx context.Context, userID uuid.UUID, p SearchParams) (SearchResult, error)
-	// Related is up to n nearest items saved before itemID (exact cosine); empty when itemID has no embedding yet.
+	// Empty when itemID has no embedding yet; exact cosine over earlier saves.
 	Related(ctx context.Context, userID uuid.UUID, itemID string, n int) ([]items.Card, error)
 }
 
-// SaveRequest is a save from any caller: CreateItemRequest's fields, plus Note for callers that build no SavedPost note.
+// Note is for callers that build no SavedPost note, and wins over Post.Note.
 type SaveRequest struct {
 	Post         sources.SavedPost
 	Source       string // app, extension or telegram
@@ -108,6 +107,6 @@ type BillingAccount interface {
 }
 
 type TelegramSender interface {
-	// SendToUser is (false, nil) when the user has no linked chat or the bot is off.
+	// (false, nil) when the user has no linked chat or the bot is off.
 	SendToUser(ctx context.Context, userID uuid.UUID, text string) (sent bool, err error)
 }

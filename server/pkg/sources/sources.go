@@ -86,18 +86,8 @@ type PostRef struct {
 	Extra       map[string]any `json:"extra,omitempty"`
 }
 
-// SavedPost (format snipple.post.v1) is the only shape that enters the backend; only url is required.
-// A-03 generates the OpenAPI schema from it. The rules below are docs/research/savedpost-shape.md section 4:
-// 1. external_id is the platform's most durable id (instagram shortcode, tiktok video id, x original post id,
-// youtube 11-char id, reddit t3_/t1_ fullname, linkedin urn:li:activity:<id>); dedupe stays on canonical url.
-// 2. text is plain text (raw HTML may go in extra.html); text_partial marks a truncated one.
-// 3. Times are RFC 3339; zone-less times are read as UTC; a missing saved_at becomes the server's receive time.
-// 4. title is the source's own title only; an empty one is filled later by the pipeline.
-// 5. A repost is saved as the original (reposter in extra.reposted_by); a carousel is one post with media[].
-// 6. media[].url, captions[].url and author.avatar_url are fetch hints, fetched only by the fetcher.
-// 7. tags are the author's hashtags without '#'; a user's own labels from other apps go in collections.
-// 8. summary is the source's own excerpt, never Snipple's AI summary.
-// 9. extra keys: counts, mentions, location, chapters, music, reposted_by, thread, content_warning, html, activity_urn.
+// The only shape that enters the backend (format snipple.post.v1); only url is required.
+// The rules below are docs/research/savedpost-shape.md section 4:
 //
 //lint:long-comment the SavedPost rules are the format's schema description, kept in one place
 type SavedPost struct {
@@ -130,7 +120,7 @@ type SavedPost struct {
 	Extra       map[string]any `json:"extra,omitempty"`
 }
 
-// Info describes an adapter; HasMedia is false for text-first sources so core never names a platform.
+// HasMedia is false for text-first sources, so core never names a platform.
 type Info struct {
 	Slug     string
 	Name     string
@@ -159,7 +149,7 @@ type FetchPolicy interface {
 	Extractors() []string
 }
 
-// FetchMapper maps yt-dlp entries to a SavedPost, since field meanings differ per extractor.
+// Field meanings differ per extractor, so each adapter maps yt-dlp entries itself.
 type FetchMapper interface {
 	MapFetch(base SavedPost, entries []json.RawMessage) (SavedPost, error)
 }
@@ -173,7 +163,7 @@ func Host(u *url.URL) string {
 	return h
 }
 
-// Config is everything the block needs from its host; the block never reads Snipple config.
+// The block never reads Snipple config; the host passes what it needs.
 type Config struct {
 	YouTubeAPIKey string
 }

@@ -7,8 +7,7 @@ import (
 	"strings"
 )
 
-// Code is a machine-readable error code and its HTTP status. Its fields are unexported,
-// so the closed list below is the only way to get one: no file invents a code.
+// Unexported fields, so the closed list below is the only way to get one: no file invents a code.
 type Code struct {
 	name   string
 	status int

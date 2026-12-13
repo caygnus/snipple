@@ -28,8 +28,7 @@ func Open(ctx context.Context, url string) (*pgxpool.Pool, error) {
 	return pool, nil
 }
 
-// WithUser runs fn in a transaction scoped to userID: row-level security sees that user
-// and no other. It rolls back on an error or a panic, and panics again.
+// Rolls back on an error or a panic, and panics again.
 func WithUser(ctx context.Context, pool *pgxpool.Pool, userID uuid.UUID, fn func(tx pgx.Tx) error) error {
 	return inTx(ctx, pool, func(tx pgx.Tx) error {
 		// is_local = true: the setting dies with the transaction.
@@ -41,8 +40,7 @@ func WithUser(ctx context.Context, pool *pgxpool.Pool, userID uuid.UUID, fn func
 	})
 }
 
-// WithSystem runs fn in a transaction with no user. Only global tables (ai_spend,
-// payment_events), River inserts outside a user and SECURITY DEFINER functions belong here.
+// Only global tables (ai_spend, payment_events), River inserts outside a user and SECURITY DEFINER functions belong here.
 func WithSystem(ctx context.Context, pool *pgxpool.Pool, fn func(tx pgx.Tx) error) error {
 	return inTx(ctx, pool, fn)
 }

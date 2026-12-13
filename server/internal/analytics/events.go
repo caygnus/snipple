@@ -2,8 +2,7 @@ package analytics
 
 const propPlatform = "platform"
 
-// Events is the frozen list of product events and the only props each may carry.
-// Anything else is dropped, so user content cannot reach PostHog.
+// Anything not listed is dropped, so user content cannot reach PostHog.
 //
 //nolint:gochecknoglobals // a read-only table, the one place the list lives
 var Events = map[string][]string{

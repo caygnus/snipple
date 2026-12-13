@@ -1,5 +1,4 @@
-// Package portstest has fakes of the ports for other lanes' tests: each records its calls in
-// Calls and returns what the test scripted. Set the fields before use and read Calls after the code under test returns.
+// Set the fields before use and read Calls after the code under test returns.
 package portstest
 
 import (

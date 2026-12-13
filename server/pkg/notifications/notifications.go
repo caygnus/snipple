@@ -1,5 +1,4 @@
-// Package notifications is the push interface: one Send for every channel. Each channel's block
-// (fcm, telegram) provides its concrete type, never Sender, so two blocks cannot both provide it.
+// Each channel provides its concrete type, never Sender, so two blocks cannot both provide it.
 package notifications
 
 import "context"

@@ -1,5 +1,4 @@
-// Package analytics sends errors, product events and flag reads to PostHog. It
-// does nothing without a key, and every method is safe on a nil *Client.
+// Every method is safe on a nil *Client and does nothing without a key.
 package analytics
 
 import (
@@ -119,8 +118,7 @@ func (c *Client) optedOut(ctx context.Context, userID uuid.UUID) bool {
 	return out
 }
 
-// CaptureError sends err as an exception with tags. The user is the distinct id
-// when the request context has one; no user content is attached.
+// No user content is attached; the user is only the distinct id.
 func (c *Client) CaptureError(ctx context.Context, err error, tags map[string]string) {
 	if !c.on() {
 		return

@@ -14,6 +14,8 @@ interface Run {
   start: number;
   lines: number;
   bypassed: boolean;
+  first: string;
+  next: string;
 }
 
 const closingQuote = (line: string, open: string | undefined) => {
@@ -41,13 +43,22 @@ const commentRuns = (source: string): Run[] => {
     const text = line.trim();
 
     if (raw === undefined && text.startsWith("//")) {
-      run ??= { start: index + 1, lines: 0, bypassed: false };
+      run ??= {
+        start: index + 1,
+        lines: 0,
+        bypassed: false,
+        first: text.replace(/^\/\/\s?/u, ""),
+        next: "",
+      };
       run.bypassed ||= BYPASS.test(text);
       run.lines += UNCOUNTED.test(text) ? 0 : 1;
       continue;
     }
 
-    if (run !== undefined) runs.push(run);
+    if (run !== undefined) {
+      run.next = text;
+      runs.push(run);
+    }
 
     run = undefined;
     raw = closingQuote(line, raw);
@@ -58,6 +69,21 @@ const commentRuns = (source: string): Run[] => {
   return runs;
 };
 
+const DECLARED =
+  /^(?:func\s+(?:\([^)]*\)\s*)?|type\s+|var\s+|const\s+)?([A-Za-z_]\w*)/u;
+
+const restatesName = ({ first, next }: Run) => {
+  if (first.startsWith("Package ") || first.startsWith("Command ")) return true;
+
+  const declared = DECLARED.exec(next)?.[1];
+
+  return (
+    declared !== undefined &&
+    declared !== "func" &&
+    (first.split(/[\s,]/u)[0] ?? "") === declared
+  );
+};
+
 const failures: string[] = [];
 
 for await (const file of new Glob("**/*.go").scan(".")) {
@@ -65,9 +91,14 @@ for await (const file of new Glob("**/*.go").scan(".")) {
 
   if (GENERATED.test(source)) continue;
 
-  for (const { start, lines, bypassed } of commentRuns(source)) {
+  for (const run of commentRuns(source)) {
+    const { start, lines, bypassed } = run;
+
     if (lines > MAX_LINES && !bypassed)
       failures.push(`${file}:${start}: comment is ${lines} lines`);
+
+    if (restatesName(run))
+      failures.push(`${file}:${start}: comment restates the name it documents`);
   }
 }
 
@@ -76,10 +107,11 @@ if (failures.length > 0) {
     [
       ...failures,
       `A Go comment has at most ${MAX_LINES} lines. Cut it to the contract or the why.`,
+      "A comment that starts with the name it documents says what, not why: delete it, or start with the why.",
       "Only when a longer one is extremely important, add //lint:long-comment <reason> inside it.",
     ].join("\n"),
   );
   process.exit(1);
 }
 
-console.log(`Go comments: none over ${MAX_LINES} lines.`);
+console.log("Go comments: short, and none restates a name.");

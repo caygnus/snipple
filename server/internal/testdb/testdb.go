@@ -1,5 +1,4 @@
-// Package testdb gives tests a real local Supabase: an app_rw pool, an owner pool for
-// fixtures and real auth users. It never migrates; run bun run db:reset first.
+// It never migrates: run bun run db:reset first.
 package testdb
 
 import (
