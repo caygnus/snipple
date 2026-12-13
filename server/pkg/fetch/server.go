@@ -7,11 +7,14 @@ import (
 	"io"
 	"net/http"
 	"regexp"
+	"time"
 )
 
 const (
 	maxBody  = 16 << 10
 	maxSlots = 4
+
+	hopTimeout = 20 * time.Second
 )
 
 var itemID = regexp.MustCompile(`^itm_[0-9A-HJKMNP-TV-Z]{26}$`)
@@ -20,10 +23,11 @@ type Server struct {
 	cfg   Config
 	res   Resolver
 	slots chan struct{}
+	hc    *http.Client
 }
 
 func NewServer(c Config, r Resolver) *Server {
-	return &Server{cfg: c, res: r, slots: make(chan struct{}, maxSlots)}
+	return &Server{cfg: c, res: r, slots: make(chan struct{}, maxSlots), hc: newProxyClient(c.ProxyURL, hopTimeout)}
 }
 
 func (s *Server) Handler() http.Handler {
@@ -72,13 +76,27 @@ func (s *Server) fetch(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if _, err := s.res.Target(req.URL); err != nil {
+	target, err := s.res.Target(req.URL)
+	if err != nil {
 		writeError(w, http.StatusBadRequest, ErrInvalidURL)
 
 		return
 	}
 
-	notImplemented(w)
+	if target.HasMedia {
+		notImplemented(w)
+
+		return
+	}
+
+	page, text, finalURL, err := fetchPage(r.Context(), s.hc, req.URL)
+	if err != nil {
+		writeValue(w, FetchResponse{FinalURL: finalURL, Platform: target.Platform, Error: errorCode(err)})
+
+		return
+	}
+
+	writeValue(w, FetchResponse{FinalURL: finalURL, Platform: target.Platform, Kind: "page", Page: &page, PageText: text})
 }
 
 func (s *Server) resolve(w http.ResponseWriter, r *http.Request) {
@@ -93,7 +111,14 @@ func (s *Server) resolve(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	notImplemented(w)
+	finalURL, err := resolve(r.Context(), s.hc, s.res, req.URL)
+	if err != nil {
+		writeValue(w, ResolveResponse{Error: errorCode(err)})
+
+		return
+	}
+
+	writeValue(w, ResolveResponse{FinalURL: finalURL})
 }
 
 func prepare(w http.ResponseWriter, r *http.Request) {
@@ -152,6 +177,17 @@ func notImplemented(w http.ResponseWriter) {
 
 func writeError(w http.ResponseWriter, status int, code string) {
 	writeJSON(w, status, fmt.Sprintf(`{"error":%q}`, code))
+}
+
+func writeValue[T any](w http.ResponseWriter, v T) {
+	b, err := json.Marshal(v)
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, ErrFetchFailed)
+
+		return
+	}
+
+	writeJSON(w, http.StatusOK, string(b))
 }
 
 func writeJSON(w http.ResponseWriter, status int, body string) {
