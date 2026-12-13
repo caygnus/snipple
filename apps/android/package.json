@@ -1,4 +1,9 @@
 {
   "name": "android",
-  "private": true
+  "private": true,
+  "scripts": {
+    "build": "./gradlew assembleDebug",
+    "check-types": "./gradlew compileDebugKotlin",
+    "test": "./gradlew testDebugUnitTest"
+  }
 }

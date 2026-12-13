@@ -1,0 +1,29 @@
+package com.caygnus.snipple
+
+import android.app.Application
+import coil3.ImageLoader
+import coil3.PlatformContext
+import coil3.SingletonImageLoader
+import coil3.disk.DiskCache
+import coil3.disk.directory
+import coil3.network.okhttp.OkHttpNetworkFetcherFactory
+import coil3.request.crossfade
+import com.caygnus.snipple.log.Logger
+
+class SnippleApplication : Application(), SingletonImageLoader.Factory {
+    val services: AppServices by lazy { AppServices(this) }
+
+    override fun onCreate() {
+        super.onCreate()
+        Logger.plant()
+    }
+
+    override fun newImageLoader(context: PlatformContext): ImageLoader =
+        ImageLoader.Builder(context)
+            .components { add(OkHttpNetworkFetcherFactory(callFactory = { services.network })) }
+            .diskCache { DiskCache.Builder().directory(filesDir.resolve(IMAGES)).build() }
+            .crossfade(true)
+            .build()
+}
+
+private const val IMAGES = "images"
