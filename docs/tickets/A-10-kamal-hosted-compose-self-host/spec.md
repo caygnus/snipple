@@ -20,7 +20,7 @@ The same two images run hosted (Kamal) and self-hosted (Docker Compose), with se
   - `api` runs behind kamal-proxy with a `/healthz` check and draining.
   - `worker` has `stop_wait_time: 120`.
   - `fetcher` uses image `ghcr.io/caygnus/snipple-fetcher` on `fetchnet`, with no secrets.
-  - `egress-proxy` is an accessory; one shared `media` volume.
+  - `egress-proxy` is an accessory; one shared `media` volume, a cache that is not backed up and has no backup job (decision 61).
 - `.kamal/secrets` reads from Infisical (`--env=prod`). `.kamal/hooks/pre-deploy` runs `migrate` with only `MIGRATE_DATABASE_URL` and `APP_RW_PASSWORD`. A non-zero exit aborts the deploy.
 - `deploy/check-parity.ts`: image names and env names in `config/deploy.yml`, `deploy/compose.yaml` and `deploy/.env.example` agree.
 - `deploy/compose.yaml` services `migrate` (profile `tools`), `api`, `worker` (exactly one), `fetcher`, `egress-proxy`, `caddy`, each with the networks, volumes and limits in the plan's table.
@@ -28,7 +28,7 @@ The same two images run hosted (Kamal) and self-hosted (Docker Compose), with se
 - Networks `internal` and `fetchnet` are `internal: true`; `egress` is a normal bridge. The fetcher's only way out is `http://egress-proxy:4750`.
 - Services list secret names only; `fetcher` and `egress-proxy` get no secrets.
 - `deploy/.env.example` has every A-02 variable plus `SITE_DOMAIN`, with placeholders and secrets marked.
-- `deploy/server.Dockerfile` (build context: repo root), three stages: `web` on `oven/bun` (the bun version pinned in `mise.toml`) runs `bun install --frozen-lockfile` and builds `apps/web`; `build` on `golang:1.27` copies `apps/web/build/` from `web` into `server/internal/webui/dist/` (A-07's embed), then `CGO_ENABLED=0 go build`; final distroless `static-debian12:nonroot`.
+- `deploy/server.Dockerfile` (build context: repo root), two stages: `build` on `golang:1.27` runs `CGO_ENABLED=0 go build` (no web stage: the `api` serves no web app, decision 60); final distroless `static-debian12:nonroot`.
 - `deploy/fetcher.Dockerfile` skeleton on `debian:bookworm-slim`, uid 65532, with `final` and `ssrf-gate` stages.
 - `deploy/egress-proxy/` builds smokescreen from a pinned commit.
 - `deploy/caddy/Caddyfile` (self-host only): reverse proxy to `api:8080`, compression, HSTS, `nosniff`, `strict-origin-when-cross-origin`.
