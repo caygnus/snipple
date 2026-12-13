@@ -5,5 +5,6 @@ RUN git clone https://github.com/stripe/smokescreen /src \
  && CGO_ENABLED=0 go build -trimpath -o /smokescreen .
 
 FROM gcr.io/distroless/static-debian12:nonroot
+LABEL org.opencontainers.image.source="https://github.com/caygnus/snipple" org.opencontainers.image.licenses="AGPL-3.0-only"
 COPY --from=build /smokescreen /smokescreen
 ENTRYPOINT ["/smokescreen", "--listen-ip", "0.0.0.0", "--listen-port", "4750"]
