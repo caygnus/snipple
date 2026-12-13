@@ -16,6 +16,7 @@ class SnippleApplication : Application(), SingletonImageLoader.Factory {
     override fun onCreate() {
         super.onCreate()
         Logger.plant()
+        services.platforms
     }
 
     override fun newImageLoader(context: PlatformContext): ImageLoader =

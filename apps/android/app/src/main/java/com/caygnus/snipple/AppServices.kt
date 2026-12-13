@@ -6,13 +6,18 @@ import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.preferencesDataStore
+import com.caygnus.snipple.api.ApiClient
 import com.caygnus.snipple.auth.AuthRepository
+import com.caygnus.snipple.item.ItemsApi
 import com.caygnus.snipple.link.PendingLinks
+import com.caygnus.snipple.platform.PlatformsApi
+import com.caygnus.snipple.platform.PlatformsRepository
 import com.caygnus.snipple.server.ServerConnection
 import com.caygnus.snipple.server.ServerSettings
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.OkHttpClient
 import java.util.concurrent.TimeUnit
 
@@ -43,4 +48,20 @@ class AppServices(private val context: Context) {
     val auth: AuthRepository by lazy { AuthRepository(connection, scope) }
 
     val pendingLinks: PendingLinks by lazy { PendingLinks(preferences, scope) }
+
+    val api: ApiClient by lazy {
+        ApiClient(
+            http = lazy { http },
+            baseUrl = {
+                connection.restored()
+                checkNotNull(connection.savedUrl()) { "no server connected" }.toHttpUrl()
+            },
+            token = auth::accessToken,
+            refresh = auth::refresh,
+        )
+    }
+
+    val items: ItemsApi by lazy { ItemsApi(api) }
+
+    val platforms: PlatformsRepository by lazy { PlatformsRepository(PlatformsApi(api), preferences, connection.config, scope) }
 }
