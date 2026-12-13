@@ -29,13 +29,13 @@ On the evening of day 1 the integration owner merges every lane branch that is g
   - `supabase db reset`, then `bun run --cwd server migrate:local` twice; both exit 0.
   - The additive check prints nothing.
 - Run `cd server && go test ./cmd/... -run TestWorkerPeriodicKinds -count=1` once and record the output in `checkpoint-day1.md`. It is red until every lane merges. It may fail only on periodic kinds owned by lanes that did not merge; a missing kind from a merged lane means that merge is reverted.
-- First VPS and Kamal setup, once, from the integration owner's machine with A-10's `config/deploy.yml` and `.kamal/secrets`:
-  - VPS in the Supabase project's region, firewall 22, 80, 443 only;
-  - DNS A/AAAA for `snipple.caygnus.com`;
-  - every `deploy/.env.example` variable in Infisical `prod`;
-  - both images built and pushed to GHCR tagged with the commit SHA;
-  - `kamal setup`.
-- Staging values in Infisical `prod`:
+- First VPS and Kamal setup, once, from the integration owner's machine with A-10's `config/deploy.yml` and `.kamal/secrets`. Staging and production share this VPS as two Kamal destinations (decision 62); C-04a adds the destination files, so here set up the host for both and deploy staging only:
+  - VPS in the Supabase projects' region, firewall 22, 80, 443 only, RAM for both environments (≥ 4 GB);
+  - DNS A/AAAA for the production host `snipple.caygnus.com` and the staging host `staging.snipple.caygnus.com`;
+  - two Supabase projects, `snipple-staging` and `snipple`, and two Infisical environments, `staging` and `prod`, each holding every `deploy/.env.example` variable for its own project;
+  - images built and pushed to GHCR tagged with the commit SHA;
+  - `kamal setup` for the staging service; production stays undeployed until C-04a's pipeline and the owner's approval.
+- Staging values in Infisical `staging`:
   - `BILLING=on` with Dodo `test_mode` keys and `BILLING_UPGRADE_ENABLED=true`;
   - a test Telegram bot's token and username. The production token stays out of Infisical until C-07 replaces the test one.
   - `POSTHOG_ENVIRONMENT=staging`.
@@ -48,8 +48,8 @@ On the evening of day 1 the integration owner merges every lane branch that is g
 
 - `docs/plans/checkpoint-day1.md`: what merged, what didn't and why, known gaps, the `TestWorkerPeriodicKinds` output.
 - `deploy/README.md` (operator runbook, first sections): VPS provider and region, first setup, manual deploy, "Change an env value and redeploy". C-04a–c add the rest.
-- The VPS with Kamal set up, Infisical `prod` filled, DNS live.
-- A staging instance at `https://<domain>` that day-2 lane testing uses (L4A-16, L5-10, L2-13a–c).
+- The VPS with Kamal set up, Infisical `staging` and `prod` filled, DNS live for both hosts.
+- A staging instance at `https://staging.snipple.caygnus.com`, on its own Supabase project, that day-2 lane testing uses (L4A-16, L5-10, L2-13a–c).
 
 ## Uses
 

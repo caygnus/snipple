@@ -6,6 +6,8 @@
 
 **After D57:** there are no lane branches; every ticket merges to `main` through its own PR, so C-01 and C-02 merge nothing and work on `main` directly.
 
+**After decision 62:** staging and production share the VPS as two Kamal destinations. Every green `main` builds signed images once (C-04d) and deploys them to staging; production gets the same digests only after the owner approves (C-04a).
+
 **Architecture:** One integration owner merges lane branches into `main` twice: a checkpoint at the end of day 1 (C-01, user decision D2), which also sets up the VPS and Kamal once and deploys by hand, and the final merge on day 2 (C-02). Lanes never touched wiring (Phase A pre-wired every package), so merges are mostly lane directories plus migration files in separate number blocks. Hosted deploy is CI → GHCR images → `kamal deploy` (its pre-deploy hook runs `migrate`; kamal-proxy switches traffic after `/healthz` passes and drains requests), automated by C-04a; C-04b proves it under load and C-04c adds monitoring and backups. Self-host stays on Docker Compose.
 
 **Tech Stack:** GitHub Actions, GHCR, Kamal 2.12.0 (hosted; architecture decision 39; installed as a gem in the deploy job, because Kamal's Docker image has no `infisical` CLI for `.kamal/secrets`), Docker Compose + Caddy 2 (self-host), Supabase (hosted project), PostHog (EU project), UptimeRobot, `pg_dump` + `rclone` to Cloudflare R2, Gradle (Android release builds in GitHub Actions), Chrome Web Store, Firefox Add-ons, Google Play Console, Dodo Payments, Infisical, Firebase (FCM); benchmark runner in Python (`uv`, `httpx`).

@@ -232,7 +232,8 @@ Overview: [docs/plans/phase-c-integrate-ship.md](../plans/phase-c-integrate-ship
 | [C-01](C-01-day-1-checkpoint-merge-and/spec.md) | Day-1 checkpoint merge, first VPS setup and staging deploy | 2.5 h | A-GATE | — |
 | [C-02](C-02-final-merge-and-every-gate/spec.md) | Final merge and every gate test | 2 h | C-01, L1-14, L2-06, L2-15, L3-10, L4A-17, L4B-13, L5-10, L6-11, L7-09 | — |
 | [C-03](C-03-end-to-end-paths-on/spec.md) | End-to-end paths on the deployed instance | 2.5 h | C-04a | — |
-| [C-04a](C-04a-deploy-job-and-production-settings/spec.md) | Deploy job and production settings | 1 h | C-02 | — |
+| [C-04d](C-04d-build-sign-and-publish-images/spec.md) | Build, sign and publish images | 1 h | C-02 | — |
+| [C-04a](C-04a-deploy-job-and-production-settings/spec.md) | Staging and production deploy pipeline, and production settings | 1.5 h | C-02, C-04d | — |
 | [C-04b](C-04b-zero-error-deploy-under-load/spec.md) | Zero-error deploy under load | 0.75 h | C-04a | — |
 | [C-04c](C-04c-monitoring-river-dashboard-and-backups/spec.md) | Monitoring, River dashboard and backups | 1.25 h | C-04a | — |
 | [C-05](C-05-self-host-check/spec.md) | Self-host check | 1.5 h | C-04a, C-04c | — |
@@ -249,7 +250,7 @@ Overview: [docs/plans/phase-c-integrate-ship.md](../plans/phase-c-integrate-ship
 Older docs may name these IDs; each became the parts listed.
 
 - A-07 → A-07a, A-07b
-- C-04 → C-04a, C-04b, C-04c
+- C-04 → C-04a, C-04b, C-04c; C-04a → C-04d (build) and C-04a (staging and production pipeline), decision 62
 - C-06 → C-06b
 - C-08 → C-08a, C-08b, C-08c, C-08d
 - L1-03 → L1-03a, L1-03b
