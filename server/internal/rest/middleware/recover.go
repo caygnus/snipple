@@ -1,6 +1,7 @@
 package middleware
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
@@ -9,11 +10,9 @@ import (
 	"go.uber.org/zap"
 
 	"github.com/caygnus/snipple/server/internal/analytics"
+	ierr "github.com/caygnus/snipple/server/internal/errors"
 	"github.com/caygnus/snipple/server/internal/reqctx"
 )
-
-// internalError is the A-03 error shape, written as literal JSON because the contract package comes later.
-const internalError = `{"status":500,"code":"internal_error","message":"internal error"}`
 
 // errPanic wraps a recovered panic value so it can be reported as an error.
 var errPanic = errors.New("panic")
@@ -49,5 +48,5 @@ func report(w http.ResponseWriter, r *http.Request, an *analytics.Client, logger
 
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusInternalServerError)
-	_, _ = w.Write([]byte(internalError))
+	_ = json.NewEncoder(w).Encode(ierr.Respond(nil)) //nolint:errchkjson // the generic body has no details
 }

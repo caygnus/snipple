@@ -17,7 +17,7 @@ Depends on: L7-01, L7-03 · Blocks: L7-09 · Parallel with: L7-05a, L7-05b, L7-0
 - Modify: `server/internal/service/billing/module.go`. Add `newHandlers(s *Service, rc *river.Client[pgx.Tx]) api.Handlers` into group `"handlers"`, setting `CreateCheckoutSession` and `CreatePortalSession`.
 
 **Interfaces**
-- Consumes: `auth.UserID(ctx)`, `dto.CreateCheckoutSessionInput/Output`, `dto.CreatePortalSessionInput/Output`, `dto.Err`, `payments.Provider`.
+- Consumes: `auth.UserID(ctx)`, `dto.CreateCheckoutSessionInput/Output`, `dto.CreatePortalSessionInput/Output`, `ierr.New`, `payments.Provider`.
 - Produces: `func (s *Service) createCheckoutSession(ctx context.Context, _ *dto.CreateCheckoutSessionInput) (*dto.CreateCheckoutSessionOutput, error)`, `func (s *Service) createPortalSession(ctx context.Context, _ *dto.CreatePortalSessionInput) (*dto.CreatePortalSessionOutput, error)`, `func (s *Service) ensureCustomer(ctx context.Context, userID uuid.UUID, u dbgen.GetBillingUserRow) (string, error)`.
 
 Behaviour:

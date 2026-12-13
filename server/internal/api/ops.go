@@ -2,11 +2,10 @@ package api
 
 import (
 	"context"
-	"net/http"
 
 	"github.com/danielgtaylor/huma/v2"
 
-	"github.com/caygnus/snipple/server/internal/api/dto"
+	ierr "github.com/caygnus/snipple/server/internal/errors"
 )
 
 const (
@@ -61,7 +60,7 @@ func errs(codes string, statuses ...int) func(*huma.Operation) {
 func reg[I, O any](api huma.API, o huma.Operation, fn func(context.Context, *I) (*O, error)) {
 	if fn == nil {
 		fn = func(context.Context, *I) (*O, error) {
-			return nil, dto.Err(http.StatusNotImplemented, "not_implemented", "not implemented")
+			return nil, ierr.New(ierr.CodeNotImplemented, "not implemented")
 		}
 	}
 

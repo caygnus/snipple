@@ -25,10 +25,10 @@ Split from L7-05. Depends on: L7-01, L7-03 · Blocks: L7-05b, L7-07 · Parallel 
 Algorithm (the order is the point; everything else follows from the tests):
 
 ```
-off → dto.Err(404, "not_found", "not found")
+off → ierr.New(ierr.CodeNotFound, "not found")
 hdr := http.Header{webhook-id: in.WebhookID, webhook-timestamp: in.WebhookTimestamp, webhook-signature: in.WebhookSignature}
 ev, err := s.pay.VerifyWebhook(in.RawBody, hdr)
-    err != nil → dto.Err(400, "invalid_signature", "invalid webhook signature")   // log billing_webhook_rejected
+    err != nil → ierr.New(ierr.CodeInvalidSignature, "invalid webhook signature")   // log billing_webhook_rejected
 if PaymentEventSeen(ev.ID) → 200                                        // cheap replay exit, no provider call
 subs := ev.SubscriptionIDs when ev.Kind != KindOther, else none
 user := WithSystem(user_for_dodo_customer(ev.CustomerID)) ?? uuid.Parse(ev.Metadata["user_id"])
@@ -38,7 +38,7 @@ WithUser(user, tx):
     u := GetBillingUserForUpdate (no row → return nil: account deleted)  // row lock serialises deliveries per user
     for each sub id: sub := pay.Subscription (ErrNotFound → log, skip; other error → return err)
                      change = applySubscription(tx, rc, user, u, sub)
-any error → s.an.CaptureError(ctx, err, {webhook_id, event_type, op}) → return the raw error, not dto.Err,
+any error → s.an.CaptureError(ctx, err, {webhook_id, event_type, op}) → return the raw error, not ierr.New,
             so A-03's 5xx handler answers 500 {code: "internal_error"} (rolled back, Dodo retries)
 else → if change: track(user, "plan_changed", {from, to})   // after commit only
      → 200

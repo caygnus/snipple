@@ -1,9 +1,5 @@
 package dto
 
-import (
-	"github.com/google/uuid"
-)
-
 // SearchInput is GET /v1/search; its filters are listItems', and it covers every status.
 type SearchInput struct {
 	ItemFilters
@@ -27,9 +23,9 @@ type AskInput struct {
 // AskOutput is the answer.
 type AskOutput struct{ Body AskResponse }
 
-// CollectionID is the {id} path param.
-type CollectionID struct {
-	ID uuid.UUID `path:"id" format:"uuid"`
+// CollectionPath is the {id} path param.
+type CollectionPath struct {
+	ID FolderID `path:"id"`
 }
 
 // ListCollectionsInput is GET /v1/collections.
@@ -51,7 +47,7 @@ type CreateCollectionOutput struct{ Body Collection }
 
 // UpdateCollectionInput is PATCH /v1/collections/{id}.
 type UpdateCollectionInput struct {
-	CollectionID
+	CollectionPath
 
 	Body CollectionName
 }
@@ -60,17 +56,17 @@ type UpdateCollectionInput struct {
 type UpdateCollectionOutput struct{ Body Collection }
 
 // DeleteCollectionInput is DELETE /v1/collections/{id}.
-type DeleteCollectionInput struct{ CollectionID }
+type DeleteCollectionInput struct{ CollectionPath }
 
 // DeleteCollectionOutput is empty: 204.
 type DeleteCollectionOutput struct{}
 
 // AddCollectionItemsInput is POST /v1/collections/{id}/items.
 type AddCollectionItemsInput struct {
-	CollectionID
+	CollectionPath
 
 	Body struct {
-		ItemIDs []uuid.UUID `json:"item_ids" format:"uuid" minItems:"1" maxItems:"200"`
+		ItemIDs []ItemID `json:"item_ids" minItems:"1" maxItems:"200"`
 	}
 }
 
@@ -79,29 +75,29 @@ type AddCollectionItemsOutput struct{}
 
 // RemoveCollectionItemInput is DELETE /v1/collections/{id}/items/{item_id}.
 type RemoveCollectionItemInput struct {
-	CollectionID
+	CollectionPath
 
-	ItemID uuid.UUID `path:"item_id" format:"uuid"`
+	ItemID ItemID `path:"item_id"`
 }
 
 // RemoveCollectionItemOutput is empty: 204.
 type RemoveCollectionItemOutput struct{}
 
 // PublishCollectionInput is POST /v1/collections/{id}/publish.
-type PublishCollectionInput struct{ CollectionID }
+type PublishCollectionInput struct{ CollectionPath }
 
 // PublishCollectionOutput is the folder with its slug set.
 type PublishCollectionOutput struct{ Body Collection }
 
 // UnpublishCollectionInput is DELETE /v1/collections/{id}/publish.
-type UnpublishCollectionInput struct{ CollectionID }
+type UnpublishCollectionInput struct{ CollectionPath }
 
 // UnpublishCollectionOutput is the folder, no longer public.
 type UnpublishCollectionOutput struct{ Body Collection }
 
 // GetFolderOutcomeInput is GET /v1/collections/{id}/outcome.
 type GetFolderOutcomeInput struct {
-	CollectionID
+	CollectionPath
 
 	Kind string `query:"kind" enum:"shopping_list,map" required:"true"`
 }

@@ -116,7 +116,7 @@ Each ticket is its own folder under [docs/tickets/](../tickets/README.md): `spec
 
 None. Notes on the edges:
 - The Bot API base URL is injected only in tests, through unexported constructors, so it is not a config key.
-- `telegram_disabled` is an error-code string passed through `dto.Err`.
+- `telegram_disabled` is an error-code string passed through `ierr.New`.
 - `fx.As(fx.Self())` is added inside Lane 3's own module.
 
 ## Decisions (README D12)

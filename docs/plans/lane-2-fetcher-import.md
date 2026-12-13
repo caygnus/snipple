@@ -112,7 +112,7 @@ Lane 2 also owns `listPlatforms` with the icon route (L2-10) and `sources.ParseP
 
 | Needed | From | Until it lands |
 |---|---|---|
-| `contract.{CreateImport,ListImports,GetImport,ListPlatforms}*`, `SavedPost`, `PlatformInfo`, `Import`, `dto.Err` | Phase A A-03 | — (A-GATE) |
+| `contract.{CreateImport,ListImports,GetImport,ListPlatforms}*`, `SavedPost`, `PlatformInfo`, `Import`, `ierr.New` | Phase A A-03 | — (A-GATE) |
 | `sources.{SavedPost, Info, Adapter, ExportParser, MetadataSource, FetchPolicy, Registry, Normalize}`, the seven adapters' URL rules and `icon.svg` | Phase A A-08 | — |
 | `media.Store`, `jobs.*`, `db.WithUser/WithSystem`, `testdb`, `analytics.Client`, `app.Route`/`WorkerReg`/periodic groups, config `media.dir`, `fetcher.*`, `youtube.api_key` | Phase A | — |
 | `process_item` sets `processed_at = coalesce(processed_at, now())`, keeps `blocked` and deletes `items/<id>/`; text-only import processing is free (D31); a non-null `transcript` (from captions, L2-13a–c) skips transcription and its audio charge, and a stored `language` is kept | Lane 1 (L1-08a–c) | `rivertest.RequireInsertedTx[jobs.ProcessItem]`; L2-15 registers a fake `process_item` |

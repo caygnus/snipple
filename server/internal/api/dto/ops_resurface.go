@@ -2,14 +2,12 @@ package dto
 
 import (
 	"time"
-
-	"github.com/google/uuid"
 )
 
 // CreateReminderInput is POST /v1/reminders; exactly one of days and due_at.
 type CreateReminderInput struct {
 	Body struct {
-		ItemID uuid.UUID  `json:"item_id" format:"uuid"`
+		ItemID ItemID     `json:"item_id"`
 		Days   *int       `json:"days,omitempty" minimum:"1" maximum:"365"`
 		DueAt  *time.Time `json:"due_at,omitempty"`
 	}
@@ -26,7 +24,7 @@ type ListRemindersOutput struct{ Body []Reminder }
 
 // DeleteReminderInput is DELETE /v1/reminders/{id}.
 type DeleteReminderInput struct {
-	ID uuid.UUID `path:"id" format:"uuid"`
+	ID ReminderID `path:"id"`
 }
 
 // DeleteReminderOutput is empty: 204.
@@ -40,7 +38,7 @@ type GetLatestDigestOutput struct{ Body Digest }
 
 // MarkDigestOpenedInput is POST /v1/digests/{id}/opened.
 type MarkDigestOpenedInput struct {
-	ID uuid.UUID `path:"id" format:"uuid"`
+	ID DigestID `path:"id"`
 }
 
 // MarkDigestOpenedOutput is empty: 204.

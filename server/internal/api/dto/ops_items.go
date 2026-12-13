@@ -4,22 +4,21 @@ import (
 	"time"
 
 	"github.com/danielgtaylor/huma/v2"
-	"github.com/google/uuid"
 )
 
 // ItemFilters are the filter params of listItems and search.
 type ItemFilters struct {
 	Platform     []string  `query:"platform" pattern:"^[a-z0-9][a-z0-9-]{0,39}$"`
 	Author       string    `query:"author" doc:"Matches an author's name or handle."`
-	CollectionID string    `query:"collection_id" format:"uuid"`
+	CollectionID FolderID  `query:"collection_id"`
 	Tag          string    `query:"tag"`
 	From         time.Time `query:"from"`
 	To           time.Time `query:"to"`
 }
 
-// ItemID is the {id} path param.
-type ItemID struct {
-	ID uuid.UUID `path:"id" format:"uuid"`
+// ItemPath is the {id} path param.
+type ItemPath struct {
+	ID ItemID `path:"id"`
 }
 
 // CreateItemInput is POST /v1/items.
@@ -65,14 +64,14 @@ type ListItemsOutput struct {
 }
 
 // GetItemInput is GET /v1/items/{id}.
-type GetItemInput struct{ ItemID }
+type GetItemInput struct{ ItemPath }
 
 // GetItemOutput is the item with its related saves.
 type GetItemOutput struct{ Body ItemDetail }
 
 // UpdateItemInput is PATCH /v1/items/{id}.
 type UpdateItemInput struct {
-	ItemID
+	ItemPath
 
 	Body struct {
 		Note string `json:"note" maxLength:"5000"`
@@ -83,13 +82,13 @@ type UpdateItemInput struct {
 type UpdateItemOutput struct{ Body ItemCard }
 
 // DeleteItemInput is DELETE /v1/items/{id}.
-type DeleteItemInput struct{ ItemID }
+type DeleteItemInput struct{ ItemPath }
 
 // DeleteItemOutput is empty: 204.
 type DeleteItemOutput struct{}
 
 // OpenItemInput is POST /v1/items/{id}/open.
-type OpenItemInput struct{ ItemID }
+type OpenItemInput struct{ ItemPath }
 
 // OpenItemOutput says whether opening started a deepen job.
 type OpenItemOutput struct {
@@ -102,7 +101,7 @@ type OpenItemOutput struct {
 // TranscribeItemsInput is POST /v1/items/transcribe.
 type TranscribeItemsInput struct {
 	Body struct {
-		ItemIDs []uuid.UUID `json:"item_ids" format:"uuid" minItems:"1" maxItems:"100"`
+		ItemIDs []ItemID `json:"item_ids" minItems:"1" maxItems:"100"`
 	}
 }
 
@@ -117,17 +116,17 @@ type TranscribeItemsOutput struct {
 // BulkItemsInput is POST /v1/items/bulk.
 type BulkItemsInput struct {
 	Body struct {
-		ItemIDs      []uuid.UUID `json:"item_ids" format:"uuid" minItems:"1" maxItems:"200"`
-		Action       string      `json:"action" enum:"archive,restore,remind,move"`
-		Days         *int        `json:"days,omitempty" minimum:"1" maximum:"365" doc:"For remind."`
-		CollectionID *uuid.UUID  `json:"collection_id,omitempty" format:"uuid" doc:"For move."`
+		ItemIDs      []ItemID `json:"item_ids" minItems:"1" maxItems:"200"`
+		Action       string   `json:"action" enum:"archive,restore,remind,move"`
+		Days         *int     `json:"days,omitempty" minimum:"1" maximum:"365" doc:"For remind."`
+		CollectionID FolderID `json:"collection_id,omitempty" doc:"For move."`
 	}
 }
 
 // BulkItemsOutput counts what was done; reminder_ids are the reminders remind created, in item_ids order.
 type BulkItemsOutput struct {
 	Body struct {
-		Done        int         `json:"done"`
-		ReminderIDs []uuid.UUID `json:"reminder_ids" format:"uuid"`
+		Done        int          `json:"done"`
+		ReminderIDs []ReminderID `json:"reminder_ids"`
 	}
 }

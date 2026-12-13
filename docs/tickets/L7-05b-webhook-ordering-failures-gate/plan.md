@@ -28,7 +28,7 @@ Algorithm and `applySubscription` as in L7-05a; this part adds step 2 of `applyS
     2. Then deliver `subscription.active` (`wh_1`); the fake returns `active` again.
     3. Final row: `plan='paid'`, `subscription_status='active'`, `paid_until=2027-02-15`.
     4. Variant: `subscription.active`, then `subscription.expired` with the fake returning `expired` and stored `paid_until` in the past → `plan='free'`, `subscription_status='expired'`.
-  - `TestWebhookProviderDown500`: `Fail("GET", "/subscriptions", 500, 2)` (both attempts of one provider call) → response 500, body `code == "internal_error"` (the handler returns the raw provider error, never `dto.Err`), no `payment_events` row, user unchanged, **no** `plan_changed` tracked; a redelivery after recovery → 200 and applied.
+  - `TestWebhookProviderDown500`: `Fail("GET", "/subscriptions", 500, 2)` (both attempts of one provider call) → response 500, body `code == "internal_error"` (the handler returns the raw provider error, never `ierr.New`), no `payment_events` row, user unchanged, **no** `plan_changed` tracked; a redelivery after recovery → 200 and applied.
   - `TestWebhookDeletedUserIgnored` (D16):
     1. A user with `cus_D` and `sub_D`.
     2. Delete the auth user as owner; the cascade removes `app.users`.

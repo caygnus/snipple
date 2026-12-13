@@ -63,7 +63,7 @@
 
 | Need | Phase A artifact / owner | Until then |
 |---|---|---|
-| Contract types incl. `CreateItemRequest` (= `SavedPost` + extras), `api.Handlers`, `dto.Err` | A-03 | — (A-GATE) |
+| Contract types incl. `CreateItemRequest` (= `SavedPost` + extras), `api.Handlers`, `ierr.New` | A-03 | — (A-GATE) |
 | `db.WithUser`, `db.WithSystem`, `testdb.New`, `Env.NewUser` | A-05 | — |
 | `jobs.*` args (`ProcessItem.Live`, `MaxAttempts` 6), `ports.*`, `portstest` fakes, fx groups, `*river.Client[pgx.Tx]` in api and worker graphs | A-07 | — |
 | `pkg/media.Store` (`Put`, `Path`, `Delete`) | A-07 | — (complete in Phase A; tests use `media.New(t.TempDir())`) |

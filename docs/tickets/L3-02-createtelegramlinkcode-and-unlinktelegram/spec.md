@@ -22,7 +22,7 @@ A user links Telegram from Settings in the app: the app asks for a one-time code
 - The code is valid for 15 minutes and is single use.
 - A new code replaces the user's old one: in one `WithUser`, `DeleteMyLinkCodes` then `InsertLinkCode`.
 - At most 3 attempts on a primary-key conflict (`23505`). The conflict aborts the transaction, so each attempt is a fresh `WithUser` with a new code. After the 3rd conflict it returns the error, which Huma answers as 500 `internal_error`.
-- When `cfg.Telegram.BotUsername == ""` it returns `dto.Err(404, "telegram_disabled", "Telegram is not set up on this server")`.
+- When `cfg.Telegram.BotUsername == ""` it returns `ierr.New(ierr.CodeTelegramDisabled, "Telegram is not set up on this server")`.
 - `DELETE /v1/telegram/link` (`unlinkTelegram`) returns 204 and sets `telegram_chat_id` to NULL. A second call is still 204.
 - A code created by user A always links A, never whoever calls next.
 - Logs `telegram_link_code_created` and `telegram_unlinked`, each with `user_id` only. The code is never logged.
@@ -35,7 +35,7 @@ A user links Telegram from Settings in the app: the app asks for a one-time code
 ## Uses
 
 - `DeleteMyLinkCodes`, `InsertLinkCode`, `ClearChat` from L3-01 (and `RedeemLinkCode` in tests).
-- `dto.CreateTelegramLinkCodeInput/Output`, `dto.UnlinkTelegramInput/Output`, `dto.Err` from A-03.
+- `dto.CreateTelegramLinkCodeInput/Output`, `dto.UnlinkTelegramInput/Output`, `ierr.New` from A-03.
 - `auth.UserID(ctx)` and `auth.WithUserID` from A-06; `db.WithUser` and `testdb` from A-05; config `telegram.*` from A-02.
 
 ## Out of scope
