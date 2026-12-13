@@ -1,6 +1,6 @@
 service: snipple
-# Kamal prefixes registry.server, so this is ghcr.io/caygnus/snipple-server
-image: caygnus/snipple-server
+# Kamal prefixes registry.server, so this is ghcr.io/omkar273/snipple-server
+image: omkar273/snipple-server
 primary_role: api
 
 servers:
@@ -59,10 +59,10 @@ env:
 
 accessories:
   egress-proxy:
-    image: ghcr.io/caygnus/snipple-egress-proxy
+    image: ghcr.io/omkar273/snipple-egress-proxy
     host: <%= ENV.fetch("DEPLOY_HOST") %>
   fetcher:
-    image: ghcr.io/caygnus/snipple-fetcher
+    image: ghcr.io/omkar273/snipple-fetcher
     host: <%= ENV.fetch("DEPLOY_HOST") %>
     cmd: fetcher
     options:

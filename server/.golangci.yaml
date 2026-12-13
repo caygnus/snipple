@@ -146,193 +146,193 @@ linters:
               "**/internal/domain/**",
             ]
           deny:
-            - pkg: github.com/caygnus/snipple/server/internal/api
+            - pkg: github.com/omkar273/snipple/server/internal/api
               desc: layers import downward only (api, then service, then domain and repository)
         layers-domain:
           files: ["**/internal/domain/**"]
           deny:
-            - pkg: github.com/caygnus/snipple/server/internal/service
+            - pkg: github.com/omkar273/snipple/server/internal/service
               desc: domain sits below service
-            - pkg: github.com/caygnus/snipple/server/internal/repository
+            - pkg: github.com/omkar273/snipple/server/internal/repository
               desc: domain sits below repository
         layers-repository:
           files: ["**/internal/repository/**"]
           deny:
-            - pkg: github.com/caygnus/snipple/server/internal/service
+            - pkg: github.com/omkar273/snipple/server/internal/service
               desc: repository sits below service
         pkg-not-internal:
           files: ["**/pkg/**"]
           deny:
-            - pkg: github.com/caygnus/snipple/server/internal
+            - pkg: github.com/omkar273/snipple/server/internal
               desc: blocks are generic and never import the Snipple domain
         block-authjwt:
           files: ["**/pkg/authjwt/**"]
           deny:
-            - pkg: github.com/caygnus/snipple/server/pkg/mcpgw
+            - pkg: github.com/omkar273/snipple/server/pkg/mcpgw
               desc: blocks do not import each other (only mcpgw may import authjwt)
-            - pkg: github.com/caygnus/snipple/server/pkg/fetch
+            - pkg: github.com/omkar273/snipple/server/pkg/fetch
               desc: blocks do not import each other (only mcpgw may import authjwt)
-            - pkg: github.com/caygnus/snipple/server/pkg/sources
+            - pkg: github.com/omkar273/snipple/server/pkg/sources
               desc: blocks do not import each other (only mcpgw may import authjwt)
-            - pkg: github.com/caygnus/snipple/server/pkg/ai
+            - pkg: github.com/omkar273/snipple/server/pkg/ai
               desc: blocks do not import each other (only mcpgw may import authjwt)
-            - pkg: github.com/caygnus/snipple/server/pkg/hybridsearch
+            - pkg: github.com/omkar273/snipple/server/pkg/hybridsearch
               desc: blocks do not import each other (only mcpgw may import authjwt)
-            - pkg: github.com/caygnus/snipple/server/pkg/notifications
+            - pkg: github.com/omkar273/snipple/server/pkg/notifications
               desc: blocks do not import each other (only mcpgw may import authjwt)
-            - pkg: github.com/caygnus/snipple/server/pkg/payments
+            - pkg: github.com/omkar273/snipple/server/pkg/payments
               desc: blocks do not import each other (only mcpgw may import authjwt)
-            - pkg: github.com/caygnus/snipple/server/pkg/media
+            - pkg: github.com/omkar273/snipple/server/pkg/media
               desc: blocks do not import each other (only mcpgw may import authjwt)
         block-mcpgw:
           files: ["**/pkg/mcpgw/**"]
           deny:
-            - pkg: github.com/caygnus/snipple/server/pkg/fetch
+            - pkg: github.com/omkar273/snipple/server/pkg/fetch
               desc: blocks do not import each other (only mcpgw may import authjwt)
-            - pkg: github.com/caygnus/snipple/server/pkg/sources
+            - pkg: github.com/omkar273/snipple/server/pkg/sources
               desc: blocks do not import each other (only mcpgw may import authjwt)
-            - pkg: github.com/caygnus/snipple/server/pkg/ai
+            - pkg: github.com/omkar273/snipple/server/pkg/ai
               desc: blocks do not import each other (only mcpgw may import authjwt)
-            - pkg: github.com/caygnus/snipple/server/pkg/hybridsearch
+            - pkg: github.com/omkar273/snipple/server/pkg/hybridsearch
               desc: blocks do not import each other (only mcpgw may import authjwt)
-            - pkg: github.com/caygnus/snipple/server/pkg/notifications
+            - pkg: github.com/omkar273/snipple/server/pkg/notifications
               desc: blocks do not import each other (only mcpgw may import authjwt)
-            - pkg: github.com/caygnus/snipple/server/pkg/payments
+            - pkg: github.com/omkar273/snipple/server/pkg/payments
               desc: blocks do not import each other (only mcpgw may import authjwt)
-            - pkg: github.com/caygnus/snipple/server/pkg/media
+            - pkg: github.com/omkar273/snipple/server/pkg/media
               desc: blocks do not import each other (only mcpgw may import authjwt)
         block-fetch:
           files: ["**/pkg/fetch/**"]
           deny:
-            - pkg: github.com/caygnus/snipple/server/pkg/authjwt
+            - pkg: github.com/omkar273/snipple/server/pkg/authjwt
               desc: blocks do not import each other (only mcpgw may import authjwt)
-            - pkg: github.com/caygnus/snipple/server/pkg/mcpgw
+            - pkg: github.com/omkar273/snipple/server/pkg/mcpgw
               desc: blocks do not import each other (only mcpgw may import authjwt)
-            - pkg: github.com/caygnus/snipple/server/pkg/sources
+            - pkg: github.com/omkar273/snipple/server/pkg/sources
               desc: blocks do not import each other (only mcpgw may import authjwt)
-            - pkg: github.com/caygnus/snipple/server/pkg/ai
+            - pkg: github.com/omkar273/snipple/server/pkg/ai
               desc: blocks do not import each other (only mcpgw may import authjwt)
-            - pkg: github.com/caygnus/snipple/server/pkg/hybridsearch
+            - pkg: github.com/omkar273/snipple/server/pkg/hybridsearch
               desc: blocks do not import each other (only mcpgw may import authjwt)
-            - pkg: github.com/caygnus/snipple/server/pkg/notifications
+            - pkg: github.com/omkar273/snipple/server/pkg/notifications
               desc: blocks do not import each other (only mcpgw may import authjwt)
-            - pkg: github.com/caygnus/snipple/server/pkg/payments
+            - pkg: github.com/omkar273/snipple/server/pkg/payments
               desc: blocks do not import each other (only mcpgw may import authjwt)
-            - pkg: github.com/caygnus/snipple/server/pkg/media
+            - pkg: github.com/omkar273/snipple/server/pkg/media
               desc: blocks do not import each other (only mcpgw may import authjwt)
         block-sources:
           files: ["**/pkg/sources/**"]
           deny:
-            - pkg: github.com/caygnus/snipple/server/pkg/authjwt
+            - pkg: github.com/omkar273/snipple/server/pkg/authjwt
               desc: blocks do not import each other (only mcpgw may import authjwt)
-            - pkg: github.com/caygnus/snipple/server/pkg/mcpgw
+            - pkg: github.com/omkar273/snipple/server/pkg/mcpgw
               desc: blocks do not import each other (only mcpgw may import authjwt)
-            - pkg: github.com/caygnus/snipple/server/pkg/fetch
+            - pkg: github.com/omkar273/snipple/server/pkg/fetch
               desc: blocks do not import each other (only mcpgw may import authjwt)
-            - pkg: github.com/caygnus/snipple/server/pkg/ai
+            - pkg: github.com/omkar273/snipple/server/pkg/ai
               desc: blocks do not import each other (only mcpgw may import authjwt)
-            - pkg: github.com/caygnus/snipple/server/pkg/hybridsearch
+            - pkg: github.com/omkar273/snipple/server/pkg/hybridsearch
               desc: blocks do not import each other (only mcpgw may import authjwt)
-            - pkg: github.com/caygnus/snipple/server/pkg/notifications
+            - pkg: github.com/omkar273/snipple/server/pkg/notifications
               desc: blocks do not import each other (only mcpgw may import authjwt)
-            - pkg: github.com/caygnus/snipple/server/pkg/payments
+            - pkg: github.com/omkar273/snipple/server/pkg/payments
               desc: blocks do not import each other (only mcpgw may import authjwt)
-            - pkg: github.com/caygnus/snipple/server/pkg/media
+            - pkg: github.com/omkar273/snipple/server/pkg/media
               desc: blocks do not import each other (only mcpgw may import authjwt)
         block-ai:
           files: ["**/pkg/ai/**"]
           deny:
-            - pkg: github.com/caygnus/snipple/server/pkg/authjwt
+            - pkg: github.com/omkar273/snipple/server/pkg/authjwt
               desc: blocks do not import each other (only mcpgw may import authjwt)
-            - pkg: github.com/caygnus/snipple/server/pkg/mcpgw
+            - pkg: github.com/omkar273/snipple/server/pkg/mcpgw
               desc: blocks do not import each other (only mcpgw may import authjwt)
-            - pkg: github.com/caygnus/snipple/server/pkg/fetch
+            - pkg: github.com/omkar273/snipple/server/pkg/fetch
               desc: blocks do not import each other (only mcpgw may import authjwt)
-            - pkg: github.com/caygnus/snipple/server/pkg/sources
+            - pkg: github.com/omkar273/snipple/server/pkg/sources
               desc: blocks do not import each other (only mcpgw may import authjwt)
-            - pkg: github.com/caygnus/snipple/server/pkg/hybridsearch
+            - pkg: github.com/omkar273/snipple/server/pkg/hybridsearch
               desc: blocks do not import each other (only mcpgw may import authjwt)
-            - pkg: github.com/caygnus/snipple/server/pkg/notifications
+            - pkg: github.com/omkar273/snipple/server/pkg/notifications
               desc: blocks do not import each other (only mcpgw may import authjwt)
-            - pkg: github.com/caygnus/snipple/server/pkg/payments
+            - pkg: github.com/omkar273/snipple/server/pkg/payments
               desc: blocks do not import each other (only mcpgw may import authjwt)
-            - pkg: github.com/caygnus/snipple/server/pkg/media
+            - pkg: github.com/omkar273/snipple/server/pkg/media
               desc: blocks do not import each other (only mcpgw may import authjwt)
         block-hybridsearch:
           files: ["**/pkg/hybridsearch/**"]
           deny:
-            - pkg: github.com/caygnus/snipple/server/pkg/authjwt
+            - pkg: github.com/omkar273/snipple/server/pkg/authjwt
               desc: blocks do not import each other (only mcpgw may import authjwt)
-            - pkg: github.com/caygnus/snipple/server/pkg/mcpgw
+            - pkg: github.com/omkar273/snipple/server/pkg/mcpgw
               desc: blocks do not import each other (only mcpgw may import authjwt)
-            - pkg: github.com/caygnus/snipple/server/pkg/fetch
+            - pkg: github.com/omkar273/snipple/server/pkg/fetch
               desc: blocks do not import each other (only mcpgw may import authjwt)
-            - pkg: github.com/caygnus/snipple/server/pkg/sources
+            - pkg: github.com/omkar273/snipple/server/pkg/sources
               desc: blocks do not import each other (only mcpgw may import authjwt)
-            - pkg: github.com/caygnus/snipple/server/pkg/ai
+            - pkg: github.com/omkar273/snipple/server/pkg/ai
               desc: blocks do not import each other (only mcpgw may import authjwt)
-            - pkg: github.com/caygnus/snipple/server/pkg/notifications
+            - pkg: github.com/omkar273/snipple/server/pkg/notifications
               desc: blocks do not import each other (only mcpgw may import authjwt)
-            - pkg: github.com/caygnus/snipple/server/pkg/payments
+            - pkg: github.com/omkar273/snipple/server/pkg/payments
               desc: blocks do not import each other (only mcpgw may import authjwt)
-            - pkg: github.com/caygnus/snipple/server/pkg/media
+            - pkg: github.com/omkar273/snipple/server/pkg/media
               desc: blocks do not import each other (only mcpgw may import authjwt)
         block-notifications:
           files: ["**/pkg/notifications/**"]
           deny:
-            - pkg: github.com/caygnus/snipple/server/pkg/authjwt
+            - pkg: github.com/omkar273/snipple/server/pkg/authjwt
               desc: blocks do not import each other (only mcpgw may import authjwt)
-            - pkg: github.com/caygnus/snipple/server/pkg/mcpgw
+            - pkg: github.com/omkar273/snipple/server/pkg/mcpgw
               desc: blocks do not import each other (only mcpgw may import authjwt)
-            - pkg: github.com/caygnus/snipple/server/pkg/fetch
+            - pkg: github.com/omkar273/snipple/server/pkg/fetch
               desc: blocks do not import each other (only mcpgw may import authjwt)
-            - pkg: github.com/caygnus/snipple/server/pkg/sources
+            - pkg: github.com/omkar273/snipple/server/pkg/sources
               desc: blocks do not import each other (only mcpgw may import authjwt)
-            - pkg: github.com/caygnus/snipple/server/pkg/ai
+            - pkg: github.com/omkar273/snipple/server/pkg/ai
               desc: blocks do not import each other (only mcpgw may import authjwt)
-            - pkg: github.com/caygnus/snipple/server/pkg/hybridsearch
+            - pkg: github.com/omkar273/snipple/server/pkg/hybridsearch
               desc: blocks do not import each other (only mcpgw may import authjwt)
-            - pkg: github.com/caygnus/snipple/server/pkg/payments
+            - pkg: github.com/omkar273/snipple/server/pkg/payments
               desc: blocks do not import each other (only mcpgw may import authjwt)
-            - pkg: github.com/caygnus/snipple/server/pkg/media
+            - pkg: github.com/omkar273/snipple/server/pkg/media
               desc: blocks do not import each other (only mcpgw may import authjwt)
         block-payments:
           files: ["**/pkg/payments/**"]
           deny:
-            - pkg: github.com/caygnus/snipple/server/pkg/authjwt
+            - pkg: github.com/omkar273/snipple/server/pkg/authjwt
               desc: blocks do not import each other (only mcpgw may import authjwt)
-            - pkg: github.com/caygnus/snipple/server/pkg/mcpgw
+            - pkg: github.com/omkar273/snipple/server/pkg/mcpgw
               desc: blocks do not import each other (only mcpgw may import authjwt)
-            - pkg: github.com/caygnus/snipple/server/pkg/fetch
+            - pkg: github.com/omkar273/snipple/server/pkg/fetch
               desc: blocks do not import each other (only mcpgw may import authjwt)
-            - pkg: github.com/caygnus/snipple/server/pkg/sources
+            - pkg: github.com/omkar273/snipple/server/pkg/sources
               desc: blocks do not import each other (only mcpgw may import authjwt)
-            - pkg: github.com/caygnus/snipple/server/pkg/ai
+            - pkg: github.com/omkar273/snipple/server/pkg/ai
               desc: blocks do not import each other (only mcpgw may import authjwt)
-            - pkg: github.com/caygnus/snipple/server/pkg/hybridsearch
+            - pkg: github.com/omkar273/snipple/server/pkg/hybridsearch
               desc: blocks do not import each other (only mcpgw may import authjwt)
-            - pkg: github.com/caygnus/snipple/server/pkg/notifications
+            - pkg: github.com/omkar273/snipple/server/pkg/notifications
               desc: blocks do not import each other (only mcpgw may import authjwt)
-            - pkg: github.com/caygnus/snipple/server/pkg/media
+            - pkg: github.com/omkar273/snipple/server/pkg/media
               desc: blocks do not import each other (only mcpgw may import authjwt)
         block-media:
           files: ["**/pkg/media/**"]
           deny:
-            - pkg: github.com/caygnus/snipple/server/pkg/authjwt
+            - pkg: github.com/omkar273/snipple/server/pkg/authjwt
               desc: blocks do not import each other (only mcpgw may import authjwt)
-            - pkg: github.com/caygnus/snipple/server/pkg/mcpgw
+            - pkg: github.com/omkar273/snipple/server/pkg/mcpgw
               desc: blocks do not import each other (only mcpgw may import authjwt)
-            - pkg: github.com/caygnus/snipple/server/pkg/fetch
+            - pkg: github.com/omkar273/snipple/server/pkg/fetch
               desc: blocks do not import each other (only mcpgw may import authjwt)
-            - pkg: github.com/caygnus/snipple/server/pkg/sources
+            - pkg: github.com/omkar273/snipple/server/pkg/sources
               desc: blocks do not import each other (only mcpgw may import authjwt)
-            - pkg: github.com/caygnus/snipple/server/pkg/ai
+            - pkg: github.com/omkar273/snipple/server/pkg/ai
               desc: blocks do not import each other (only mcpgw may import authjwt)
-            - pkg: github.com/caygnus/snipple/server/pkg/hybridsearch
+            - pkg: github.com/omkar273/snipple/server/pkg/hybridsearch
               desc: blocks do not import each other (only mcpgw may import authjwt)
-            - pkg: github.com/caygnus/snipple/server/pkg/notifications
+            - pkg: github.com/omkar273/snipple/server/pkg/notifications
               desc: blocks do not import each other (only mcpgw may import authjwt)
-            - pkg: github.com/caygnus/snipple/server/pkg/payments
+            - pkg: github.com/omkar273/snipple/server/pkg/payments
               desc: blocks do not import each other (only mcpgw may import authjwt)
     errcheck:
       check-type-assertions: true
@@ -458,7 +458,7 @@ formatters:
     - goimports
   settings:
     goimports:
-      local-prefixes: [github.com/caygnus/snipple/server]
+      local-prefixes: [github.com/omkar273/snipple/server]
 issues:
   max-issues-per-linter: 0
   max-same-issues: 0

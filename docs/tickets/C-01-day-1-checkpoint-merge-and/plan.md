@@ -43,8 +43,8 @@ The checkpoint exists so the app and extension meet real endpoints on day 2 morn
      - `KAMAL_REGISTRY_PASSWORD`: a GitHub token with `read:packages`, for the VPS to pull from GHCR.
      - Everything else stays at its `.env.example` default. `ADMIN_PASSWORD` stays empty (C-04c), and so does `OPERATOR_TELEGRAM_CHAT_ID` (C-04c).
   4. Images: `SHA=$(git rev-parse HEAD)`. Log in with `echo $GHCR_TOKEN | docker login ghcr.io -u <github user> --password-stdin`, using a token with `write:packages`. Then build and push both images:
-     - `docker buildx build --platform linux/amd64 -f deploy/server.Dockerfile -t ghcr.io/caygnus/snipple-server:$SHA --push .`
-     - `docker buildx build --platform linux/amd64 -f deploy/fetcher.Dockerfile --target final -t ghcr.io/caygnus/snipple-fetcher:$SHA --push .`
+     - `docker buildx build --platform linux/amd64 -f deploy/server.Dockerfile -t ghcr.io/omkar273/snipple-server:$SHA --push .`
+     - `docker buildx build --platform linux/amd64 -f deploy/fetcher.Dockerfile --target final -t ghcr.io/omkar273/snipple-fetcher:$SHA --push .`
   5. `kamal setup --skip-push --version=$SHA`. This installs Docker and kamal-proxy, creates `fetchnet`, boots the `egress-proxy` accessory, then deploys. The pre-deploy hook runs `migrate` with the owner credentials.
   Record steps 1–5 in `deploy/README.md`, with these two follow-up commands:
   - "Manual deploy": step 4, then `kamal deploy --skip-push --version=$SHA`.

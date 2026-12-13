@@ -5,7 +5,7 @@ import (
 
 	"github.com/danielgtaylor/huma/v2"
 
-	ierr "github.com/caygnus/snipple/server/internal/errors"
+	ierr "github.com/omkar273/snipple/server/internal/errors"
 )
 
 const (

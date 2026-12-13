@@ -7,7 +7,7 @@ import (
 
 	"github.com/danielgtaylor/huma/v2"
 
-	"github.com/caygnus/snipple/server/internal/api/dto"
+	"github.com/omkar273/snipple/server/internal/api/dto"
 )
 
 type Handlers struct {

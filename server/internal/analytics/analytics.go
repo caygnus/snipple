@@ -12,8 +12,8 @@ import (
 	"github.com/posthog/posthog-go"
 	"go.uber.org/zap"
 
-	"github.com/caygnus/snipple/server/internal/config"
-	"github.com/caygnus/snipple/server/internal/reqctx"
+	"github.com/omkar273/snipple/server/internal/config"
+	"github.com/omkar273/snipple/server/internal/reqctx"
 )
 
 const optOutTTL = 5 * time.Minute

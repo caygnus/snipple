@@ -4,15 +4,15 @@ import (
 	"github.com/riverqueue/river"
 	"go.uber.org/fx"
 
-	"github.com/caygnus/snipple/server/internal/api"
-	"github.com/caygnus/snipple/server/internal/domain/ports"
-	"github.com/caygnus/snipple/server/internal/service"
-	"github.com/caygnus/snipple/server/internal/service/ai"
-	"github.com/caygnus/snipple/server/internal/service/billing"
-	"github.com/caygnus/snipple/server/internal/service/items"
-	"github.com/caygnus/snipple/server/internal/service/quota"
-	"github.com/caygnus/snipple/server/internal/service/search"
-	"github.com/caygnus/snipple/server/internal/service/telegram"
+	"github.com/omkar273/snipple/server/internal/api"
+	"github.com/omkar273/snipple/server/internal/domain/ports"
+	"github.com/omkar273/snipple/server/internal/service"
+	"github.com/omkar273/snipple/server/internal/service/ai"
+	"github.com/omkar273/snipple/server/internal/service/billing"
+	"github.com/omkar273/snipple/server/internal/service/items"
+	"github.com/omkar273/snipple/server/internal/service/quota"
+	"github.com/omkar273/snipple/server/internal/service/search"
+	"github.com/omkar273/snipple/server/internal/service/telegram"
 )
 
 func ServiceModule() fx.Option { //nolint:ireturn // fx modules are only available as fx.Option

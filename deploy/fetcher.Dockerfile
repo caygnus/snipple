@@ -11,4 +11,4 @@ CMD ["fetcher"]
 FROM base AS ssrf-gate
 
 FROM base AS final
-LABEL org.opencontainers.image.source="https://github.com/caygnus/snipple" org.opencontainers.image.licenses="AGPL-3.0-only"
+LABEL org.opencontainers.image.source="https://github.com/omkar273/snipple" org.opencontainers.image.licenses="AGPL-3.0-only"

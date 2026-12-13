@@ -25,7 +25,7 @@ Someone who arrives at `snipple.caygnus.com` from an ad, video or link should le
   - the three steps (journeys.md J14), copy from docs/brand/voice.md: 1 "Save in one tap": "Share any reel, TikTok, YouTube video or post to Snipple from your share menu."; 2 "It listens, so search finds what was said": "When you save something, Snipple listens to the video, not just the caption."; 3 "Find it by what you remember": "Type a scrap: a place, a dish, something someone said, roughly when you saved it.";
   - a "Get it on Google Play" button linking to `ServerConfig.play_url` (added to A-03), hidden when `play_url` is empty or absent;
   - a small "Sign in" link to `/sign-in`;
-  - an "Open source" footer (voice.md long description): "Open source" and "Anyone can read how Snipple works at github.com/caygnus/snipple.", with `github.com/caygnus/snipple` linking to `https://github.com/caygnus/snipple` (`rel="noopener noreferrer"`).
+  - an "Open source" footer (voice.md long description): "Open source" and "Anyone can read how Snipple works at github.com/omkar273/snipple.", with `github.com/omkar273/snipple` linking to `https://github.com/omkar273/snipple` (`rel="noopener noreferrer"`).
 - `view` `find` (a session) shows the app bar from L4B-04 and Find (`search-page.svelte` from L4B-05b).
 - `+page.ts` gets the runtime with `loadRuntime()` (L4B-03), so when it fails the root `+error.svelte` from L4B-04 shows the same full-page `Alert` with `errorMessage` and "Try again" as the `(app)` guard. No error markup in this route.
 - No third-party images or scripts.

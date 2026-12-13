@@ -6,8 +6,8 @@ import (
 
 	"go.uber.org/zap"
 
-	"github.com/caygnus/snipple/server/internal/config"
-	"github.com/caygnus/snipple/server/internal/db"
+	"github.com/omkar273/snipple/server/internal/config"
+	"github.com/omkar273/snipple/server/internal/db"
 )
 
 const migrateTimeout = 5 * time.Minute

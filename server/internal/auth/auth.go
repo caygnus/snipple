@@ -9,10 +9,10 @@ import (
 	"go.uber.org/fx"
 	"go.uber.org/zap"
 
-	"github.com/caygnus/snipple/server/internal/config"
-	domain "github.com/caygnus/snipple/server/internal/domain/auth"
-	ierr "github.com/caygnus/snipple/server/internal/errors"
-	"github.com/caygnus/snipple/server/pkg/authjwt"
+	"github.com/omkar273/snipple/server/internal/config"
+	domain "github.com/omkar273/snipple/server/internal/domain/auth"
+	ierr "github.com/omkar273/snipple/server/internal/errors"
+	"github.com/omkar273/snipple/server/pkg/authjwt"
 )
 
 type Kind int

@@ -3,19 +3,19 @@ package main
 import (
 	"go.uber.org/fx"
 
-	"github.com/caygnus/snipple/server/internal/app"
-	"github.com/caygnus/snipple/server/internal/config"
-	"github.com/caygnus/snipple/server/internal/service/fetcher"
-	aiblock "github.com/caygnus/snipple/server/pkg/ai"
-	"github.com/caygnus/snipple/server/pkg/authjwt"
-	fetchblock "github.com/caygnus/snipple/server/pkg/fetch"
-	"github.com/caygnus/snipple/server/pkg/hybridsearch"
-	"github.com/caygnus/snipple/server/pkg/mcpgw"
-	"github.com/caygnus/snipple/server/pkg/media"
-	"github.com/caygnus/snipple/server/pkg/notifications/fcm"
-	telegramblock "github.com/caygnus/snipple/server/pkg/notifications/telegram"
-	"github.com/caygnus/snipple/server/pkg/payments"
-	"github.com/caygnus/snipple/server/pkg/sources/builtin"
+	"github.com/omkar273/snipple/server/internal/app"
+	"github.com/omkar273/snipple/server/internal/config"
+	"github.com/omkar273/snipple/server/internal/service/fetcher"
+	aiblock "github.com/omkar273/snipple/server/pkg/ai"
+	"github.com/omkar273/snipple/server/pkg/authjwt"
+	fetchblock "github.com/omkar273/snipple/server/pkg/fetch"
+	"github.com/omkar273/snipple/server/pkg/hybridsearch"
+	"github.com/omkar273/snipple/server/pkg/mcpgw"
+	"github.com/omkar273/snipple/server/pkg/media"
+	"github.com/omkar273/snipple/server/pkg/notifications/fcm"
+	telegramblock "github.com/omkar273/snipple/server/pkg/notifications/telegram"
+	"github.com/omkar273/snipple/server/pkg/payments"
+	"github.com/omkar273/snipple/server/pkg/sources/builtin"
 )
 
 func blockModules() []fx.Option {

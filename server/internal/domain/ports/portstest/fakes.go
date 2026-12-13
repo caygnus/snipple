@@ -10,9 +10,9 @@ import (
 	"github.com/google/uuid"
 	"github.com/samber/lo"
 
-	"github.com/caygnus/snipple/server/internal/domain/items"
-	"github.com/caygnus/snipple/server/internal/domain/ports"
-	"github.com/caygnus/snipple/server/internal/types"
+	"github.com/omkar273/snipple/server/internal/domain/items"
+	"github.com/omkar273/snipple/server/internal/domain/ports"
+	"github.com/omkar273/snipple/server/internal/types"
 )
 
 const embedDims = 1024

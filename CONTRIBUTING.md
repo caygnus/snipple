@@ -2,7 +2,7 @@
 
 | Where | Best for |
 |---|---|
-| [Issues](https://github.com/caygnus/snipple/issues) | Bugs, ideas, and telling us which app you save from most |
+| [Issues](https://github.com/omkar273/snipple/issues) | Bugs, ideas, and telling us which app you save from most |
 | [docs/tickets/](docs/tickets/README.md) | The board: every piece of work, what it waits for, and when it's done |
 | [docs/brand/](docs/brand/README.md) | Voice, palette, type, logo and components; every screen follows it |
 

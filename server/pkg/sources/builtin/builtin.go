@@ -3,14 +3,14 @@ package builtin
 import (
 	"go.uber.org/fx"
 
-	"github.com/caygnus/snipple/server/pkg/sources"
-	"github.com/caygnus/snipple/server/pkg/sources/instagram"
-	"github.com/caygnus/snipple/server/pkg/sources/linkedin"
-	"github.com/caygnus/snipple/server/pkg/sources/reddit"
-	"github.com/caygnus/snipple/server/pkg/sources/tiktok"
-	"github.com/caygnus/snipple/server/pkg/sources/web"
-	"github.com/caygnus/snipple/server/pkg/sources/x"
-	"github.com/caygnus/snipple/server/pkg/sources/youtube"
+	"github.com/omkar273/snipple/server/pkg/sources"
+	"github.com/omkar273/snipple/server/pkg/sources/instagram"
+	"github.com/omkar273/snipple/server/pkg/sources/linkedin"
+	"github.com/omkar273/snipple/server/pkg/sources/reddit"
+	"github.com/omkar273/snipple/server/pkg/sources/tiktok"
+	"github.com/omkar273/snipple/server/pkg/sources/web"
+	"github.com/omkar273/snipple/server/pkg/sources/x"
+	"github.com/omkar273/snipple/server/pkg/sources/youtube"
 )
 
 func New(cfg sources.Config) *sources.Registry {

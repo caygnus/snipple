@@ -101,5 +101,5 @@ Evidence: `docs/research/consumer-positioning.md`, `docs/research/consumer-growt
 - **Known risk:** Urban Dictionary lists "snipples" as crude slang. Obscure; accepted.
 - **Rejected along the way:** Engram (crowded, trademarks), Snipmind (live competitor, SnipMind Chrome extension), Keepsie (registered trademark, baby product), Scrollnest (backup: "scroll" apps on Play are anti-doomscrolling).
 - **Home:** `snipple.caygnus.com` (subdomain of the Caygnus domain, decided 2026-12-13), so no domain purchase is needed now. Android applicationId follows it: `com.caygnus.snipple`.
-- **Repo:** moved to `github.com/caygnus/snipple` (public) on 2026-12-13; the old omkar273/savebench URL redirects.
+- **Repo:** `github.com/omkar273/snipple` (public). It moved to `caygnus/snipple` on 2026-12-13 and back to `omkar273/snipple` on 2026-12-14; the old `omkar273/savebench` and `caygnus/snipple` URLs redirect.
 - **Not yet done:** claim social handles, official USPTO/Play search; optionally register snipple.app / getsnipple.com later to protect the name.

@@ -7,7 +7,7 @@ RUN cd server && CGO_ENABLED=0 go build -trimpath -ldflags "-s -w" -o /snipple .
 RUN mkdir -p /out/media/tmp && chown -R 65532:65532 /out/media
 
 FROM gcr.io/distroless/static-debian12:nonroot
-LABEL org.opencontainers.image.source="https://github.com/caygnus/snipple" org.opencontainers.image.licenses="AGPL-3.0-only"
+LABEL org.opencontainers.image.source="https://github.com/omkar273/snipple" org.opencontainers.image.licenses="AGPL-3.0-only"
 COPY --from=build /snipple /snipple
 COPY --from=build --chown=65532:65532 /out/media /media
 ENTRYPOINT ["/snipple"]

@@ -3,7 +3,7 @@ package dto
 import (
 	"github.com/danielgtaylor/huma/v2"
 
-	"github.com/caygnus/snipple/server/internal/types"
+	"github.com/omkar273/snipple/server/internal/types"
 )
 
 type Kind interface{ Prefix() string }

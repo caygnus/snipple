@@ -8,7 +8,7 @@ import (
 
 	"go.uber.org/zap"
 
-	"github.com/caygnus/snipple/server/internal/reqctx"
+	"github.com/omkar273/snipple/server/internal/reqctx"
 )
 
 const requestIDHeader = "X-Request-ID"

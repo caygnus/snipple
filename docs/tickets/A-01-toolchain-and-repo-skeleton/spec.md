@@ -22,7 +22,7 @@ The team gets one pinned toolchain and one repo layout, copied from kip, so ever
 - Two placeholder workspaces so Phase A builds and filters resolve before the client lanes start: `apps/web/package.json` (name `web`, one script `build` that writes `build/index.html`, so the server image builds in Phase A; L4B-02 replaces it) and `apps/android/package.json` (`{"name": "android", "private": true}`, no scripts, so `--filter='!android'` names a real package; L4A-01 replaces it).
 - `lint` and `ci` run turbo with `--filter='!android'`: push CI never runs Gradle.
 - `turbo.json` with tasks `build`, `check-types`, `test`, `dev`, `gen`; oxlint and oxfmt config from kip without the Svelte/Drizzle/Hono plugins.
-- `server/go.mod` with module `github.com/caygnus/snipple/server` and sqlc as a `tool`; `server/package.json` (name `server`) scripts `dev`, `check-types`, `test`, `gen`. `gen` is not expected to pass until A-03 adds the `openapi` mode (A-05 adds sqlc to it).
+- `server/go.mod` with module `github.com/omkar273/snipple/server` and sqlc as a `tool`; `server/package.json` (name `server`) scripts `dev`, `check-types`, `test`, `gen`. `gen` is not expected to pass until A-03 adds the `openapi` mode (A-05 adds sqlc to it).
 - `server/.golangci.yaml` with `depguard`: `pkg/**` may not import `internal`; one block may not import another, except `pkg/mcpgw` → `pkg/authjwt`.
 - `server/cmd/snipple/main.go` that prints usage.
 - `supabase init`, plus a committed local-only ES256 signing key in `supabase/signing_keys.json`.

@@ -51,7 +51,7 @@ x-app-env: &app-env
   - TMPDIR=/media/tmp
 
 x-server: &server
-  image: ghcr.io/caygnus/snipple-server
+  image: ghcr.io/omkar273/snipple-server
   build:
     context: ..
     dockerfile: deploy/server.Dockerfile
@@ -100,7 +100,7 @@ services:
         limits: { cpus: "1", memory: 768M }
 
   fetcher:
-    image: ghcr.io/caygnus/snipple-fetcher
+    image: ghcr.io/omkar273/snipple-fetcher
     build:
       context: ..
       dockerfile: deploy/fetcher.Dockerfile
@@ -126,7 +126,7 @@ services:
         limits: { cpus: "2", memory: 1G }
 
   egress-proxy:
-    image: ghcr.io/caygnus/snipple-egress-proxy
+    image: ghcr.io/omkar273/snipple-egress-proxy
     build: ./egress-proxy
     restart: unless-stopped
     logging: *logging

@@ -10,4 +10,4 @@ ssh "$DEPLOY_USER@$DEPLOY_HOST" '
 
 exec infisical run --env=prod --projectId="$INFISICAL_PROJECT_ID" -- \
   docker run --rm -e SNIPPLE_MIGRATE_DATABASE_URL -e SNIPPLE_APP_RW_PASSWORD \
-  "ghcr.io/caygnus/snipple-server:$KAMAL_VERSION" migrate
+  "ghcr.io/omkar273/snipple-server:$KAMAL_VERSION" migrate

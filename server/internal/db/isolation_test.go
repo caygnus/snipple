@@ -18,9 +18,9 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/caygnus/snipple/server/internal/db"
-	"github.com/caygnus/snipple/server/internal/testdb"
-	"github.com/caygnus/snipple/server/internal/types"
+	"github.com/omkar273/snipple/server/internal/db"
+	"github.com/omkar273/snipple/server/internal/testdb"
+	"github.com/omkar273/snipple/server/internal/types"
 )
 
 const (

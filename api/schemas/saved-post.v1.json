@@ -243,7 +243,7 @@
       "type": "object"
     }
   },
-  "$id": "https://github.com/caygnus/snipple/blob/main/api/schemas/saved-post.v1.json",
+  "$id": "https://github.com/omkar273/snipple/blob/main/api/schemas/saved-post.v1.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
   "properties": {

@@ -4,7 +4,7 @@ import (
 	"net/url"
 	"testing"
 
-	"github.com/caygnus/snipple/server/pkg/sources/instagram"
+	"github.com/omkar273/snipple/server/pkg/sources/instagram"
 )
 
 func TestAdapter(t *testing.T) {

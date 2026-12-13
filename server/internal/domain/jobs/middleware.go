@@ -13,7 +13,7 @@ import (
 	"github.com/riverqueue/river/rivertype"
 	"go.uber.org/zap"
 
-	"github.com/caygnus/snipple/server/internal/analytics"
+	"github.com/omkar273/snipple/server/internal/analytics"
 )
 
 const (

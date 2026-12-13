@@ -13,12 +13,12 @@ import (
 	"go.uber.org/zap"
 	"go.uber.org/zap/zaptest/observer"
 
-	"github.com/caygnus/snipple/server/internal/analytics"
-	"github.com/caygnus/snipple/server/internal/api"
-	"github.com/caygnus/snipple/server/internal/api/dto"
-	ierr "github.com/caygnus/snipple/server/internal/errors"
-	"github.com/caygnus/snipple/server/internal/reqctx"
-	"github.com/caygnus/snipple/server/internal/types"
+	"github.com/omkar273/snipple/server/internal/analytics"
+	"github.com/omkar273/snipple/server/internal/api"
+	"github.com/omkar273/snipple/server/internal/api/dto"
+	ierr "github.com/omkar273/snipple/server/internal/errors"
+	"github.com/omkar273/snipple/server/internal/reqctx"
+	"github.com/omkar273/snipple/server/internal/types"
 )
 
 var errDB = errors.New("db password=x")

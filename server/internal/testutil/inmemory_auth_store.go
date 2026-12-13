@@ -5,8 +5,8 @@ import (
 
 	"github.com/google/uuid"
 
-	domain "github.com/caygnus/snipple/server/internal/domain/auth"
-	ierr "github.com/caygnus/snipple/server/internal/errors"
+	domain "github.com/omkar273/snipple/server/internal/domain/auth"
+	ierr "github.com/omkar273/snipple/server/internal/errors"
 )
 
 type InMemoryAuthRepository struct {

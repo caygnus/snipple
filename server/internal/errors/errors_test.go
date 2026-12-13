@@ -8,7 +8,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	ierr "github.com/caygnus/snipple/server/internal/errors"
+	ierr "github.com/omkar273/snipple/server/internal/errors"
 )
 
 var errDB = errors.New("db password=x")
