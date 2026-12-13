@@ -7,6 +7,7 @@ import (
 
 	"github.com/omkar273/snipple/server/internal/api"
 	"github.com/omkar273/snipple/server/internal/api/dto"
+	v1 "github.com/omkar273/snipple/server/internal/api/v1"
 	"github.com/omkar273/snipple/server/internal/auth"
 	"github.com/omkar273/snipple/server/internal/domain/items"
 	"github.com/omkar273/snipple/server/internal/domain/ports"
@@ -32,19 +33,10 @@ func search(s ports.Searcher) func(context.Context, *dto.SearchInput) (*dto.Sear
 		out.Body = dto.SearchResponse{
 			ModeUsed: res.ModeUsed, FellBackToKeyword: res.FellBackToKeyword,
 			Results: lo.Map(res.Items, func(c items.Card, i int) dto.SearchResult {
-				return dto.SearchResult{Item: card(c), Score: res.Scores[i]}
+				return dto.SearchResult{Item: v1.ItemCard(c), Score: res.Scores[i]}
 			}),
 		}
 
 		return out, nil
-	}
-}
-
-func card(c items.Card) dto.ItemCard {
-	return dto.ItemCard{
-		ID: dto.ItemID(c.ID), URL: c.URL, Platform: c.Platform, Kind: c.Kind, Author: c.Author, SavedAt: c.SavedAt,
-		OpenedAt: c.OpenedAt, Title: c.Title, Summary: c.Summary, Tags: lo.Ternary(c.Tags == nil, []string{}, c.Tags),
-		ThumbnailURL: c.ThumbnailURL, Sensitive: c.Sensitive, Status: c.Status, Depth: c.Depth, Note: c.Note,
-		SourceGoneAt: c.SourceGoneAt,
 	}
 }

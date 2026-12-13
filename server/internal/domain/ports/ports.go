@@ -92,6 +92,7 @@ type SaveRequest struct {
 type SaveResult struct {
 	ItemID              string
 	Duplicate, Requeued bool
+	Restored            bool
 	Status, Title       string
 }
 
