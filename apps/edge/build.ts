@@ -40,11 +40,20 @@ if (androidCert) {
 // adapter-static's pages start the app with an inline script; the CSP allows exactly those by hash.
 const scriptHashes = new Set<string>();
 for await (const file of new Glob("**/*.html").scan("dist/app")) {
-  const html = await Bun.file(`dist/app/${file}`).text();
-  for (const [, body = ""] of html.matchAll(/<script>([\s\S]*?)<\/script>/g))
-    scriptHashes.add(
-      `'sha256-${new Bun.CryptoHasher("sha256").update(body).digest("base64")}'`,
-    );
+  let body = "";
+  await new HTMLRewriter()
+    .on("script:not([src])", {
+      text(chunk) {
+        body += chunk.text;
+        if (!chunk.lastInTextNode) return;
+        scriptHashes.add(
+          `'sha256-${new Bun.CryptoHasher("sha256").update(body).digest("base64")}'`,
+        );
+        body = "";
+      },
+    })
+    .transform(new Response(await Bun.file(`dist/app/${file}`).text()))
+    .text();
 }
 
 const csp = [
