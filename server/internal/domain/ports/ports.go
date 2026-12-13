@@ -83,7 +83,7 @@ type Searcher interface {
 	Related(ctx context.Context, userID uuid.UUID, itemID string, n int) ([]items.Card, error)
 }
 
-// Note is for callers that build no SavedPost note, and wins over Post.Note.
+// Overrides Post.Note when set, for callers that build no SavedPost note.
 type SaveRequest struct {
 	Post         sources.SavedPost
 	Source       string // app, extension or telegram
