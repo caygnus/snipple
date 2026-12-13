@@ -4,7 +4,6 @@ import "fmt"
 
 const webSlug = "web"
 
-// Normalize fills Platform (and ExternalID when empty) from the URL. A given unknown slug is kept with web's rules.
 func Normalize(p SavedPost, r *Registry) (SavedPost, Ref, error) {
 	if p.Platform != "" && !validSlug(p.Platform) {
 		return p, Ref{}, fmt.Errorf("%w: %q", ErrInvalidPlatform, p.Platform)
@@ -40,7 +39,6 @@ func Normalize(p SavedPost, r *Registry) (SavedPost, Ref, error) {
 	return p, ref, nil
 }
 
-// validSlug reports whether s matches ^[a-z0-9][a-z0-9-]{0,39}$.
 func validSlug(s string) bool {
 	if s == "" || len(s) > 40 {
 		return false

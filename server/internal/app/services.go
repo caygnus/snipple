@@ -15,8 +15,6 @@ import (
 	"github.com/caygnus/snipple/server/internal/service/telegram"
 )
 
-// ServiceModule is the one list of every service and of what the HTTP and worker modes mount. A lane adds
-// its service constructor here, and its handlers, routes, workers and jobs to the provide functions below.
 func ServiceModule() fx.Option { //nolint:ireturn // fx modules are only available as fx.Option
 	return fx.Module("services", fx.Provide(
 		service.NewParams,
@@ -36,17 +34,12 @@ func ServiceModule() fx.Option { //nolint:ireturn // fx modules are only availab
 	))
 }
 
-// provideHandlers is every lane's operations; api.Merge fails if two lanes set one.
 func provideHandlers() []api.Handlers { return nil }
 
-// provideRoutes is the plain http.Handlers mounted on the shared mux.
 func provideRoutes() []Route { return nil }
 
-// provideWorkers is every lane's River workers.
 func provideWorkers() []WorkerReg { return nil }
 
-// providePeriodic is every lane's periodic jobs.
 func providePeriodic() []*river.PeriodicJob { return nil }
 
-// provideBackground is the services that start and stop with the app.
 func provideBackground() []Background { return nil }

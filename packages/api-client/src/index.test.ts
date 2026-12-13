@@ -1,13 +1,11 @@
 import { expect, test } from "vitest";
 import { createApiClient } from "./index";
 
-/** Resolves on the next tick, like a real token store. */
 const later = async <T>(value: T): Promise<T> => {
   await Promise.resolve();
   return value;
 };
 
-/** A token getter that resolves on a later tick, like a real token store. */
 const token = (value: string | null) => async (): Promise<string | null> =>
   later(value);
 

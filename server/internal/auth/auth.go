@@ -1,5 +1,3 @@
-// Package auth turns a bearer token into a user: app session tokens for the REST API,
-// MCP OAuth tokens for /mcp, and nothing else is accepted by either.
 package auth
 
 import (
@@ -17,20 +15,15 @@ import (
 	"github.com/caygnus/snipple/server/pkg/authjwt"
 )
 
-// Kind says which tokens an entry point accepts.
 type Kind int
 
 const (
-	// KindApp is a session token of the app, extension or web client: it has no client_id claim.
 	KindApp Kind = iota
-	// KindMCP is an OAuth access token given to an AI client: it has one.
 	KindMCP
 )
 
-// ClientIDClaim is the OAuth client claim; the S1 spike confirms its name.
 const ClientIDClaim = "client_id"
 
-// Verifier checks bearer tokens and makes sure the user has an app.users row.
 type Verifier struct {
 	jwt       *authjwt.Verifier
 	users     domain.Repository
@@ -39,7 +32,6 @@ type Verifier struct {
 	publicURL string
 }
 
-// JWTConfig is the block's config for the Supabase project.
 func JWTConfig(cfg *config.Configuration) authjwt.Config {
 	base := cfg.Supabase.URL + "/auth/v1"
 
@@ -48,7 +40,6 @@ func JWTConfig(cfg *config.Configuration) authjwt.Config {
 	}
 }
 
-// NewVerifier builds the verifier; its JWKS refresh stops with the app.
 func NewVerifier(lc fx.Lifecycle, cfg *config.Configuration, users domain.Repository, logger *zap.Logger) (*Verifier, error) {
 	ctx, cancel := context.WithCancel(context.Background()) //nolint:forbidigo // the cache outlives start-up and stops with the app
 	lc.Append(fx.Hook{OnStop: func(context.Context) error {
@@ -67,8 +58,6 @@ func NewVerifier(lc fx.Lifecycle, cfg *config.Configuration, users domain.Reposi
 	return &Verifier{jwt: jwt, users: users, logger: logger, publicURL: cfg.Server.PublicURL}, nil
 }
 
-// Verify returns the user a bearer token belongs to, creating their app.users row on first sight.
-// Any failure is a classified error: unauthorized, or account_deleted for a user that is gone.
 func (v *Verifier) Verify(ctx context.Context, bearer string, kind Kind) (uuid.UUID, error) {
 	id, _, err := v.verify(ctx, bearer, kind)
 
@@ -97,7 +86,6 @@ func (v *Verifier) verify(ctx context.Context, bearer string, kind Kind) (uuid.U
 	return userID, claims.ClientID, nil
 }
 
-// ensureUser creates the user once per verifier; a deleted account comes back as account_deleted.
 func (v *Verifier) ensureUser(ctx context.Context, userID uuid.UUID, email string) error {
 	if _, ok := v.seen.Load(userID); ok {
 		return nil
@@ -112,7 +100,6 @@ func (v *Verifier) ensureUser(ctx context.Context, userID uuid.UUID, email strin
 	return nil
 }
 
-// Forget drops a user from the verifier's cache, so their next request checks the account again.
 func (v *Verifier) Forget(userID uuid.UUID) { v.seen.Delete(userID) }
 
 type (
@@ -120,12 +107,10 @@ type (
 	clientKey struct{}
 )
 
-// WithUserID returns ctx carrying the user id (tests and workers).
 func WithUserID(ctx context.Context, id uuid.UUID) context.Context {
 	return context.WithValue(ctx, userKey{}, id)
 }
 
-// UserID is the authenticated user; it panics outside the auth middleware, which is a wiring bug.
 func UserID(ctx context.Context) uuid.UUID {
 	id, ok := ctx.Value(userKey{}).(uuid.UUID)
 	if !ok {
@@ -135,7 +120,6 @@ func UserID(ctx context.Context) uuid.UUID {
 	return id
 }
 
-// ClientID is the OAuth client of an MCP token, or "".
 func ClientID(ctx context.Context) string {
 	id, _ := ctx.Value(clientKey{}).(string)
 

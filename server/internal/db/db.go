@@ -10,7 +10,6 @@ import (
 	pgxvec "github.com/pgvector/pgvector-go/pgx"
 )
 
-// Open returns a pool whose connections know the pgvector types.
 func Open(ctx context.Context, url string) (*pgxpool.Pool, error) {
 	cfg, err := pgxpool.ParseConfig(url)
 	if err != nil {

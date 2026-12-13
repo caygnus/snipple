@@ -4,10 +4,6 @@ import type { components, paths } from "./schema";
 export type { components, paths };
 export type Schemas = components["schemas"];
 
-/**
- * The typed API client. `getAccessToken` runs per request; Authorization is
- * added only when it returns a token. `fetch` is for tests.
- */
 export const createApiClient = (
   baseUrl: string,
   getAccessToken: () => Promise<string | null>,

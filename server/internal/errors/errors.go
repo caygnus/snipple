@@ -1,5 +1,3 @@
-// Package errors is the only place API error codes are defined. Every service and
-// repository returns an *Error built from a Code; one middleware turns it into the response.
 package errors //nolint:revive // imported as ierr, as Flexprice does
 
 import (
@@ -18,12 +16,10 @@ type Code struct {
 
 func (c Code) String() string { return c.name }
 
-// Status is the HTTP status this code answers with.
 func (c Code) Status() int { return c.status }
 
 //nolint:gochecknoglobals // the closed registry of codes
 var (
-	// Generic codes: also what Huma's own errors get, by status.
 	CodeBadRequest         = Code{"bad_request", http.StatusBadRequest}
 	CodeUnauthorized       = Code{"unauthorized", http.StatusUnauthorized}
 	CodeForbidden          = Code{"forbidden", http.StatusForbidden}
@@ -38,7 +34,6 @@ var (
 	CodeNotImplemented     = Code{"not_implemented", http.StatusNotImplemented}
 	CodeServiceUnavailable = Code{"service_unavailable", http.StatusServiceUnavailable}
 
-	// Specific codes clients branch on (A-03 operation table).
 	CodeAccountDeleted     = Code{"account_deleted", http.StatusUnauthorized}
 	CodeBadURL             = Code{"bad_url", http.StatusBadRequest}
 	CodeBadCursor          = Code{"bad_cursor", http.StatusBadRequest}
@@ -64,7 +59,6 @@ var (
 	CodeUpstreamFailed     = Code{"upstream_failed", http.StatusBadGateway}
 )
 
-// ForStatus is the generic code for a status that carries no specific one, such as Huma's own errors.
 func ForStatus(status int) Code {
 	for _, c := range []Code{
 		CodeBadRequest, CodeUnauthorized, CodeForbidden, CodeNotFound, CodeMethodNotAllowed, CodeConflict,
@@ -83,8 +77,6 @@ func ForStatus(status int) Code {
 	return CodeBadRequest
 }
 
-// Error is what services and repositories return. Hint is the only text a client sees;
-// the cause is for logs.
 type Error struct {
 	Code    Code
 	Hint    string
@@ -92,13 +84,10 @@ type Error struct {
 	Err     error
 }
 
-// New is an error with a code and a client-facing hint.
 func New(code Code, hint string) *Error { return &Error{Code: code, Hint: hint} }
 
-// Wrap keeps err as the cause, so errors.Is and errors.As still see it.
 func Wrap(err error, code Code, hint string) *Error { return &Error{Code: code, Hint: hint, Err: err} }
 
-// WithDetails adds structured details a client may use, such as the field at fault.
 func (e *Error) WithDetails(details map[string]any) *Error {
 	e.Details = details
 
@@ -115,7 +104,6 @@ func (e *Error) Error() string {
 
 func (e *Error) Unwrap() error { return e.Err }
 
-// CodeOf is the code of the first *Error in err's chain, or CodeInternal when there is none.
 func CodeOf(err error) Code {
 	if e, ok := errors.AsType[*Error](err); ok {
 		return e.Code
@@ -124,10 +112,8 @@ func CodeOf(err error) Code {
 	return CodeInternal
 }
 
-// Is reports whether err carries code.
 func Is(err error, code Code) bool { return CodeOf(err) == code }
 
-// APIError is every error body: {status, code, message, errors}.
 type APIError struct {
 	Status  int      `json:"status"`
 	Code    string   `json:"code"`
@@ -135,7 +121,6 @@ type APIError struct {
 	Errors  []Detail `json:"errors,omitempty"`
 }
 
-// Detail is one field-level problem, as Huma reports validation failures.
 type Detail struct {
 	Message  string `json:"message,omitempty"`
 	Location string `json:"location,omitempty"`
@@ -145,11 +130,8 @@ type Detail struct {
 func (r *APIError) Error() string  { return r.Message }
 func (r *APIError) GetStatus() int { return r.Status }
 
-// genericInternal is the body of an error nobody classified.
 const genericInternal = "internal error"
 
-// Respond is the one place an error becomes a response. An *Error keeps its code and
-// hint; anything else, and any hint of an unclassified error, becomes a generic 500.
 func Respond(err error) *APIError {
 	e, ok := errors.AsType[*Error](err)
 	if !ok {

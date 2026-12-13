@@ -40,7 +40,6 @@ func UseErrorShape(an *analytics.Client, logger *zap.Logger) {
 	}
 }
 
-// newError is Huma's own errors (validation, routing): the generic code for the status.
 func newError(status int, msg string, errs ...error) huma.StatusError { //nolint:ireturn // the signature of huma.NewError
 	if status >= http.StatusInternalServerError {
 		return ierr.Respond(nil)
@@ -75,7 +74,6 @@ func reportFailure(ctx huma.Context, an *analytics.Client, logger *zap.Logger, c
 	}
 }
 
-// goType names the innermost error by its Go type, never by its text.
 func goType(err error) string {
 	for inner := errors.Unwrap(err); inner != nil; inner = errors.Unwrap(err) {
 		err = inner

@@ -16,7 +16,6 @@ import (
 
 const readHeaderTimeout = 5 * time.Second
 
-// ServerModule is the fetcher mode's internal HTTP service on FETCHER_PORT; Phase A serves only /healthz.
 func ServerModule() fx.Option { //nolint:ireturn // fx modules are only available as fx.Option
 	return fx.Module("fetcher-server", fx.Invoke(serve))
 }

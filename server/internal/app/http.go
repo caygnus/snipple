@@ -32,7 +32,6 @@ const (
 	idleTimeout       = 60 * time.Second
 )
 
-// HTTPModule is the api mode's server: the Huma API behind auth, every lane's handlers and routes, and the web bundle.
 func HTTPModule() fx.Option { //nolint:ireturn // fx modules are only available as fx.Option
 	return fx.Module("http",
 		fx.Provide(insertOnly),
@@ -78,7 +77,6 @@ type routeParams struct {
 	Routes []Route
 }
 
-// registerRoutes mounts the lanes' routes, then the catch-alls: an unknown /v1/ path is JSON 404, any other path is the web app.
 func registerRoutes(p routeParams) {
 	for _, r := range p.Routes {
 		p.Mux.Handle(r.Pattern, r.Handler)

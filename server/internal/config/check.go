@@ -6,7 +6,6 @@ import (
 	"strings"
 )
 
-// Mode names what one run of the binary does.
 const (
 	ModeAPI     = "api"
 	ModeWorker  = "worker"
@@ -15,8 +14,6 @@ const (
 	ModeOpenAPI = "openapi"
 )
 
-// Check fails when a key that mode needs is blank, naming each variable.
-// Fetcher and openapi need nothing; format rules already ran in New.
 func (c *Configuration) Check(mode string) error {
 	var keys []string
 
@@ -47,7 +44,6 @@ func (c *Configuration) Check(mode string) error {
 	return errors.Join(errs...)
 }
 
-// conditional lists the keys that switches turn on: the AI key, Dodo, and push in the worker.
 func (c *Configuration) conditional(worker bool) []string {
 	var keys []string
 
@@ -66,13 +62,10 @@ func (c *Configuration) conditional(worker bool) []string {
 	return keys
 }
 
-// BillingEnabled reports whether plan limits apply (hosted).
 func (c *Configuration) BillingEnabled() bool { return c.Billing.Mode == "on" }
 
-// PushEnabled reports whether the worker sends push notifications.
 func (c *Configuration) PushEnabled() bool { return c.Push.Mode == "on" }
 
-// WebAppURL is the web app's origin, which is the public URL unless set apart.
 func (c *Configuration) WebAppURL() string {
 	if c.Server.WebAppURL != "" {
 		return c.Server.WebAppURL
@@ -81,8 +74,6 @@ func (c *Configuration) WebAppURL() string {
 	return c.Server.PublicURL
 }
 
-// PlanLimits is a plan's monthly saves, audio seconds and asks; -1 is unlimited, and every plan is
-// unlimited when billing is off. An unknown plan gets the free limits.
 func (c *Configuration) PlanLimits(plan string) (int64, int64, int64) { //nolint:revive,gocritic // nonamedreturns bans names, so the order is documented
 	if !c.BillingEnabled() {
 		return -1, -1, -1

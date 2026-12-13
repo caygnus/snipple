@@ -10,8 +10,6 @@ import (
 	"github.com/caygnus/snipple/server/internal/api/dto"
 )
 
-// Handlers has one function field per operation, named after its operationId. A lane
-// fills its fields; a field left nil answers 501 not_implemented.
 type Handlers struct {
 	CreateItem             func(context.Context, *dto.CreateItemInput) (*dto.CreateItemOutput, error)
 	UploadItem             func(context.Context, *dto.UploadItemInput) (*dto.UploadItemOutput, error)
@@ -56,7 +54,6 @@ type Handlers struct {
 	ExportData             func(context.Context, *dto.ExportDataInput) (*huma.StreamResponse, error)
 }
 
-// OperationIDs lists every operation of the contract; Lane 6's token operations extend it here.
 func OperationIDs() []string {
 	return []string{
 		"createItem",
@@ -103,7 +100,6 @@ func OperationIDs() []string {
 	}
 }
 
-// Merge joins the lanes' handlers field by field; two parts setting one operation is an error naming it.
 func Merge(parts []Handlers) (Handlers, error) {
 	var (
 		merged Handlers
@@ -165,7 +161,6 @@ func (m *Handlers) absorb(p *Handlers) []error {
 
 var errTwoLanes = errors.New("operation set by two lanes")
 
-// pick moves src into dst, refusing to overwrite another lane's handler.
 func pick[I, O any](dst *func(context.Context, *I) (*O, error), src func(context.Context, *I) (*O, error), id string) error {
 	if src == nil {
 		return nil
@@ -180,7 +175,6 @@ func pick[I, O any](dst *func(context.Context, *I) (*O, error), src func(context
 	return nil
 }
 
-// Register adds every operation to api, a stub for each handler still nil.
 func Register(api huma.API, h Handlers) {
 	dto.RegisterSavedPost(api)
 	registerItems(api, h)

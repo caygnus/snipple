@@ -1,4 +1,3 @@
-// Package auth is the Postgres store of users; it returns domain models, never dbgen rows.
 package auth
 
 import (
@@ -16,16 +15,12 @@ import (
 	"github.com/caygnus/snipple/server/internal/repository/postgres/auth/dbgen"
 )
 
-// foreignKeyViolation is Postgres' SQLSTATE for a missing referenced row.
 const foreignKeyViolation = "23503"
 
-// Repository implements domain.Repository on a pool.
 type Repository struct{ pool *pgxpool.Pool }
 
-// New returns the repository over pool.
 func New(pool *pgxpool.Pool) *Repository { return &Repository{pool: pool} }
 
-// EnsureUser creates the row on first sight; a missing auth.users row means the account was deleted.
 func (r *Repository) EnsureUser(ctx context.Context, user domain.User) (domain.User, error) {
 	var stored domain.User
 

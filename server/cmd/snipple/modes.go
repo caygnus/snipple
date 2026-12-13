@@ -18,7 +18,6 @@ import (
 	"github.com/caygnus/snipple/server/pkg/sources/builtin"
 )
 
-// blockModules are the generic blocks the api and worker modes build on.
 func blockModules() []fx.Option {
 	return []fx.Option{
 		authjwt.Module(), builtin.Module(), media.Module(), aiblock.Module(), hybridsearch.Module(), fetchblock.Module(),
@@ -34,12 +33,10 @@ func workerOptions() []fx.Option {
 	return append([]fx.Option{app.ConfigModule(config.ModeWorker), app.CoreModule(), app.WorkerModule(), app.ServiceModule()}, blockModules()...)
 }
 
-// fetcherOptions has no database and no secrets.
 func fetcherOptions() []fx.Option {
 	return []fx.Option{app.ConfigModule(config.ModeFetcher), media.Module(), builtin.Module(), fetcher.ServerModule()}
 }
 
-// modeOptions is the fx graph of a mode that builds one.
 func modeOptions(mode string) []fx.Option {
 	switch mode {
 	case config.ModeAPI:

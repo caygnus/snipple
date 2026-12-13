@@ -1,4 +1,3 @@
-// Package youtube holds YouTube's URL rules.
 package youtube
 
 import (
@@ -13,18 +12,14 @@ import (
 //go:embed icon.svg
 var icon []byte
 
-// Adapter canonicalises YouTube URLs.
 type Adapter struct {
-	// APIKey is for the Data API MetadataSource that Lane 7 adds.
 	APIKey string
 }
 
-// Info describes the YouTube adapter.
 func (Adapter) Info() sources.Info {
 	return sources.Info{Slug: "youtube", Name: "YouTube", Icon: icon, HasMedia: true}
 }
 
-// Match accepts youtube.com, music.youtube.com and youtu.be.
 func (Adapter) Match(u *url.URL) bool {
 	switch sources.Host(u) {
 	case "youtube.com", "music.youtube.com", "youtu.be":
@@ -34,8 +29,6 @@ func (Adapter) Match(u *url.URL) bool {
 	return false
 }
 
-// Canonical maps every video form to https://youtube.com/watch?v=<id>.
-//
 //nolint:revive,gocritic // result names would trip nonamedreturns; the order is fixed by Adapter.Canonical
 func (Adapter) Canonical(u *url.URL) (string, string, bool, error) {
 	id := u.Query().Get("v")

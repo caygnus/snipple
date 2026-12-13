@@ -1,4 +1,3 @@
-// Package v1 holds the Huma handlers of the REST API.
 package v1
 
 import (
@@ -8,14 +7,12 @@ import (
 	"github.com/danielgtaylor/huma/v2"
 )
 
-// HealthOutput is the body of GET /healthz.
 type HealthOutput struct {
 	Body struct {
 		OK bool `json:"ok"`
 	}
 }
 
-// Health registers GET /healthz, which needs no auth and sits outside /v1.
 func Health(api huma.API) {
 	huma.Register(api, huma.Operation{
 		OperationID: "healthz",

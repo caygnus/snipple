@@ -1,4 +1,3 @@
-// Package api builds the Huma API from the contract in api/dto.
 package api
 
 import (
@@ -14,16 +13,11 @@ import (
 	"github.com/caygnus/snipple/server/internal/rest/middleware"
 )
 
-// contractVersion is the OpenAPI document's version, bumped by a contract change.
 const contractVersion = "1.0.0"
 
-// NewAPI builds the API on mux without registering operations; it does no I/O. The
-// openapi mode and tests pass analytics.Nop().
-//
 //nolint:ireturn // the contract fixes this signature
 func NewAPI(mux *http.ServeMux, an *analytics.Client, logger *zap.Logger) huma.API {
 	cfg := huma.DefaultConfig("snipple", contractVersion)
-	// No public spec or docs, and no $schema field or Link header in bodies.
 	cfg.OpenAPIPath, cfg.DocsPath, cfg.SchemasPath = "", "", ""
 	cfg.CreateHooks = nil
 	cfg.Components.SecuritySchemes = map[string]*huma.SecurityScheme{
@@ -35,13 +29,11 @@ func NewAPI(mux *http.ServeMux, an *analytics.Client, logger *zap.Logger) huma.A
 	return humago.New(mux, cfg)
 }
 
-// SpecFiles are the generated contract files.
 type SpecFiles struct {
 	OpenAPI   []byte // api/openapi.yaml
 	SavedPost []byte // api/schemas/saved-post.v1.json
 }
 
-// Spec generates the contract files. It needs no database and no env.
 func Spec() (SpecFiles, error) {
 	a := NewAPI(http.NewServeMux(), analytics.Nop(), zap.NewNop())
 	Register(a, Handlers{})
@@ -61,7 +53,6 @@ func Spec() (SpecFiles, error) {
 	return SpecFiles{OpenAPI: spec, SavedPost: schema}, nil
 }
 
-// rawRoute is one plain http.Handler on the same mux, mounted by the owning lane's module (A-07).
 type rawRoute struct {
 	Route string `json:"route"`
 	Lane  string `json:"lane"`

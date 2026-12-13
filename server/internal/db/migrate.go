@@ -1,4 +1,3 @@
-// Package db owns the database schema: migrations and, later, the per-user transaction helper.
 package db
 
 import (
@@ -21,8 +20,6 @@ import (
 //go:embed migrations/*.sql
 var migrations embed.FS
 
-// PhaseATables are the app tables Phase A creates, plus goose's; lanes add more in their own blocks.
-//
 //nolint:gochecknoglobals // a read-only list tests and A-09 compare against
 var PhaseATables = []string{
 	"users", "imports", "items", "item_embeddings", "collections", "collection_items", "usage", "usage_daily",
@@ -31,7 +28,6 @@ var PhaseATables = []string{
 
 var errNoPassword = errors.New("app_rw password is empty")
 
-// Migrate brings the database to the latest schema (goose, then River, then the app_rw password). Safe to run twice.
 func Migrate(ctx context.Context, ownerURL, appRWPassword string, logger *zap.Logger) error {
 	if appRWPassword == "" {
 		return errNoPassword
