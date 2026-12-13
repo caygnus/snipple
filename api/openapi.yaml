@@ -197,7 +197,7 @@ components:
             - import
           type: string
         outcomes:
-          description: Which outcomes the folder's items support; [] when none. Always sent, but optional in the schema so the deploy gap stays backward compatible.
+          description: Which outcomes the folder's items support; [] when none.
           items:
             enum:
               - shopping_list
@@ -215,6 +215,7 @@ components:
         - name
         - origin
         - item_count
+        - outcomes
         - created_at
       type: object
     CollectionName:

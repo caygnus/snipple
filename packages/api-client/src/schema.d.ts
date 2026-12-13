@@ -693,8 +693,8 @@ export interface components {
             name: string;
             /** @enum {string} */
             origin: "user" | "auto" | "import";
-            /** @description Which outcomes the folder's items support; [] when none. Always sent, but optional in the schema so the deploy gap stays backward compatible. */
-            outcomes?: ("shopping_list" | "map")[] | null;
+            /** @description Which outcomes the folder's items support; [] when none. */
+            outcomes: ("shopping_list" | "map")[] | null;
             public_slug?: string;
             public_url?: string;
         };
