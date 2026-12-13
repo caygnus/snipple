@@ -14,7 +14,7 @@ Split from L1-07 (part 1 of 2; L1-07b adds the bulk endpoint). Depends on: L1-05
 
 **Files**
 - Create: `server/internal/service/items/read.go`, `server/internal/service/items/deepen.go`, `server/internal/service/items/read_test.go`, `server/internal/service/items/isolation_test.go`
-- Modify: `server/internal/api/v1/items.go`, `server/internal/repository/items/queries.sql`, `server/internal/service/items/module.go`, `server/internal/service/items/cards.go` (L1-01's mapping gains `opened_at`)
+- Modify: `server/internal/api/v1/items.go`, `server/internal/repository/postgres/items/queries.sql`, `server/internal/service/items/module.go`, `server/internal/service/items/cards.go` (L1-01's mapping gains `opened_at`)
 
 **Interfaces**
 - Consumes: `ports.Searcher.Related` (L1-09; `portstest.FakeSearcher` until then).

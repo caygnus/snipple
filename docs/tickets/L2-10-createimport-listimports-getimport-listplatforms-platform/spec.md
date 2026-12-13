@@ -28,7 +28,7 @@ The import screen needs to upload an export, see which platform it came from, an
 - `listImports` returns the newest 50 active imports. `getImport` → 404 for a missing, archived or other user's import.
 - `listPlatforms` needs no auth and returns every registry adapter with `icon_url = PUBLIC_URL + "/platform-icons/<slug>.svg"`, sorted by name.
 - `GET /platform-icons/{slug}`: slug must match `^[a-z0-9-]+\.svg$` and exist, else 404. 200 with `Content-Type: image/svg+xml`, `Cache-Control: public, max-age=86400`, `X-Content-Type-Options: nosniff`, `Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; sandbox`.
-- Every query filters `record_status = 'active'`; A-09's `TestQueriesFilterArchived` passes for `internal/repository/imports/queries.sql`.
+- Every query filters `record_status = 'active'`; A-09's `TestQueriesFilterArchived` passes for `internal/repository/postgres/imports/queries.sql`.
 
 ## Gives
 

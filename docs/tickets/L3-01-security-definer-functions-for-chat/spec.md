@@ -28,7 +28,7 @@ The bot must find which user a Telegram chat belongs to, and link a chat with a 
 
 ## Gives
 
-Queries generated into `internal/repository/telegram/dbgen`. A-05's `sqlc.yaml` overrides only `uuid` and `vector`, so a nullable `bigint` comes out as `pgtype.Int8` and a `timestamptz` as `pgtype.Timestamptz`; sqlc wraps two or more parameters in a `<Name>Params` struct.
+Queries generated into `internal/repository/postgres/telegram/dbgen`. A-05's `sqlc.yaml` overrides only `uuid` and `vector`, so a nullable `bigint` comes out as `pgtype.Int8` and a `timestamptz` as `pgtype.Timestamptz`; sqlc wraps two or more parameters in a `<Name>Params` struct.
 - `UserForChat(ctx, chatID int64) (uuid.NullUUID, error)`
 - `RedeemLinkCode(ctx, arg RedeemLinkCodeParams{Code string; ChatID int64}) (uuid.NullUUID, error)`
 - `ChatForUser(ctx, id uuid.UUID) (pgtype.Int8, error)` (`Valid == false` means no linked chat)

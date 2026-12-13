@@ -14,7 +14,7 @@ Depends on: L1-03a, L1-03b, L1-02 · Blocks: L1-08b, L1-10, L1-14 · Parallel wi
 
 **Files**
 - Create: `server/internal/service/ai/adapter.go`, `server/internal/service/ai/spend.go`, `server/internal/service/ai/adapter_test.go`
-- Modify: `server/internal/service/ai/module.go`, `server/internal/repository/ai/queries.sql`
+- Modify: `server/internal/service/ai/module.go`, `server/internal/repository/postgres/ai/queries.sql`
 
 **Interfaces**
 - Produces: `ai.NewClient(c *aigw.Client, cfg *config.Configuration, q ports.Quota, logger *zap.Logger) *ai.Client` (frozen name; `fx.As(new(ports.AI))`; `aigw` = import alias for `pkg/ai`); `newGatewayConfig(cfg *config.Configuration) aigw.Config` and `newSpendStore(pool *pgxpool.Pool) aigw.SpendStore` provided in the module for `pkg/ai.Module`.

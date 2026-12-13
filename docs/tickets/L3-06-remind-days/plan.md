@@ -15,7 +15,7 @@ Depends on: L3-05a, L3-05b · Blocks: L3-10 · Parallel with: L3-07a, L3-07b, L3
 **Files**
 - Create `server/internal/service/telegram/remind.go`, `server/internal/service/telegram/remind_test.go`.
 - Modify `server/internal/service/telegram/handler.go` (delete L3-05a's stub `remind`; `Handle` already routes `/remind` to it).
-- Modify `server/internal/repository/telegram/queries.sql`:
+- Modify `server/internal/repository/postgres/telegram/queries.sql`:
   - `-- name: InsertReminder :one` `insert into app.reminders (id, user_id, item_id, due_at) values (@id, app.current_user_id(), @item_id, @due_at) returning id, due_at;` → `InsertReminder(ctx, arg InsertReminderParams{ID string (from `types.GenerateUIDWithPrefix(types.PrefixReminder)`); ItemID string; DueAt pgtype.Timestamptz}) (InsertReminderRow, error)`.
   - `-- name: UserTimezone :one` `select timezone from app.users where id = app.current_user_id();` → `UserTimezone(ctx) (string, error)`.
 

@@ -13,7 +13,7 @@
 Split from L1-07 (part 2 of 2). Depends on: L1-07a · Blocks: L1-14 · Size: 1 h · Features: F10 (Clean-up mode, D48)
 
 **Files**
-- Modify: `server/internal/api/v1/items.go`, `server/internal/repository/items/queries.sql`, `server/internal/service/items/read_test.go` (bulk tests; the file comes from L1-07a)
+- Modify: `server/internal/api/v1/items.go`, `server/internal/repository/postgres/items/queries.sql`, `server/internal/service/items/read_test.go` (bulk tests; the file comes from L1-07a)
 
 **Interfaces**
 - Consumes: the `bulkItems` operation and its types from the Phase A contract (A-03); `listItems` from L1-07a (used by the tests); `jobs.SendReminder` from A-07; the items handlers' `rc *river.Client[pgx.Tx]` (L1-05).

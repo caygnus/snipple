@@ -14,7 +14,7 @@ Depends on: L1-01 · Blocks: L1-04, L1-08b, L1-14 · Parallel with: L1-03a, L1-0
 
 **Files**
 - Create: `server/internal/service/quota/quota.go`, `server/internal/service/quota/quota_test.go`, `server/internal/service/quota/isolation_test.go`
-- Modify: `server/internal/repository/quota/queries.sql`, `server/internal/service/quota/module.go`
+- Modify: `server/internal/repository/postgres/quota/queries.sql`, `server/internal/service/quota/module.go`
 
 **Interfaces**
 - Consumes: `cfg.PlanLimits(plan)` (monthly limits, `-1` = unlimited, all `-1` when `BILLING=off`), `config.Configuration.Limits.PaidDaily` (daily limits, paid only), `BillingEnabled()`; `*analytics.Client` (`Track`) from A-02.

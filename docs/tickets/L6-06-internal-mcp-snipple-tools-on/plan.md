@@ -11,7 +11,7 @@
 ### L6-06: `internal/service/mcp`: Snipple tools on the gateway
 Depends on: L6-05, L1-15 (`textclean.Clean`) · Blocks: L6-10, L6-11 · Parallel with: L6-01 … L6-04, L6-07 · Size: 2.25 h · Features: F12
 
-**Files:** create `server/internal/service/mcp/{tools.go,queries.sql,tools_test.go}`; modify `server/internal/service/mcp/module.go`; regenerate `server/internal/repository/mcp/dbgen/`.
+**Files:** create `server/internal/service/mcp/{tools.go,queries.sql,tools_test.go}`; modify `server/internal/service/mcp/module.go`; regenerate `server/internal/repository/postgres/mcp/dbgen/`.
 
 **Interfaces:**
 - `mcp.NewTools(s ports.Searcher, pool *pgxpool.Pool, cfg *config.Configuration, an *analytics.Client, logger *zap.Logger) mcpgw.Tools`.

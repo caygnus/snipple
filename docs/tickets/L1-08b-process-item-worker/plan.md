@@ -14,7 +14,7 @@ Split from L1-08 (part 2 of 3). Depends on: L1-08a, L1-02, L1-04, L1-05, L1-07a 
 
 **Files**
 - Create: `server/internal/service/pipeline/process.go`, `server/internal/service/pipeline/process_test.go`, `server/internal/service/pipeline/isolation_test.go`
-- Modify: `server/internal/repository/pipeline/queries.sql`, `server/internal/service/pipeline/module.go`
+- Modify: `server/internal/repository/postgres/pipeline/queries.sql`, `server/internal/service/pipeline/module.go`
 
 **Interfaces**
 - Consumes: `ports.AI`, `*quota.Service` (`ReserveTx`), `*river.Client[pgx.Tx]`, `*media.Store`, `*sources.Registry`, `cfg.AI.Models`, `*analytics.Client` (A-02); from L1-08a `UnderstandInput`, `buildUnderstandPrompt`, `understandSchema`, `capUnderstand`, `EmbedFields`, `EmbedText`.

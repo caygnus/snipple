@@ -381,7 +381,7 @@ internal/
 ├── rest/middleware/  RequestLog, Recover, CORS, auth glue (Huma and net/http middleware)
 ├── service/<feature>/    business logic, fx.Module, jobs workers, tests (items, billing, pipeline, ...)
 ├── domain/<feature>/     types and small interfaces a feature needs; domain/ports and domain/jobs are the shared ones
-├── repository/<feature>/ sqlc queries and generated dbgen, only through db.WithUser
+├── repository/postgres/<feature>/ queries.sql and generated dbgen, only through db.WithUser
 ├── config/ db/ auth/ analytics/ reqctx/ testdb/ webui/   infrastructure, unchanged names
 ├── errors/ types/    the registry of error codes (imported as ierr) and id prefixes with the id maker (types/uid.go); no other file defines a code or makes an id
 └── app/              fx module assembly for each mode (ConfigModule, CoreModule, HTTPModule, WorkerModule)
@@ -392,7 +392,7 @@ Where the old per-lane paths went (every doc and ticket uses the new ones):
 | Old | New |
 |---|---|
 | `internal/<feature>/` (telegram, billing, fetcher, resurface, mcp, ai, imports, collections, pipeline, items, ask, public, quota, ops, export, search, account, admin) | `internal/service/<feature>/` |
-| `internal/<feature>/queries`, `dbgen` | `internal/repository/<feature>/queries`, `dbgen` |
+| `internal/<feature>/queries`, `dbgen` | `internal/repository/postgres/<feature>/queries.sql`, `dbgen` (decision 56) |
 | `internal/<feature>/handlers` | `internal/api/v1/<feature>` |
 | `internal/contract` (`models`, `errors`, `jsonschema`, `ops_*`, `handlers`) | types, `Err`/`APIError` and the JSON Schema in `internal/api/dto/*`; `Handlers`, `Merge`, `Register`, `OperationIDs` and the `<Op>Op()` definitions in `internal/api/*.go` (symbols: `dto.X` for types, `api.X` for those) |
 | `internal/ports`, `internal/jobs` | `internal/domain/ports`, `internal/domain/jobs` |
@@ -621,3 +621,4 @@ Decisions made with the user while reviewing the draft architecture. "User" mean
 | 53 | Marker (ink, paper, highlighter yellow) is the default theme and brand again, with the chosen logo (split bookmark on ink, `docs/brand/logo.md`); Coral becomes one of the eight free Android themes. Supersedes decision 50's default; its destructive-action rule stays | User (brand session, 2026-12-13) | The logo's found half is the highlighter yellow; ink and paper carry the interface. |
 | 54 | Server code under `internal/` is laid out in Flexprice's layers (`api/{dto,v1}`, `rest/middleware`, `service/<feature>`, `domain/<feature>`, `repository/<feature>`) instead of one package per lane; each feature repeats its folder name in each layer so lanes edit disjoint paths; `pkg/<block>` blocks, `internal/{config,db,auth,analytics,reqctx,app}` and `cmd/snipple` are unchanged; a path-mapping table is in "Server layout" | User (owner), 2026-12-13 | The team knows Flexprice's structure; handlers, business logic and SQL are easy to find by layer. Cost: a feature spans four folders, so lane ownership is by folder name and `api.Merge` stays the guard against two lanes setting one operation. Corrects the "one package per lane" wording of decisions 18 and 33 and the Repository layout. |
 | 55 | Entity ids are `<prefix>_<ulid>` strings (`itm`, `fld`, `imp`, `rem`, `dig`, `tok`) made only by `types.GenerateUIDWithPrefix` in `internal/types/uid.go` (ULID, as Flexprice; no database default); the contract's id fields are strings with a per-kind pattern, not `format: uuid`; user ids stay Supabase uuids. Every API error is an `*ierr.Error` from `internal/errors`: a closed registry of codes (each with its HTTP status), a hint that is the only client-visible text, and a cause for logs; services and repositories return it, handlers pass it up, and one error middleware (`rest/middleware`) turns it into `{status, code, message, errors}`; an unclassified error is a generic 500. Supersedes decision 32's id format | User (owner), 2026-12-13 | Flexprice's pattern: one place for codes and ids, so lanes cannot invent codes or id formats, and a pasted id names its kind. Cost: text id columns (A-04, A-05) and a contract change before lanes start. |
+| 56 | SQL for a feature lives in `internal/repository/postgres/<feature>/queries.sql` with its generated `dbgen` beside it, so the repository layer names its database and a second store (for example a cache) gets its own sibling folder | User (owner), 2026-12-13 | Flexprice's repository layer is split by store; the path says Postgres in one place. Corrects the `repository/<feature>` paths of decision 54. |

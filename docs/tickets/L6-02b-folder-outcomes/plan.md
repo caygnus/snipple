@@ -11,7 +11,7 @@
 ### L6-02b: Folder outcomes (shopping list, map)
 Split from L6-02 (CRUD and items are in L6-02a). Depends on: L6-02a, L7-03 (`billing.IsPaid`) · Blocks: L6-11 · Size: 1.25 h · Features: F17
 
-**Files:** create `server/internal/service/collections/outcome.go`, `server/internal/service/collections/outcome_test.go`; modify `server/internal/service/collections/{queries.sql,module.go}`; regenerate `server/internal/repository/collections/dbgen/`.
+**Files:** create `server/internal/service/collections/outcome.go`, `server/internal/service/collections/outcome_test.go`; modify `server/internal/service/collections/{queries.sql,module.go}`; regenerate `server/internal/repository/postgres/collections/dbgen/`.
 
 **Interfaces:**
 - `collections.NewOutcome(pool *pgxpool.Pool, bill *billing.Service) api.Handlers` sets only `GetFolderOutcome` (A-03's `getFolderOutcome`), so `collections.New` (L6-02a) keeps its signature; `module.go` adds `fx.Provide(fx.Annotate(NewOutcome, fx.ResultTags(`group:"handlers"`)))` and `api.Merge` joins the two field-wise. Tests use L6-02a's `newTestAPI` with `NewOutcome`'s handlers.

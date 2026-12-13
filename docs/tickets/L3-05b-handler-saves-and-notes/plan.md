@@ -14,7 +14,7 @@ Depends on: L3-04, L3-05a · Blocks: L3-06, L3-07a · Parallel with: L3-03a, L3-
 
 **Files**
 - Modify `server/internal/service/telegram/handler.go`, `server/internal/service/telegram/handler_test.go` (created in L3-05a).
-- Modify `server/internal/repository/telegram/queries.sql` (add `LastItem` and `AppendNote`).
+- Modify `server/internal/repository/postgres/telegram/queries.sql` (add `LastItem` and `AppendNote`).
 
 **Interfaces**
 - Consumes `Handler`, `Incoming` and `Handle` from L3-05a, and `extractURLs` from L3-04.

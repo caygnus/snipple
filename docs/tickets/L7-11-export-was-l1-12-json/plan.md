@@ -14,7 +14,7 @@ Depends on: A-GATE · Blocks: L7-09 · Parallel with: L7-10, L7-12 · Size: 1 h 
 
 **Files**
 - Create: `server/internal/service/export/export.go`, `server/internal/service/export/export_test.go`, `server/internal/service/export/isolation_test.go`
-- Modify: `server/internal/repository/export/queries.sql`, `server/internal/service/export/module.go`
+- Modify: `server/internal/repository/postgres/export/queries.sql`, `server/internal/service/export/module.go`
 
 **Interfaces**
 - `huma.StreamResponse`; headers `Content-Type` (`application/json` / `text/csv; charset=utf-8`), `Content-Disposition: attachment; filename="snipple-export-<YYYY-MM-DD>.<json|csv>"`, `Cache-Control: no-store`.

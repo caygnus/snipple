@@ -14,7 +14,7 @@ Depends on: L1-08a · Blocks: L1-14 · Size: 0.5 h · Features: F09
 
 **Files**
 - Create: `server/internal/service/pipeline/reembed.go`, `server/internal/service/pipeline/reembed_test.go`
-- Modify: `server/internal/service/pipeline/module.go`, `server/internal/repository/pipeline/queries.sql`
+- Modify: `server/internal/service/pipeline/module.go`, `server/internal/repository/postgres/pipeline/queries.sql`
 
 **Interfaces**
 - `reembedWorker` (`jobs.Reembed`): `ItemIDs` empty = all the user's active items with `understood_depth is not null` (given ids: active only); batches of 64: read `EmbedText` fields (`WithUser`), `Embed(texts, "document")`, upsert (with the item's `user_id`, composite FK) with the current `MODEL_EMBED`. Missing ids skipped. `AIUnavailableError` → `JobSnooze`; other errors → River retry (upserts already done stay done).

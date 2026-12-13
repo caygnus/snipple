@@ -31,7 +31,7 @@ Every client needs the server's settings at start, the user's profile, usage and
 ## Gives
 
 - Handlers for `getConfig`, `getMe`, `updateMe`, `deleteMe` (operations frozen in A-03), and the raw route `GET /.well-known/assetlinks.json`.
-- Its own `GetMonthUsage` query in `server/internal/repository/account/queries.sql`.
+- Its own `GetMonthUsage` query in `server/internal/repository/postgres/account/queries.sql`.
 
 ## Uses
 

@@ -14,7 +14,7 @@ Depends on: A-GATE · Blocks: L7-09 · Parallel with: L7-01…L7-08, L7-11, L7-1
 
 **Files**
 - Create: `server/internal/service/account/assetlinks.go`, `server/internal/service/account/config.go`, `server/internal/service/account/me.go`, `server/internal/service/account/delete.go`, `server/internal/service/account/account_test.go`, `server/internal/service/account/isolation_test.go`
-- Modify: `server/internal/repository/account/queries.sql`, `server/internal/service/account/module.go`
+- Modify: `server/internal/repository/postgres/account/queries.sql`, `server/internal/service/account/module.go`
 
 **Interfaces**
 - Consumes: `cfg.PlanLimits(plan)` (Phase A, A-02; the same function Lane 1's `quota` uses), its own `GetMonthUsage` query on `app.usage`, `ports.BillingAccount` (A-07) as an fx param of the account constructor, never `*billing.Service` (the Lane 7 module binds `*billing.Service` to the port; until L7-08 its `CancelSubscription` is L7-03's nil stub), `*media.Store` (A-07 `pkg/media`: `Delete(prefix string) error` removes a key or a key prefix such as `items/<id>/`), `cfg.Supabase`, `cfg.Telegram.BotUsername`, `cfg.Server.PublicURL`.

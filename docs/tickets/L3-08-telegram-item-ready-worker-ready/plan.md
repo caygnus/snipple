@@ -14,7 +14,7 @@ Depends on: L3-03a, L3-03b · Blocks: L3-10 · Parallel with: L3-05a, L3-05b, L3
 
 **Files**
 - Create `server/internal/service/telegram/ready.go`, `server/internal/service/telegram/ready_test.go`.
-- Modify `server/internal/repository/telegram/queries.sql`: `-- name: ItemForReply :one` `select id, url, coalesce(title, '')::text as title, coalesce(summary, '')::text as summary, tags, status, coalesce(error, '')::text as error, (processed_at is not null)::boolean as processed from app.items where id = @id and record_status = 'active';` → `ItemForReplyRow{ID string; Url string; Title string; Summary string; Tags []string; Status string; Error string; Processed bool}`. The casts keep every field a plain Go type, so tests build rows by hand without `pgtype`. (`url`, `tags` and `status` are `not null`, A-04.)
+- Modify `server/internal/repository/postgres/telegram/queries.sql`: `-- name: ItemForReply :one` `select id, url, coalesce(title, '')::text as title, coalesce(summary, '')::text as summary, tags, status, coalesce(error, '')::text as error, (processed_at is not null)::boolean as processed from app.items where id = @id and record_status = 'active';` → `ItemForReplyRow{ID string; Url string; Title string; Summary string; Tags []string; Status string; Error string; Processed bool}`. The casts keep every field a plain Go type, so tests build rows by hand without `pgtype`. (`url`, `tags` and `status` are `not null`, A-04.)
 - Modify `server/internal/service/telegram/module.go` (an `app.WorkerReg` into group `"workers"`).
 
 **Interfaces**
