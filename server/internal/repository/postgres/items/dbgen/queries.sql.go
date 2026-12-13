@@ -7,15 +7,77 @@ package dbgen
 
 import (
 	"context"
+
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
-const ping = `-- name: Ping :one
-select 1
+const cardsByIDs = `-- name: CardsByIDs :many
+select id, url, platform, kind, author_name, author_handle, author_url, author_ext_id, author_avatar_url,
+       saved_at, opened_at, title, summary, tags, thumbnail_url, sensitive, status, depth, note, source_gone_at
+from app.items
+where id = any($1::text[]) and record_status = 'active'
 `
 
-func (q *Queries) Ping(ctx context.Context) (int32, error) {
-	row := q.db.QueryRow(ctx, ping)
-	var column_1 int32
-	err := row.Scan(&column_1)
-	return column_1, err
+type CardsByIDsRow struct {
+	ID              string             `json:"id"`
+	Url             string             `json:"url"`
+	Platform        string             `json:"platform"`
+	Kind            pgtype.Text        `json:"kind"`
+	AuthorName      pgtype.Text        `json:"author_name"`
+	AuthorHandle    pgtype.Text        `json:"author_handle"`
+	AuthorUrl       pgtype.Text        `json:"author_url"`
+	AuthorExtID     pgtype.Text        `json:"author_ext_id"`
+	AuthorAvatarUrl pgtype.Text        `json:"author_avatar_url"`
+	SavedAt         pgtype.Timestamptz `json:"saved_at"`
+	OpenedAt        pgtype.Timestamptz `json:"opened_at"`
+	Title           pgtype.Text        `json:"title"`
+	Summary         pgtype.Text        `json:"summary"`
+	Tags            []string           `json:"tags"`
+	ThumbnailUrl    pgtype.Text        `json:"thumbnail_url"`
+	Sensitive       bool               `json:"sensitive"`
+	Status          string             `json:"status"`
+	Depth           string             `json:"depth"`
+	Note            pgtype.Text        `json:"note"`
+	SourceGoneAt    pgtype.Timestamptz `json:"source_gone_at"`
+}
+
+func (q *Queries) CardsByIDs(ctx context.Context, ids []string) ([]CardsByIDsRow, error) {
+	rows, err := q.db.Query(ctx, cardsByIDs, ids)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []CardsByIDsRow{}
+	for rows.Next() {
+		var i CardsByIDsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Url,
+			&i.Platform,
+			&i.Kind,
+			&i.AuthorName,
+			&i.AuthorHandle,
+			&i.AuthorUrl,
+			&i.AuthorExtID,
+			&i.AuthorAvatarUrl,
+			&i.SavedAt,
+			&i.OpenedAt,
+			&i.Title,
+			&i.Summary,
+			&i.Tags,
+			&i.ThumbnailUrl,
+			&i.Sensitive,
+			&i.Status,
+			&i.Depth,
+			&i.Note,
+			&i.SourceGoneAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
