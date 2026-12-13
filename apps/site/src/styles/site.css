@@ -2437,3 +2437,91 @@ a.drow:hover .dt {
   padding-top: 0;
   border-top: 0;
 }
+
+/* accessibility: skip link, focus on ink, and a way to stop motion */
+.skip {
+  position: absolute;
+  left: 16px;
+  top: -64px;
+  z-index: 40;
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: var(--color-action-primary-bg);
+  color: var(--color-action-primary-text);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.skip:focus {
+  top: 12px;
+}
+
+main:focus {
+  outline: none;
+}
+
+.ink :focus-visible {
+  outline-color: var(--color-surface-page);
+}
+
+.motion-toggle {
+  display: none;
+  align-items: center;
+  min-height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--color-line);
+  border-radius: 8px;
+  background: var(--color-surface-raised);
+  color: var(--color-text-primary);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+html[data-js] .motion-toggle {
+  display: inline-flex;
+}
+
+.motion-toggle .mt-off,
+.motion-toggle[aria-pressed="true"] .mt-on {
+  display: none;
+}
+
+.motion-toggle[aria-pressed="true"] .mt-off {
+  display: inline;
+}
+
+[data-motion="off"] *,
+[data-motion="off"] *::before,
+[data-motion="off"] *::after {
+  animation: none !important;
+  transition: none !important;
+}
+
+[data-motion="off"] .strip {
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+
+[data-motion="off"] .strip-track {
+  width: auto;
+  justify-content: center;
+}
+
+[data-motion="off"] .strip ul {
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px 36px;
+}
+
+[data-motion="off"] .strip-dup,
+[data-motion="off"] .cta-bar {
+  display: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cta-bar {
+    display: none !important;
+  }
+}
