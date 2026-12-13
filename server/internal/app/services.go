@@ -34,12 +34,11 @@ import (
 )
 
 func ServiceModule() fx.Option { //nolint:ireturn // fx modules are only available as fx.Option
-	return fx.Module("services", fx.Provide(
+	return fx.Module("services", ai.Module(), fx.Provide(
 		service.NewParams,
 
 		func(cfg *config.Configuration) tgnotify.Config { return tgnotify.Config{Token: cfg.Telegram.BotToken} },
 
-		fx.Annotate(ai.NewClient, fx.As(new(ports.AI))),
 		fx.Annotate(quota.New, fx.As(new(ports.Quota))),
 		fx.Annotate(search.NewSearcher, fx.As(new(ports.Searcher))),
 		items.NewSaver,
