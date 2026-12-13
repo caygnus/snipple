@@ -1,0 +1,40 @@
+---
+import { links } from "../links";
+import Logo from "./Logo.astro";
+import ThemeToggle from "./ThemeToggle.astro";
+
+interface Props {
+  active?: string;
+}
+const { active } = Astro.props;
+const nav = [
+  ["How it works", "/#how"],
+  ["Pricing", "/pricing"],
+  ["Docs", "/docs"],
+  ["Blog", "/blog"],
+];
+---
+
+<header class="nav">
+  <div class="nav-in">
+    <Logo size={30} />
+    <nav aria-label="Main" class="nav-mid">
+      {nav.map(([t, h]) => <a class="nl" href={h} aria-current={t === active ? "page" : undefined}>{t}</a>)}
+    </nav>
+    <div class="nav-right">
+      <a class="nl nl-signin" href={links.appUrl}>Sign in</a>
+      <span class="tt-desk"><ThemeToggle /></span>
+      {links.playStore && <a class="btn solid sm" href={links.playStore}>Get the app</a>}
+      <details class="menu">
+        <summary aria-label="Menu">
+          <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
+        </summary>
+        <nav aria-label="Menu" class="menu-panel">
+          {nav.map(([t, h]) => <a href={h}>{t}</a>)}
+          <a href={links.appUrl}>Sign in</a>
+          <div class="menu-theme"><span>Dark mode</span><ThemeToggle /></div>
+        </nav>
+      </details>
+    </div>
+  </div>
+</header>

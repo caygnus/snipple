@@ -1,0 +1,94 @@
+---
+import Quote from "./Quote.astro";
+import Search from "./Search.astro";
+
+const saves = {
+  funds: {
+    query: "the guy explaining index funds",
+    pre: "…and that's why you ",
+    hit: "start with index funds",
+    post: ", not stocks.",
+    title: "Index funds in 60 seconds",
+    where: "YouTube · said at 0:14",
+    tone: "t2",
+    more: {
+      pre: "The boring answer is ",
+      hit: "index funds",
+      post: ", and it's been the boring answer for decades.",
+      title: "Why most people should stop picking stocks",
+      where: "YouTube · said at 3:12",
+      tone: "t5",
+    },
+  },
+  pasta: {
+    query: "that pasta place near the station",
+    pre: "It's ",
+    hit: "two minutes from the station",
+    post: ", and the cacio e pepe is the one to order.",
+    title: "Five pasta places worth the queue",
+    where: "Instagram · said at 0:22",
+    tone: "t4",
+    more: {
+      pre: "Get off at the ",
+      hit: "station",
+      post: ", walk two minutes, it's the tiny pasta counter.",
+      title: "Hidden cafés you have to try",
+      where: "YouTube · said at 1:05",
+      tone: "t5",
+    },
+  },
+  garlic: {
+    query: "burning the garlic on purpose",
+    pre: "Yes, I'm ",
+    hit: "burning the garlic",
+    post: " on purpose. Trust me.",
+    title: "Garlic oil noodles",
+    where: "TikTok · said at 0:31",
+    tone: "t1",
+    more: {
+      pre: "Add the ",
+      hit: "garlic",
+      post: " last, or it turns bitter before the onions are done.",
+      title: "Weeknight tomato pasta, properly",
+      where: "YouTube · said at 2:07",
+      tone: "t3",
+    },
+  },
+};
+interface Props {
+  k: keyof typeof saves;
+  big?: boolean;
+  pad?: "sm" | "md" | "lg";
+  phone?: boolean;
+}
+const { k, big = false, pad = "md", phone = false } = Astro.props;
+const { query, more, ...q } = saves[k];
+---
+
+<div class="found">
+  {
+    phone && (
+      <div class="ph-x ph-status" aria-hidden="true">
+        <span>9:41</span>
+        <svg width="34" height="12" viewBox="0 0 34 12" fill="currentColor">
+          <path d="M0 12 10 2v10H0Z" />
+          <rect x="16" y="1" width="18" height="10" rx="2.5" />
+        </svg>
+      </div>
+    )
+  }
+  <Search text={query} live />
+  {
+    phone && (
+      <div class="ph-x ph-chips" aria-hidden="true">
+        <span class="chip on">All apps</span>
+        <span class="chip">YouTube</span>
+        <span class="chip">Instagram</span>
+        <span class="chip">Reddit</span>
+      </div>
+    )
+  }
+  {phone && <div class="ph-x cap ph-count">2 saves</div>}
+  <Quote {...q} big={big} pad={pad} live />
+  {phone && <div class="ph-x ph-more"><Quote {...more} pad="sm" /></div>}
+</div>
