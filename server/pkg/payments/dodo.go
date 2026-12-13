@@ -1,6 +1,7 @@
 package payments
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -10,6 +11,7 @@ import (
 
 	"github.com/dodopayments/dodopayments-go"
 	"github.com/dodopayments/dodopayments-go/option"
+	"github.com/dodopayments/dodopayments-go/shared"
 	standardwebhooks "github.com/standard-webhooks/standard-webhooks/libraries/go"
 )
 
@@ -50,6 +52,7 @@ func NewDodo(cfg Config) (*Dodo, error) {
 		option.WithBearerToken(cfg.APIKey),
 		option.WithBaseURL(baseURL),
 		option.WithRequestTimeout(timeout),
+		option.WithMaxRetries(1),
 	)
 
 	return &Dodo{client: client, webhook: webhook}, nil
@@ -95,4 +98,99 @@ func (d *Dodo) VerifyWebhook(body []byte, h http.Header) (Event, error) {
 	}
 
 	return ev, nil
+}
+
+func (d *Dodo) CreateCustomer(ctx context.Context, email, name string) (string, error) {
+	c, err := d.client.Customers.New(ctx, dodopayments.CustomerNewParams{
+		Email: dodopayments.F(email),
+		Name:  dodopayments.F(name),
+	})
+	if err != nil {
+		return "", fmt.Errorf("payments: create customer: %w", err)
+	}
+
+	return c.CustomerID, nil
+}
+
+func (d *Dodo) Checkout(ctx context.Context, r CheckoutRequest) (string, error) {
+	req := dodopayments.CheckoutSessionRequestParam{
+		ProductCart: dodopayments.F([]dodopayments.ProductItemReqParam{{
+			ProductID: dodopayments.F(r.ProductID),
+			Quantity:  dodopayments.F(int64(1)),
+		}}),
+		Metadata:  dodopayments.F(metadataParam(r.Metadata)),
+		ReturnURL: dodopayments.F(r.ReturnURL),
+	}
+	if r.CustomerID != "" {
+		req.Customer = dodopayments.F[dodopayments.CustomerRequestUnionParam](
+			dodopayments.AttachExistingCustomerParam{CustomerID: dodopayments.F(r.CustomerID)},
+		)
+	}
+	s, err := d.client.CheckoutSessions.New(ctx, dodopayments.CheckoutSessionNewParams{CheckoutSessionRequest: req})
+	if err != nil {
+		return "", fmt.Errorf("payments: checkout: %w", err)
+	}
+
+	return s.CheckoutURL, nil
+}
+
+func (d *Dodo) Portal(ctx context.Context, customerID, returnURL string) (string, error) {
+	s, err := d.client.Customers.CustomerPortal.New(ctx, customerID, dodopayments.CustomerCustomerPortalNewParams{
+		ReturnURL: dodopayments.F(returnURL),
+	})
+	if err != nil {
+		return "", fmt.Errorf("payments: portal: %w", err)
+	}
+
+	return s.Link, nil
+}
+
+func (d *Dodo) Subscription(ctx context.Context, id string) (Subscription, error) {
+	s, err := d.client.Subscriptions.Get(ctx, id, dodopayments.SubscriptionGetParams{})
+	if err != nil {
+		var apiErr *dodopayments.Error
+		if errors.As(err, &apiErr) && apiErr.StatusCode == http.StatusNotFound {
+			return Subscription{}, fmt.Errorf("%w: subscription", ErrNotFound)
+		}
+
+		return Subscription{}, fmt.Errorf("payments: get subscription: %w", err)
+	}
+
+	return Subscription{
+		ID:                s.SubscriptionID,
+		CustomerID:        s.Customer.CustomerID,
+		Status:            Status(s.Status),
+		PeriodEnd:         s.NextBillingDate,
+		CancelAtPeriodEnd: s.CancelAtNextBillingDate,
+		Metadata:          metadataMap(s.Metadata),
+	}, nil
+}
+
+func (d *Dodo) CancelAtPeriodEnd(ctx context.Context, subscriptionID string) error {
+	_, err := d.client.Subscriptions.Update(ctx, subscriptionID, dodopayments.SubscriptionUpdateParams{
+		CancelAtNextBillingDate: dodopayments.F(true),
+	})
+	if err != nil {
+		return fmt.Errorf("payments: cancel at period end: %w", err)
+	}
+
+	return nil
+}
+
+func metadataParam(m map[string]string) dodopayments.MetadataParam {
+	out := make(dodopayments.MetadataParam, len(m))
+	for k, v := range m {
+		out[k] = shared.UnionString(v)
+	}
+
+	return out
+}
+
+func metadataMap(m dodopayments.Metadata) map[string]string {
+	out := make(map[string]string, len(m))
+	for k, v := range m {
+		out[k] = fmt.Sprint(v)
+	}
+
+	return out
 }

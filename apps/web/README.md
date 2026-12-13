@@ -6,6 +6,7 @@ SvelteKit app for Snipple, built to a static bundle (`adapter-static`, `index.ht
 
 ```bash
 bun run --cwd apps/web dev          # http://localhost:5173, /v1 and /healthz proxied to SNIPPLE_API (default http://localhost:8080)
+eval "$(supabase status -o env)" && SNIPPLE_DEV_CONFIG=1 bun run --cwd apps/web dev   # answers /v1/config itself until the server does (temporary, removed in L4B-13); SNIPPLE_DEV_TELEGRAM_BOT shows the Telegram card
 bun run --cwd apps/web check-types
 bun run --cwd apps/web test
 bun run --cwd apps/web build        # writes apps/web/build/

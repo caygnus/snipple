@@ -49,7 +49,7 @@ func Event(typ, subscriptionID, customerID string, metadata map[string]string) [
 	} else {
 		data["subscription_id"] = subscriptionID
 	}
-	data["customer"] = map[string]any{"customer_id": customerID, "email": "test@example.com", "name": "Test"}
+	data["customer"] = map[string]any{keyCustomerID: customerID, keyEmail: "test@example.com", keyName: "Test"}
 	data["metadata"] = metadata
 
 	return mustMarshal(ev)
