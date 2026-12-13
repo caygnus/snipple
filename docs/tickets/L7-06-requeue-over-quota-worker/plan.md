@@ -13,8 +13,8 @@
 Depends on: L7-01, L7-03 · Blocks: L7-07, L7-09 · Parallel with: L7-04, L7-05a, L7-05b · Size: 1.5 h · Features: billing
 
 **Files**
-- Create: `server/internal/billing/requeue.go`, `server/internal/billing/requeue_test.go`
-- Modify: `server/internal/billing/module.go` (an `app.WorkerReg` adding the worker)
+- Create: `server/internal/service/billing/requeue.go`, `server/internal/service/billing/requeue_test.go`
+- Modify: `server/internal/service/billing/module.go` (an `app.WorkerReg` adding the worker)
 
 **Interfaces**
 - Consumes: `jobs.RequeueOverQuota{UserID}`, `jobs.ProcessItem{UserID, ItemID, Depth, Live}`, `river.ClientFromContext[pgx.Tx](ctx)`. The worker takes the River client from the job context rather than by injection: `WorkerModule` builds the client from the `workers` group, so injecting it would make an fx cycle.
@@ -40,8 +40,8 @@ A crash resumes safely, because items already set to `queued` are skipped. Log `
   - `TestRequeueOnlyOwnItems`: B's `over_quota` item stays `over_quota`.
   - `TestArchivedOverQuotaNotRequeued`: A has 2 active and 1 archived (`record_status='archived'`) `over_quota` items. Both `requeueUser(..., false)` and `requeueUser(..., true)` leave the archived item `over_quota`, with no `process_item` job for it. (The day-1 worker variant is in L7-07's `TestMonthlyResetDay1RequeuesLiveOnly`.)
   - `TestRequeueNothingToDo`: no items → nil, 0 jobs.
-- [ ] Step 2: `cd server && go test ./internal/billing/ -run 'Requeue|Archived' -count=1` → FAIL.
+- [ ] Step 2: `cd server && go test ./internal/service/billing/ -run 'Requeue|Archived' -count=1` → FAIL.
 - [ ] Step 3: implement.
 - [ ] Step 4: run → PASS.
 
-**Done when:** `cd server && go test ./internal/billing/ -run 'Requeue|Archived' -count=1` → `ok`.
+**Done when:** `cd server && go test ./internal/service/billing/ -run 'Requeue|Archived' -count=1` → `ok`.

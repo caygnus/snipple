@@ -46,7 +46,7 @@ An owner can share a folder with anyone through a link, without the viewer signi
 
 ## Done when
 
-`cd server && go test ./internal/public/ ./internal/collections/ -run 'PublicPage|Publish' -count=1` → `ok` for both packages. The C-02 public-page gate stays `cd server && go test ./internal/public/ -run 'PublicPage' -count=1`.
+`cd server && go test ./internal/service/public/ ./internal/service/collections/ -run 'PublicPage|Publish' -count=1` → `ok` for both packages. The C-02 public-page gate stays `cd server && go test ./internal/service/public/ -run 'PublicPage' -count=1`.
 
 ## Read first
 

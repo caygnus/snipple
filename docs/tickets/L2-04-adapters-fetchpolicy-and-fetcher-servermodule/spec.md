@@ -36,7 +36,7 @@ features: [F02]
 ## Gives
 
 - `FetchPolicy` (`Pace`, `Blocked`, `Extractors`) on instagram, tiktok, youtube, x, reddit.
-- `internal/fetcher.registryResolver`, `newFetchConfig`, `fetcher.ServerModule`.
+- `internal/service/fetcher.registryResolver`, `newFetchConfig`, `fetcher.ServerModule`.
 
 ## Uses
 
@@ -51,7 +51,7 @@ features: [F02]
 
 ## Done when
 
-`cd server && go test ./pkg/sources/... ./internal/fetcher/ ./cmd/... -run 'Policies|ResolverTargets|FetcherRequestLog|ModesResolve' -count=1` → `ok`.
+`cd server && go test ./pkg/sources/... ./internal/service/fetcher/ ./cmd/... -run 'Policies|ResolverTargets|FetcherRequestLog|ModesResolve' -count=1` → `ok`.
 
 ## Read first
 

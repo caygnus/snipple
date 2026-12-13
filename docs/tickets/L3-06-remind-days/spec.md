@@ -48,7 +48,7 @@ A user who just saved something can ask the bot to bring it back in a few days. 
 
 ## Done when
 
-`cd server && go test ./internal/telegram/ -run Remind -count=1` passes.
+`cd server && go test ./internal/service/telegram/ -run Remind -count=1` passes.
 
 ## Read first
 

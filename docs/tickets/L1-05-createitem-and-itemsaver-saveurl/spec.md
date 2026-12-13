@@ -47,7 +47,7 @@ Saving a link is the core action: from the app, the extension or Telegram. One s
 
 ## Done when
 
-`cd server && go test ./internal/items/ -run 'Create|Resave|SaveURL' -count=1` → `ok`.
+`cd server && go test ./internal/service/items/ -run 'Create|Resave|SaveURL' -count=1` → `ok`.
 
 ## Read first
 

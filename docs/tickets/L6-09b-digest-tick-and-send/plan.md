@@ -11,7 +11,7 @@
 ### L6-09b: Digest tick and send
 Split from L6-09. Depends on: L6-09a, L6-08b · Blocks: L6-11 · Parallel with: L6-02a … L6-06, L6-09c · Size: 1.75 h · Features: F13
 
-**Files:** create `server/internal/resurface/{digest.go,digest_worker.go}`; modify `server/internal/resurface/{digest_test.go,queries.sql,module.go}`; regenerate `dbgen/`.
+**Files:** create `server/internal/service/resurface/{digest.go,digest_worker.go}`; modify `server/internal/service/resurface/{digest_test.go,queries.sql,module.go}`; regenerate `dbgen/`.
 
 **Interfaces:**
 - Consumes `pick`, `parseWeights`, `seedFor` and `DigestCandidates` from L6-09a; `pushAll`, `pushMessage` and the notifier from L6-08b; `app.users_due_for_digest` from L6-01.
@@ -34,6 +34,6 @@ Split from L6-09. Depends on: L6-09a, L6-08b · Blocks: L6-11 · Parallel with: 
   - `TestDigestNoChannels`: no devices and FakeTelegram returning `sent = false` → nil error, one row with `channels = {}`, no `digest_sent` event. A single pick → push body is that item's title alone and the heading reads `1 thing you saved and forgot`.
   - `TestDigestTickUniquePerHour`: run the tick twice in the same hour → one `weekly_digest` job.
   - `TestHourlyNext`: `Next(10:17)` = `11:00`.
-- [ ] **Step 2:** FAIL. **Step 3:** Implement and register both workers plus the periodic job in `module.go`. **Step 4:** `cd server && go test ./internal/resurface/ -count=1` → PASS; `go test ./cmd/snipple/ -run TestModesResolve` → PASS. Do not run `TestWorkerPeriodicKinds` here: it stays red until every lane merges (C-01 and C-02 run it).
+- [ ] **Step 2:** FAIL. **Step 3:** Implement and register both workers plus the periodic job in `module.go`. **Step 4:** `cd server && go test ./internal/service/resurface/ -count=1` → PASS; `go test ./cmd/snipple/ -run TestModesResolve` → PASS. Do not run `TestWorkerPeriodicKinds` here: it stays red until every lane merges (C-01 and C-02 run it).
 
-**Done when:** `cd server && go test ./internal/resurface/ -run 'DigestFiresEndToEnd|WeeklyDigestRetryNoSecondTelegram|DigestNoChannels|DigestTickUniquePerHour|HourlyNext' -count=1` → `ok`.
+**Done when:** `cd server && go test ./internal/service/resurface/ -run 'DigestFiresEndToEnd|WeeklyDigestRetryNoSecondTelegram|DigestNoChannels|DigestTickUniquePerHour|HourlyNext' -count=1` → `ok`.

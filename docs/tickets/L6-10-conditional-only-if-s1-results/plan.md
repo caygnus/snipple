@@ -14,9 +14,9 @@ Depends on: L6-01, L6-06 · Blocks: L4B-12 (L6-11 waits for it only on no-go) ·
 On no-go, claude.ai and ChatGPT move to post-v1, and Claude Desktop and Claude Code connect with `Authorization: Bearer sb_…`.
 
 **Files:**
-- Create: `server/internal/db/migrations/00601_api_tokens.sql`, `server/internal/mcp/{tokens.go,tokens_test.go}`.
-- Modify: `server/internal/mcp/{queries.sql,module.go}`, `server/internal/resurface/migration_test.go` (L6-01's).
-- Modify, with the integration owner's review (shared files, `docs/plans/README.md`): `server/internal/contract/{ops_find.go,handlers.go,contract_test.go}`, `server/internal/db/isolation_test.go` (A-09); regenerate `api/openapi.yaml` and `packages/api-client/src/schema.d.ts` with `bun run gen`.
+- Create: `server/internal/db/migrations/00601_api_tokens.sql`, `server/internal/service/mcp/{tokens.go,tokens_test.go}`.
+- Modify: `server/internal/service/mcp/{queries.sql,module.go}`, `server/internal/service/resurface/migration_test.go` (L6-01's).
+- Modify, with the integration owner's review (shared files, `docs/plans/README.md`): `server/internal/api/{ops_find.go,handlers.go,contract_test.go}`, `server/internal/db/isolation_test.go` (A-09); regenerate `api/openapi.yaml` and `packages/api-client/src/schema.d.ts` with `bun run gen`.
 
 **Interfaces:**
 - Contract (in `ops_find.go`, A-03's conventions; the routes A-03 pre-named):
@@ -51,4 +51,4 @@ $$;  -- + revoke/grant per the rule
   - `TestAPITokensTable` (in `resurface/migration_test.go`): after `db.Migrate`, `app.api_tokens` exists with RLS on.
 - [ ] **Step 2:** FAIL. **Step 3:** Implement the contract change first (`bun run gen`, `TestEveryOperationRegistered` → 44), then the migration and handlers. **Step 4:** PASS, and A-09's `go test ./internal/db/ -run 'RLS|SecurityDefiner|CrossUser'` passes with the new `api_tokens` fixture. Phase A's `TestMigrateIdempotent` checks only the names in `db.PhaseATables`, so it needs no change. Open the PR as a draft and ask the integration owner to review the contract and A-09 files.
 
-**Done when:** `cd server && go test ./internal/mcp/ ./internal/resurface/ -run 'Token' -count=1 && go test ./internal/contract/ -run TestEveryOperationRegistered -count=1 && go test ./internal/db/ -run 'RLS|SecurityDefiner|CrossUser' -count=1` → `ok` for each package.
+**Done when:** `cd server && go test ./internal/service/mcp/ ./internal/service/resurface/ -run 'Token' -count=1 && go test ./internal/api/ -run TestEveryOperationRegistered -count=1 && go test ./internal/db/ -run 'RLS|SecurityDefiner|CrossUser' -count=1` → `ok` for each package.

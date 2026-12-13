@@ -10,7 +10,7 @@
 
 `server/pkg/payments` is a generic block: a `Provider` interface (`CreateCustomer`, `Checkout`, `Portal`, `Subscription`, `CancelAtPeriodEnd`, `VerifyWebhook`), the Dodo implementation over `dodopayments-go`, a `dodotest` fake API, its own `fx.Module` and README. It has no Snipple imports.
 
-`server/internal/billing` holds the domain rules:
+`server/internal/service/billing` holds the domain rules:
 - plan mapping and the `users` billing columns;
 - the webhook transaction: it inserts the `webhook-id` into `app.payment_events`, locks the user row, re-fetches the subscription through `Provider`, writes the plan and enqueues `requeue_over_quota`, all in one transaction, so a crash or a provider error rolls everything back and Dodo retries;
 - the requeue worker and the daily `monthly_quota_reset`;
@@ -21,7 +21,7 @@ Cross-user lookups go only through three SECURITY DEFINER functions in block 007
 **Tech Stack:** Go 1.27.1, `github.com/dodopayments/dodopayments-go` v1.129.0 (in `pkg/payments` only), Huma v2 (`humatest`), fx, pgx v5, sqlc, goose v3, River v0.51.2 (`rivertest`), zap, Phase A `internal/analytics` (PostHog), stdlib `crypto/hmac` (test signatures), `net/http/httptest` (fake Dodo API).
 
 **Spec:** `docs/architecture.md`: "Blocks and layers" (Payments row and rules), "Billing and quotas", "Account deletion", "Logging", "Product analytics, errors and flags (PostHog)", decisions 9, 11, 19, 33, 35 (PostHog replaces Sentry), 37 (soft delete). `docs/plans/phase-a-foundation.md`:
-- "Block and package ownership" (`pkg/payments` and `internal/billing` are Lane 7's);
+- "Block and package ownership" (`pkg/payments` and `internal/service/billing` are Lane 7's);
 - A-02 (billing config keys, including `billing.upgrade_enabled`);
 - A-03 (`createCheckoutSession`, `createPortalSession`, `dodoWebhook`);
 - A-04 (`app.users` billing columns, `app.payment_events`, the SECURITY DEFINER rule, `app.uuid_v7()` defaults);
@@ -32,7 +32,7 @@ Also `docs/roadmap.md` Lane 7, and `docs/plans/phase-c-integrate-ship.md` C-02 (
 
 ## Global Constraints
 
-- **Directories.** `server/pkg/payments/` (block) and `server/internal/billing/` (domain), plus `server/internal/db/migrations/007xx_*.sql`. Migration block 00700-00799.
+- **Directories.** `server/pkg/payments/` (block) and `server/internal/service/billing/` (domain), plus `server/internal/db/migrations/007xx_*.sql`. Migration block 00700-00799.
 - **Block rules (depguard).** `pkg/payments` imports only the stdlib, `dodopayments-go`, the standard-webhooks Go lib (`github.com/standard-webhooks/standard-webhooks/libraries`, the SDK's own dependency), `go.uber.org/fx`, and its own `Config`. It never imports `internal/*`, Snipple types or another `pkg/*`. It knows nothing about users, plans or the schema. Its tests need no database.
 - **`BILLING`** (`billing.mode`): `on` | `off`, default `off`. When `off`:
   - `createCheckoutSession` and `createPortalSession` return 404 `billing_disabled`;
@@ -63,7 +63,7 @@ Also `docs/roadmap.md` Lane 7, and `docs/plans/phase-c-integrate-ship.md` C-02 (
 - **Account deletion:** `CancelSubscription` calls `Provider.CancelAtPeriodEnd`, which sets Dodo's `cancel_at_next_billing_date = true` (D16): no refund, no further renewal.
 - **Provider errors on the webhook path:** a provider error other than `ErrNotFound` → 500 (generic body), the transaction rolls back, and Dodo retries (8 attempts over about 27 h).
 - **Ids** are UUIDv7 (D11): rows get them from the DB default `app.uuid_v7()`. Go code and tests that make an id use `uuid.NewV7()`, never `uuid.New()`. Test fixtures insert items without `id`.
-- **Soft delete** (architecture decision 37): every query in `internal/billing/queries.sql` that reads or updates `app.items` filters `record_status = 'active'`, so an archived over-quota item is never requeued. This covers `OverQuotaBatch`, `RequeueItems`, `app.users_with_live_over_quota()` and the partial index. `app.users` and `app.payment_events` have no `record_status`. A-09's `TestQueriesFilterArchived` checks the rule; this lane's behavioural tests are named `TestArchived…`.
+- **Soft delete** (architecture decision 37): every query in `internal/repository/billing/queries.sql` that reads or updates `app.items` filters `record_status = 'active'`, so an archived over-quota item is never requeued. This covers `OverQuotaBatch`, `RequeueItems`, `app.users_with_live_over_quota()` and the partial index. `app.users` and `app.payment_events` have no `record_status`. A-09's `TestQueriesFilterArchived` checks the rule; this lane's behavioural tests are named `TestArchived…`.
 - **Analytics** (architecture decision 35, Phase A `internal/analytics`):
   - A plan change emits `plan_changed {from, to}` through the `*analytics.Client` method `Track(ctx, userID, "plan_changed", map[string]any{"from": old, "to": new})` (A-02), only **after** the transaction commits, so a rolled-back delivery never emits.
   - Webhook failures call the method `CaptureError(ctx, err, tags)` on the same client. That covers provider/DB errors, `billing_customer_mismatch`, and subscription events for unknown users. Tags are `webhook_id`, `event_type` and `op`; never user content, emails or keys.
@@ -145,7 +145,7 @@ graph LR
 | B | L7-01 → L7-06 (after L7-03) → L7-04 → L7-08 |
 | C (any gap, no dependencies) | L7-10, L7-11, L7-12 |
 
-L7-01 and L7-02a/b touch different packages and start together. L7-04 and L7-05a/b both add one field to `newHandlers` in `internal/billing/module.go`: a one-line merge.
+L7-01 and L7-02a/b touch different packages and start together. L7-04 and L7-05a/b both add one field to `newHandlers` in `internal/service/billing/module.go`: a one-line merge.
 
 ## Tickets
 
@@ -222,6 +222,6 @@ The user's answers to this plan's open questions, plus later decisions that affe
 | D34 | Until Dodo approves the account, hosted runs free-only: with `BILLING=on` and `BILLING_UPGRADE_ENABLED=false`, `createCheckoutSession` returns 409 `upgrade_unavailable` and creates no Dodo customer; the portal and the webhook still work. C-08d flips the flag to `true` when Dodo is live. | L7-04 `TestCheckoutUpgradeDisabled`; Runbook part 1 step 9, part 2 step 9 |
 | Architecture 35 (PostHog replaces Sentry) | `plan_changed {from, to}` goes through the `*analytics.Client` method `Track` after commit; webhook failures go through its `CaptureError` (no user content). | L7-03 `track`; L7-05a/b; L7-07; Runbook part 2 step 8 |
 | Architecture 37 (soft delete) | Requeue and the monthly reset select only `record_status = 'active'` items; `payment_events` and `usage` have no `record_status`. | L7-01 queries and index; L7-06 `TestArchivedOverQuotaNotRequeued` |
-| D35 (architecture decision 33) | Payments is a generic block `pkg/payments` (Dodo implementation, own `fx.Module`, README, `httptest` tests, no Snipple imports). The domain rules stay in `internal/billing`. | L7-02a/b; L7-03 `paymentsConfig` |
+| D35 (architecture decision 33) | Payments is a generic block `pkg/payments` (Dodo implementation, own `fx.Module`, README, `httptest` tests, no Snipple imports). The domain rules stay in `internal/service/billing`. | L7-02a/b; L7-03 `paymentsConfig` |
 
 No open questions remain for this lane.

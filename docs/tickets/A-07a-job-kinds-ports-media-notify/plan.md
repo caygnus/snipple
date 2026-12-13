@@ -13,11 +13,11 @@
 Split from A-07 (part 1 of 2; A-07b is the modules, HTTP and worker wiring and the modes). Depends on: A-03 (`contract.ItemCard`), A-05 (`testdb`, River tables) · Blocks: A-07b, A-14 · Parallel with: A-06, A-09 · Size: 1 h
 
 **Files:**
-- Create: `server/pkg/media/{media.go,module.go,README.md,media_test.go}`, `server/pkg/notify/{notify.go,README.md}`, `server/pkg/notify/fcm/module.go` and `server/pkg/notify/telegram/module.go` (empty `var Module = fx.Module("notify/fcm")` / `fx.Module("notify/telegram")`; L6-07 and L3-03a fill them and add READMEs), empty block skeletons (`module.go` with `var Module = fx.Module("<block>")` + `README.md` stating the interface from architecture.md "Blocks and layers") for `server/pkg/{ai,hybridsearch,fetch,mcpgw,payments}`, `server/internal/jobs/{jobs.go,middleware.go,jobs_test.go,middleware_test.go}`, `server/internal/ports/ports.go`, `server/internal/ports/portstest/{fakes.go,fakes_test.go}`.
+- Create: `server/pkg/media/{media.go,module.go,README.md,media_test.go}`, `server/pkg/notify/{notify.go,README.md}`, `server/pkg/notify/fcm/module.go` and `server/pkg/notify/telegram/module.go` (empty `var Module = fx.Module("notify/fcm")` / `fx.Module("notify/telegram")`; L6-07 and L3-03a fill them and add READMEs), empty block skeletons (`module.go` with `var Module = fx.Module("<block>")` + `README.md` stating the interface from architecture.md "Blocks and layers") for `server/pkg/{ai,hybridsearch,fetch,mcpgw,payments}`, `server/internal/domain/jobs/{jobs.go,middleware.go,jobs_test.go,middleware_test.go}`, `server/internal/domain/ports/ports.go`, `server/internal/domain/ports/portstest/{fakes.go,fakes_test.go}`.
 
-**`internal/jobs`** (River `JobArgs`; every lane enqueues through these types and never imports another lane's package):
+**`internal/domain/jobs`** (River `JobArgs`; every lane enqueues through these types and never imports another lane's package):
 
-**`internal/jobs`** (River `JobArgs`; every lane enqueues through these types and never imports another lane's package):
+**`internal/domain/jobs`** (River `JobArgs`; every lane enqueues through these types and never imports another lane's package):
 
 | Type | `Kind()` | Fields | Queue / priority | Worker owner |
 |---|---|---|---|---|
@@ -45,9 +45,9 @@ Split from A-07 (part 1 of 2; A-07b is the modules, HTTP and worker wiring and t
 
 **`pkg/notify`** (block; interface only in Phase A): `type Recipient struct{ Channel string; Address string }` (`Channel` `fcm` or `telegram`; `Address` an FCM token or a chat id); `type Message struct{ Title, Body string; Data map[string]string; AndroidChannel string; ID string }`; `type Outcome string` (`delivered`, `gone`, `failed`); `type Sender interface{ Send(ctx context.Context, to Recipient, m Message) (Outcome, error) }`. Lane 6 implements `pkg/notify/fcm`, Lane 3 `pkg/notify/telegram`, each in the empty module this ticket creates, with tests against `httptest`. Rule for every block module: provide the concrete type (`*fcm.Sender`, `*telegram.Sender`), never the shared interface, so two blocks can't both provide `notify.Sender` and crash fx; domain code that wants the interface asks for the concrete type and stores it as `notify.Sender`.
 
-**`internal/ports`** (implemented by the named lane; fakes in `portstest` for other lanes' tests):
+**`internal/domain/ports`** (implemented by the named lane; fakes in `portstest` for other lanes' tests):
 
-**`internal/ports`** (implemented by the named lane; fakes in `portstest` for other lanes' tests):
+**`internal/domain/ports`** (implemented by the named lane; fakes in `portstest` for other lanes' tests):
 
 ```go
 type QuotaKind string // "saves" | "audio_seconds" | "ai_tokens" | "asks"
@@ -120,6 +120,6 @@ type TelegramSender interface { // Lane 3; (false, nil) when the user has no lin
   - Tests (`fakes_test.go`): `TestFakeEmbedDeterministicUnitLength` (same text → same vector; length 1024; norm 1 ± 1e-6); `TestFakeSaverScripted` (`ErrFor["https://a.example/x"]` returned for that URL only; `PanicOn` panics; two calls recorded in order); `TestFakeSearcherScripted` (`Results` returned in call order, last repeats; `Calls[0].Params.Limit` recorded).
 
 - [ ] **Step 1: Failing tests:** `jobs_test.go` `TestWorkerKindsListed` (`len(jobs.AllKinds()) == 14`, no duplicates), `TestUniqueIgnoresCompleted`; `middleware_test.go` `TestLoggingMiddlewareFields`; `media_test.go` (three tests above); `fakes_test.go` (three tests above).
-- [ ] **Step 2:** `cd server && go test ./internal/jobs/ ./internal/ports/... ./pkg/media/ -count=1` → FAIL. **Step 3:** Implement. **Step 4:** PASS; `go build ./...` (the empty modules compile).
+- [ ] **Step 2:** `cd server && go test ./internal/domain/jobs/ ./internal/domain/ports/... ./pkg/media/ -count=1` → FAIL. **Step 3:** Implement. **Step 4:** PASS; `go build ./...` (the empty modules compile).
 
-**Done when:** `cd server && go build ./... && go test ./internal/jobs/ ./internal/ports/... ./pkg/media/ -count=1` passes.
+**Done when:** `cd server && go build ./... && go test ./internal/domain/jobs/ ./internal/domain/ports/... ./pkg/media/ -count=1` passes.

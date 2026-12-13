@@ -13,8 +13,8 @@
 Depends on: L1-05 · Blocks: L1-14 · Parallel with: L1-07a, L1-08a, L1-08b · Size: 1.25 h · Features: F05, F07
 
 **Files**
-- Create: `server/internal/items/upload.go`, `server/internal/items/upload_test.go`
-- Modify: `server/internal/items/handlers.go`
+- Create: `server/internal/service/items/upload.go`, `server/internal/service/items/upload_test.go`
+- Modify: `server/internal/api/v1/items.go`
 
 **Interfaces**
 - Consumes `contract.UploadItemInput` (`meta` text field with the `CreateItemRequest` JSON, `audio` file part, `frames` file parts) and `*media.Store`.
@@ -34,4 +34,4 @@ Depends on: L1-05 · Blocks: L1-14 · Parallel with: L1-07a, L1-08a, L1-08b · S
   - `TestUploadRateLimited`: shares the createItem limiter.
 - [ ] Step 2: FAIL. Step 3: implement. Step 4: PASS.
 
-**Done when:** `cd server && go test ./internal/items/ -run Upload -count=1` → `ok`.
+**Done when:** `cd server && go test ./internal/service/items/ -run Upload -count=1` → `ok`.

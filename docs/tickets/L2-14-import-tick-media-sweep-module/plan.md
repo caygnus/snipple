@@ -11,7 +11,7 @@
 ### L2-14: `import_tick`, `media_sweep`, module wiring
 Depends on: L2-11, L2-13a, L2-13b, L2-13c · Blocks: L2-15 · Parallel with: L2-06 · Size: 1.25 h · Features: F02
 
-**Files** Create `server/internal/imports/{tick.go,tick_test.go}` and `server/internal/fetcher/{sweep.go,sweep_test.go}`. Modify both `module.go` files.
+**Files** Create `server/internal/service/imports/{tick.go,tick_test.go}` and `server/internal/service/fetcher/{sweep.go,sweep_test.go}`. Modify both `module.go` files.
 
 **Interfaces:**
 - `ImportTickWorker`. Inputs:
@@ -48,4 +48,4 @@ Depends on: L2-11, L2-13a, L2-13b, L2-13c · Blocks: L2-15 · Parallel with: L2-
   - A-07's `TestModesResolve` passes. `TestWorkerPeriodicKinds` is not run here: it stays red until every lane merges, and C-01 and C-02 run it.
 - [ ] Step 2: FAIL. **Step 3:** Implement. **Step 4:** PASS.
 
-**Done when:** `cd server && go test ./internal/imports/ ./internal/fetcher/ ./cmd/... -run 'ImportTick|MediaSweep|ModesResolve' -count=1` → `ok`.
+**Done when:** `cd server && go test ./internal/service/imports/ ./internal/service/fetcher/ ./cmd/... -run 'ImportTick|MediaSweep|ModesResolve' -count=1` → `ok`.

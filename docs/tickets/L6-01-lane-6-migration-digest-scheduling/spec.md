@@ -31,7 +31,7 @@ The weekly digest and phone push each need one step that crosses users: finding 
 
 - `app.users_due_for_digest(p_now timestamptz) returns setof uuid`
 - `app.claim_device(p_token text) returns void`
-- `server/internal/resurface/migration_test.go` (L6-10 adds `TestAPITokensTable` to it)
+- `server/internal/service/resurface/migration_test.go` (L6-10 adds `TestAPITokensTable` to it)
 
 ## Uses
 
@@ -47,7 +47,7 @@ The weekly digest and phone push each need one step that crosses users: finding 
 
 ## Done when
 
-`cd server && go test ./internal/resurface/ -run 'UsersDue|ClaimDevice' -count=1 && go test ./internal/db/ -run 'SecurityDefiner|Anon' -count=1` → `ok` twice.
+`cd server && go test ./internal/service/resurface/ -run 'UsersDue|ClaimDevice' -count=1 && go test ./internal/db/ -run 'SecurityDefiner|Anon' -count=1` → `ok` twice.
 
 ## Read first
 

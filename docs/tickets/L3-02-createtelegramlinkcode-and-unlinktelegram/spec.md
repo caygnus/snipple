@@ -46,7 +46,7 @@ A user links Telegram from Settings in the app: the app asks for a one-time code
 
 ## Done when
 
-`cd server && go test ./internal/telegram/ -run 'LinkCode|Unlink' -count=1` passes.
+`cd server && go test ./internal/service/telegram/ -run 'LinkCode|Unlink' -count=1` passes.
 
 ## Read first
 

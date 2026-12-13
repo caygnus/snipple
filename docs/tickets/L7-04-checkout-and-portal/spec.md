@@ -45,7 +45,7 @@ A free user needs a way to pay, and a paying user needs a way to manage or cance
 
 ## Done when
 
-`cd server && go test ./internal/billing/ -run 'Checkout|Portal|BillingOffEndpoints' -count=1` → `ok`.
+`cd server && go test ./internal/service/billing/ -run 'Checkout|Portal|BillingOffEndpoints' -count=1` → `ok`.
 
 ## Read first
 

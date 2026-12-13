@@ -11,7 +11,7 @@
 ### L2-11: `import_file` worker
 Depends on: L2-10 · Blocks: L2-14 · Parallel with: L2-12, L2-13a–c · Size: 1.75 h · Features: F02
 
-**Files** Create `server/internal/imports/{importfile.go,importfile_test.go,limitfs.go,limitfs_test.go}`, and add queries to `queries.sql`.
+**Files** Create `server/internal/service/imports/{importfile.go,importfile_test.go,limitfs.go,limitfs_test.go}`, and add queries to `queries.sql`.
 
 **Interfaces:**
 - `limitFS{zip *zip.Reader}` implements `fs.FS`. A non-zip upload gets a single-file FS whose one file is named the import's stored `filename` (`path.Base` of the uploaded name, ≤200 runes, or `"export"`; L2-10's `detect` checked that same name), so `Detect` and `Parse` see one name. Both share the limits:
@@ -86,4 +86,4 @@ Depends on: L2-10 · Blocks: L2-14 · Parallel with: L2-12, L2-13a–c · Size: 
 
 **Folders (D46):** folders created from an export's `collections` get `origin='import'`, and their links `added_by='import'`. An imported item that already has a folder from its export is not auto-filed.
 
-**Done when:** `cd server && go test ./internal/imports/ -run 'LimitFS|ImportFile|ImportPostFile|Archived' -count=1` → `ok`.
+**Done when:** `cd server && go test ./internal/service/imports/ -run 'LimitFS|ImportFile|ImportPostFile|Archived' -count=1` → `ok`.

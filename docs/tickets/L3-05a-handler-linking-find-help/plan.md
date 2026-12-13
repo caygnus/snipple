@@ -13,8 +13,8 @@
 Depends on: L3-01, L3-04 · Blocks: L3-05b, L3-06, L3-07a · Parallel with: L3-03a, L3-03b, L3-08 · Size: 1.5 h · Features: F01, linking
 
 **Files**
-- Create `server/internal/telegram/handler.go`, `server/internal/telegram/handler_test.go`.
-- Modify `server/internal/telegram/module.go` (add `fx.Provide(NewHandler)`).
+- Create `server/internal/service/telegram/handler.go`, `server/internal/service/telegram/handler_test.go`.
+- Modify `server/internal/service/telegram/module.go` (add `fx.Provide(NewHandler)`).
 
 **Interfaces**
 - `type Incoming struct { ChatID, FromID int64; Private bool; Text string }`. `Text` is already `messageText`.
@@ -47,7 +47,7 @@ Every call logs one `telegram_update` event with `user_id` (when linked), `kind`
   - `TestFindNoResults` → `"Nothing found"`. `TestFindUsage`: the reply contains `/find`.
   - `TestFindSearchError`: `FakeSearcher{Err: errors.New("boom")}` → exactly `"Search isn't working right now, try again"`, and one `telegram_find_failed` entry (zap `observer`).
   - `TestHelp`: `/start` → `helpText`. `TestUnknownCommandsAndBotname`: `/find@snipple_bot stripe` → starts `"1. "`; `/settings` → `helpText`; `/settings` leaves the note unchanged.
-- [ ] **Step 2:** `go test ./internal/telegram/ -run 'Stranger|Start|Group|Find|Help|Unknown' -count=1` → FAIL.
+- [ ] **Step 2:** `go test ./internal/service/telegram/ -run 'Stranger|Start|Group|Find|Help|Unknown' -count=1` → FAIL.
 - [ ] **Step 3:** Implement. **Step 4:** PASS.
 
 **Done when:** the Step 2 command passes, and `go test ./cmd/snipple/ -run TestModesResolve` stays green.

@@ -13,8 +13,8 @@
 Split from L1-08 (part 2 of 3). Depends on: L1-08a, L1-02, L1-04, L1-05, L1-07a (`TestErasedUserJobsCancel` runs its `deepen_item` worker) · Blocks: L1-08c, L1-14 · Parallel with: L1-06, L1-07b · Size: 2.5 h · Features: F05, F06, F07, F08, F15
 
 **Files**
-- Create: `server/internal/pipeline/process.go`, `server/internal/pipeline/process_test.go`, `server/internal/pipeline/isolation_test.go`
-- Modify: `server/internal/pipeline/queries.sql`, `server/internal/pipeline/module.go`
+- Create: `server/internal/service/pipeline/process.go`, `server/internal/service/pipeline/process_test.go`, `server/internal/service/pipeline/isolation_test.go`
+- Modify: `server/internal/repository/pipeline/queries.sql`, `server/internal/service/pipeline/module.go`
 
 **Interfaces**
 - Consumes: `ports.AI`, `*quota.Service` (`ReserveTx`), `*river.Client[pgx.Tx]`, `*media.Store`, `*sources.Registry`, `cfg.AI.Models`, `*analytics.Client` (A-02); from L1-08a `UnderstandInput`, `buildUnderstandPrompt`, `understandSchema`, `capUnderstand`, `EmbedFields`, `EmbedText`.
@@ -52,8 +52,8 @@ Split from L1-08 (part 2 of 3). Depends on: L1-08a, L1-02, L1-04, L1-05, L1-07a 
   - `TestFullWithoutMediaThenDeepen`: instagram item with a caption, job depth full, no files → `ready`, `depth = text`, `understood_depth = text`; then `audio.m4a` written and a second full job → `Complete` called twice in total, transcript saved, `understood_depth = full`, `depth = full`.
   - `TestAudioSecondsMissingLogged`: `audio.m4a` present, `audio_seconds` null → `usage.audio_seconds` reserved 600 before transcription, one `audio_seconds_missing` warn entry (zap `observer`) with `item_id`.
   - `TestIsolationPipeline`: job `{UserID: A, ItemID: B's}` → `JobCancel`, B's row and usage unchanged.
-- [ ] Step 2: `go test ./internal/pipeline/` → FAIL.
+- [ ] Step 2: `go test ./internal/service/pipeline/` → FAIL.
 - [ ] Step 3: implement.
 - [ ] Step 4: PASS.
 
-**Done when:** `cd server && go test ./internal/pipeline/ -count=1` → `ok`.
+**Done when:** `cd server && go test ./internal/service/pipeline/ -count=1` → `ok`.

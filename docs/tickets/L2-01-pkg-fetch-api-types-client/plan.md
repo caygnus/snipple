@@ -37,7 +37,7 @@ type PrepareRequest  struct { ItemID string `json:"item_id"` }
 type PrepareResponse struct { DurationSeconds int `json:"duration_seconds"`; Truncated bool `json:"truncated"`; Error string `json:"error,omitempty"` }
 type ResolveRequest  struct { URL string `json:"url"` }
 type ResolveResponse struct { FinalURL string `json:"final_url"`; Error string `json:"error,omitempty"` }
-// Target: what the server needs to know about a URL; supplied by the caller (internal/fetcher), so pkg/fetch stays platform-free.
+// Target: what the server needs to know about a URL; supplied by the caller (internal/service/fetcher), so pkg/fetch stays platform-free.
 type Target struct { Platform string; HasMedia bool; Extractors []string; Blocked func(stderr string) bool }
 type Resolver interface { Target(rawURL string) (Target, error); Final(location string) bool } // Final: stop following redirects here
 func NewClient(c Config) *Client

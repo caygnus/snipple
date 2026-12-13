@@ -32,7 +32,7 @@ This is the bot's main job: every link a linked user sends is saved, and plain t
 
 ## Gives
 
-- Queries `LastItem :one` and `AppendNote :exec` in `internal/telegram/dbgen` (`LastItem` is reused by L3-06).
+- Queries `LastItem :one` and `AppendNote :exec` in `internal/repository/telegram/dbgen` (`LastItem` is reused by L3-06).
 - The link and note paths of `(*Handler) Handle`.
 
 ## Uses
@@ -51,7 +51,7 @@ This is the bot's main job: every link a linked user sends is saved, and plain t
 
 ## Done when
 
-`cd server && go test ./internal/telegram/ -run 'Saves|Duplicate|Bad|Unsaveable|Note|Panic|Isolation|Archived' -count=1` passes.
+`cd server && go test ./internal/service/telegram/ -run 'Saves|Duplicate|Bad|Unsaveable|Note|Panic|Isolation|Archived' -count=1` passes.
 
 ## Read first
 

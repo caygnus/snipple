@@ -51,7 +51,7 @@ Every billing handler and worker needs one shared `Service` and one rule that tu
 
 ## Done when
 
-`cd server && go test ./internal/billing/ -run 'Decide|PaymentsConfig|IsPaid' -count=1 && go test ./cmd/snipple -run TestModesResolve` → `ok` twice.
+`cd server && go test ./internal/service/billing/ -run 'Decide|PaymentsConfig|IsPaid' -count=1 && go test ./cmd/snipple -run TestModesResolve` → `ok` twice.
 
 ## Read first
 

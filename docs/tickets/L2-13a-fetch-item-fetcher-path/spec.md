@@ -30,11 +30,11 @@ A saved or imported link only becomes useful once we know what it is: its captio
 - A final status with no `process_item` on a `source = 'telegram'` item inserts `TelegramItemReady` in the same tx.
 - Live jobs at priority 1 in queue `live`, imports priority 3 in `bulk`; `ProcessItem.Live` copies `FetchItem.Live`.
 - Per-call timeouts come from `fetch.Client` (L2-01); the worker sets none.
-- Log `fetch_done` with no URLs; its `outcome` is `ok`, `blocked`, `gone` or `too_large`, and `error` for every other code (`private`, `unsupported`, `no_text`, `unsupported_media`, `timeout`, `fetch_failed`, `fetcher_unavailable`). No platform names anywhere in `internal/fetcher` or `internal/imports`.
+- Log `fetch_done` with no URLs; its `outcome` is `ok`, `blocked`, `gone` or `too_large`, and `error` for every other code (`private`, `unsupported`, `no_text`, `unsupported_media`, `timeout`, `fetch_failed`, `fetcher_unavailable`). No platform names anywhere in `internal/service/fetcher` or `internal/service/imports`.
 
 ## Gives
 
-- `FetchWorker` for `jobs.FetchItem` (6 min timeout), its exported `GapFor func(slug string) fetch.Gap` field, `NewFetchWorker(pool, client, reg, pacing, hc, an, logger) *FetchWorker` (exported for L2-14 and L2-15), and its queries in `internal/fetcher/queries.sql`.
+- `FetchWorker` for `jobs.FetchItem` (6 min timeout), its exported `GapFor func(slug string) fetch.Gap` field, `NewFetchWorker(pool, client, reg, pacing, hc, an, logger) *FetchWorker` (exported for L2-14 and L2-15), and its queries in `internal/repository/fetcher/queries.sql`.
 - Helpers `policyGap`, `hasMedia`, `mapper`, `writePost(tx, item, p sources.SavedPost)`, used by L2-13b and L2-13c.
 
 ## Uses
@@ -52,7 +52,7 @@ A saved or imported link only becomes useful once we know what it is: its captio
 
 ## Done when
 
-`cd server && go test ./internal/fetcher/ -run 'Fetch|ShortLink|Archived|NoPlatformNames|TelegramFinal|GoneAfterSave' -count=1` → `ok`.
+`cd server && go test ./internal/service/fetcher/ -run 'Fetch|ShortLink|Archived|NoPlatformNames|TelegramFinal|GoneAfterSave' -count=1` → `ok`.
 
 ## Read first
 

@@ -13,8 +13,8 @@
 Depends on: L1-01 · Blocks: L1-06, L1-07a, L1-08b, L1-14 · Parallel with: L1-02, L1-03a, L1-03b, L1-09 · Size: 2.5 h · Features: F05, F15
 
 **Files**
-- Create: `server/internal/items/save.go`, `server/internal/items/firstjob.go`, `server/internal/items/ratelimit.go`, `server/internal/items/handlers.go`, `server/internal/items/save_test.go`
-- Modify: `server/internal/items/queries.sql`, `server/internal/items/module.go`
+- Create: `server/internal/service/items/save.go`, `server/internal/service/items/firstjob.go`, `server/internal/service/items/ratelimit.go`, `server/internal/api/v1/items.go`, `server/internal/service/items/save_test.go`
+- Modify: `server/internal/repository/items/queries.sql`, `server/internal/service/items/module.go`
 
 **Interfaces**
 - Produces: `items.NewSaver(pool *pgxpool.Pool, rc *river.Client[pgx.Tx], reg *sources.Registry, store *media.Store, cfg *config.Configuration, an *analytics.Client, logger *zap.Logger) *items.Saver` (frozen name; `fx.As(new(ports.ItemSaver))` and as `*items.Saver`); `(*Saver).SaveURL` (port); `(*Saver).save(ctx, userID uuid.UUID, r saveInput) (ports.SaveResult, error)` shared by createItem, uploadItem, SaveURL, where `saveInput` = `contract.CreateItemRequest` + `HasAudio bool`, `Frames int`, `writeMedia func(itemID uuid.UUID) error`.
@@ -50,4 +50,4 @@ Depends on: L1-01 · Blocks: L1-06, L1-07a, L1-08b, L1-14 · Parallel with: L1-0
 
 Other tests build the saver with `analytics.Nop()` and `zap.NewNop()`.
 
-**Done when:** `cd server && go test ./internal/items/ -run 'Create|Resave|SaveURL' -count=1` → `ok`.
+**Done when:** `cd server && go test ./internal/service/items/ -run 'Create|Resave|SaveURL' -count=1` → `ok`.

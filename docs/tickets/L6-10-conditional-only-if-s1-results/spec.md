@@ -33,15 +33,15 @@ Run this ticket only if spike S1 finds that Supabase's OAuth server can't serve 
 ## Gives
 
 - Table `app.api_tokens` and function `app.user_for_api_token(p_hash bytea) returns uuid`.
-- The three token operations, `ApiToken` and `CreatedApiToken` in `internal/contract`, `api/openapi.yaml` and `@snipple/api-client` (L4B-12 codes against them).
+- The three token operations, `ApiToken` and `CreatedApiToken` in `internal/api`, `api/openapi.yaml` and `@snipple/api-client` (L4B-12 codes against them).
 - `mcp.NewTokenHandlers(pool *pgxpool.Pool, logger *zap.Logger) contract.Handlers` (sets `ListTokens`, `CreateToken`, `RevokeToken`).
 - `apiTokens` (`mcpgw.TokenChecker`) wired into `mcpgw.Config.ExtraTokens`.
 
 ## Uses
 
-- `mcpgw.TokenChecker` and `Config.ExtraTokens` from L6-05; `internal/mcp` module and config from L6-06.
+- `mcpgw.TokenChecker` and `Config.ExtraTokens` from L6-05; `internal/service/mcp` module and config from L6-06.
 - `migration_test.go` from L6-01.
-- `internal/contract` (A-03: `OperationIDs()`, `TestEveryOperationRegistered`, `ops_find.go`, `handlers.go`) and A-09's `isolation_test.go` fixture builder, edited here with the integration owner's review.
+- `internal/api` (A-03: `OperationIDs()`, `TestEveryOperationRegistered`, `ops_find.go`, `handlers.go`) and A-09's `isolation_test.go` fixture builder, edited here with the integration owner's review.
 - The go/no-go answer in `docs/research/s1-results.md` (A-12).
 
 ## Out of scope
@@ -51,7 +51,7 @@ Run this ticket only if spike S1 finds that Supabase's OAuth server can't serve 
 
 ## Done when
 
-`cd server && go test ./internal/mcp/ ./internal/resurface/ -run 'Token' -count=1 && go test ./internal/contract/ -run TestEveryOperationRegistered -count=1 && go test ./internal/db/ -run 'RLS|SecurityDefiner|CrossUser' -count=1` → `ok` for each package.
+`cd server && go test ./internal/service/mcp/ ./internal/service/resurface/ -run 'Token' -count=1 && go test ./internal/api/ -run TestEveryOperationRegistered -count=1 && go test ./internal/db/ -run 'RLS|SecurityDefiner|CrossUser' -count=1` → `ok` for each package.
 
 ## Read first
 

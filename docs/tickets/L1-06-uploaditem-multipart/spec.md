@@ -44,7 +44,7 @@ When a client already has the audio or screenshots of a post (the extension, a p
 
 ## Done when
 
-`cd server && go test ./internal/items/ -run Upload -count=1` → `ok`.
+`cd server && go test ./internal/service/items/ -run Upload -count=1` → `ok`.
 
 ## Read first
 

@@ -13,8 +13,8 @@
 Split from L1-07 (part 1 of 2; L1-07b adds the bulk endpoint). Depends on: L1-05 · Blocks: L1-07b, L1-08b, L1-14 · Parallel with: L1-06, L1-08a, L1-09 · Size: 2 h · Features: F10, F14
 
 **Files**
-- Create: `server/internal/items/read.go`, `server/internal/items/deepen.go`, `server/internal/items/read_test.go`, `server/internal/items/isolation_test.go`
-- Modify: `server/internal/items/handlers.go`, `server/internal/items/queries.sql`, `server/internal/items/module.go`, `server/internal/items/cards.go` (L1-01's mapping gains `opened_at`)
+- Create: `server/internal/service/items/read.go`, `server/internal/service/items/deepen.go`, `server/internal/service/items/read_test.go`, `server/internal/service/items/isolation_test.go`
+- Modify: `server/internal/api/v1/items.go`, `server/internal/repository/items/queries.sql`, `server/internal/service/items/module.go`, `server/internal/service/items/cards.go` (L1-01's mapping gains `opened_at`)
 
 **Interfaces**
 - Consumes: `ports.Searcher.Related` (L1-09; `portstest.FakeSearcher` until then).
@@ -45,4 +45,4 @@ Split from L1-07 (part 1 of 2; L1-07b adds the bulk endpoint). Depends on: L1-05
   - `TestIsolationItems`: users A, B; with A's token, B's id on get/update/delete/open → 404, B's row unchanged; `listItems` and `transcribeItems` never touch B's items; `deepen_item{UserID:A, ItemID:B's}` → cancelled, B unchanged.
 - [ ] Step 2: FAIL. Step 3: implement. Step 4: PASS.
 
-**Done when:** `cd server && go test ./internal/items/ -count=1` → `ok`.
+**Done when:** `cd server && go test ./internal/service/items/ -count=1` → `ok`.

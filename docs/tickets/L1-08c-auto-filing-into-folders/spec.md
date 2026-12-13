@@ -42,7 +42,7 @@ People rarely sort their saves. The understand call that already runs on every s
 
 ## Done when
 
-`cd server && go test ./internal/pipeline/ -run AutoFile -count=1` → `ok`.
+`cd server && go test ./internal/service/pipeline/ -run AutoFile -count=1` → `ok`.
 
 ## Read first
 

@@ -1,20 +1,20 @@
-# L1-04: `internal/ai` domain adapter (ports.AI) Implementation Plan
+# L1-04: `internal/service/ai` domain adapter (ports.AI) Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** `internal/ai` domain adapter (ports.AI)
+**Goal:** `internal/service/ai` domain adapter (ports.AI)
 
 **Spec:** [spec.md](spec.md); lane rules in [docs/plans/lane-1-server-core.md](../../plans/lane-1-server-core.md) ("Global Constraints" apply to this ticket).
 
 ---
 
-### L1-04: `internal/ai` domain adapter (ports.AI)
+### L1-04: `internal/service/ai` domain adapter (ports.AI)
 
 Depends on: L1-03a, L1-03b, L1-02 · Blocks: L1-08b, L1-10, L1-14 · Parallel with: L1-05, L1-09 · Size: 1 h · Features: spend cap, usage
 
 **Files**
-- Create: `server/internal/ai/adapter.go`, `server/internal/ai/spend.go`, `server/internal/ai/adapter_test.go`
-- Modify: `server/internal/ai/module.go`, `server/internal/ai/queries.sql`
+- Create: `server/internal/service/ai/adapter.go`, `server/internal/service/ai/spend.go`, `server/internal/service/ai/adapter_test.go`
+- Modify: `server/internal/service/ai/module.go`, `server/internal/repository/ai/queries.sql`
 
 **Interfaces**
 - Produces: `ai.NewClient(c *aigw.Client, cfg *config.Configuration, q ports.Quota, logger *zap.Logger) *ai.Client` (frozen name; `fx.As(new(ports.AI))`; `aigw` = import alias for `pkg/ai`); `newGatewayConfig(cfg *config.Configuration) aigw.Config` and `newSpendStore(pool *pgxpool.Pool) aigw.SpendStore` provided in the module for `pkg/ai.Module`.
@@ -24,6 +24,6 @@ Depends on: L1-03a, L1-03b, L1-02 · Blocks: L1-08b, L1-10, L1-14 · Parallel wi
 - Error mapping: `aigw.ErrDisabled` → `ports.ErrAIDisabled`; `*aigw.UnavailableError` → `&ports.AIUnavailableError{RetryAt, Reason}` and, once per `RetryAt` value, `ai_spend_cap_reached` (error) or `ai_circuit_open` (warn); `aigw.ErrPermanent` → wrapped `ports.ErrAIPermanent`; others unchanged.
 
 - [ ] Step 1: failing tests (`testdb` + `httptest` Gateway): `TestSpendStoreAccumulates` (two `Add`s on one day sum; another day separate); `TestRecordsUserTokens` (`UserID = A` → A's `usage.ai_tokens = 9000`; `uuid.Nil` → no usage row); `TestErrorMapping` (each block error → its port error, `errors.As` works for `*ports.AIUnavailableError`); `TestAICallLogged` (zap observer: one `ai_call` with `cost_usd_micros = 1300`, no prompt text in any field); `TestIsolationAITokens` (A's call leaves B's usage absent).
-- [ ] Step 2: FAIL. Step 3: implement; the Phase A stub now returns the adapter; `TestModesResolve` green with `pkg/ai.Module` + `internal/ai.Module`. Step 4: PASS.
+- [ ] Step 2: FAIL. Step 3: implement; the Phase A stub now returns the adapter; `TestModesResolve` green with `pkg/ai.Module` + `internal/service/ai.Module`. Step 4: PASS.
 
-**Done when:** `cd server && go test ./internal/ai/ -count=1 && go test ./cmd/snipple/ -run TestModesResolve` → `ok`.
+**Done when:** `cd server && go test ./internal/service/ai/ -count=1 && go test ./cmd/snipple/ -run TestModesResolve` → `ok`.

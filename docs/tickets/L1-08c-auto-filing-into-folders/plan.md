@@ -13,7 +13,7 @@
 Split from L1-08 (part 3 of 3). Depends on: L1-08b · Blocks: L1-14 · Size: 0.5 h · Features: folders (D46)
 
 **Files**
-- Modify: `server/internal/pipeline/understand.go` (`<folders>` in the prompt, `folder` in `understandSchema`), `server/internal/pipeline/process.go` (filing in the understand transaction), `server/internal/pipeline/queries.sql`, `server/internal/pipeline/process_test.go` (tests below)
+- Modify: `server/internal/service/pipeline/understand.go` (`<folders>` in the prompt, `folder` in `understandSchema`), `server/internal/service/pipeline/process.go` (filing in the understand transaction), `server/internal/repository/pipeline/queries.sql`, `server/internal/service/pipeline/process_test.go` (tests below)
 
 **Interfaces**
 - Consumes: the understand step and its transaction from L1-08b; the prompt and schema from L1-08a; `collections.origin`, `collection_items.added_by`, `users.auto_file` (A-04).
@@ -26,6 +26,6 @@ Split from L1-08 (part 3 of 3). Depends on: L1-08b · Blocks: L1-14 · Size: 0.5
 - Same transaction as the understand write; an auto-filing error is logged (`auto_file_failed`) and never fails the job.
 - Tests: `TestAutoFileExisting` (folders "Recipes", "Travel"; FakeAI `folder {name:"recipes"}` → linked to "Recipes", `added_by='auto'`); `TestAutoFileNew` (folders "Recipes"; FakeAI `folder {name:"Indian breakfast"}` → folder "Indian breakfast" created with `origin='auto'`, item linked); `TestAutoFileNoFit` (`folder {name:""}` → no folder created, no link); `TestAutoFileConcurrent` (two items, same new name, parallel → one folder, two links); `TestAutoFileRespectsRemoval` (archived link → no refile); `TestAutoFileOff` (`auto_file=false` → no link); `TestAutoFileCap` (50 auto folders, an unmatched name → no new folder, no link; a name matching one of them → linked); `TestAutoFileNameSanitised` (`cleanFolderName("Quick\nIndian  breakfast\tideas for kids")` → `"Quick Indian breakfast ideas"`; a 300-rune single word → 40 runes; `"\x00\n "` → `""`); `TestAutoFileRetriedAtDeepen` (text pass `folder {name:""}` → unfiled; full pass `folder {name:"Recipes"}` → linked once).
 
-- [ ] Step 1: failing tests above. Step 2: `go test ./internal/pipeline/ -run AutoFile` → FAIL. Step 3: implement. Step 4: PASS; `go test ./internal/pipeline/ -count=1` still PASS.
+- [ ] Step 1: failing tests above. Step 2: `go test ./internal/service/pipeline/ -run AutoFile` → FAIL. Step 3: implement. Step 4: PASS; `go test ./internal/service/pipeline/ -count=1` still PASS.
 
-**Done when:** `cd server && go test ./internal/pipeline/ -run AutoFile -count=1` → `ok`.
+**Done when:** `cd server && go test ./internal/service/pipeline/ -run AutoFile -count=1` → `ok`.

@@ -16,7 +16,7 @@ Before Lane 2 is called done, the team needs proof that the whole import path wo
 
 ## What it must do
 
-- `TestLaneDone300LinkImport` lives in `server/internal/imports/lanedone_test.go`, `package imports` (an internal test, so it uses the unexported import handlers and workers); it imports `internal/fetcher` for `NewPacing` and `NewFetchWorker` (test only, no cycle: `fetcher` doesn't import `imports`).
+- `TestLaneDone300LinkImport` lives in `server/internal/service/imports/lanedone_test.go`, `package imports` (an internal test, so it uses the unexported import handlers and workers); it imports `internal/service/fetcher` for `NewPacing` and `NewFetchWorker` (test only, no cycle: `fetcher` doesn't import `imports`).
 - It runs on `testdb` with a real River client (queues `fetch` 4, `bulk` 3, `periodic` 2, `live` 8; `SchedulerInterval` 100 ms), the registry from `builtin.NewRegistry(sources.Config{})`, the real `import_file`, `import_tick` (1 s) and `fetch_item` workers (`GapFor` set to L2-13a's 1 ns gap, httptest fetcher, httptest TikTok oEmbed) and a fake `process_item` that records the order and sets `processed_at` and `ready` (keeping `blocked`).
 - User A uploads a 300-link Instagram new-dialect zip through `humatest`: 150 with captions, 150 without. The fake fetcher keys on the URL: the 5 caption-less posts with shortcodes `BLOCK01`…`BLOCK05` are answered `blocked` (`platform_block`) every time, `GONE01`…`GONE05` are answered `gone`, the rest ok. User B uploads a 20-link TikTok export at the same time.
 - A block pauses `instagram` for 30 min and the worker snoozes for that long, so every 200 ms poll also clears the pauses (`update app.fetch_pacing set paused_until = '-infinity', next_allowed_at = '-infinity'`) and wakes snoozed jobs (`update river_job set scheduled_at = now() where state = 'scheduled' and kind = 'fetch_item'`). Each blocked item then reaches its third attempt within the run.
@@ -31,7 +31,7 @@ Before Lane 2 is called done, the team needs proof that the whole import path wo
 
 ## Gives
 
-Nothing other tickets use: `server/internal/imports/lanedone_test.go` and a green lane.
+Nothing other tickets use: `server/internal/service/imports/lanedone_test.go` and a green lane.
 
 ## Uses
 

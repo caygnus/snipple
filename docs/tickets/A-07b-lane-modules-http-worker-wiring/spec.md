@@ -20,7 +20,7 @@ Every lane package must already be listed in the binary, with the HTTP and worke
 - fx groups: `"handlers"`, `"routes"`, `"workers"`, `"periodic,flatten"`, `"background"`.
 - `app.ConfigModule(mode)`: config (`config.New` then `Check(mode)`), plus the block configs several modes share: `sources.Config` (from `youtube.api_key`) and `media.Config` (from `media.dir`). Every mode that builds an fx graph includes it, the fetcher too.
 - `app.CoreModule`: pool, verifier, `authjwt.Config` (from `auth.JWTConfig`), analytics (closed on stop), and the real `analytics.UsageOptOut` (`app.NewUsageOptOut`), which reads `app.users.share_usage_data` inside `db.WithUser`.
-- `app.HTTPModule`: Huma API with auth, merged handlers, raw routes, `/healthz`, request log, and `app.Recover`.
+- `app.HTTPModule`: Huma API with auth, merged handlers, raw routes, `/healthz`, request log, and `middleware.Recover`.
 - CORS on `/v1/*` allows only `chrome-extension://*` and `moz-extension://*` origins.
 - An insert-only River client; server timeouts 5 / 60 / 60 / 60 s; no global body limit.
 - `app.WorkerModule`: full River client with the four queues and `jobs.LoggingMiddleware`. On stop it waits 110 s, then cancels; the worker stop timeout is 115 s.
@@ -39,7 +39,7 @@ Every lane package must already be listed in the binary, with the HTTP and worke
 - `contract.NewAPI`, `Merge`, `Register`, `Handlers` from A-03.
 - `db.Open`, `db.WithUser`, `testdb` from A-05; `runMigrate` from A-04.
 - `auth.NewVerifier`, `auth.JWTConfig`, `auth.HumaMiddleware`, `authjwt.Module` from A-06.
-- `config`, `analytics` (`analytics.New`, `analytics.UsageOptOut`), `app.RequestLog`, `app.Recover`, `app.Health`, `run` from A-02.
+- `config`, `analytics` (`analytics.New`, `analytics.UsageOptOut`), `middleware.RequestLog`, `middleware.Recover`, `v1.Health`, `run` from A-02.
 - `builtin.Module` and `sources.Config` from A-08.
 - `jobs`, `ports`, `media.Module`, `media.Config`, the empty block modules and `pkg/notify/{fcm,telegram}` modules from A-07a.
 

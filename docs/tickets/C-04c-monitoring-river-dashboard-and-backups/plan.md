@@ -13,7 +13,7 @@
 Split from C-04 · Depends on: C-04a · Blocks: C-05, C-09 · Size: 1.25 h · Owner: integration owner
 
 **Files:**
-- Create: `server/internal/admin/module.go`, `server/internal/admin/auth.go`, `server/internal/admin/auth_test.go`, `deploy/backup.sh`.
+- Create: `server/internal/service/admin/module.go`, `server/internal/service/admin/auth.go`, `server/internal/service/admin/auth_test.go`, `deploy/backup.sh`.
 - Modify: `server/cmd/snipple/modes.go` (`admin.Module` in the api mode list), `server/go.mod`/`server/go.sum` (`riverqueue.com/riverui v0.23.0`), `deploy/README.md` (sections "Monitoring", "River dashboard", "Backups", "Restore").
 - Code goes to `main` by PR; the deploy job ships it.
 
@@ -34,7 +34,7 @@ Split from C-04 · Depends on: C-04a · Blocks: C-05, C-09 · Size: 1.25 h · Ow
   - `TestBasicAuthWrongUser` (`root`/right password) → 401.
   - `TestBasicAuthOK` (`admin`/right password) → 200 `ok`.
   - `TestBasicAuthDisabled`: password `""`, any credentials → 404, and `next` is never called.
-  Then `cd server && go test ./internal/admin/ -count=1` → FAIL, implement → PASS. Add `admin.Module` to the api mode list. `cd server && go test ./cmd/... -run 'TestModesResolve|TestWorkerPeriodicKinds' -count=1` → PASS.
+  Then `cd server && go test ./internal/service/admin/ -count=1` → FAIL, implement → PASS. Add `admin.Module` to the api mode list. `cd server && go test ./cmd/... -run 'TestModesResolve|TestWorkerPeriodicKinds' -count=1` → PASS.
 - [ ] **Step 2: River dashboard live.** Set `ADMIN_PASSWORD` in Infisical `prod` (`openssl rand -base64 24`), then merge the PR; the deploy job ships it. Check:
   - `curl -s -o /dev/null -w '%{http_code}' https://snipple.caygnus.com/admin/river/` → 401;
   - `curl -s -u admin:$ADMIN_PASSWORD -o /dev/null -w '%{http_code}' https://snipple.caygnus.com/admin/river/` → 200;
@@ -78,7 +78,7 @@ Split from C-04 · Depends on: C-04a · Blocks: C-05, C-09 · Size: 1.25 h · Ow
   Write steps 1–5 into `deploy/README.md` "Restore".
 
 **Done when:**
-- `cd server && go test ./internal/admin/ ./cmd/... -count=1` passes.
+- `cd server && go test ./internal/service/admin/ ./cmd/... -count=1` passes.
 - The Step 2 curls give 401 and 200.
 - UptimeRobot shows the monitor up.
 - The `ops_alerts` message arrived and `AI_DAILY_BUDGET_USD` is back at its noted value.

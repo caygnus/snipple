@@ -11,7 +11,7 @@
 ### L6-02a: Collections CRUD and items
 Split from L6-02 (folder outcomes are in L6-02b). Depends on: A-GATE · Blocks: L6-02b, L6-03 · Parallel with: L6-01, L6-04, L6-06, L6-07 · Size: 2.25 h · Features: F17
 
-**Files:** create `server/internal/collections/{handlers.go,queries.sql,handlers_test.go,testapi_test.go}`; modify `server/internal/collections/module.go`; regenerate `server/internal/collections/dbgen/`.
+**Files:** create `server/internal/service/collections/{handlers.go,queries.sql,handlers_test.go,testapi_test.go}`; modify `server/internal/service/collections/module.go`; regenerate `server/internal/repository/collections/dbgen/`.
 
 **Interfaces:**
 - Produces `collections.New(pool *pgxpool.Pool, cfg *config.Configuration, logger *zap.Logger) contract.Handlers`. It sets `ListCollections`, `CreateCollection`, `UpdateCollection`, `DeleteCollection`, `AddCollectionItems`, `RemoveCollectionItem`, `PublishCollection` and `UnpublishCollection` (the last two in L6-03).
@@ -45,10 +45,10 @@ Split from L6-02 (folder outcomes are in L6-02b). Depends on: A-GATE · Blocks: 
   - `TestArchivedCollectionItemHidden`: remove 1 of 2 items → `item_count = 1`; add it again → `item_count = 2` with the same row reactivated (one `collection_items` row as owner).
   - `TestArchivedItemNotCounted`: an item archived by its owner (as Lane 1's `deleteItem` does) → `item_count` excludes it, and adding it → 204 with no row.
   - `TestCollectionOutcomes`: create → `outcomes = []`. Add an item with `structured = {"kind":"recipe","recipe":{"ingredients":["2 onions"],"steps":[]}}` and one with `{"kind":"place","places":[{"name":"Cafe X","city":"Pune"}]}` → list shows `outcomes = ["shopping_list","map"]`; rename → the response has the same `outcomes`. Archive the recipe item → `["map"]`. An item with `structured` null or `"recipe":{"ingredients":[]}` adds nothing.
-- [ ] **Step 2:** `cd server && go tool sqlc generate && go test ./internal/collections/ -count=1` → FAIL.
+- [ ] **Step 2:** `cd server && go tool sqlc generate && go test ./internal/service/collections/ -count=1` → FAIL.
 - [ ] **Step 3:** Implement the queries and handlers.
 - [ ] **Step 4:** Run again → PASS; `go test ./cmd/snipple -run TestModesResolve` → PASS.
 
 **Folders (D46, architecture decision 47):** `Collection` responses include `origin`; `createCollection` always sets `origin='user'`; renaming keeps `origin` (the badge stays until the owner wants it gone); `addCollectionItems` sets `added_by='user'` on insert and on re-add. Auto folders are never published unless the owner publishes them. Test `TestOriginReturned` (create → `origin = "user"`; an `origin='auto'` folder inserted as owner keeps `"auto"` after rename; an `added_by='auto'` link re-added by the owner → `added_by = 'user'` as owner).
 
-**Done when:** `cd server && go test ./internal/collections/ -run 'Collection|AddRemoveItems|ArchivedItemNotCounted|OriginReturned' -count=1` → `ok`.
+**Done when:** `cd server && go test ./internal/service/collections/ -run 'Collection|AddRemoveItems|ArchivedItemNotCounted|OriginReturned' -count=1` → `ok`.

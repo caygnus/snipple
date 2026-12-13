@@ -13,8 +13,8 @@
 Depends on: L1-01, L1-15 · Blocks: L1-10, L1-14 · Parallel with: L1-05, L1-07a, L1-07b, L1-08a, L1-08b · Size: 1.5 h · Features: F09, F10, F14
 
 **Files**
-- Create: `server/internal/search/searcher.go`, `server/internal/search/handlers.go`, `server/internal/search/search_test.go`, `server/internal/search/isolation_test.go`
-- Modify: `server/internal/search/queries.sql`, `server/internal/search/module.go`
+- Create: `server/internal/service/search/searcher.go`, `server/internal/api/v1/search.go`, `server/internal/service/search/search_test.go`, `server/internal/service/search/isolation_test.go`
+- Modify: `server/internal/repository/search/queries.sql`, `server/internal/service/search/module.go`
 
 **Interfaces**
 - Produces: `search.NewSearcher(pool *pgxpool.Pool, ai ports.AI, cfg *config.Configuration, an *analytics.Client, logger *zap.Logger) *search.Searcher` (frozen name; `fx.As(new(ports.Searcher))`); handler `Search` (mode default `cfg.Search.DefaultMode`, limit default 10 max 50); results via `items.Cards`.
@@ -39,4 +39,4 @@ Depends on: L1-01, L1-15 · Blocks: L1-10, L1-14 · Parallel with: L1-05, L1-07a
   - `TestIsolationSearch`: B's item matching the query and nearest in vector space never appears in A's results in any mode; `Related(A, B's item)` → empty.
 - [ ] Step 2: FAIL. Step 3: implement. Step 4: PASS.
 
-**Done when:** `cd server && go test ./internal/search/ -count=1` → `ok`.
+**Done when:** `cd server && go test ./internal/service/search/ -count=1` → `ok`.

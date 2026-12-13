@@ -47,7 +47,7 @@ This is where a saved post becomes a summarised, searchable item: transcript, un
 
 ## Done when
 
-`cd server && go test ./internal/pipeline/ -count=1` → `ok`.
+`cd server && go test ./internal/service/pipeline/ -count=1` → `ok`.
 
 ## Read first
 

@@ -23,19 +23,19 @@ Every mode of the one binary needs the same config loading, logging and start/st
 - Errors are `ErrMissingEnv` / `ErrInvalidEnv` and name variables only, by their full env name (`SNIPPLE_DATABASE_URL`, never the key path).
 - `PlanLimits(plan)` returns `-1` for unlimited, and all `-1` when `BILLING=off`.
 - `main` builds one zap production logger (stdout) and runs the mode with fx: stop timeout 10 s, errors via `dig.RootCause`.
-- `app.RequestLog`: takes `X-Request-ID` or makes one (16 random bytes, hex), echoes it, puts a `*reqctx.Info` holder in the request context, and logs one `http_request` line with `request_id`, `method`, `route`, `status`, `duration_ms`, `user_id`. `user_id` comes from that holder, which A-06's auth middleware fills further down the chain (an outer middleware can't see context values added deeper in).
-- `app.Recover`, a recover-and-report middleware, sends panics and 5xx causes to PostHog, tagged with `request_id`, and answers a generic 500.
+- `middleware.RequestLog`: takes `X-Request-ID` or makes one (16 random bytes, hex), echoes it, puts a `*reqctx.Info` holder in the request context, and logs one `http_request` line with `request_id`, `method`, `route`, `status`, `duration_ms`, `user_id`. `user_id` comes from that holder, which A-06's auth middleware fills further down the chain (an outer middleware can't see context values added deeper in).
+- `middleware.Recover`, a recover-and-report middleware, sends panics and 5xx causes to PostHog, tagged with `request_id`, and answers a generic 500.
 - `internal/analytics` does nothing when there is no PostHog key. `analytics.Nop()` is a no-op client for tests; every method is also safe on a nil `*Client`.
 - `Track` sends only the events in `analytics.Events` with only their allowed props, drops the rest (logs `analytics_prop_dropped`), and skips users who opted out (`share_usage_data = false`). It reads that through an injected `analytics.UsageOptOut` function, not a DB pool, because the table (A-04) and the pool (A-05) come later; the answer is cached 5 min, and a lookup error skips the event. It never sends user content.
 - Flags fall back to the coded default on any PostHog error, and never gate security, billing, quotas or the AI kill switch.
-- `app.Health(api huma.API)` registers `GET /healthz` → `200 {"ok":true}`.
+- `v1.Health(api huma.API)` registers `GET /healthz` → `200 {"ok":true}`.
 
 ## Gives
 
 - `config.New() (*config.Configuration, error)`, `(*Configuration).Check(mode string) error`, `BillingEnabled()`, `PushEnabled()`, `WebAppURL()`, `cfg.PlanLimits(plan string) (saves, audioSeconds, asks int64)`.
 - `server/internal/config/config.yaml` with every key in the plan's table.
 - `run(mode, logger)` in `cmd/snipple/main.go`.
-- `app.RequestLog(logger *zap.Logger) func(http.Handler) http.Handler`, `app.Recover(an *analytics.Client, logger *zap.Logger) func(http.Handler) http.Handler`, `app.Health(api huma.API)`.
+- `middleware.RequestLog(logger *zap.Logger) func(http.Handler) http.Handler`, `middleware.Recover(an *analytics.Client, logger *zap.Logger) func(http.Handler) http.Handler`, `v1.Health(api huma.API)`.
 - `internal/reqctx`: `type Info struct{ RequestID, UserID string }`, `reqctx.With(ctx context.Context, requestID string) (context.Context, *Info)`, `reqctx.From(ctx context.Context) *Info` (nil when absent). A-06 sets `UserID`.
 - `type analytics.UsageOptOut func(ctx context.Context, userID uuid.UUID) (optedOut bool, err error)`.
 - `analytics.New(cfg *config.Configuration, optOut analytics.UsageOptOut, logger *zap.Logger) *analytics.Client`, `analytics.Nop() *analytics.Client`, `Track`, `CaptureError`, `FlagBool`, `FlagString`, `Close() error` (flushes; A-07 calls it on stop), and the frozen `analytics.Events` list.

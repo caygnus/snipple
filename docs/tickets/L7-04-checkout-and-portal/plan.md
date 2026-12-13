@@ -13,8 +13,8 @@
 Depends on: L7-01, L7-03 · Blocks: L7-09 · Parallel with: L7-05a, L7-05b, L7-06 · Size: 1.5 h · Features: billing
 
 **Files**
-- Create: `server/internal/billing/checkout.go`, `server/internal/billing/checkout_test.go`
-- Modify: `server/internal/billing/module.go`. Add `newHandlers(s *Service, rc *river.Client[pgx.Tx]) contract.Handlers` into group `"handlers"`, setting `CreateCheckoutSession` and `CreatePortalSession`.
+- Create: `server/internal/service/billing/checkout.go`, `server/internal/service/billing/checkout_test.go`
+- Modify: `server/internal/service/billing/module.go`. Add `newHandlers(s *Service, rc *river.Client[pgx.Tx]) contract.Handlers` into group `"handlers"`, setting `CreateCheckoutSession` and `CreatePortalSession`.
 
 **Interfaces**
 - Consumes: `auth.UserID(ctx)`, `contract.CreateCheckoutSessionInput/Output`, `contract.CreatePortalSessionInput/Output`, `contract.Err`, `payments.Provider`.
@@ -41,8 +41,8 @@ Behaviour:
   - `TestBillingOffEndpoints404`: `humatest` API with `contract.Register(api, newHandlers(s, nil))` and `BILLING=off` → `POST /v1/billing/checkout` and `POST /v1/billing/portal` → 404, body `code == "billing_disabled"`.
   - `TestIsolationCheckoutUsesOwnCustomer`: A has `cus_A`; B's checkout creates `cus_test_1` and never sends `cus_A`.
   - `TestCheckoutProviderDown`: `Fail("POST", "/customers", 503, 2)` → error; no customer id stored.
-- [ ] Step 2: `cd server && go test ./internal/billing/ -run 'Checkout|Portal|BillingOffEndpoints' -count=1` → FAIL.
+- [ ] Step 2: `cd server && go test ./internal/service/billing/ -run 'Checkout|Portal|BillingOffEndpoints' -count=1` → FAIL.
 - [ ] Step 3: implement.
 - [ ] Step 4: run → PASS.
 
-**Done when:** `cd server && go test ./internal/billing/ -run 'Checkout|Portal|BillingOffEndpoints' -count=1` → `ok`.
+**Done when:** `cd server && go test ./internal/service/billing/ -run 'Checkout|Portal|BillingOffEndpoints' -count=1` → `ok`.

@@ -11,7 +11,7 @@
 ### L2-04: Adapters' `FetchPolicy` and `fetcher.ServerModule`
 Depends on: L2-03 · Blocks: L2-05 · Parallel with: L2-07…L2-11 · Size: 1 h · Features: F02
 
-**Files** Create `server/pkg/sources/{instagram,tiktok,youtube,x,reddit}/policy.go` and `policy_test.go`, and `server/internal/fetcher/{server.go,server_test.go,target.go,target_test.go}`. Modify `server/internal/fetcher/module.go`.
+**Files** Create `server/pkg/sources/{instagram,tiktok,youtube,x,reddit}/policy.go` and `policy_test.go`, and `server/internal/service/fetcher/{server.go,server_test.go,target.go,target_test.go}`. Modify `server/internal/service/fetcher/module.go`.
 
 **Interfaces:**
 - `FetchPolicy` on each video adapter (A-08 interface: `Pace() (min, max time.Duration); Blocked(stderr string) bool; Extractors() []string`):
@@ -25,7 +25,7 @@ Depends on: L2-03 · Blocks: L2-05 · Parallel with: L2-07…L2-11 · Size: 1 h 
 | reddit | 3 s, 8 s | — | `reddit` |
 
   `Blocked` lower-cases both sides: `strings.Contains(strings.ToLower(stderr), strings.ToLower(sub))`. `linkedin` and `web` have no `FetchPolicy`: page text only, unpaced. L2-06 checks the extractor names against the pinned binary.
-- `internal/fetcher.registryResolver{reg *sources.Registry}` implements `fetch.Resolver`:
+- `internal/service/fetcher.registryResolver{reg *sources.Registry}` implements `fetch.Resolver`:
   - `Target(raw)` first refuses a host ending `.localhost` (`strings.HasSuffix(strings.ToLower(u.Hostname()), ".localhost")`), then `reg.Parse(raw)`, whose A-08 errors (scheme not http/https, no host, over 2048 characters, IP literal, `localhost`) come back unchanged → adapter → `fetch.Target{Platform: slug, HasMedia: info.HasMedia, Extractors, Blocked}`. The last two come only when the adapter implements `FetchPolicy`, found by type assertion.
   - `Final(loc)` → `reg.Parse(loc)` succeeds and `!NeedsResolve`.
 - `newFetchConfig(cfg *config.Configuration) fetch.Config` → `{ServiceURL: cfg.Fetcher.URL, ProxyURL: cfg.Fetcher.EgressProxyURL, MediaDir: cfg.Media.Dir, Tools: {YtDlp: "/usr/local/bin/yt-dlp", FFmpeg: "/opt/ffmpeg/bin/ffmpeg", FFprobe: "/opt/ffmpeg/bin/ffprobe", Run: fetch.ExecRun}}`. The paths are constants matching L2-05's image; the fetcher mode reads no other config.
@@ -38,4 +38,4 @@ Depends on: L2-03 · Blocks: L2-05 · Parallel with: L2-07…L2-11 · Size: 1 h 
   - A-07's `TestModesResolve` passes for `fetcher`.
 - [ ] Step 2: FAIL. **Step 3:** Implement. **Step 4:** PASS.
 
-**Done when:** `cd server && go test ./pkg/sources/... ./internal/fetcher/ ./cmd/... -run 'Policies|ResolverTargets|FetcherRequestLog|ModesResolve' -count=1` → `ok`.
+**Done when:** `cd server && go test ./pkg/sources/... ./internal/service/fetcher/ ./cmd/... -run 'Policies|ResolverTargets|FetcherRequestLog|ModesResolve' -count=1` → `ok`.

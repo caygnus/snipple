@@ -11,7 +11,7 @@
 ### L2-10: `createImport`, `listImports`, `getImport`, `listPlatforms`, platform icons
 Depends on: L2-07, L2-08 · Blocks: L2-11 · Parallel with: L2-01…L2-04, L2-12, L2-13a–c · Size: 1.25 h · Features: F02
 
-**Files** Create `server/internal/imports/{handlers.go,platforms.go,detect.go,queries.sql,handlers_test.go,platforms_test.go,isolation_test.go}`. Modify `server/internal/imports/module.go`.
+**Files** Create `server/internal/service/imports/{handlers.go,platforms.go,detect.go,queries.sql,handlers_test.go,platforms_test.go,isolation_test.go}`. Modify `server/internal/service/imports/module.go`.
 
 **Interfaces:**
 - `newHandlers(pool *pgxpool.Pool, rc *river.Client[pgx.Tx], reg *sources.Registry, store *media.Store, cfg *config.Configuration, an *analytics.Client, logger *zap.Logger) contract.Handlers` (it reads only `cfg.Server.PublicURL`) sets `CreateImport`, `ListImports`, `GetImport` and `ListPlatforms`, into group `"handlers"`.
@@ -53,6 +53,6 @@ Depends on: L2-07, L2-08 · Blocks: L2-11 · Parallel with: L2-01…L2-04, L2-12
   - `TestImportsIsolation`: B's token on A's import → 404.
   - `TestListPlatforms`: 7 entries; the instagram `icon_url` ends `/platform-icons/instagram.svg`; works without a token.
   - `TestPlatformIconHeaders`: 200 with the four headers; `/platform-icons/nope.svg` and `/platform-icons/..%2fx.svg` → 404.
-- [ ] Step 2: FAIL. **Step 3:** Implement. **Step 4:** PASS. A-09's `TestQueriesFilterArchived` passes for `internal/imports/queries.sql`.
+- [ ] Step 2: FAIL. **Step 3:** Implement. **Step 4:** PASS. A-09's `TestQueriesFilterArchived` passes for `internal/repository/imports/queries.sql`.
 
-**Done when:** `cd server && go test ./internal/imports/ -run 'CreateImport|GetImport|ArchivedImport|ImportsIsolation|ListPlatforms|PlatformIcon' -count=1` → `ok`.
+**Done when:** `cd server && go test ./internal/service/imports/ -run 'CreateImport|GetImport|ArchivedImport|ImportsIsolation|ListPlatforms|PlatformIcon' -count=1` → `ok`.

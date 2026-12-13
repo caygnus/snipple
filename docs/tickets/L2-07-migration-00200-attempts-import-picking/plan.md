@@ -11,7 +11,7 @@
 ### L2-07: Migration 00200: attempts, import picking, finishing
 Depends on: A-GATE · Blocks: L2-10, L2-12, L2-13a · Parallel with: L2-01…L2-04, L2-08 · Size: 0.75 h · Features: F02
 
-**Files** Create `server/internal/db/migrations/00200_lane2_imports.sql` and `server/internal/imports/migration_test.go`.
+**Files** Create `server/internal/db/migrations/00200_lane2_imports.sql` and `server/internal/service/imports/migration_test.go`.
 
 The migration is additive. `app.fetch_pacing` holds the cross-worker pacing state (L2-12). `fetch_attempts` makes "3 attempts per link" exact across snoozes. `import_picked_at` tells "queued, not yet picked" import items apart from "queued, waiting for `process_item`". Platforms come in as lists from the caller's adapter capabilities: `include` null means any slug, which covers unknown slugs from post files; `include '{}'` picks nothing. `exclude` null is read as `'{}'` (without the `coalesce`, `x = any(null)` is null and every row would be filtered out). pgx encodes a nil Go slice as null, so callers pass `[]string{}` for "no slugs" (L2-14). `failed_count` matches L2-10's `failed` count: a `blocked` item that got `ProcessItem{text}` has `processed_at` set and counts as searchable in both, which is intended.
 
@@ -99,7 +99,7 @@ drop table app.fetch_pacing; drop index app.items_import_pending_idx; alter tabl
   - `TestArchivedItemsNotPicked`: an archived queued item is never returned and isn't counted.
   - `TestFinishImports`: one import with all items final → returns `(id, user, platform, 3, 1)`, status `done`. Another with an item `processing` → stays `running`.
   - `TestImportFunctionsLocked`: `anon` has no execute.
-- [ ] Step 2: `bun run db:reset && cd server && go test ./internal/imports/ -run 'NextImport|FinishImports|ArchivedItemsNotPicked|ImportFunctions'` → FAIL.
+- [ ] Step 2: `bun run db:reset && cd server && go test ./internal/service/imports/ -run 'NextImport|FinishImports|ArchivedItemsNotPicked|ImportFunctions'` → FAIL.
 - [ ] Step 3: Write the migration. **Step 4:** PASS; A-09 still passes.
 
 **Done when:** that command → `ok` on a fresh `bun run db:reset`.

@@ -48,7 +48,7 @@ A reminder that falls due must reach the phone as a push and the user's Telegram
 
 ## Done when
 
-`cd server && go test ./internal/resurface/ -run 'SendReminder|FCMConfig|ArchivedReminderNotSent|ArchivedDeviceNotPushed' -count=1` → `ok`.
+`cd server && go test ./internal/service/resurface/ -run 'SendReminder|FCMConfig|ArchivedReminderNotSent|ArchivedDeviceNotPushed' -count=1` → `ok`.
 
 ## Read first
 

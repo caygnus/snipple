@@ -13,8 +13,8 @@
 Depends on: A-GATE · Blocks: L7-09 · Parallel with: L7-01…L7-08, L7-11, L7-12 · Size: 2.0 h · Features: account deletion
 
 **Files**
-- Create: `server/internal/account/assetlinks.go`, `server/internal/account/config.go`, `server/internal/account/me.go`, `server/internal/account/delete.go`, `server/internal/account/account_test.go`, `server/internal/account/isolation_test.go`
-- Modify: `server/internal/account/queries.sql`, `server/internal/account/module.go`
+- Create: `server/internal/service/account/assetlinks.go`, `server/internal/service/account/config.go`, `server/internal/service/account/me.go`, `server/internal/service/account/delete.go`, `server/internal/service/account/account_test.go`, `server/internal/service/account/isolation_test.go`
+- Modify: `server/internal/repository/account/queries.sql`, `server/internal/service/account/module.go`
 
 **Interfaces**
 - Consumes: `cfg.PlanLimits(plan)` (Phase A, A-02; the same function Lane 1's `quota` uses), its own `GetMonthUsage` query on `app.usage`, `ports.BillingAccount` (A-07) as an fx param of the account constructor, never `*billing.Service` (the Lane 7 module binds `*billing.Service` to the port; until L7-08 its `CancelSubscription` is L7-03's nil stub), `*media.Store` (A-07 `pkg/media`: `Delete(prefix string) error` removes a key or a key prefix such as `items/<id>/`), `cfg.Supabase`, `cfg.Telegram.BotUsername`, `cfg.Server.PublicURL`.
@@ -42,6 +42,6 @@ Depends on: A-GATE · Blocks: L7-09 · Parallel with: L7-01…L7-08, L7-11, L7-1
 
 **Folders (D46):** `getMe` returns `auto_file`; `updateMe` accepts it. Test: `auto_file: false` round-trips through `getMe`.
 
-**Done when:** `cd server && go test ./internal/account/ -count=1` → `ok`.
+**Done when:** `cd server && go test ./internal/service/account/ -count=1` → `ok`.
 
-Note: Lane 7 owns `server/internal/account/` from A-GATE (Phase A module table updated). The "jobs of an erased user cancel" test lives in Lane 1 (L1-08b `TestErasedUserJobsCancel`).
+Note: Lane 7 owns `server/internal/service/account/` from A-GATE (Phase A module table updated). The "jobs of an erased user cancel" test lives in Lane 1 (L1-08b `TestErasedUserJobsCancel`).

@@ -13,8 +13,8 @@
 Split from L7-05. Depends on: L7-01, L7-03 · Blocks: L7-05b, L7-07 · Parallel with: L7-04, L7-06 · Size: 1.75 h · Features: billing
 
 **Files**
-- Create: `server/internal/billing/webhook.go`, `server/internal/billing/apply.go`, `server/internal/billing/webhook_test.go`
-- Modify: `server/internal/billing/module.go` (`DodoWebhook` field in `newHandlers`)
+- Create: `server/internal/service/billing/webhook.go`, `server/internal/service/billing/apply.go`, `server/internal/service/billing/webhook_test.go`
+- Modify: `server/internal/service/billing/module.go` (`DodoWebhook` field in `newHandlers`)
 
 **Interfaces**
 - Consumes: `contract.DodoWebhookInput` (A-03: `WebhookID string` with tag `header:"webhook-id"`, `WebhookTimestamp string` with `header:"webhook-timestamp"`, `WebhookSignature string` with `header:"webhook-signature"`, `RawBody []byte`), `contract.DodoWebhookOutput`, `*river.Client[pgx.Tx]` (api mode, insert-only), `payments.Provider`.
@@ -62,8 +62,8 @@ else → if change: track(user, "plan_changed", {from, to})   // after commit on
   - `TestWebhookUnknownCustomer`: customer and metadata unknown → 200, recorded, user rows unchanged.
   - `TestWebhookBillingOff404`: off → 404, body `code == "not_found"`, for a correctly signed body (checkout's off code is `billing_disabled`; the webhook's is `not_found`).
   - `TestIsolationWebhookTouchesOnlyOwner`: A has `cus_A`, B has `cus_B`; an event for `cus_A` changes only A's row (B's `plan`, `plan_updated_at` unchanged).
-- [ ] Step 2: `cd server && go test ./internal/billing/ -run 'TestWebhook(BadSignature|StaleTimestamp|ReplayAppliedOnce|CheckoutActivePaidAndRequeue|MetadataFallback|PaymentFailedRefetches|UnknownTypeRecorded|UnknownCustomer|BillingOff404)|TestIsolationWebhook' -count=1` → FAIL.
+- [ ] Step 2: `cd server && go test ./internal/service/billing/ -run 'TestWebhook(BadSignature|StaleTimestamp|ReplayAppliedOnce|CheckoutActivePaidAndRequeue|MetadataFallback|PaymentFailedRefetches|UnknownTypeRecorded|UnknownCustomer|BillingOff404)|TestIsolationWebhook' -count=1` → FAIL.
 - [ ] Step 3: implement `webhook.go`, `apply.go` (steps 1 and 3-5 above), and the handler field.
 - [ ] Step 4: run → PASS.
 
-**Done when:** `cd server && go test ./internal/billing/ -run 'TestWebhook(BadSignature|StaleTimestamp|ReplayAppliedOnce|CheckoutActivePaidAndRequeue|MetadataFallback|PaymentFailedRefetches|UnknownTypeRecorded|UnknownCustomer|BillingOff404)|TestIsolationWebhook' -count=1` → `ok`.
+**Done when:** `cd server && go test ./internal/service/billing/ -run 'TestWebhook(BadSignature|StaleTimestamp|ReplayAppliedOnce|CheckoutActivePaidAndRequeue|MetadataFallback|PaymentFailedRefetches|UnknownTypeRecorded|UnknownCustomer|BillingOff404)|TestIsolationWebhook' -count=1` → `ok`.

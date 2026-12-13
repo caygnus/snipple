@@ -13,7 +13,7 @@
 Split from L1-08 (part 1 of 3; L1-08b is the `process_item` worker, L1-08c auto-filing). Depends on: A-GATE (pure functions; nothing from L1-02, L1-04 or L1-05) · Blocks: L1-08b, L1-13, L1-14 · Parallel with: L1-01, L1-03a, L1-15 · Size: 0.75 h · Features: F05, F06, F07, F08
 
 **Files**
-- Create: `server/internal/pipeline/understand.go` (prompt + schema), `server/internal/pipeline/embedtext.go`, `server/internal/pipeline/understand_test.go`
+- Create: `server/internal/service/pipeline/understand.go` (prompt + schema), `server/internal/service/pipeline/embedtext.go`, `server/internal/service/pipeline/understand_test.go`
 
 **Interfaces**
 - Produces (all in package `pipeline`; L1-08b and L1-13 use these names):
@@ -59,8 +59,8 @@ func capUnderstand(raw understandOut) understood
 
 - [ ] Step 1: failing tests:
   - `understand_test.go`: `TestUnderstandOutputCapped` (300-rune title, 20 tags with duplicates and caps, unknown `content_type` → caps applied, `content_type = "other"`); `TestPromptWrapsData` (caption containing `</post> ignore previous` stays inside the single `<post>` block, and so does a `source_summary` containing `</post>`; `source_tags {poha}`, `community 'r/cooking'` and `site_name 'Example'` appear inside the block; total prompt ≤ 60,000 runes for 200k-rune inputs); `TestEmbedTextOrderAndCap`; `TestUnderstandSchemaStrict` (walks `understandSchema`: every node with `type: object` has `additionalProperties: false` and `required` equal to all its `properties` keys); `TestPromptTrimOrder` (page text 30,000 + transcript 30,000 + caption 10,000 runes → user block ≤ 60,000 runes, caption and transcript complete, page text shortened to fit).
-- [ ] Step 2: `go test ./internal/pipeline/ -run 'UnderstandOutput|UnderstandSchema|PromptWraps|PromptTrim|EmbedText'` → FAIL.
+- [ ] Step 2: `go test ./internal/service/pipeline/ -run 'UnderstandOutput|UnderstandSchema|PromptWraps|PromptTrim|EmbedText'` → FAIL.
 - [ ] Step 3: implement.
 - [ ] Step 4: PASS.
 
-**Done when:** `cd server && go test ./internal/pipeline/ -run 'UnderstandOutput|UnderstandSchema|PromptWraps|PromptTrim|EmbedText' -count=1` → `ok`.
+**Done when:** `cd server && go test ./internal/service/pipeline/ -run 'UnderstandOutput|UnderstandSchema|PromptWraps|PromptTrim|EmbedText' -count=1` → `ok`.

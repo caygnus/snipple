@@ -43,7 +43,7 @@ The pipeline needs three item columns to remember what it has already charged an
 
 ## Done when
 
-`cd server && go test ./internal/items/ -run Cards -count=1` → `ok`.
+`cd server && go test ./internal/service/items/ -run Cards -count=1` → `ok`.
 
 ## Read first
 

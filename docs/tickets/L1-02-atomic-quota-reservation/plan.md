@@ -13,8 +13,8 @@
 Depends on: L1-01 · Blocks: L1-04, L1-08b, L1-14 · Parallel with: L1-03a, L1-03b, L1-05 · Size: 1.5 h · Features: quotas
 
 **Files**
-- Create: `server/internal/quota/quota.go`, `server/internal/quota/quota_test.go`, `server/internal/quota/isolation_test.go`
-- Modify: `server/internal/quota/queries.sql`, `server/internal/quota/module.go`
+- Create: `server/internal/service/quota/quota.go`, `server/internal/service/quota/quota_test.go`, `server/internal/service/quota/isolation_test.go`
+- Modify: `server/internal/repository/quota/queries.sql`, `server/internal/service/quota/module.go`
 
 **Interfaces**
 - Consumes: `cfg.PlanLimits(plan)` (monthly limits, `-1` = unlimited, all `-1` when `BILLING=off`), `config.Configuration.Limits.PaidDaily` (daily limits, paid only), `BillingEnabled()`; `*analytics.Client` (`Track`) from A-02.
@@ -50,8 +50,8 @@ No row returned (`pgx.ErrNoRows`) = over quota. `@user_id` is the `ReserveTx` ar
   - `TestAITokensNeverLimited`: `Reserve(ai_tokens, 1e9)` true; `Record` adds to monthly and daily `ai_tokens`.
   - `TestMonthBoundary`: `Now` 2026-12-31T23:59Z then 2027-01-01T00:00Z → two rows, months `2026-12-01`, `2027-01-01`.
   - `isolation_test.go` `TestIsolationQuota`: Reserve for A leaves B's usage rows absent; `ReserveTx` inside `WithUser(A)` with `userID = B` → non-nil error, and B still has no `app.usage` row (checked by owner pool).
-- [ ] Step 2: `go test ./internal/quota/` → FAIL.
+- [ ] Step 2: `go test ./internal/service/quota/` → FAIL.
 - [ ] Step 3: implement; module provides `quota.New` both as `*quota.Service` and `ports.Quota`. On refusal log `quota_refused` (warn) with `user_id`, `kind` and `s.an.Track(ctx, userID, "quota_refused", map[string]any{"kind": string(kind)})`. Test `TestQuotaRefusedTracked` (`analytics.New` against a fake PostHog server: one event, props exactly `{kind}`). Other tests pass `analytics.Nop()` and `zap.NewNop()`.
-- [ ] Step 4: `go test -race ./internal/quota/ -count=1` → PASS.
+- [ ] Step 4: `go test -race ./internal/service/quota/ -count=1` → PASS.
 
-**Done when:** `cd server && go test -race ./internal/quota/ -count=1` → `ok`. This ticket's `Concurrent` and `Isolation` tests are part of `GATE_QUOTA_COMMAND`, defined once in L1-14.
+**Done when:** `cd server && go test -race ./internal/service/quota/ -count=1` → `ok`. This ticket's `Concurrent` and `Isolation` tests are part of `GATE_QUOTA_COMMAND`, defined once in L1-14.

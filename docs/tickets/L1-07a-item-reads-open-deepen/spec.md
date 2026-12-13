@@ -51,7 +51,7 @@ People browse their saves, filter them, open one, edit its note and delete it. O
 
 ## Done when
 
-`cd server && go test ./internal/items/ -count=1` → `ok`.
+`cd server && go test ./internal/service/items/ -count=1` → `ok`.
 
 ## Read first
 

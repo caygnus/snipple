@@ -13,9 +13,9 @@
 Depends on: L3-03a · Blocks: L3-10 · Parallel with: L3-03b, L3-05a … L3-08 · Size: 2.5 h · Features: operator alerts
 
 **Files**
-- Create `server/internal/ops/alerts.go`, `server/internal/ops/alerts_test.go`.
-- Modify `server/internal/ops/queries.sql` (`SpendToday :one`: `select coalesce((select usd_micros from app.ai_spend where day = (now() at time zone 'utc')::date), 0)::bigint`).
-- Modify `server/internal/ops/module.go`.
+- Create `server/internal/service/ops/alerts.go`, `server/internal/service/ops/alerts_test.go`.
+- Modify `server/internal/repository/ops/queries.sql` (`SpendToday :one`: `select coalesce((select usd_micros from app.ai_spend where day = (now() at time zone 'utc')::date), 0)::bigint`).
+- Modify `server/internal/service/ops/module.go`.
 
 **Interfaces**
 - `type metrics struct { Available int64; Finished, Discarded int64; SpendMicros int64 }`.
@@ -38,7 +38,7 @@ Depends on: L3-03a · Blocks: L3-10 · Parallel with: L3-03b, L3-05a … L3-08 �
   Why these numbers: imports enter River only a few at a time through `import_tick`, so more than 500 available jobs means the workers are stuck, not busy. "Failed" means discarded after all retries. The 20-job floor stops one failure in a quiet hour from paging.
 
   Formatting: percentages are `fmt.Sprintf("%.0f%%", 100*float64(part)/float64(whole))` (rounded: 7 of 50 → `14%`, $4.10 of $5.00 → `82%`); dollars are `fmt.Sprintf("$%.2f", float64(SpendMicros)/1e6)` and `fmt.Sprintf("$%.2f", budgetUSD)`.
-- `type alerter struct { n notifier; chatID int64; tr tracker; logger *zap.Logger; mu sync.Mutex; last map[string]time.Time; now func() time.Time }`, where `notifier interface{ Send(context.Context, notify.Recipient, notify.Message) (notify.Outcome, error); Enabled() bool }` and `tracker interface{ CaptureError(ctx context.Context, err error, tags map[string]string) }` (holds `an`). fx supplies the block's `*tgnotify.Sender` (`pkg/notify/telegram`), so `ops` never imports `internal/telegram`.
+- `type alerter struct { n notifier; chatID int64; tr tracker; logger *zap.Logger; mu sync.Mutex; last map[string]time.Time; now func() time.Time }`, where `notifier interface{ Send(context.Context, notify.Recipient, notify.Message) (notify.Outcome, error); Enabled() bool }` and `tracker interface{ CaptureError(ctx context.Context, err error, tags map[string]string) }` (holds `an`). fx supplies the block's `*tgnotify.Sender` (`pkg/notify/telegram`), so `ops` never imports `internal/service/telegram`.
 - `newAlerter(n notifier, chatID int64, an *analytics.Client, logger *zap.Logger) *alerter` sets `tr: an`, `last: map[string]time.Time{}`, `now: time.Now`. Tests call it with a fake notifier and `analytics.Nop()`, then overwrite `now` and `tr` (a local `recTracker` in `alerts_test.go`).
 - Config fields: `cfg.Telegram.OperatorChatID int64` (key `telegram.operator_chat_id`, env `SNIPPLE_OPERATOR_TELEGRAM_CHAT_ID`) and `cfg.AI.DailyBudgetUSD float64` (key `ai.daily_budget_usd`, env `SNIPPLE_AI_DAILY_BUDGET_USD`), A-02.
 - `type opsWorker struct{ river.WorkerDefaults[jobs.OpsAlerts]; a *alerter; pool *pgxpool.Pool; cfg *config.Configuration }`. `Work`:
@@ -54,7 +54,7 @@ Depends on: L3-03a · Blocks: L3-10 · Parallel with: L3-03b, L3-05a … L3-08 �
   - `TestAlertRetriesAfterFailedSend`: the first send errors → the next run sends again.
   - `TestAlertLogOnlyWhenChatZero`: `chatID = 0` → 0 sends and 1 `ops_alert` log entry.
   - `TestReadMetricsDeltas` (`testdb`): insert 3 available jobs with an insert-only River client, mark 2 as `discarded` with `finalized_at = now()` through `Env.Owner`, and upsert +1,000,000 µ$ into today's `ai_spend` → `Available` grew by ≥ 1, `Discarded` by ≥ 2, and `SpendMicros` by ≥ 1,000,000. Deltas are used because the database is shared with other tests.
-- [ ] **Step 2:** `go test ./internal/ops/ -count=1` → FAIL.
+- [ ] **Step 2:** `go test ./internal/service/ops/ -count=1` → FAIL.
 - [ ] **Step 3:** Implement. **Step 4:** PASS. `go test ./cmd/snipple/ -run TestModesResolve` stays green.
 
-**Done when:** `cd server && go test ./internal/ops/ -count=1 && go test ./cmd/snipple/ -run TestModesResolve -count=1` passes.
+**Done when:** `cd server && go test ./internal/service/ops/ -count=1 && go test ./cmd/snipple/ -run TestModesResolve -count=1` passes.

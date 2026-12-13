@@ -138,6 +138,23 @@ linters:
               desc: use errors and fmt.Errorf with %w
             - pkg: math/rand$
               desc: use math/rand/v2, or crypto/rand for anything secret
+        layers-below-api:
+          files: ["**/internal/service/**", "**/internal/repository/**", "**/internal/domain/**"]
+          deny:
+            - pkg: github.com/caygnus/snipple/server/internal/api
+              desc: layers import downward only (api, then service, then domain and repository)
+        layers-domain:
+          files: ["**/internal/domain/**"]
+          deny:
+            - pkg: github.com/caygnus/snipple/server/internal/service
+              desc: domain sits below service
+            - pkg: github.com/caygnus/snipple/server/internal/repository
+              desc: domain sits below repository
+        layers-repository:
+          files: ["**/internal/repository/**"]
+          deny:
+            - pkg: github.com/caygnus/snipple/server/internal/service
+              desc: repository sits below service
         pkg-not-internal:
           files: ["**/pkg/**"]
           deny:

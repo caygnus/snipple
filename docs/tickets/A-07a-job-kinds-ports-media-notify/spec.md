@@ -17,14 +17,14 @@ Lanes need every shared type in place before they start: the job types they enqu
 
 ## What it must do
 
-- `internal/jobs`: the 14 job types from the plan's table, with exact kinds, fields, queues, priorities and `MaxAttempts`. Every lane enqueues through these types only.
+- `internal/domain/jobs`: the 14 job types from the plan's table, with exact kinds, fields, queues, priorities and `MaxAttempts`. Every lane enqueues through these types only.
 - Queues: `live` (8 workers), `bulk` (3), `fetch` (4), `periodic` (2). Priorities as named constants 1 to 4.
 - Unique jobs are unique only among unfinished ones, so a completed job never blocks a re-run.
 - The River logging middleware logs `job_started` / `job_finished` with `job_kind`, `job_id`, `attempt`, `duration_ms`, `user_id`, `outcome`. Errors and panics go to PostHog.
 - `pkg/media` is complete. Writes are atomic, keys with `..` or a leading `/` are refused, and writes past `maxBytes` fail with `ErrTooLarge`. `media.Module` builds the store from a `media.Config{Dir}`.
 - `pkg/notify` is the interface only. Each block module provides its concrete type, never `notify.Sender`. Empty `pkg/notify/fcm` and `pkg/notify/telegram` modules exist so A-07b can list them; L6-07 and L3-03a fill them.
 - Empty skeletons (`module.go` + README) for `pkg/{ai,hybridsearch,fetch,mcpgw,payments}`.
-- `internal/ports` interfaces and errors exactly as the plan's code block. `SaveRequest` carries `CollectionID`.
+- `internal/domain/ports` interfaces and errors exactly as the plan's code block. `SaveRequest` carries `CollectionID`.
 - `portstest` fakes record every call and can be scripted, in one shape: `Calls` plus scripted results and errors (the plan lists each fake's fields). `FakeAI.Embed` is deterministic and unit length.
 
 ## Gives
@@ -50,7 +50,7 @@ Lanes need every shared type in place before they start: the job types they enqu
 
 ## Done when
 
-`cd server && go build ./... && go test ./internal/jobs/ ./internal/ports/... ./pkg/media/ -count=1` passes.
+`cd server && go build ./... && go test ./internal/domain/jobs/ ./internal/domain/ports/... ./pkg/media/ -count=1` passes.
 
 ## Read first
 

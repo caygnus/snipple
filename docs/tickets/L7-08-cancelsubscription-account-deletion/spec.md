@@ -45,7 +45,7 @@ When a user deletes their account, Dodo must stop charging them. This ticket set
 
 ## Done when
 
-`cd server && go test ./internal/billing/ -run Cancel -count=1` → `ok`.
+`cd server && go test ./internal/service/billing/ -run Cancel -count=1` → `ok`.
 
 ## Read first
 

@@ -55,7 +55,7 @@ Seven lanes build at once against one frozen API. The contract is Go code with H
 
 ## Done when
 
-`bun run gen:check` is clean after a second run (the `server` `gen` script is still `go run ./cmd/snipple openapi` here; A-05 adds sqlc); `cd server && go test ./internal/contract/` passes (including `TestEveryOperationRegistered` with 41 operations and `TestCleanUpContract`); `bun run --cwd packages/api-client test` passes.
+`bun run gen:check` is clean after a second run (the `server` `gen` script is still `go run ./cmd/snipple openapi` here; A-05 adds sqlc); `cd server && go test ./internal/api/` passes (including `TestEveryOperationRegistered` with 41 operations and `TestCleanUpContract`); `bun run --cwd packages/api-client test` passes.
 
 ## Read first
 

@@ -23,7 +23,7 @@ For some platforms an official, cheap source gives the title and caption for man
 - Items whose `URL` is not returned → `failed gone`.
 - `ErrNoMetadata` → `pacing.Block(ctx, "<slug>:meta")`, set the items back to `queued` with `fetch_attempts = 0` (so the fetcher gets all 3 tries) and `InsertManyTx` one `FetchItem{[id], Want, Live}` per item, in one tx, then return nil. These go to the fetcher, because the tick and this step skip a paused meta key.
 - Any other error is treated as `fetch_failed` (L2-13a's outcome rules).
-- No platform names in `internal/fetcher`.
+- No platform names in `internal/service/fetcher`.
 
 ## Gives
 
@@ -43,7 +43,7 @@ For some platforms an official, cheap source gives the title and caption for man
 
 ## Done when
 
-`cd server && go test ./internal/fetcher/ -run 'FetchMetadataSourceBatch|FetchNoMetadataFallsBack' -count=1` → `ok`.
+`cd server && go test ./internal/service/fetcher/ -run 'FetchMetadataSourceBatch|FetchNoMetadataFallsBack' -count=1` → `ok`.
 
 ## Read first
 

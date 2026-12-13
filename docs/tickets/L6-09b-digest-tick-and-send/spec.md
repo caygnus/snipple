@@ -47,7 +47,7 @@ Once a week, at the hour each user chose in their own timezone, Snipple sends "5
 
 ## Done when
 
-`cd server && go test ./internal/resurface/ -run 'DigestFiresEndToEnd|WeeklyDigestRetryNoSecondTelegram|DigestNoChannels|DigestTickUniquePerHour|HourlyNext' -count=1` → `ok`.
+`cd server && go test ./internal/service/resurface/ -run 'DigestFiresEndToEnd|WeeklyDigestRetryNoSecondTelegram|DigestNoChannels|DigestTickUniquePerHour|HourlyNext' -count=1` → `ok`.
 
 ## Read first
 

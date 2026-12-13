@@ -11,7 +11,7 @@
 ### L6-08a: Devices and reminder endpoints
 Split from L6-08 (the push helper and reminder worker are L6-08b). Depends on: L6-01, L1-01 (`items.Cards`) · Blocks: L6-08b, L6-09a, L6-09c · Parallel with: L6-02a … L6-07 · Size: 1.25 h · Features: F13
 
-**Files:** create `server/internal/resurface/{handlers.go,queries.sql,handlers_test.go,testapi_test.go}`; modify `server/internal/resurface/module.go`; generate `server/internal/resurface/dbgen/`.
+**Files:** create `server/internal/service/resurface/{handlers.go,queries.sql,handlers_test.go,testapi_test.go}`; modify `server/internal/service/resurface/module.go`; generate `server/internal/repository/resurface/dbgen/`.
 
 **Interfaces:**
 - `resurface.NewHandlers(pool *pgxpool.Pool, rc *river.Client[pgx.Tx], an *analytics.Client, logger *zap.Logger) contract.Handlers` sets `CreateReminder`, `ListReminders`, `DeleteReminder`, `RegisterDevice` and `UnregisterDevice` (the digest operations come in L6-09c). `module.go`: `fx.Provide(fx.Annotate(NewHandlers, fx.ResultTags(`group:"handlers"`)))`.
@@ -33,7 +33,7 @@ Split from L6-08 (the push helper and reminder worker are L6-08b). Depends on: L
   - `TestRegisterDeviceMovesBetweenUsers`: A registers `tok`, then B registers `tok` → as owner, one row with `user_id = B`. A `unregisterDevice?fcm_token=tok` → 204 and B's row is still there.
   - `TestArchivedReminderNotListed`: a reminder archived by `deleteReminder`, and another whose item is archived → neither appears in `listReminders`; two active reminders list in `due_at` order with their cards. `createReminder` on an archived item → 404.
   - `TestUnregisterDeviceArchives`: `unregisterDevice` → the row is archived, not deleted (as owner). `registerDevice` with the same token → the same row is active again.
-- [ ] **Step 2:** `cd server && go tool sqlc generate && go test ./internal/resurface/ -run 'CreateReminder|RegisterDevice|ArchivedReminderNotListed|UnregisterDeviceArchives' -count=1` → FAIL.
+- [ ] **Step 2:** `cd server && go tool sqlc generate && go test ./internal/service/resurface/ -run 'CreateReminder|RegisterDevice|ArchivedReminderNotListed|UnregisterDeviceArchives' -count=1` → FAIL.
 - [ ] **Step 3:** Implement. **Step 4:** Run again → PASS; `go test ./cmd/snipple -run TestModesResolve` → PASS.
 
-**Done when:** `cd server && go test ./internal/resurface/ -run 'CreateReminder|RegisterDevice|ArchivedReminderNotListed|UnregisterDeviceArchives' -count=1` → `ok`.
+**Done when:** `cd server && go test ./internal/service/resurface/ -run 'CreateReminder|RegisterDevice|ArchivedReminderNotListed|UnregisterDeviceArchives' -count=1` → `ok`.

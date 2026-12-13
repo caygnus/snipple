@@ -111,7 +111,7 @@ Rules that keep blocks swappable and extractable:
 - `pkg/*` never imports `internal/*` or Snipple types; a block knows nothing about items, users' plans or the schema. `golangci-lint`'s `depguard` enforces it in CI.
 - A block depends only on the standard library, its own third-party package and its own config struct. Blocks don't import each other, except `pkg/mcpgw`, which uses `pkg/authjwt`.
 - Each block ships its own `fx.Module`, README and tests that run without the Snipple database.
-- Domain code (`internal/`) uses blocks through small interfaces declared where they're used (`internal/ports`), so swapping a block means writing one adapter.
+- Domain code (`internal/`) uses blocks through small interfaces declared where they're used (`internal/domain/ports`), so swapping a block means writing one adapter.
 - v1 keeps everything in one Go module and one repo. Extracting a block later means moving `pkg/<block>` to its own repo and changing import paths, with no redesign. Separate repos, `go.work` multi-module setups and versioned APIs between blocks are not in v1.
 - License: the repo is AGPL-3.0. An extracted block that should be adopted widely may need a permissive license (MIT or Apache-2.0); decide per block when it's extracted.
 
@@ -356,7 +356,7 @@ Thumbnail URLs from Instagram and TikTok are signed CDN links that expire within
 
 ```
 api/openapi.yaml
-server/            Go module: cmd/snipple (api|worker|fetcher|migrate|openapi), internal/<area>/ (Snipple domain, one package per lane), pkg/<block>/ (generic blocks, see Blocks and layers)
+server/            Go module: cmd/snipple (api|worker|fetcher|migrate|openapi), internal/ (Snipple code in Flexprice's layers: api, rest/middleware, service, domain, repository, plus config, db, auth, analytics; see Server layout), pkg/<block>/ (generic blocks, see Blocks and layers)
 apps/android/      native Android app (Kotlin, Compose, Gradle)
 apps/web/          web app (SvelteKit)
 apps/extension/    browser extension (WXT)
@@ -368,6 +368,38 @@ deploy/            Dockerfiles, self-host compose file and Caddyfile, egress pro
 docs/
 legacy/python/     the current Python bot, until the Go server reaches parity; then deleted
 ```
+
+### Server layout (decision 54)
+
+`server/internal/` follows Flexprice's layers. A feature is a folder name repeated inside each layer, so parallel lanes still edit disjoint paths.
+
+```
+internal/
+├── api/              router.go (contract.Merge of every lane's handlers), contract_test.go
+│   ├── dto/          request/response types, error shape, JSON schema (one file per area)
+│   └── v1/           Huma handlers, one file or folder per feature: items/, search/, billing/, health.go
+├── rest/middleware/  RequestLog, Recover, CORS, auth glue (Huma and net/http middleware)
+├── service/<feature>/    business logic, fx.Module, jobs workers, tests (items, billing, pipeline, ...)
+├── domain/<feature>/     types and small interfaces a feature needs; domain/ports and domain/jobs are the shared ones
+├── repository/<feature>/ sqlc queries and generated dbgen, only through db.WithUser
+├── config/ db/ auth/ analytics/ reqctx/ testdb/ webui/   infrastructure, unchanged names
+└── app/              fx module assembly for each mode (ConfigModule, CoreModule, HTTPModule, WorkerModule)
+```
+
+Where the old per-lane paths went (every doc and ticket uses the new ones):
+
+| Old | New |
+|---|---|
+| `internal/<feature>/` (telegram, billing, fetcher, resurface, mcp, ai, imports, collections, pipeline, items, ask, public, quota, ops, export, search, account, admin) | `internal/service/<feature>/` |
+| `internal/<feature>/queries`, `dbgen` | `internal/repository/<feature>/queries`, `dbgen` |
+| `internal/<feature>/handlers` | `internal/api/v1/<feature>` |
+| `internal/contract` (`models`, `errors`, `jsonschema`, `ops_*`, `handlers`) | `internal/api/dto/*` and `internal/api/router.go` |
+| `internal/ports`, `internal/jobs` | `internal/domain/ports`, `internal/domain/jobs` |
+| `internal/app/{obs,recover,cors}` | `internal/rest/middleware` (package `middleware`) |
+| `internal/app/health` | `internal/api/v1/health.go` (package `v1`) |
+| `internal/{config,db,auth,analytics,reqctx,testdb,testfixture,webui}`, `internal/app/modules`, `pkg/*` | unchanged |
+
+Rules: a layer imports only the layers below it (`api` → `service` → `domain`, `repository`); `repository` and `service` never import `api`; features don't import each other (they talk through `domain/ports` and `domain/jobs`). `pkg/` blocks stay outside the layers and keep their depguard rules.
 
 ## Spikes (compressed into the first hours of the build; see roadmap)
 
@@ -586,3 +618,4 @@ Decisions made with the user while reviewing the draft architecture. "User" mean
 | 51 | Plan fixes chosen by the owner: the web root `/` shows the landing page when signed out and Find when signed in (one route, not prerendered); the share sheet says "Saved to Snipple" with an optional "Add a note" action (decision 24 still holds: no required step); `listItems` gains `opened=false` and `sort=oldest`, `ItemCard` gains `opened_at`, and `bulkItems` returns the reminder ids it creates, for Clean-up mode; `billing.IsPaid(ctx, userID)` is the one paid check (true on self-host) | User, 2026-12-13 | One route avoids two pages claiming `/`; the brand voice owns user copy; Clean-up needs the server to find old unopened saves among thousands; one helper keeps the paid rule in one place. |
 | 52 | Audio over 10 minutes is truncated to its first 10 minutes, not rejected; at Dodo go-live, `BILLING_UPGRADE_ENABLED` is turned on first and the owner's real upgrade test runs right after (flag back off if it fails) | User, 2026-12-13 | The API never runs ffmpeg, and the fetcher already cuts at 600 s; checkout returns 409 while the flag is off, so the test can't run before it. |
 | 53 | Marker (ink, paper, highlighter yellow) is the default theme and brand again, with the chosen logo (split bookmark on ink, `docs/brand/logo.md`); Coral becomes one of the eight free Android themes. Supersedes decision 50's default; its destructive-action rule stays | User (brand session, 2026-12-13) | The logo's found half is the highlighter yellow; ink and paper carry the interface. |
+| 54 | Server code under `internal/` is laid out in Flexprice's layers (`api/{dto,v1}`, `rest/middleware`, `service/<feature>`, `domain/<feature>`, `repository/<feature>`) instead of one package per lane; each feature repeats its folder name in each layer so lanes edit disjoint paths; `pkg/<block>` blocks, `internal/{config,db,auth,analytics,reqctx,app}` and `cmd/snipple` are unchanged; a path-mapping table is in "Server layout" | User (owner), 2026-12-13 | The team knows Flexprice's structure; handlers, business logic and SQL are easy to find by layer. Cost: a feature spans four folders, so lane ownership is by folder name and `contract.Merge` stays the guard against two lanes setting one operation. Corrects the "one package per lane" wording of decisions 18 and 33 and the Repository layout. |

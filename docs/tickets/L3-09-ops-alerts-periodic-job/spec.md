@@ -29,7 +29,7 @@ The operator needs to hear when jobs pile up, fail too often, or AI spend nears 
 - Then, if `chatID != 0` and the sender is enabled, send it. `chatID` is `cfg.Telegram.OperatorChatID` and the budget `cfg.AI.DailyBudgetUSD`. Anything but `delivered` is a failed send.
 - `last[kind]` is recorded only after a good send, or after logging when sending is off, so a failed send retries next run.
 - Send and `readMetrics` errors are logged and sent to `CaptureError` with `{"component": "ops_alerts"}`. `Work` always returns nil.
-- `ops` never imports `internal/telegram`; it takes the block's `*tgnotify.Sender` through a local `notifier` interface.
+- `ops` never imports `internal/service/telegram`; it takes the block's `*tgnotify.Sender` through a local `notifier` interface.
 - `TestModesResolve` stays green. `TestWorkerPeriodicKinds` stays red until every lane merges; C-01 and C-02 run it, not this ticket.
 
 ## Gives
@@ -51,7 +51,7 @@ The operator needs to hear when jobs pile up, fail too often, or AI spend nears 
 
 ## Done when
 
-`cd server && go test ./internal/ops/ -count=1 && go test ./cmd/snipple/ -run TestModesResolve -count=1` passes.
+`cd server && go test ./internal/service/ops/ -count=1 && go test ./cmd/snipple/ -run TestModesResolve -count=1` passes.
 
 ## Read first
 

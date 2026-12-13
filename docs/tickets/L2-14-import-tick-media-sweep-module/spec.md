@@ -47,7 +47,7 @@ Imported items should become searchable steadily and fairly across users, withou
 
 ## Done when
 
-`cd server && go test ./internal/imports/ ./internal/fetcher/ ./cmd/... -run 'ImportTick|MediaSweep|ModesResolve' -count=1` → `ok`.
+`cd server && go test ./internal/service/imports/ ./internal/service/fetcher/ ./cmd/... -run 'ImportTick|MediaSweep|ModesResolve' -count=1` → `ok`.
 
 ## Read first
 

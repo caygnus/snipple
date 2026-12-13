@@ -1,6 +1,6 @@
 ---
 id: L6-06
-title: "`internal/mcp`: Snipple tools on the gateway"
+title: "`internal/service/mcp`: Snipple tools on the gateway"
 lane: lane-6-find-resurface
 size_h: 2.25
 waits_for: [L6-05, L1-15]
@@ -8,7 +8,7 @@ blocks: [L6-10, L6-11]
 features: [F12]
 ---
 
-# L6-06: `internal/mcp`: Snipple tools on the gateway
+# L6-06: `internal/service/mcp`: Snipple tools on the gateway
 
 ## Why
 
@@ -51,7 +51,7 @@ With the gateway in place, Claude and ChatGPT need Snipple's two read-only tools
 
 ## Done when
 
-`cd server && go test ./internal/mcp/ -count=1` → `ok`.
+`cd server && go test ./internal/service/mcp/ -count=1` → `ok`.
 
 ## Read first
 

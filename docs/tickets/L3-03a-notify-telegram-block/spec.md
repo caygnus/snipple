@@ -28,7 +28,7 @@ Every message the server sends on Telegram (bot replies, "ready" replies, digest
 - Start never needs the network (`bot.WithSkipGetMe()`).
 - The block imports only the stdlib, `go-telegram/bot`, `fx` and `pkg/notify` types. `golangci-lint` (`depguard`) reports nothing: A-01's rule treats `pkg/notify/**` as one block (its plan names `pkg/notify/fcm` → `pkg/notify` as allowed), so no exception is needed.
 - `Module` provides only the concrete `*telegram.Sender`, never `notify.Sender`. It fills A-07's skeleton `module.go`, which `cmd/snipple/modes.go` already lists in api and worker modes; no Lane 3 module adds `tgnotify.Module` again.
-- `internal/telegram/module.go` provides the block's `tgnotify.Config` from `cfg.Telegram.BotToken`, so `*tgnotify.Sender` resolves for every consumer (L3-03b, L3-09) and `TestModesResolve` stays green.
+- `internal/service/telegram/module.go` provides the block's `tgnotify.Config` from `cfg.Telegram.BotToken`, so `*tgnotify.Sender` resolves for every consumer (L3-03b, L3-09) and `TestModesResolve` stays green.
 - A README covers what the block does, `Config`, outcomes and how to run its tests. Tests need no database.
 
 ## Gives
@@ -37,7 +37,7 @@ Every message the server sends on Telegram (bot replies, "ready" replies, digest
 - `CapText(s string) string`, `const MaxText = 4000`.
 - `var Module = fx.Module("notify-telegram", fx.Provide(New))`.
 - `telegramtest.New(t testing.TB, token string) *API` with `QueueUpdates`, `FailNext`, `HoldPolls`, `PollsCancelled() int`, `Sent() []Sent`, `Calls`, `URL`.
-- A `fx.Provide` of `tgnotify.Config` in `internal/telegram/module.go`.
+- A `fx.Provide` of `tgnotify.Config` in `internal/service/telegram/module.go`.
 
 ## Uses
 

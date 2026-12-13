@@ -44,7 +44,7 @@ Clean-up mode lets people swipe through a backlog of old saves and archive, keep
 
 ## Done when
 
-`cd server && go test ./internal/items/ -run Bulk -count=1` → `ok`.
+`cd server && go test ./internal/service/items/ -run Bulk -count=1` → `ok`.
 
 ## Read first
 

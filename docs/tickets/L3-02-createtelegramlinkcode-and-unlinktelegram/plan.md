@@ -13,8 +13,8 @@
 Depends on: L3-01 · Blocks: L3-10 · Parallel with: L3-03a, L3-03b, L3-04 · Size: 1.5 h · Features: linking
 
 **Files**
-- Create `server/internal/telegram/linkcode.go`, `server/internal/telegram/linkcode_test.go`.
-- Modify `server/internal/telegram/module.go`.
+- Create `server/internal/service/telegram/linkcode.go`, `server/internal/service/telegram/linkcode_test.go`.
+- Modify `server/internal/service/telegram/module.go`.
 
 **Interfaces**
 - Consumes: `contract.CreateTelegramLinkCodeInput/Output`, `contract.UnlinkTelegramInput/Output`, `auth.UserID(ctx)`, `db.WithUser`.
@@ -28,8 +28,8 @@ Depends on: L3-01 · Blocks: L3-10 · Parallel with: L3-03a, L3-03b, L3-04 · Si
   - `TestLinkCodeBotOff`: `cfg.Telegram.BotUsername = ""` → 404 with code `telegram_disabled`.
   - `TestUnlink`: after a redeem, `DELETE /v1/telegram/link` → 204 and `telegram_chat_id` is NULL. A second call is still 204.
   - `TestIsolationLinkCodeNotRedeemableAsOther`: a code created by A and redeemed by chat 9 links A, never the caller of any later request.
-- [ ] **Step 2:** `go test ./internal/telegram/ -run 'LinkCode|Unlink' -count=1` → FAIL.
+- [ ] **Step 2:** `go test ./internal/service/telegram/ -run 'LinkCode|Unlink' -count=1` → FAIL.
 - [ ] **Step 3:** Implement. Each attempt is one `WithUser`: `newCode()`, `DeleteMyLinkCodes`, then `InsertLinkCode` with `ExpiresAt` = now + 15 min. A primary-key conflict (`*pgconn.PgError` with `Code == "23505"`) aborts that transaction, so the next attempt opens a fresh `WithUser` with a new code. At most 3 attempts; after the 3rd conflict return the wrapped error (Huma answers 500 `internal_error`). When `cfg.Telegram.BotUsername == ""`, return `contract.Err(404, "telegram_disabled", "Telegram is not set up on this server")`. This mirrors Lane 7's `billing_disabled`; the code is a string, so the contract does not change. Log `telegram_link_code_created` and `telegram_unlinked`, each with `user_id` only.
 - [ ] **Step 4:** PASS.
 
-**Done when:** `cd server && go test ./internal/telegram/ -run 'LinkCode|Unlink' -count=1` passes.
+**Done when:** `cd server && go test ./internal/service/telegram/ -run 'LinkCode|Unlink' -count=1` passes.
