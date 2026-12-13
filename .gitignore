@@ -16,3 +16,5 @@ apps/android/build/
 apps/android/app/build/
 apps/android/local.properties
 deploy/.env
+apps/site/dist/
+apps/site/.astro/

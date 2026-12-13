@@ -1,0 +1,23 @@
+---
+import Base from "../layouts/Base.astro";
+import { plans, pricingNote } from "../pricing";
+---
+
+<Base title="Pricing" description="Free to start. Snipple Plus gives you more, priced where you live.">
+  <section class="hero">
+    <h1>Free to start</h1>
+    <p class="sub">{pricingNote}</p>
+  </section>
+  <div class="cards">
+    {plans.map((p) => (
+      <section class="card">
+        <h2 style="margin-top:0;font-size:22px;line-height:28px">{p.name}</h2>
+        <p class="price">{p.price}</p>
+        <p>{p.blurb}</p>
+        <ul>
+          {p.limits.map((l) => <li>{l}</li>)}
+        </ul>
+      </section>
+    ))}
+  </div>
+</Base>

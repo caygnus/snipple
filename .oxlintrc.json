@@ -21,6 +21,7 @@
     "**/.svelte-kit/**",
     "**/.vercel/**",
     "**/.wxt/**",
+    "**/.astro/**",
     "**/.output/**",
     "savebench/**",
     "bench/**",
