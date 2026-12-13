@@ -22,7 +22,7 @@ C-01 set up the VPS and deployed by hand. From now on, every merge to `main` mus
   - `head_branch == 'main'`;
   - `event == 'push'`.
 - One deploy at a time: `concurrency: {group: deploy, cancel-in-progress: false}`.
-- The job builds and pushes both images to GHCR, tagged with `github.event.workflow_run.head_sha`:
+- The job builds and pushes both images to GHCR for `linux/amd64` and `linux/arm64` as one multi-arch tag (D58), so any server pulls the image for its own CPU; tagged with `github.event.workflow_run.head_sha`:
   - the server image;
   - the fetcher image, built with `--target final`.
 - Then it runs `kamal deploy --skip-push --version=<that sha>`. The `images` job in CI only builds the images; this job pushes them, and that SHA tag is the version Kamal deploys.
@@ -52,6 +52,7 @@ C-01 set up the VPS and deployed by hand. From now on, every merge to `main` mus
 ## Gives
 
 - `.github/workflows/deploy.yml`.
+- Multi-arch (`linux/amd64`, `linux/arm64`) images in GHCR, and `config/deploy.yml` `builder.arch: [amd64, arm64]` so a manual `kamal deploy` builds both too.
 - `deploy/README.md` sections "Deploy job", "Rollback" (`kamal rollback <previous sha>`), "Logs" (`kamal app logs --roles=<role>`).
 - The hosted instance with production settings, deploying itself from `main`.
 - The paid benchmark account and its credentials in Infisical `/bench`.
@@ -72,6 +73,7 @@ C-01 set up the VPS and deployed by hand. From now on, every merge to `main` mus
 ## Done when
 
 - Merging this ticket's PR runs `deploy.yml` green with no manual step, and `kamal app version` prints the merge commit's SHA.
+- `docker buildx imagetools inspect ghcr.io/omkar273/snipple-server:<sha>` and the same for `snipple-fetcher` list both `linux/amd64` and `linux/arm64`.
 - All smoke checks pass.
 - The anon test passes against the hosted project.
 - The bench account's `GET /v1/me` shows `plan: "paid"`.
