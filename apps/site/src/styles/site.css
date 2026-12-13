@@ -454,6 +454,89 @@ a.logo:hover {
   letter-spacing: -0.045em;
 }
 
+/* theme toggle: hidden until the inline script has marked the page */
+.theme-toggle {
+  display: none;
+  position: relative;
+  width: 60px;
+  height: 32px;
+  padding: 0;
+  border-radius: 999px;
+  border: 1px solid var(--color-line);
+  background: var(--color-surface-raised);
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  flex: none;
+  transition: border-color 0.2s;
+}
+
+html[data-js] .theme-toggle {
+  display: inline-block;
+}
+
+.theme-toggle:hover {
+  border-color: var(--color-text-primary);
+}
+
+.theme-toggle svg {
+  position: absolute;
+  top: 7px;
+}
+
+.tt-sun {
+  left: 7px;
+}
+
+.tt-moon {
+  right: 7px;
+}
+
+.tt-thumb {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--color-text-primary);
+  transition: transform 0.3s var(--ease);
+}
+
+html[data-js] .theme-toggle .tt-thumb {
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.2);
+}
+
+.theme-toggle .tt-sun {
+  color: var(--color-surface-page);
+  z-index: 1;
+}
+
+[data-theme="dark"] .theme-toggle .tt-thumb {
+  transform: translateX(28px);
+}
+
+[data-theme="dark"] .theme-toggle .tt-sun {
+  color: var(--color-text-secondary);
+}
+
+[data-theme="dark"] .theme-toggle .tt-moon {
+  color: var(--color-surface-page);
+  z-index: 1;
+}
+
+.tt-desk {
+  display: inline-flex;
+}
+
+.menu-theme {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 56px;
+  font-size: 16px;
+  font-weight: 600;
+}
+
 /* cards, quotes, search */
 .card {
   background: var(--color-surface-raised);
@@ -1460,6 +1543,10 @@ a.drow:hover .dt {
 
   .menu {
     display: block;
+  }
+
+  .tt-desk {
+    display: none;
   }
 
   .g2,

@@ -18,7 +18,7 @@ const fullTitle = title ? `${title} · Snipple` : "Snipple: find what you saved"
 ---
 
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="light">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -26,6 +26,13 @@ const fullTitle = title ? `${title} · Snipple` : "Snipple: find what you saved"
     <meta name="description" content={description} />
     <link rel="canonical" href={new URL(Astro.url.pathname.replace(/(\/index)?\.html$/, ""), Astro.site)} />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <script is:inline>
+      try {
+        var t = localStorage.getItem("snipple-theme");
+        if (t === "dark" || t === "light") document.documentElement.dataset.theme = t;
+      } catch (e) {}
+      document.documentElement.dataset.js = "";
+    </script>
   </head>
   <body>
     <Header active={active} />
@@ -33,5 +40,26 @@ const fullTitle = title ? `${title} · Snipple` : "Snipple: find what you saved"
       <slot />
     </main>
     <Footer />
+    <script is:inline>
+      (function () {
+        var d = document.documentElement;
+        function sync() {
+          document.querySelectorAll(".theme-toggle").forEach(function (b) {
+            b.setAttribute("aria-checked", d.dataset.theme === "dark");
+          });
+        }
+        document.addEventListener("click", function (e) {
+          var b = e.target.closest(".theme-toggle");
+          if (!b) return;
+          var n = d.dataset.theme === "dark" ? "light" : "dark";
+          d.dataset.theme = n;
+          try {
+            localStorage.setItem("snipple-theme", n);
+          } catch (err) {}
+          sync();
+        });
+        sync();
+      })();
+    </script>
   </body>
 </html>
