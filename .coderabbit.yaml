@@ -13,7 +13,7 @@ reviews:
     enabled: true
   auto_review:
     enabled: true
-    drafts: false
+    drafts: true
     auto_pause_after_reviewed_commits: 0 # agents push many fix commits; keep reviewing every one
   path_filters:
     - "!**/dbgen/**" # sqlc output; review the .sql queries instead
