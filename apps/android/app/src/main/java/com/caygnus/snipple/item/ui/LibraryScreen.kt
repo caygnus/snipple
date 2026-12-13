@@ -221,7 +221,13 @@ private fun SelectionBar(state: LibraryState, actions: LibraryActions, onDelete:
 private fun androidx.compose.ui.graphics.Color.disabledIf(disabled: Boolean) = if (disabled) copy(alpha = 0.38f) else this
 
 @Composable
-private fun FilterRow(filters: Filters, platforms: List<PlatformInfo>, onOpenSheet: () -> Unit, onChange: (Filters) -> Unit) {
+fun FilterRow(
+    filters: Filters,
+    platforms: List<PlatformInfo>,
+    onOpenSheet: () -> Unit,
+    onChange: (Filters) -> Unit,
+    leading: @Composable () -> Unit = {},
+) {
     val waiting = stringResource(R.string.filters_waiting)
     val blocked = stringResource(R.string.filters_blocked)
     LazyRow(
@@ -229,6 +235,7 @@ private fun FilterRow(filters: Filters, platforms: List<PlatformInfo>, onOpenShe
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         modifier = Modifier.padding(bottom = 8.dp),
     ) {
+        item { leading() }
         item { Chip(stringResource(R.string.filters), selected = false, onClick = onOpenSheet) }
         items(filters.platforms.toList(), key = { "p-$it" }) { slug ->
             Chip(platforms.firstOrNull { it.slug == slug }?.name ?: slug, selected = true) { onChange(filters.copy(platforms = filters.platforms - slug)) }
