@@ -307,6 +307,9 @@ linters:
         - pattern: ^os\.(Stdout|Stderr)$
           pkg: ^os$
           msg: log with the zap logger; only main owns stdout
+        - pattern: ^uuid\.(New|NewRandom|NewString)$
+          pkg: ^github\.com/google/uuid$
+          msg: ids are UUIDv7 (decision 32); use uuid.NewV7
         - pattern: ^context\.(Background|TODO)$
           pkg: ^context$
           msg: take ctx from the caller
