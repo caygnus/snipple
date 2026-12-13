@@ -12,6 +12,19 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const archiveItem = `-- name: ArchiveItem :execrows
+update app.items set record_status = 'archived', updated_at = now()
+where id = $1 and record_status = 'active'
+`
+
+func (q *Queries) ArchiveItem(ctx context.Context, id string) (int64, error) {
+	result, err := q.db.Exec(ctx, archiveItem, id)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const cardsByIDs = `-- name: CardsByIDs :many
 select id, url, platform, kind, author_name, author_handle, author_url, author_ext_id, author_avatar_url,
        saved_at, opened_at, title, summary, tags, thumbnail_url, sensitive, status, depth, note, source_gone_at
@@ -236,6 +249,107 @@ func (q *Queries) InsertItem(ctx context.Context, arg InsertItemParams) (string,
 	return id, err
 }
 
+const itemDetail = `-- name: ItemDetail :one
+select canonical_url, source, external_id, published_at, extra, summary_original, key_points, language,
+       content_type, structured, caption, page_text, transcript, ocr_text, error, created_at, subtype,
+       source_summary, source_tags, community, site_name, edited_at, text_partial, relations
+from app.items
+where id = $1 and record_status = 'active'
+`
+
+type ItemDetailRow struct {
+	CanonicalUrl    string             `json:"canonical_url"`
+	Source          string             `json:"source"`
+	ExternalID      pgtype.Text        `json:"external_id"`
+	PublishedAt     pgtype.Timestamptz `json:"published_at"`
+	Extra           []byte             `json:"extra"`
+	SummaryOriginal pgtype.Text        `json:"summary_original"`
+	KeyPoints       []byte             `json:"key_points"`
+	Language        pgtype.Text        `json:"language"`
+	ContentType     pgtype.Text        `json:"content_type"`
+	Structured      []byte             `json:"structured"`
+	Caption         pgtype.Text        `json:"caption"`
+	PageText        pgtype.Text        `json:"page_text"`
+	Transcript      pgtype.Text        `json:"transcript"`
+	OcrText         pgtype.Text        `json:"ocr_text"`
+	Error           pgtype.Text        `json:"error"`
+	CreatedAt       pgtype.Timestamptz `json:"created_at"`
+	Subtype         pgtype.Text        `json:"subtype"`
+	SourceSummary   pgtype.Text        `json:"source_summary"`
+	SourceTags      []string           `json:"source_tags"`
+	Community       pgtype.Text        `json:"community"`
+	SiteName        pgtype.Text        `json:"site_name"`
+	EditedAt        pgtype.Timestamptz `json:"edited_at"`
+	TextPartial     bool               `json:"text_partial"`
+	Relations       []byte             `json:"relations"`
+}
+
+func (q *Queries) ItemDetail(ctx context.Context, id string) (ItemDetailRow, error) {
+	row := q.db.QueryRow(ctx, itemDetail, id)
+	var i ItemDetailRow
+	err := row.Scan(
+		&i.CanonicalUrl,
+		&i.Source,
+		&i.ExternalID,
+		&i.PublishedAt,
+		&i.Extra,
+		&i.SummaryOriginal,
+		&i.KeyPoints,
+		&i.Language,
+		&i.ContentType,
+		&i.Structured,
+		&i.Caption,
+		&i.PageText,
+		&i.Transcript,
+		&i.OcrText,
+		&i.Error,
+		&i.CreatedAt,
+		&i.Subtype,
+		&i.SourceSummary,
+		&i.SourceTags,
+		&i.Community,
+		&i.SiteName,
+		&i.EditedAt,
+		&i.TextPartial,
+		&i.Relations,
+	)
+	return i, err
+}
+
+const itemFolders = `-- name: ItemFolders :many
+select c.id, c.name, c.origin
+from app.collection_items ci
+join app.collections c on c.id = ci.collection_id
+where ci.item_id = $1 and ci.record_status = 'active' and c.record_status = 'active'
+order by lower(c.name)
+`
+
+type ItemFoldersRow struct {
+	ID     string `json:"id"`
+	Name   string `json:"name"`
+	Origin string `json:"origin"`
+}
+
+func (q *Queries) ItemFolders(ctx context.Context, itemID string) ([]ItemFoldersRow, error) {
+	rows, err := q.db.Query(ctx, itemFolders, itemID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ItemFoldersRow{}
+	for rows.Next() {
+		var i ItemFoldersRow
+		if err := rows.Scan(&i.ID, &i.Name, &i.Origin); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const linkFolders = `-- name: LinkFolders :exec
 insert into app.collection_items (collection_id, item_id, user_id)
 select unnest($1::text[]), $2, $3
@@ -251,6 +365,129 @@ type LinkFoldersParams struct {
 func (q *Queries) LinkFolders(ctx context.Context, arg LinkFoldersParams) error {
 	_, err := q.db.Exec(ctx, linkFolders, arg.FolderIds, arg.ItemID, arg.UserID)
 	return err
+}
+
+const listItemIDs = `-- name: ListItemIDs :many
+select i.id, i.saved_at
+from app.items i
+where i.user_id = $1 and i.record_status = 'active'
+  and (cardinality($2::text[]) = 0 or i.platform = any($2::text[]))
+  and ($3::text = '' or lower(i.author_name) = lower($3::text) or lower(i.author_handle) = lower(ltrim($3::text, '@')))
+  and ($4::text = '' or $4::text = any(i.tags))
+  and ($5::text = '' or exists (
+    select 1 from app.collection_items ci
+    where ci.item_id = i.id and ci.collection_id = $5::text and ci.record_status = 'active'))
+  and ($6::timestamptz is null or i.saved_at >= $6::timestamptz)
+  and ($7::timestamptz is null or i.saved_at < $7::timestamptz)
+  and (cardinality($8::text[]) = 0 or i.status = any($8::text[]))
+  and ($9::boolean is null or (i.opened_at is not null) = $9::boolean)
+  and ($10::timestamptz is null
+    or ($11::boolean and (i.saved_at, i.id) > ($10::timestamptz, $12::text))
+    or (not $11::boolean and (i.saved_at, i.id) < ($10::timestamptz, $12::text)))
+order by
+  case when $11::boolean then i.saved_at end asc, case when $11::boolean then i.id end asc,
+  i.saved_at desc, i.id desc
+limit $13::int
+`
+
+type ListItemIDsParams struct {
+	UserID        uuid.UUID          `json:"user_id"`
+	Platforms     []string           `json:"platforms"`
+	Author        string             `json:"author"`
+	Tag           string             `json:"tag"`
+	CollectionID  string             `json:"collection_id"`
+	FromAt        pgtype.Timestamptz `json:"from_at"`
+	ToAt          pgtype.Timestamptz `json:"to_at"`
+	Statuses      []string           `json:"statuses"`
+	Opened        pgtype.Bool        `json:"opened"`
+	CursorSavedAt pgtype.Timestamptz `json:"cursor_saved_at"`
+	Oldest        bool               `json:"oldest"`
+	CursorID      string             `json:"cursor_id"`
+	RowLimit      int32              `json:"row_limit"`
+}
+
+type ListItemIDsRow struct {
+	ID      string             `json:"id"`
+	SavedAt pgtype.Timestamptz `json:"saved_at"`
+}
+
+func (q *Queries) ListItemIDs(ctx context.Context, arg ListItemIDsParams) ([]ListItemIDsRow, error) {
+	rows, err := q.db.Query(ctx, listItemIDs,
+		arg.UserID,
+		arg.Platforms,
+		arg.Author,
+		arg.Tag,
+		arg.CollectionID,
+		arg.FromAt,
+		arg.ToAt,
+		arg.Statuses,
+		arg.Opened,
+		arg.CursorSavedAt,
+		arg.Oldest,
+		arg.CursorID,
+		arg.RowLimit,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListItemIDsRow{}
+	for rows.Next() {
+		var i ListItemIDsRow
+		if err := rows.Scan(&i.ID, &i.SavedAt); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const lockDeepenTargets = `-- name: LockDeepenTargets :many
+select id, platform, depth, status
+from app.items
+where id = any($1::text[]) and user_id = $2 and record_status = 'active'
+order by id
+for update
+`
+
+type LockDeepenTargetsParams struct {
+	Ids    []string  `json:"ids"`
+	UserID uuid.UUID `json:"user_id"`
+}
+
+type LockDeepenTargetsRow struct {
+	ID       string `json:"id"`
+	Platform string `json:"platform"`
+	Depth    string `json:"depth"`
+	Status   string `json:"status"`
+}
+
+func (q *Queries) LockDeepenTargets(ctx context.Context, arg LockDeepenTargetsParams) ([]LockDeepenTargetsRow, error) {
+	rows, err := q.db.Query(ctx, lockDeepenTargets, arg.Ids, arg.UserID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []LockDeepenTargetsRow{}
+	for rows.Next() {
+		var i LockDeepenTargetsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Platform,
+			&i.Depth,
+			&i.Status,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const lockItemByCanonicalURL = `-- name: LockItemByCanonicalURL :one
@@ -285,6 +522,41 @@ func (q *Queries) LockItemByCanonicalURL(ctx context.Context, arg LockItemByCano
 	return i, err
 }
 
+const markDeepenQueued = `-- name: MarkDeepenQueued :exec
+update app.items set status = 'queued', error = null, updated_at = now()
+where id = $1 and record_status = 'active'
+`
+
+func (q *Queries) MarkDeepenQueued(ctx context.Context, id string) error {
+	_, err := q.db.Exec(ctx, markDeepenQueued, id)
+	return err
+}
+
+const openItem = `-- name: OpenItem :one
+update app.items set opened_at = coalesce(opened_at, now())
+where id = $1 and record_status = 'active'
+returning id, platform, depth, status
+`
+
+type OpenItemRow struct {
+	ID       string `json:"id"`
+	Platform string `json:"platform"`
+	Depth    string `json:"depth"`
+	Status   string `json:"status"`
+}
+
+func (q *Queries) OpenItem(ctx context.Context, id string) (OpenItemRow, error) {
+	row := q.db.QueryRow(ctx, openItem, id)
+	var i OpenItemRow
+	err := row.Scan(
+		&i.ID,
+		&i.Platform,
+		&i.Depth,
+		&i.Status,
+	)
+	return i, err
+}
+
 const ownedFolderExists = `-- name: OwnedFolderExists :one
 select exists (select 1 from app.collections where id = $1 and user_id = $2 and record_status = 'active')::boolean
 `
@@ -299,4 +571,22 @@ func (q *Queries) OwnedFolderExists(ctx context.Context, arg OwnedFolderExistsPa
 	var column_1 bool
 	err := row.Scan(&column_1)
 	return column_1, err
+}
+
+const updateNote = `-- name: UpdateNote :one
+update app.items set note = $1, updated_at = now()
+where id = $2 and record_status = 'active'
+returning exists (select 1 from app.item_embeddings e where e.item_id = $2)::boolean as has_embedding
+`
+
+type UpdateNoteParams struct {
+	Note pgtype.Text `json:"note"`
+	ID   string      `json:"id"`
+}
+
+func (q *Queries) UpdateNote(ctx context.Context, arg UpdateNoteParams) (bool, error) {
+	row := q.db.QueryRow(ctx, updateNote, arg.Note, arg.ID)
+	var has_embedding bool
+	err := row.Scan(&has_embedding)
+	return has_embedding, err
 }

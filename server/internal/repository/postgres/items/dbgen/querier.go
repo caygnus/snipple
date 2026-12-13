@@ -9,15 +9,23 @@ import (
 )
 
 type Querier interface {
+	ArchiveItem(ctx context.Context, id string) (int64, error)
 	CardsByIDs(ctx context.Context, ids []string) ([]CardsByIDsRow, error)
 	FillItem(ctx context.Context, arg FillItemParams) (bool, error)
 	FolderIDsByName(ctx context.Context, arg FolderIDsByNameParams) ([]string, error)
 	InsertFolders(ctx context.Context, arg InsertFoldersParams) error
 	InsertItem(ctx context.Context, arg InsertItemParams) (string, error)
+	ItemDetail(ctx context.Context, id string) (ItemDetailRow, error)
+	ItemFolders(ctx context.Context, itemID string) ([]ItemFoldersRow, error)
 	LinkFolders(ctx context.Context, arg LinkFoldersParams) error
+	ListItemIDs(ctx context.Context, arg ListItemIDsParams) ([]ListItemIDsRow, error)
+	LockDeepenTargets(ctx context.Context, arg LockDeepenTargetsParams) ([]LockDeepenTargetsRow, error)
 	// reads-archived: saving an archived URL again reactivates the row
 	LockItemByCanonicalURL(ctx context.Context, arg LockItemByCanonicalURLParams) (LockItemByCanonicalURLRow, error)
+	MarkDeepenQueued(ctx context.Context, id string) error
+	OpenItem(ctx context.Context, id string) (OpenItemRow, error)
 	OwnedFolderExists(ctx context.Context, arg OwnedFolderExistsParams) (bool, error)
+	UpdateNote(ctx context.Context, arg UpdateNoteParams) (bool, error)
 }
 
 var _ Querier = (*Queries)(nil)

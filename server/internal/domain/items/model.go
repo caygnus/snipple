@@ -1,6 +1,7 @@
 package items
 
 import (
+	"encoding/json"
 	"time"
 
 	"github.com/google/uuid"
@@ -71,4 +72,50 @@ type NewItem struct {
 
 type Existing struct {
 	ID, Status, RecordStatus, Title string
+}
+
+type Detail struct {
+	Card
+
+	CanonicalURL, Source, ExternalID string
+	PublishedAt, EditedAt            *time.Time
+	Extra                            map[string]any
+	SummaryOriginal, Language        string
+	KeyPoints                        []string
+	ContentType                      string
+	Structured                       json.RawMessage
+	Caption, PageText, Transcript    string
+	OCRText, Error                   string
+	CreatedAt                        time.Time
+	Subtype, SourceSummary           string
+	SourceTags                       []string
+	Community, SiteName              string
+	TextPartial                      bool
+	Relations                        Relations
+	Folders                          []Folder
+	Related                          []Card
+}
+
+type Folder struct {
+	ID, Name, Origin string
+}
+
+type ListFilter struct {
+	Platforms, Statuses []string
+	Author, Tag         string
+	CollectionID        string
+	From, To            *time.Time
+	Opened              *bool
+	Oldest              bool
+	After               *Cursor
+	Limit               int
+}
+
+type Cursor struct {
+	SavedAt time.Time
+	ID      string
+}
+
+type DeepenTarget struct {
+	ID, Platform, Depth, Status string
 }
