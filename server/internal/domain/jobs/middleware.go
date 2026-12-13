@@ -27,7 +27,7 @@ const (
 var errPanic = errors.New("job panicked")
 
 // LoggingMiddleware logs job_started and job_finished for every job and reports errors and panics to PostHog.
-func LoggingMiddleware(an *analytics.Client, logger *zap.Logger) rivertype.WorkerMiddleware { //nolint:ireturn // River takes its middleware as an interface
+func LoggingMiddleware(an *analytics.Client, logger *zap.Logger) river.WorkerMiddlewareFunc {
 	return river.WorkerMiddlewareFunc(func(ctx context.Context, job *rivertype.JobRow, doInner func(context.Context) error) (err error) {
 		start := time.Now()
 
