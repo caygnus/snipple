@@ -1,0 +1,28 @@
+name: api-breaking
+
+on:
+  pull_request:
+    paths:
+      - api/openapi.yaml
+
+permissions: {}
+
+jobs:
+  oasdiff:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: server/go.mod
+      - name: Fail on breaking changes against the base branch
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          git show "origin/${BASE_REF}:api/openapi.yaml" > "${RUNNER_TEMP}/base.yaml"
+          go run github.com/oasdiff/oasdiff@v1.43.0 breaking "${RUNNER_TEMP}/base.yaml" api/openapi.yaml --fail-on ERR
