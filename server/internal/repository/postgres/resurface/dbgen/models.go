@@ -58,6 +58,14 @@ type AppDigestEvent struct {
 	Metadata []byte             `json:"metadata"`
 }
 
+type AppFetchPacing struct {
+	Platform       string             `json:"platform"`
+	NextAllowedAt  pgtype.Timestamptz `json:"next_allowed_at"`
+	PausedUntil    pgtype.Timestamptz `json:"paused_until"`
+	BackoffSeconds int32              `json:"backoff_seconds"`
+	Metadata       []byte             `json:"metadata"`
+}
+
 type AppImport struct {
 	ID           string             `json:"id"`
 	UserID       uuid.UUID          `json:"user_id"`
@@ -132,6 +140,8 @@ type AppItem struct {
 	SavesChargedAt  pgtype.Timestamptz `json:"saves_charged_at"`
 	AudioChargedAt  pgtype.Timestamptz `json:"audio_charged_at"`
 	UnderstoodDepth pgtype.Text        `json:"understood_depth"`
+	FetchAttempts   int16              `json:"fetch_attempts"`
+	ImportPickedAt  pgtype.Timestamptz `json:"import_picked_at"`
 }
 
 type AppItemEmbedding struct {

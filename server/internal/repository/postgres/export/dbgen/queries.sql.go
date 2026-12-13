@@ -7,7 +7,334 @@ package dbgen
 
 import (
 	"context"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgtype"
 )
+
+const exportCollectionLinks = `-- name: ExportCollectionLinks :many
+select ci.collection_id, ci.item_id
+from app.collection_items ci
+join app.collections c on c.id = ci.collection_id
+join app.items i on i.id = ci.item_id
+where ci.user_id = $1 and ci.record_status = 'active' and c.record_status = 'active' and i.record_status = 'active'
+order by ci.collection_id, ci.added_at, ci.item_id
+`
+
+type ExportCollectionLinksRow struct {
+	CollectionID string `json:"collection_id"`
+	ItemID       string `json:"item_id"`
+}
+
+func (q *Queries) ExportCollectionLinks(ctx context.Context, userID uuid.UUID) ([]ExportCollectionLinksRow, error) {
+	rows, err := q.db.Query(ctx, exportCollectionLinks, userID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ExportCollectionLinksRow{}
+	for rows.Next() {
+		var i ExportCollectionLinksRow
+		if err := rows.Scan(&i.CollectionID, &i.ItemID); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const exportCollections = `-- name: ExportCollections :many
+select id, name, public_slug, created_at
+from app.collections
+where user_id = $1 and record_status = 'active'
+order by created_at, id
+`
+
+type ExportCollectionsRow struct {
+	ID         string             `json:"id"`
+	Name       string             `json:"name"`
+	PublicSlug pgtype.Text        `json:"public_slug"`
+	CreatedAt  pgtype.Timestamptz `json:"created_at"`
+}
+
+func (q *Queries) ExportCollections(ctx context.Context, userID uuid.UUID) ([]ExportCollectionsRow, error) {
+	rows, err := q.db.Query(ctx, exportCollections, userID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ExportCollectionsRow{}
+	for rows.Next() {
+		var i ExportCollectionsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Name,
+			&i.PublicSlug,
+			&i.CreatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const exportItemFolders = `-- name: ExportItemFolders :many
+select ci.item_id, c.id, c.name, c.origin
+from app.collection_items ci
+join app.collections c on c.id = ci.collection_id
+where ci.item_id = any($1::text[]) and ci.user_id = $2
+  and ci.record_status = 'active' and c.record_status = 'active'
+order by ci.item_id, lower(c.name)
+`
+
+type ExportItemFoldersParams struct {
+	ItemIds []string  `json:"item_ids"`
+	UserID  uuid.UUID `json:"user_id"`
+}
+
+type ExportItemFoldersRow struct {
+	ItemID string `json:"item_id"`
+	ID     string `json:"id"`
+	Name   string `json:"name"`
+	Origin string `json:"origin"`
+}
+
+func (q *Queries) ExportItemFolders(ctx context.Context, arg ExportItemFoldersParams) ([]ExportItemFoldersRow, error) {
+	rows, err := q.db.Query(ctx, exportItemFolders, arg.ItemIds, arg.UserID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ExportItemFoldersRow{}
+	for rows.Next() {
+		var i ExportItemFoldersRow
+		if err := rows.Scan(
+			&i.ItemID,
+			&i.ID,
+			&i.Name,
+			&i.Origin,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const exportItems = `-- name: ExportItems :many
+select id, url, canonical_url, platform, external_id, source, author_name, author_handle, author_url, author_ext_id,
+       author_avatar_url, kind, subtype, community, site_name, source_summary, source_tags, sensitive, text_partial,
+       relations, published_at, edited_at, saved_at, extra, title, summary, summary_original, key_points, tags,
+       language, content_type, structured, caption, page_text, transcript, ocr_text, note, thumbnail_url, depth,
+       status, error, opened_at, source_gone_at, created_at
+from app.items
+where user_id = $1 and record_status = 'active'
+  and ($2::timestamptz is null
+    or (saved_at, id) < ($2::timestamptz, $3::text))
+order by saved_at desc, id desc
+limit $4::int
+`
+
+type ExportItemsParams struct {
+	UserID        uuid.UUID          `json:"user_id"`
+	CursorSavedAt pgtype.Timestamptz `json:"cursor_saved_at"`
+	CursorID      string             `json:"cursor_id"`
+	RowLimit      int32              `json:"row_limit"`
+}
+
+type ExportItemsRow struct {
+	ID              string             `json:"id"`
+	Url             string             `json:"url"`
+	CanonicalUrl    string             `json:"canonical_url"`
+	Platform        string             `json:"platform"`
+	ExternalID      pgtype.Text        `json:"external_id"`
+	Source          string             `json:"source"`
+	AuthorName      pgtype.Text        `json:"author_name"`
+	AuthorHandle    pgtype.Text        `json:"author_handle"`
+	AuthorUrl       pgtype.Text        `json:"author_url"`
+	AuthorExtID     pgtype.Text        `json:"author_ext_id"`
+	AuthorAvatarUrl pgtype.Text        `json:"author_avatar_url"`
+	Kind            pgtype.Text        `json:"kind"`
+	Subtype         pgtype.Text        `json:"subtype"`
+	Community       pgtype.Text        `json:"community"`
+	SiteName        pgtype.Text        `json:"site_name"`
+	SourceSummary   pgtype.Text        `json:"source_summary"`
+	SourceTags      []string           `json:"source_tags"`
+	Sensitive       bool               `json:"sensitive"`
+	TextPartial     bool               `json:"text_partial"`
+	Relations       []byte             `json:"relations"`
+	PublishedAt     pgtype.Timestamptz `json:"published_at"`
+	EditedAt        pgtype.Timestamptz `json:"edited_at"`
+	SavedAt         pgtype.Timestamptz `json:"saved_at"`
+	Extra           []byte             `json:"extra"`
+	Title           pgtype.Text        `json:"title"`
+	Summary         pgtype.Text        `json:"summary"`
+	SummaryOriginal pgtype.Text        `json:"summary_original"`
+	KeyPoints       []byte             `json:"key_points"`
+	Tags            []string           `json:"tags"`
+	Language        pgtype.Text        `json:"language"`
+	ContentType     pgtype.Text        `json:"content_type"`
+	Structured      []byte             `json:"structured"`
+	Caption         pgtype.Text        `json:"caption"`
+	PageText        pgtype.Text        `json:"page_text"`
+	Transcript      pgtype.Text        `json:"transcript"`
+	OcrText         pgtype.Text        `json:"ocr_text"`
+	Note            pgtype.Text        `json:"note"`
+	ThumbnailUrl    pgtype.Text        `json:"thumbnail_url"`
+	Depth           string             `json:"depth"`
+	Status          string             `json:"status"`
+	Error           pgtype.Text        `json:"error"`
+	OpenedAt        pgtype.Timestamptz `json:"opened_at"`
+	SourceGoneAt    pgtype.Timestamptz `json:"source_gone_at"`
+	CreatedAt       pgtype.Timestamptz `json:"created_at"`
+}
+
+func (q *Queries) ExportItems(ctx context.Context, arg ExportItemsParams) ([]ExportItemsRow, error) {
+	rows, err := q.db.Query(ctx, exportItems,
+		arg.UserID,
+		arg.CursorSavedAt,
+		arg.CursorID,
+		arg.RowLimit,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ExportItemsRow{}
+	for rows.Next() {
+		var i ExportItemsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Url,
+			&i.CanonicalUrl,
+			&i.Platform,
+			&i.ExternalID,
+			&i.Source,
+			&i.AuthorName,
+			&i.AuthorHandle,
+			&i.AuthorUrl,
+			&i.AuthorExtID,
+			&i.AuthorAvatarUrl,
+			&i.Kind,
+			&i.Subtype,
+			&i.Community,
+			&i.SiteName,
+			&i.SourceSummary,
+			&i.SourceTags,
+			&i.Sensitive,
+			&i.TextPartial,
+			&i.Relations,
+			&i.PublishedAt,
+			&i.EditedAt,
+			&i.SavedAt,
+			&i.Extra,
+			&i.Title,
+			&i.Summary,
+			&i.SummaryOriginal,
+			&i.KeyPoints,
+			&i.Tags,
+			&i.Language,
+			&i.ContentType,
+			&i.Structured,
+			&i.Caption,
+			&i.PageText,
+			&i.Transcript,
+			&i.OcrText,
+			&i.Note,
+			&i.ThumbnailUrl,
+			&i.Depth,
+			&i.Status,
+			&i.Error,
+			&i.OpenedAt,
+			&i.SourceGoneAt,
+			&i.CreatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const exportReminders = `-- name: ExportReminders :many
+select r.id, r.item_id, r.due_at, r.sent_at
+from app.reminders r
+join app.items i on i.id = r.item_id
+where r.user_id = $1 and r.record_status = 'active' and i.record_status = 'active'
+order by r.due_at, r.id
+`
+
+type ExportRemindersRow struct {
+	ID     string             `json:"id"`
+	ItemID string             `json:"item_id"`
+	DueAt  pgtype.Timestamptz `json:"due_at"`
+	SentAt pgtype.Timestamptz `json:"sent_at"`
+}
+
+func (q *Queries) ExportReminders(ctx context.Context, userID uuid.UUID) ([]ExportRemindersRow, error) {
+	rows, err := q.db.Query(ctx, exportReminders, userID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ExportRemindersRow{}
+	for rows.Next() {
+		var i ExportRemindersRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.ItemID,
+			&i.DueAt,
+			&i.SentAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const exportUser = `-- name: ExportUser :one
+select timezone, digest_enabled, digest_dow, digest_hour, plan
+from app.users
+where id = $1
+`
+
+type ExportUserRow struct {
+	Timezone      string `json:"timezone"`
+	DigestEnabled bool   `json:"digest_enabled"`
+	DigestDow     int16  `json:"digest_dow"`
+	DigestHour    int16  `json:"digest_hour"`
+	Plan          string `json:"plan"`
+}
+
+func (q *Queries) ExportUser(ctx context.Context, id uuid.UUID) (ExportUserRow, error) {
+	row := q.db.QueryRow(ctx, exportUser, id)
+	var i ExportUserRow
+	err := row.Scan(
+		&i.Timezone,
+		&i.DigestEnabled,
+		&i.DigestDow,
+		&i.DigestHour,
+		&i.Plan,
+	)
+	return i, err
+}
 
 const ping = `-- name: Ping :one
 select 1
