@@ -53,7 +53,8 @@ func NewSearcher(pool *pgxpool.Pool, ai ports.AI, cfg *config.Configuration, an 
 func (s *Searcher) Search(ctx context.Context, userID uuid.UUID, p ports.SearchParams) (ports.SearchResult, error) {
 	start := time.Now()
 	text := textclean.Clean(p.Query)
-	mode := s.mode(ctx, userID, p.Mode)
+	requested := s.mode(ctx, userID, p.Mode)
+	mode := resolve(requested)
 	limit := lo.Clamp(lo.Ternary(p.Limit > 0, p.Limit, defaultLimit), 1, maxLimit)
 
 	res := ports.SearchResult{ModeUsed: mode, Items: []items.Card{}, Scores: []float64{}} //nolint:forbidigo // relevance ranks, not exact values
@@ -73,7 +74,8 @@ func (s *Searcher) Search(ctx context.Context, userID uuid.UUID, p ports.SearchP
 	}
 
 	sql, args, err := itemsSchema.Build(hybridsearch.Query{
-		Mode: hybridsearch.Mode(res.ModeUsed), Text: text, Vector: vector, Owner: userID, Where: conds(p), Limit: limit,
+		Mode: hybridsearch.Mode(res.ModeUsed), Text: text, Vector: vector, Owner: userID, Where: conds(p),
+		Limit: lo.Ternary(requested == modeRerank, max(limit, rerankN), limit),
 	})
 	if err != nil {
 		return ports.SearchResult{}, err //nolint:wrapcheck // the builder errors are programmer errors, a generic 500
@@ -85,12 +87,19 @@ func (s *Searcher) Search(ctx context.Context, userID uuid.UUID, p ports.SearchP
 	}
 
 	res.Items, res.Scores = cards, scores
+
+	if requested == modeRerank && res.ModeUsed == string(hybridsearch.ModeHybrid) && len(cards) > 0 {
+		res = s.rerank(ctx, userID, text, limit, res)
+	} else {
+		res = head(res, limit)
+	}
+
 	elapsed := time.Since(start)
 
 	s.logger.Info("search_done", zap.String("mode_used", res.ModeUsed), zap.Bool("fell_back", res.FellBackToKeyword),
-		zap.Int("results", len(cards)), zap.Int64("duration_ms", elapsed.Milliseconds()))
+		zap.Int("results", len(res.Items)), zap.Int64("duration_ms", elapsed.Milliseconds()))
 	s.an.Track(ctx, userID, "search", map[string]any{
-		"mode": res.ModeUsed, "result_count": len(cards), "latency_ms": elapsed.Milliseconds(),
+		"mode": res.ModeUsed, "result_count": len(res.Items), "latency_ms": elapsed.Milliseconds(),
 	})
 
 	return res, nil
@@ -134,12 +143,12 @@ func (s *Searcher) Related(ctx context.Context, userID uuid.UUID, itemID string,
 
 func (s *Searcher) mode(ctx context.Context, userID uuid.UUID, requested string) string {
 	if lo.Contains(modes, requested) {
-		return resolve(requested)
+		return requested
 	}
 
 	flagged := s.an.FlagString(ctx, "search_default_mode", userID, s.cfg.Search.DefaultMode)
 
-	return resolve(lo.Ternary(lo.Contains(modes, flagged), flagged, s.cfg.Search.DefaultMode))
+	return lo.Ternary(lo.Contains(modes, flagged), flagged, s.cfg.Search.DefaultMode)
 }
 
 func resolve(mode string) string {
