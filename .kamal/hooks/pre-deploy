@@ -1,6 +1,12 @@
 #!/bin/sh
 set -eu
 
+if command -v bun >/dev/null 2>&1; then
+  bun tooling/secrets/cli.ts check --env=prod --scope=deploy
+else
+  echo "bun not found: skipping the secrets check (bun run secrets:check --env=prod)" >&2
+fi
+
 ssh "$DEPLOY_USER@$DEPLOY_HOST" '
   docker network inspect fetchnet >/dev/null 2>&1 || docker network create --internal fetchnet
   docker inspect snipple-egress-proxy >/dev/null || { echo "snipple-egress-proxy is not running: kamal accessory boot egress-proxy" >&2; exit 1; }
