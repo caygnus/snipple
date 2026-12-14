@@ -72,8 +72,10 @@ import com.caygnus.snipple.resurface.RemindersViewModel
 import com.caygnus.snipple.resurface.ui.DigestScreen
 import com.caygnus.snipple.resurface.ui.RemindersScreen
 import com.caygnus.snipple.settings.AccountViewModel
+import com.caygnus.snipple.settings.AppearanceRoute
 import com.caygnus.snipple.settings.DeleteAccountRoute
 import com.caygnus.snipple.settings.SettingsRoute
+import com.caygnus.snipple.settings.ui.AppearanceScreen
 import com.caygnus.snipple.settings.ui.DeleteAccountScreen
 import com.caygnus.snipple.share.DemoRoute
 import com.caygnus.snipple.share.FirstRunStep
@@ -86,6 +88,7 @@ import com.caygnus.snipple.share.ui.StartScreen
 import com.caygnus.snipple.snackbar.SnackbarKind
 import com.caygnus.snipple.snackbar.Snackbars
 import com.caygnus.snipple.ui.theme.SnippleTheme
+import com.caygnus.snipple.ui.theme.ThemeChoice
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 
@@ -113,7 +116,8 @@ class MainActivity : ComponentActivity() {
             }
         }
         setContent {
-            SnippleTheme {
+            val theme by services.themeStore.choice.collectAsStateWithLifecycle(ThemeChoice.MARKER)
+            SnippleTheme(theme) {
                 Surface(color = SnippleTheme.colors.surfacePage) {
                     if (auth.phase.collectAsStateWithLifecycle().value == AuthPhase.Loading) Box(Modifier.fillMaxSize()) else SnippleNavHost(auth, services)
                 }
@@ -207,6 +211,7 @@ private fun SnippleNavHost(auth: AuthViewModel, services: AppServices) {
                         onImport = { navController.navigate(ImportRoute) },
                         onServer = { navController.navigate(ServerRoute) },
                         onDeleteAccount = { navController.navigate(DeleteAccountRoute) },
+                        onAppearance = { navController.navigate(AppearanceRoute) },
                     )
                 },
             )
@@ -227,6 +232,11 @@ private fun SnippleNavHost(auth: AuthViewModel, services: AppServices) {
             val import = viewModel { ImportViewModel(services.imports, services.importWaiting) }
             val platforms by services.platforms.platforms.collectAsStateWithLifecycle()
             ImportScreen(import, platforms, onBack = navController::popBackStack)
+        }
+        composable<AppearanceRoute> {
+            val theme by services.themeStore.choice.collectAsStateWithLifecycle(ThemeChoice.MARKER)
+            val scope = rememberCoroutineScope()
+            AppearanceScreen(theme, onChoose = { scope.launch { services.themeStore.set(it) } }, onBack = navController::popBackStack)
         }
         composable<CollectionsRoute> {
             val folders = viewModel { CollectionsViewModel(services.collections) }
@@ -309,7 +319,7 @@ private fun SnippleNavHost(auth: AuthViewModel, services: AppServices) {
 
 private fun NavHostController.reachSession(signedIn: Boolean) {
     val onHome = currentDestination?.run {
-        hasRoute<HomeRoute>() || hasRoute<ItemRoute>() || hasRoute<CleanupRoute>() || hasRoute<ImportRoute>() || hasRoute<CollectionsRoute>() || hasRoute<CollectionRoute>() ||
+        hasRoute<HomeRoute>() || hasRoute<ItemRoute>() || hasRoute<CleanupRoute>() || hasRoute<ImportRoute>() || hasRoute<AppearanceRoute>() || hasRoute<CollectionsRoute>() || hasRoute<CollectionRoute>() ||
             hasRoute<OutcomeRoute>() || hasRoute<RemindersRoute>() || hasRoute<DigestRoute>() || hasRoute<StartRoute>() || hasRoute<DemoRoute>() || hasRoute<PinRoute>() || hasRoute<ServerRoute>() || hasRoute<DeleteAccountRoute>()
     } == true
     when {

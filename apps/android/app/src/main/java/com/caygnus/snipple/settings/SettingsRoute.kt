@@ -31,7 +31,7 @@ import kotlinx.coroutines.launch
 import java.io.IOException
 
 @Composable
-fun SettingsRoute(services: AppServices, onDigest: () -> Unit, onReminders: () -> Unit, onImport: () -> Unit, onServer: () -> Unit, onDeleteAccount: () -> Unit) {
+fun SettingsRoute(services: AppServices, onDigest: () -> Unit, onReminders: () -> Unit, onImport: () -> Unit, onServer: () -> Unit, onAppearance: () -> Unit, onDeleteAccount: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val viewModel = viewModel { SettingsViewModel(services.me, services.telegram, services.billing, services.connection.config) }
@@ -81,6 +81,7 @@ fun SettingsRoute(services: AppServices, onDigest: () -> Unit, onReminders: () -
             },
             openImport = onImport,
             setAutoFile = viewModel::setAutoFile,
+            openAppearance = onAppearance,
             changeServer = onServer,
             signOut = { scope.launch { services.auth.signOut() } },
             pageRefusedShown = viewModel::pageRefusedShown,

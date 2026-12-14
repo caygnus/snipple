@@ -70,6 +70,7 @@ class SettingsActions(
     val copyPushToken: () -> Unit,
     val openImport: () -> Unit,
     val setAutoFile: (Boolean) -> Unit,
+    val openAppearance: () -> Unit,
     val changeServer: () -> Unit,
     val signOut: () -> Unit,
     val pageRefusedShown: () -> Unit,
@@ -136,6 +137,9 @@ private fun Content(me: Me, state: SettingsState, notificationsOn: Boolean, serv
             ExportRow(stringResource(R.string.you_export_json), ExportFormat.JSON, meApi)
             ExportRow(stringResource(R.string.you_export_csv), ExportFormat.CSV, meApi)
             LinkRow(stringResource(R.string.you_delete_account), actions.deleteAccount)
+        }
+        Group(R.string.you_appearance) {
+            LinkRow(stringResource(R.string.you_appearance), actions.openAppearance)
         }
         Group(R.string.you_about) {
             Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {

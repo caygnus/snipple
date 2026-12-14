@@ -35,6 +35,7 @@ import com.caygnus.snipple.share.PendingShare
 import com.caygnus.snipple.share.ShareQueue
 import com.caygnus.snipple.share.ShareSaver
 import com.caygnus.snipple.share.ShareSyncWorker
+import com.caygnus.snipple.ui.theme.ThemeStore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -61,6 +62,8 @@ class AppServices(private val context: Context) {
     val preferences: DataStore<Preferences> get() = context.preferencesStore
 
     val scope: CoroutineScope by lazy { CoroutineScope(SupervisorJob() + Dispatchers.Default) }
+
+    val themeStore: ThemeStore by lazy { ThemeStore(preferences) }
 
     val serverSettings: ServerSettings by lazy { ServerSettings(preferences) }
 
