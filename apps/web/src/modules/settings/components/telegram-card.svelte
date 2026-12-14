@@ -6,6 +6,7 @@
   } from "@tanstack/svelte-query";
   import type { components } from "@snipple/api-client";
   import { Alert, Button, Card, buttonVariants } from "@snipple/ui";
+  import { tap } from "#lib/analytics.ts";
   import { errorMessage, unwrap } from "#lib/api-error.ts";
   import { meQuery, type Me } from "#lib/me.ts";
   import type { Runtime } from "#lib/runtime.ts";
@@ -24,7 +25,10 @@
   }));
 
   const link = createMutation(() => ({
-    mutationFn: () => unwrap(rt.api.POST("/v1/telegram/link-code")),
+    mutationFn: () => {
+      tap("telegram_link");
+      return unwrap(rt.api.POST("/v1/telegram/link-code"));
+    },
     onSuccess: (c) => (code = c),
   }));
 

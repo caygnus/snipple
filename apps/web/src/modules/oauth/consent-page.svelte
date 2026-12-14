@@ -2,6 +2,7 @@
   import { goto } from "$app/navigation";
   import { page } from "$app/state";
   import { Alert, Button, Card, Spinner } from "@snipple/ui";
+  import { tap } from "#lib/analytics.ts";
   import type { Runtime } from "#lib/runtime.ts";
   import { signOut } from "#lib/sign-out.ts";
   import {
@@ -52,6 +53,7 @@
   const choose = async (approve: boolean) => {
     if (!id) return;
     busy = approve ? "allow" : "deny";
+    tap(approve ? "consent_allow" : "consent_deny");
     failure = null;
     try {
       location.assign(await decide(rt, id, approve));

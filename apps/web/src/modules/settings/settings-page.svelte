@@ -5,6 +5,7 @@
     useQueryClient,
   } from "@tanstack/svelte-query";
   import { Alert, Button, Card, Spinner, inputVariants } from "@snipple/ui";
+  import { setSharing } from "#lib/analytics.ts";
   import { ApiError, errorMessage } from "#lib/api-error.ts";
   import { base } from "#lib/base.ts";
   import { meQuery, updateMe, type Me } from "#lib/me.ts";
@@ -111,6 +112,29 @@
           </div>
         {/each}
       </dl>
+      {#if rt.config.posthog_key}
+        <label class="flex min-h-12 items-center justify-between gap-4">
+          <span class="flex flex-col">
+            <span>Share usage data</span>
+            <span class="text-caption text-text-secondary">
+              Anonymous page views, taps and errors help us fix Snipple. Nothing you save or search is sent.
+            </span>
+          </span>
+          <input
+            type="checkbox"
+            role="switch"
+            class={switchClass}
+            checked={data.share_usage_data}
+            onchange={(e) =>
+              update
+                .mutateAsync({ share_usage_data: e.currentTarget.checked })
+                .then((next) => setSharing(next.share_usage_data))
+                .catch(() => {
+                  e.currentTarget.checked = data.share_usage_data;
+                })}
+          />
+        </label>
+      {/if}
     </Card>
 
     <BillingCard {rt} me={data} />
