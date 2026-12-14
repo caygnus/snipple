@@ -133,13 +133,13 @@ const [flowSaves, flowConnector, flowAssistant] = assistant.flow;
 
     const select = (next: number, focus = false) => {
       active = (next + tabs.length) % tabs.length;
-      tabs.forEach((tab, i) => {
+      for (const [i, tab] of tabs.entries()) {
         const on = i === active;
         tab.setAttribute("aria-selected", String(on));
         tab.tabIndex = on ? 0 : -1;
         tab.classList.remove("run");
-      });
-      panels.forEach((panel, i) => (panel.hidden = i !== active));
+      }
+      for (const [i, panel] of panels.entries()) panel.hidden = i !== active;
       if (focus) tabs[active]?.focus();
       schedule();
     };
@@ -149,12 +149,12 @@ const [flowSaves, flowConnector, flowAssistant] = assistant.flow;
       if (still || userPicked || !visible) return;
       const tab = tabs[active];
       if (!tab) return;
-      void tab.offsetWidth;
+      tab.getBoundingClientRect();
       tab.classList.add("run");
       timer = window.setTimeout(() => select(active + 1), stepMs);
     };
 
-    tabs.forEach((tab, i) => {
+    for (const [i, tab] of tabs.entries()) {
       tab.addEventListener("click", () => {
         userPicked = true;
         select(i);
@@ -166,7 +166,7 @@ const [flowSaves, flowConnector, flowAssistant] = assistant.flow;
         userPicked = true;
         select(active + move, true);
       });
-    });
+    }
 
     new IntersectionObserver(
       ([entry]) => {

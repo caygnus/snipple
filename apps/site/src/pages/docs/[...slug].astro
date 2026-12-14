@@ -96,6 +96,6 @@ const minutes = Math.max(1, Math.round((entry.body ?? "").split(/\s+/).length / 
       },
       { rootMargin: "-80px 0px -70% 0px" },
     );
-    targets.forEach((t) => spy.observe(t));
+    for (const t of targets) spy.observe(t);
   }
 </script>

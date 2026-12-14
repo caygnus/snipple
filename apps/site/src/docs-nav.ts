@@ -1,9 +1,13 @@
-export type DocLink = { slug?: string; title: string; body: string };
-export type DocGroup = {
+export interface DocLink {
+  slug?: string;
+  title: string;
+  body: string;
+}
+export interface DocGroup {
   title: string;
   icon: "find" | "clients" | "imp";
   items: DocLink[];
-};
+}
 
 export const docGroups: DocGroup[] = [
   {

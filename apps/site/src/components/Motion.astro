@@ -28,11 +28,11 @@
 
       const show = (progress: number) => {
         const active = Math.min(count - 1, Math.floor(progress * count));
-        steps.forEach((step, i) => step.classList.toggle("on", i === active));
-        layers.forEach((layer, i) => layer.classList.toggle("on", i === active));
-        fills.forEach((fill, i) => {
+        for (const [i, step] of steps.entries()) step.classList.toggle("on", i === active);
+        for (const [i, layer] of layers.entries()) layer.classList.toggle("on", i === active);
+        for (const [i, fill] of fills.entries()) {
           if (fill) fill.style.transform = `scaleX(${gsap.utils.clamp(0, 1, progress * count - i)})`;
-        });
+        }
       };
 
       wrap.classList.add("scrolly");
@@ -48,8 +48,8 @@
 
       return () => {
         wrap.classList.remove("scrolly");
-        [...steps, ...layers].forEach((el) => el.classList.remove("on"));
-        fills.forEach((fill) => fill?.style.removeProperty("transform"));
+        for (const el of [...steps, ...layers]) el.classList.remove("on");
+        for (const fill of fills) fill?.style.removeProperty("transform");
       };
     });
 
