@@ -6,12 +6,12 @@ type Media = NonNullable<Capture["media"]>;
 const LANG = /^[A-Za-z]{2,3}(-[A-Za-z0-9]{1,8})*$/;
 const SEPARATORS = [" | ", " - ", " – ", " — ", " · "];
 
-const httpUrl = (v: string | null | undefined, base: URL) => {
+export const httpUrl = (v: string | null | undefined, base: URL) => {
   const u = v ? URL.parse(v, base) : null;
   return u && /^https?:$/.test(u.protocol) ? u.href : undefined;
 };
 
-const meta = (doc: Document, ...keys: string[]) => {
+export const meta = (doc: Document, ...keys: string[]) => {
   for (const k of keys) {
     const v = doc
       .querySelector(`meta[property="${k}"],meta[name="${k}"]`)
