@@ -233,7 +233,7 @@ Plain Markdown in the repo (`apps/site/src/content/blog/*.md`) with typed front 
 - **Prompt runner** on official APIs, about $5 to $30 a month. Gemini grounding's 5,000 requests a month is a paid-tier allowance (the free tier is 500 a day and Google may use those prompts), and a manual 20-prompt panel.
 - **Dashboard:** one Google Sheet with a tab per source.
 
-Add later only if data justifies: a Screaming Frog licence (about $279 a year), AlsoAsked (from about $12 a month), one suite (Ahrefs Lite $129 or Semrush Starter $199) and one AI tracker (Peec Starter $95 or Rankscale Pro EUR 99). Skip content optimisers (Surfer, Clearscope, Frase, MarketMuse: no independent evidence a higher score raises rankings or citations) and enterprise trackers.
+Add later only if data justifies: self-hosted OpenSEO (MIT; keyword research, backlinks, site audits, GSC; data from DataForSEO pay-as-you-go with a $50 minimum top-up; use its AI visibility only for Claude and Perplexity because the ChatGPT, Gemini and Google paths scrape consumer products; not yet trialled), a Screaming Frog licence (about $279 a year), AlsoAsked (from about $12 a month), one suite (Ahrefs Lite $129 or Semrush Starter $199) and one AI tracker (Peec Starter $95 or Rankscale Pro EUR 99). Skip content optimisers (Surfer, Clearscope, Frase, MarketMuse: no independent evidence a higher score raises rankings or citations) and enterprise trackers.
 
 ## Review checklist
 
