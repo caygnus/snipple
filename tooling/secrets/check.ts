@@ -38,6 +38,18 @@ const WORKFLOW_SECRETS =
 const ENV_ASSIGNMENT =
   /^\s*(?:export\s+)?([A-Z][A-Z0-9_]*(?:KEY|TOKEN|SECRET|PASSWORD|JSON))\s*=\s*(.*)$/u;
 
+const workflowSecretFailures = (
+  file: string,
+  index: number,
+  line: string,
+): string[] =>
+  [...line.matchAll(WORKFLOW_SECRETS)]
+    .filter(([, name]) => !name || !WORKFLOW_SECRET_ALLOWED.has(name))
+    .map(
+      ([, name]) =>
+        `${file}:${index + 1}: reads ${name ? `secrets.${name}` : "secrets"} from GitHub; read it from Infisical through OIDC (docs/secrets.md)`,
+    );
+
 const files = (await $`git ls-files -co --exclude-standard`.text())
   .split("\n")
   .filter(Boolean);
@@ -65,13 +77,7 @@ for (const file of files) {
     }
 
     if (WORKFLOW.test(file)) {
-      for (const [, name] of line.matchAll(WORKFLOW_SECRETS)) {
-        if (!name || !WORKFLOW_SECRET_ALLOWED.has(name)) {
-          failures.push(
-            `${file}:${index + 1}: reads ${name ? `secrets.${name}` : "secrets"} from GitHub; read it from Infisical through OIDC (docs/secrets.md)`,
-          );
-        }
-      }
+      failures.push(...workflowSecretFailures(file, index, line));
     }
 
     const assigned = ENV_ASSIGNMENT.exec(line.replace(/\s+#.*$/u, ""));
