@@ -17,6 +17,23 @@ import { apps, faq, headline, proof, second, trust, trustNote, vsRows, vsTitle }
 import { benchProtocol, links } from "../links";
 import { pricingNote } from "../pricing";
 
+const origin = new URL("/", Astro.site).href;
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": `${origin}#org`,
+      name: "Snipple",
+      url: origin,
+      logo: new URL("/apple-touch-icon.png", Astro.site).href,
+      description: "Snipple saves the reels, videos and posts you share to it, then finds them again from what you remember.",
+      sameAs: [links.github, links.playStore],
+    },
+    { "@type": "WebSite", "@id": `${origin}#website`, name: "Snipple", url: origin, publisher: { "@id": `${origin}#org` } },
+  ],
+};
+
 const steps = [
   { icon: "share", title: "Save in one tap", body: "Share any reel, video, thread or post to Snipple from your share menu, on any app." },
   { icon: "listen", title: "Snipple listens", body: "It listens to the video when you save it, not just the caption, and keeps what was said." },
@@ -68,7 +85,7 @@ const heroSaves = [
 ];
 ---
 
-<Base>
+<Base jsonLd={jsonLd}>
   <section class="hero">
     <div class="hero-grid">
       <div class="hero-copy">
