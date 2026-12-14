@@ -56,6 +56,40 @@ func (q *Queries) InsertLinkCode(ctx context.Context, arg InsertLinkCodeParams) 
 	return err
 }
 
+const itemForReply = `-- name: ItemForReply :one
+select id, url, coalesce(title, '')::text as title, coalesce(summary, '')::text as summary, tags, status,
+       coalesce(error, '')::text as error, (processed_at is not null)::boolean as processed
+from app.items
+where id = $1 and record_status = 'active'
+`
+
+type ItemForReplyRow struct {
+	ID        string   `json:"id"`
+	Url       string   `json:"url"`
+	Title     string   `json:"title"`
+	Summary   string   `json:"summary"`
+	Tags      []string `json:"tags"`
+	Status    string   `json:"status"`
+	Error     string   `json:"error"`
+	Processed bool     `json:"processed"`
+}
+
+func (q *Queries) ItemForReply(ctx context.Context, id string) (ItemForReplyRow, error) {
+	row := q.db.QueryRow(ctx, itemForReply, id)
+	var i ItemForReplyRow
+	err := row.Scan(
+		&i.ID,
+		&i.Url,
+		&i.Title,
+		&i.Summary,
+		&i.Tags,
+		&i.Status,
+		&i.Error,
+		&i.Processed,
+	)
+	return i, err
+}
+
 const redeemLinkCode = `-- name: RedeemLinkCode :one
 select app.redeem_telegram_link_code($1::text, $2::bigint) as user_id
 `

@@ -16,6 +16,7 @@ type Querier interface {
 	ClearChat(ctx context.Context, id uuid.UUID) error
 	DeleteMyLinkCodes(ctx context.Context, userID uuid.UUID) error
 	InsertLinkCode(ctx context.Context, arg InsertLinkCodeParams) error
+	ItemForReply(ctx context.Context, id string) (ItemForReplyRow, error)
 	RedeemLinkCode(ctx context.Context, arg RedeemLinkCodeParams) (uuid.UUID, error)
 	UserForChat(ctx context.Context, chatID int64) (uuid.UUID, error)
 }
