@@ -17,13 +17,14 @@ import (
 )
 
 const (
-	progressText   = "Saving..."
-	captureEvery   = time.Minute
-	componentPoll  = "telegram_poller"
-	tagComponent   = "component"
-	logSendFailed  = "telegram_send_failed"
-	logPollFailed  = "telegram_poll_failed"
-	tokenRedaction = "<token>"
+	progressText    = "Saving..."
+	captureEvery    = time.Minute
+	componentPoll   = "telegram_poller"
+	tagComponent    = "component"
+	logSendFailed   = "telegram_send_failed"
+	logPollFailed   = "telegram_poll_failed"
+	logPollConflict = "telegram_poll_conflict"
+	tokenRedaction  = "<token>"
 )
 
 type Poller struct {
@@ -34,6 +35,7 @@ type Poller struct {
 	logger    *zap.Logger
 	serverURL string
 	now       func() time.Time
+	cc        *conflictClient
 
 	mu          sync.Mutex
 	lastCapture time.Time
@@ -46,7 +48,7 @@ func NewPoller(cfg *config.Configuration, h *Handler, s *Sender, an *analytics.C
 }
 
 func newPollerWithURL(cfg *config.Configuration, h *Handler, s *Sender, an *analytics.Client, logger *zap.Logger, serverURL string) *Poller {
-	return &Poller{cfg: cfg, h: h, s: s, tr: an, logger: logger, serverURL: serverURL, now: time.Now}
+	return &Poller{cfg: cfg, h: h, s: s, tr: an, logger: logger, serverURL: serverURL, now: time.Now, cc: newConflictClient()}
 }
 
 func (p *Poller) Start(ctx context.Context) error {
@@ -63,6 +65,7 @@ func (p *Poller) Start(ctx context.Context) error {
 		bot.WithErrorsHandler(p.onError),
 		bot.WithAllowedUpdates(bot.AllowedUpdates{"message"}),
 		bot.WithNotAsyncHandlers(),
+		bot.WithHTTPClient(pollTimeout, p.cc),
 	}
 	if p.serverURL != "" {
 		opts = append(opts, bot.WithServerURL(p.serverURL))
@@ -137,6 +140,12 @@ func (p *Poller) send(ctx context.Context, chat int64, text string) {
 }
 
 func (p *Poller) onError(err error) {
+	if p.cc.conflict.Load() {
+		p.logger.Warn(logPollConflict, zap.Int64("wait_ms", p.cc.pendingWait().Milliseconds()))
+
+		return
+	}
+
 	redacted := p.redact(err)
 	p.logger.Error(logPollFailed, zap.String("error", redacted))
 
