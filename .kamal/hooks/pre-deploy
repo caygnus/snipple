@@ -8,6 +8,6 @@ ssh "$DEPLOY_USER@$DEPLOY_HOST" '
     || docker network connect --alias snipple-egress-proxy fetchnet snipple-egress-proxy
 '
 
-exec infisical run --env=prod --projectId="$INFISICAL_PROJECT_ID" -- \
+exec infisical run --env=prod --projectId="$INFISICAL_PROJECT_ID" --path=/supabase -- \
   docker run --rm -e SNIPPLE_MIGRATE_DATABASE_URL -e SNIPPLE_APP_RW_PASSWORD \
   "ghcr.io/omkar273/snipple-server:$KAMAL_VERSION" migrate

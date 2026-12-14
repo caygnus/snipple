@@ -5,8 +5,8 @@ Snipple grew from this Python Telegram bot. It saves links, transcribes them and
 You'll need [uv](https://docs.astral.sh/uv/), ffmpeg, and ideally [deno](https://deno.com) (YouTube blocks some fetches without a JavaScript runtime).
 
 1. Create a bot with [@BotFather](https://t.me/BotFather) and copy its token.
-2. `cp .env.example .env`, then fill in `TELEGRAM_BOT_TOKEN` and your numeric `TELEGRAM_ALLOWED_USER_ID` (a bot like @userinfobot tells you yours). The bot ignores everyone else.
-3. Sign in to the Claude API with `ant auth login`, or set `ANTHROPIC_API_KEY` in `.env`.
+2. Set `TELEGRAM_BOT_TOKEN` and your numeric `TELEGRAM_ALLOWED_USER_ID` (a bot like @userinfobot tells you yours). The bot ignores everyone else. Maintainers keep them in Infisical (`dev`, folder `/prototype`, see [docs/secrets.md](../docs/secrets.md)) and run step 4 as `infisical run --env=dev --path=/prototype -- uv run python -m savebench.bot`. Anyone else: `cp .env.example .env` and fill it in.
+3. Sign in to the Claude API with `ant auth login`, or set `ANTHROPIC_API_KEY` (in Infisical, or in `.env`).
 4. From the repo root, run `uv run python -m savebench.bot`. The first run fetches the Whisper and embedding models, and saves go to `data/savebench.db`.
 
 Forward a link and it replies with a summary. `/find <anything you remember>` returns the top three. Plain text attaches a note to your last save.

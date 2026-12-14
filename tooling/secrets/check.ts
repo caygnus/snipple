@@ -30,8 +30,25 @@ const PATTERNS: [string, RegExp][] = [
   ],
 ];
 
+const WORKFLOW = /^\.github\/(?:workflows|actions)\/.+\.ya?ml$/u;
+const WORKFLOW_SECRET_ALLOWED = new Set(["GITHUB_TOKEN"]);
+const WORKFLOW_SECRETS =
+  /\bsecrets\.(\w+)|\bsecrets\[|\bsecrets:\s*inherit\b|\(secrets\)|\{\{\s*secrets\s*\}\}/gu;
+
 const ENV_ASSIGNMENT =
   /^\s*(?:export\s+)?([A-Z][A-Z0-9_]*(?:KEY|TOKEN|SECRET|PASSWORD|JSON))\s*=\s*(.*)$/u;
+
+const workflowSecretFailures = (
+  file: string,
+  index: number,
+  line: string,
+): string[] =>
+  [...line.matchAll(WORKFLOW_SECRETS)]
+    .filter(([, name]) => !name || !WORKFLOW_SECRET_ALLOWED.has(name))
+    .map(
+      ([, name]) =>
+        `${file}:${index + 1}: reads ${name ? `secrets.${name}` : "secrets"} from GitHub; read it from Infisical through OIDC (docs/secrets.md)`,
+    );
 
 const files = (await $`git ls-files -co --exclude-standard`.text())
   .split("\n")
@@ -59,6 +76,10 @@ for (const file of files) {
       if (pattern.test(line)) failures.push(`${file}:${index + 1}: ${name}`);
     }
 
+    if (WORKFLOW.test(file)) {
+      failures.push(...workflowSecretFailures(file, index, line));
+    }
+
     const assigned = ENV_ASSIGNMENT.exec(line.replace(/\s+#.*$/u, ""));
     const value = assigned?.[2]?.trim().replace(/^["']|["']$/gu, "") ?? "";
 
@@ -70,11 +91,25 @@ for (const file of files) {
   }
 }
 
+const documented = await Bun.file("docs/secrets.md").text();
+const exampleSecrets = (await Bun.file("deploy/.env.example").text()).matchAll(
+  /^#?\s*([A-Z][A-Z0-9_]*)=.*#secret\s*$/gmu,
+);
+
+for (const [, name] of exampleSecrets) {
+  if (name && !documented.includes(`\`${name}\``)) {
+    failures.push(
+      `deploy/.env.example: ${name} is a secret missing from docs/secrets.md`,
+    );
+  }
+}
+
 if (failures.length > 0) {
   process.stderr.write(
     `${[
       ...failures,
       "Secrets stay out of git: use a placeholder (changeme) in .env.example and Infisical or deploy/.env for real values.",
+      "A workflow reads secrets only from Infisical (GitHub OIDC) or GITHUB_TOKEN; a new secret needs a row in docs/secrets.md.",
       "A reviewed false positive takes `lint:secret-ok <reason>` on the same line.",
     ].join("\n")}\n`,
   );

@@ -2,7 +2,7 @@
   "name": "server",
   "private": true,
   "scripts": {
-    "dev": "go run ./cmd/snipple api",
+    "dev": "infisical run --env=dev --recursive -- go run ./cmd/snipple api",
     "check-types": "go mod tidy -diff && golangci-lint run && bun ../tooling/go-comments/check.ts && go run ../tooling/go-tests/check.go",
     "test": "go test ./...",
     "gen": "go tool sqlc generate && go run ./cmd/snipple openapi",
