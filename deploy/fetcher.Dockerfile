@@ -60,5 +60,17 @@ USER 65532:65532
 ENTRYPOINT ["/snipple"]
 CMD ["fetcher"]
 
+FROM build AS ssrf-build
+RUN cd server \
+ && CGO_ENABLED=0 go test -c -tags ssrfgate -o /ssrf.test ./internal/service/fetcher/ssrfgate \
+ && CGO_ENABLED=0 go build -o /ssrfhost ./internal/service/fetcher/ssrfgate/ssrfhost
+
+FROM runtime AS ssrf-gate
+USER root
+RUN mkdir /hits && chown 65532:65532 /hits
+USER 65532:65532
+COPY --from=ssrf-build /ssrf.test /ssrfhost /
+ENTRYPOINT ["/ssrf.test", "-test.v", "-test.count=1"]
+
 FROM runtime AS final
 LABEL org.opencontainers.image.source="https://github.com/omkar273/snipple" org.opencontainers.image.licenses="AGPL-3.0-only"
