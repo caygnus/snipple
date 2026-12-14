@@ -20,7 +20,7 @@ type Querier interface {
 	RequeueItems(ctx context.Context, ids []string) (int64, error)
 	SetCustomerIfNull(ctx context.Context, customerID string) (pgtype.Text, error)
 	UpdatePlan(ctx context.Context, arg UpdatePlanParams) error
-	UserForDodoCustomer(ctx context.Context, customerID string) (uuid.NullUUID, error)
+	UserForDodoCustomer(ctx context.Context, customerID string) (uuid.UUID, error)
 	UsersDueBillingSync(ctx context.Context) ([]uuid.UUID, error)
 	UsersWithLiveOverQuota(ctx context.Context) ([]uuid.UUID, error)
 }

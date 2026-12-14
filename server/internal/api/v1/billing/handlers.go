@@ -12,8 +12,19 @@ import (
 	svc "github.com/omkar273/snipple/server/internal/service/billing"
 )
 
-func Handlers(s *svc.Service, _ *river.Client[pgx.Tx]) api.Handlers {
-	return api.Handlers{CreateCheckoutSession: checkout(s), CreatePortalSession: portal(s)}
+func Handlers(s *svc.Service, rc *river.Client[pgx.Tx]) api.Handlers {
+	return api.Handlers{CreateCheckoutSession: checkout(s), CreatePortalSession: portal(s), DodoWebhook: dodoWebhook(s, rc)}
+}
+
+func dodoWebhook(s *svc.Service, rc *river.Client[pgx.Tx]) func(context.Context, *dto.DodoWebhookInput) (*dto.DodoWebhookOutput, error) {
+	return func(ctx context.Context, in *dto.DodoWebhookInput) (*dto.DodoWebhookOutput, error) {
+		err := s.Webhook(ctx, rc, svc.WebhookInput{ID: in.WebhookID, Timestamp: in.WebhookTimestamp, Signature: in.WebhookSignature, Body: in.RawBody})
+		if err != nil {
+			return nil, err //nolint:wrapcheck // service errors are already classified
+		}
+
+		return &dto.DodoWebhookOutput{}, nil
+	}
 }
 
 func checkout(s *svc.Service) func(context.Context, *dto.CreateCheckoutSessionInput) (*dto.CreateCheckoutSessionOutput, error) {
