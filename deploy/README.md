@@ -9,15 +9,29 @@ The operator guide: how Snipple is deployed, and how to run, change and recover 
 
 ## How it works
 
-```text
- Cloudflare (static, deploys on its own)            Your VPS (Docker, Kamal 2)                 Supabase
- ┌───────────────────────────────────┐   ┌────────────────────────────────────────────┐   ┌──────────┐
- │ web host                          │   │ kamal-proxy: TLS, routes by hostname       │   │ prod     │
- │   /      marketing site           │   │   <api-host>           → production api    │──▶│ project  │
- │   /app   web app                  │──▶│ worker  (River jobs, Telegram poller)      │   └──────────┘
- │   /c/*   forwarded to the API     │   │ fetcher ──▶ egress proxy ──▶ the internet  │
- └───────────────────────────────────┘   │ media volume (a cache, not backed up)      │
-   stays up when the VPS is down         └────────────────────────────────────────────┘
+```mermaid
+flowchart LR
+    subgraph CF["Cloudflare: static, deploys on its own, stays up when the VPS is down"]
+        web["web host<br/>/ marketing site<br/>/app web app<br/>/c/* forwarded to the API"]
+    end
+    subgraph VPS["Your VPS: Docker, Kamal 2"]
+        proxy["kamal-proxy<br/>TLS, routes by hostname"]
+        api["api"]
+        worker["worker<br/>River jobs, Telegram poller"]
+        fetcher["fetcher"]
+        egress["egress proxy"]
+        media[("media volume<br/>a cache, not backed up")]
+    end
+    sb[("Supabase prod project<br/>Postgres and Auth")]
+    ai["Vercel AI Gateway"]
+    net(("the internet"))
+
+    web --> proxy
+    proxy -->|"api host"| api
+    api --> sb
+    worker --> sb
+    worker --> ai
+    fetcher --> egress --> net
 ```
 
 - **Cloudflare** serves the marketing site and the web app as static files behind one small Worker (decision 63). It has its own deploy and no secrets.
