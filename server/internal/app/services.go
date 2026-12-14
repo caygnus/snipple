@@ -80,6 +80,7 @@ func ServiceModule() fx.Option { //nolint:ireturn // fx modules are only availab
 		exportsvc.New,
 		resurfacesvc.New,
 		telegram.NewLinker,
+		telegram.NewHandler,
 
 		provideHandlers,
 		provideRoutes,
