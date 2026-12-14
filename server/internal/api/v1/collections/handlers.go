@@ -16,6 +16,7 @@ func Handlers(s *svc.Service) api.Handlers {
 	return api.Handlers{
 		ListCollections: list(s), CreateCollection: create(s), UpdateCollection: update(s), DeleteCollection: remove(s),
 		AddCollectionItems: addItems(s), RemoveCollectionItem: removeItem(s),
+		PublishCollection: publish(s), UnpublishCollection: unpublish(s),
 	}
 }
 
@@ -69,6 +70,28 @@ func addItems(s *svc.Service) func(context.Context, *dto.AddCollectionItemsInput
 func removeItem(s *svc.Service) func(context.Context, *dto.RemoveCollectionItemInput) (*dto.RemoveCollectionItemOutput, error) {
 	return func(ctx context.Context, in *dto.RemoveCollectionItemInput) (*dto.RemoveCollectionItemOutput, error) {
 		return &dto.RemoveCollectionItemOutput{}, s.RemoveItem(ctx, auth.UserID(ctx), string(in.ID), string(in.ItemID)) //nolint:wrapcheck // service errors are already classified
+	}
+}
+
+func publish(s *svc.Service) func(context.Context, *dto.PublishCollectionInput) (*dto.PublishCollectionOutput, error) {
+	return func(ctx context.Context, in *dto.PublishCollectionInput) (*dto.PublishCollectionOutput, error) {
+		c, err := s.Publish(ctx, auth.UserID(ctx), string(in.ID))
+		if err != nil {
+			return nil, err //nolint:wrapcheck // service errors are already classified
+		}
+
+		return &dto.PublishCollectionOutput{Body: collection(s, c)}, nil
+	}
+}
+
+func unpublish(s *svc.Service) func(context.Context, *dto.UnpublishCollectionInput) (*dto.UnpublishCollectionOutput, error) {
+	return func(ctx context.Context, in *dto.UnpublishCollectionInput) (*dto.UnpublishCollectionOutput, error) {
+		c, err := s.Unpublish(ctx, auth.UserID(ctx), string(in.ID))
+		if err != nil {
+			return nil, err //nolint:wrapcheck // service errors are already classified
+		}
+
+		return &dto.UnpublishCollectionOutput{Body: collection(s, c)}, nil
 	}
 }
 
