@@ -1,3 +1,9 @@
 @import "tailwindcss" source("../");
 @import "@snipple/ui/styles";
+@import "@fontsource/fraunces/latin-500-italic.css";
+
 @source "../../../../packages/ui/src";
+
+@theme {
+  --font-quote: "Fraunces", Georgia, serif;
+}
