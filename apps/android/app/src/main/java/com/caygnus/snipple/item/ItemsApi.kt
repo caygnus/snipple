@@ -204,6 +204,8 @@ data class BulkResult(val done: Int, @SerialName("reminder_ids") val reminderIds
 class ItemsApi(private val api: ApiClient) {
     suspend fun get(id: String): ItemDetail = api.get("/v1/items/$id")
 
+    suspend fun create(request: CreateItemRequest): CreateItemResponse = api.post("/v1/items", request)
+
     suspend fun open(id: String): OpenItemResult = api.post("/v1/items/$id/open", JsonObject(emptyMap()))
 
     suspend fun delete(id: String) = api.delete("/v1/items/$id")

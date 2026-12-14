@@ -1,7 +1,10 @@
 import type { Capture } from "../lib/messages";
 import { generic } from "./generic";
 import { instagram } from "./instagram";
+import { linkedin } from "./linkedin";
+import { reddit } from "./reddit";
 import { tiktok } from "./tiktok";
+import { x } from "./x";
 import { youtube } from "./youtube";
 
 export type Platform =
@@ -67,7 +70,14 @@ export const isPostUrl = (loc: URL): boolean => {
 
 const EXTRACTORS: Partial<
   Record<Platform, (doc: Document, loc: URL) => Capture>
-> = { instagram, tiktok, youtube };
+> = {
+  instagram,
+  tiktok,
+  youtube,
+  linkedin,
+  x,
+  reddit,
+};
 
 export const extract = (doc: Document, loc: URL): Capture => {
   const url = loc.href;

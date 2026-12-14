@@ -59,9 +59,13 @@ const published = (doc: Document) => {
   return Number.isNaN(ms) ? undefined : new Date(ms).toISOString();
 };
 
-const mediaHints = (doc: Document, base: URL): Media => {
+export const mediaHints = (
+  doc: Document,
+  base: URL,
+  root: ParentNode = doc,
+): Media => {
   const srcs = (kind: Media[number]["kind"]) =>
-    [...doc.querySelectorAll(`${kind}[src],${kind} source[src]`)].map(
+    [...root.querySelectorAll(`${kind}[src],${kind} source[src]`)].map(
       (e): [Media[number]["kind"], string | null] => [
         kind,
         e.getAttribute("src"),
