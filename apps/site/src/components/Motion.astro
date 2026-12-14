@@ -2,17 +2,13 @@
   import "lenis/dist/lenis.css";
   import Lenis from "lenis";
   import { gsap } from "gsap";
-  import { ScrollTrigger } from "gsap/ScrollTrigger";
 
   const root = document.documentElement;
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches || root.dataset.motion === "off";
   const finePointer = matchMedia("(hover: hover) and (pointer: fine)").matches;
 
   if (!still) {
-    gsap.registerPlugin(ScrollTrigger);
-
     const lenis = new Lenis({ lerp: 0.12, anchors: { offset: -72 } });
-    lenis.on("scroll", ScrollTrigger.update);
     gsap.ticker.add((time) => lenis.raf(time * 1000));
     gsap.ticker.lagSmoothing(0);
 
@@ -37,16 +33,41 @@
 
       wrap.classList.add("scrolly");
       show(0);
-      ScrollTrigger.create({
-        trigger: section,
-        start: "center center",
-        end: () => `+=${window.innerHeight * 1.5}`,
-        pin: true,
-        scrub: true,
-        onUpdate: (self) => show(self.progress),
-      });
+
+      // pin = sticky section inside a spacer that holds it for 1.5 screens; progress is the scroll distance through that hold
+      const pin = document.createElement("div");
+      section.before(pin);
+      pin.append(section);
+      section.style.position = "sticky";
+      let start = 0;
+      let hold = 1;
+      let last = 0;
+      const update = () => {
+        const progress = gsap.utils.clamp(0, 1, (scrollY - start) / hold);
+        if (progress === last) return;
+        last = progress;
+        show(progress);
+      };
+      const refresh = () => {
+        const top = (innerHeight - section.getBoundingClientRect().height) / 2;
+        hold = innerHeight * 1.5;
+        pin.style.height = `${section.getBoundingClientRect().height + hold}px`;
+        section.style.top = `${top}px`;
+        start = pin.getBoundingClientRect().top + scrollY - top;
+        update();
+      };
+      const unscroll = lenis.on("scroll", update);
+      const resized = new ResizeObserver(refresh);
+      resized.observe(document.body);
+      addEventListener("resize", refresh, { passive: true });
 
       return () => {
+        unscroll();
+        resized.disconnect();
+        removeEventListener("resize", refresh);
+        pin.replaceWith(section);
+        section.style.removeProperty("position");
+        section.style.removeProperty("top");
         wrap.classList.remove("scrolly");
         for (const el of [...steps, ...layers]) el.classList.remove("on");
         for (const fill of fills) fill?.style.removeProperty("transform");
