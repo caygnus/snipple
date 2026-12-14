@@ -18,6 +18,8 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
@@ -69,6 +71,7 @@ class LibraryActions(
     val onDelete: () -> Unit = {},
     val onMove: ((List<String>) -> Unit)? = null,
     val onFolders: () -> Unit = {},
+    val onCleanup: () -> Unit = {},
     val onFilters: (Filters) -> Unit = {},
     val onLoadMore: () -> Unit = {},
     val onRefresh: () -> Unit = {},
@@ -81,6 +84,7 @@ fun LibraryScreen(
     folders: CollectionsViewModel,
     onOpen: (String) -> Unit,
     onFolders: () -> Unit,
+    onCleanup: () -> Unit,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val folderState by folders.state.collectAsStateWithLifecycle()
@@ -95,7 +99,7 @@ fun LibraryScreen(
         }
         viewModel.messageShown()
     }
-    val actions = remember(viewModel, folders, onOpen, onFolders) {
+    val actions = remember(viewModel, folders, onOpen, onFolders, onCleanup) {
         LibraryActions(
             onOpen = onOpen,
             onToggleSelected = viewModel::toggleSelected,
@@ -105,6 +109,7 @@ fun LibraryScreen(
             onDelete = viewModel::deleteSelected,
             onMove = { ids -> folders.load(); moving = ids },
             onFolders = onFolders,
+            onCleanup = onCleanup,
             onFilters = viewModel::setFilters,
             onLoadMore = viewModel::loadMore,
             onRefresh = viewModel::refresh,
@@ -136,6 +141,18 @@ private fun LibraryContent(state: LibraryState, platforms: List<PlatformInfo>, a
             Row(Modifier.fillMaxWidth().padding(start = 24.dp, end = 16.dp, top = 16.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.library_title), style = SnippleTypography.title, color = colors.textPrimary, modifier = Modifier.weight(1f))
                 TextButton(onClick = actions.onFolders) { Text(stringResource(R.string.folders_title), color = colors.textPrimary) }
+                var menu by remember { mutableStateOf(false) }
+                Box {
+                    IconButton(onClick = { menu = true }) {
+                        Icon(painterResource(R.drawable.ic_more), contentDescription = stringResource(R.string.cleanup_more), tint = colors.textPrimary)
+                    }
+                    DropdownMenu(expanded = menu, onDismissRequest = { menu = false }, containerColor = colors.surfaceRaised) {
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.cleanup_menu), style = SnippleTypography.body, color = colors.textPrimary) },
+                            onClick = { menu = false; actions.onCleanup() },
+                        )
+                    }
+                }
             }
             FilterRow(state.filters, platforms, onOpenSheet = { sheet = true }, onChange = actions.onFilters)
         }
