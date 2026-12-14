@@ -1,5 +1,6 @@
 import type { Capture } from "../lib/messages";
-import { httpUrl, iso, mediaHints, meta, nodeText } from "./generic";
+import { httpUrl, mediaHints, meta } from "./generic";
+import { isoOf, read } from "./social";
 
 const LOCKUP = "[data-test-id=main-feed-activity-card__entity-lockup]";
 
@@ -37,7 +38,7 @@ const author = (doc: Document, loc: URL): Capture["author"] => {
   }
   if (!link) return undefined;
   return {
-    name: nodeText(link),
+    name: read(link),
     handle: /\/(?:in|company)\/([^/]+)/.exec(profile?.pathname ?? "")?.[1],
     url: httpUrl(profile?.href, loc),
   };
@@ -46,7 +47,7 @@ const author = (doc: Document, loc: URL): Capture["author"] => {
 export const linkedin = (doc: Document, loc: URL): Capture => {
   const card = doc.querySelector("article[data-activity-urn]");
   const id = urlId(loc) ?? card?.getAttribute("data-activity-urn") ?? undefined;
-  const body = nodeText(
+  const body = read(
     doc.querySelector("[data-test-id=main-feed-activity-card__commentary]"),
   );
   const og = meta(doc, "og:description");
@@ -60,7 +61,7 @@ export const linkedin = (doc: Document, loc: URL): Capture => {
     text: body ?? og,
     textPartial: body === undefined && og ? true : undefined,
     author: author(doc, loc),
-    publishedAt: iso(
+    publishedAt: isoOf(
       jsonLdDate(doc, id) ??
         card?.querySelector("time[datetime]")?.getAttribute("datetime"),
     ),

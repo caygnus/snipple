@@ -1,5 +1,6 @@
 import type { Capture } from "../lib/messages";
-import { httpUrl, iso, meta, nodeText } from "./generic";
+import { httpUrl, meta } from "./generic";
+import { isoOf, read } from "./social";
 
 const ids = ({ hostname, pathname }: URL) => {
   if (hostname === "redd.it") return { post: /^\/(\w+)/.exec(pathname)?.[1] };
@@ -20,7 +21,7 @@ export const reddit = (doc: Document, loc: URL): Capture => {
     : null;
   const source = reply ?? node;
   const name = source?.getAttribute("author") ?? undefined;
-  const body = nodeText(
+  const body = read(
     reply
       ? reply.querySelector("[slot=comment]")
       : node?.querySelector("[slot=text-body]"),
@@ -40,7 +41,7 @@ export const reddit = (doc: Document, loc: URL): Capture => {
           url: `https://www.reddit.com/user/${encodeURIComponent(name)}/`,
         }
       : undefined,
-    publishedAt: iso(
+    publishedAt: isoOf(
       (reply ?? node)?.getAttribute(reply ? "created" : "created-timestamp"),
     ),
     thumbnailUrl: httpUrl(meta(doc, "og:image"), loc),

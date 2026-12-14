@@ -11,11 +11,6 @@ export const httpUrl = (v: string | null | undefined, base: URL) => {
   return u && /^https?:$/.test(u.protocol) ? u.href : undefined;
 };
 
-export const nodeText = (el: Element | null | undefined) => {
-  const t = el?.textContent.trim();
-  return t === "" ? undefined : t;
-};
-
 export const meta = (doc: Document, ...keys: string[]) => {
   for (const k of keys) {
     const v = doc
@@ -54,17 +49,15 @@ const jsonLdDate = (doc: Document) => {
   }
 };
 
-export const iso = (raw: string | null | undefined) => {
+const published = (doc: Document) => {
+  const raw =
+    meta(doc, "article:published_time") ??
+    jsonLdDate(doc) ??
+    doc.querySelector("time[datetime]")?.getAttribute("datetime") ??
+    undefined;
   const ms = raw ? Date.parse(raw) : Number.NaN;
   return Number.isNaN(ms) ? undefined : new Date(ms).toISOString();
 };
-
-const published = (doc: Document) =>
-  iso(
-    meta(doc, "article:published_time") ??
-      jsonLdDate(doc) ??
-      doc.querySelector("time[datetime]")?.getAttribute("datetime"),
-  );
 
 export const mediaHints = (
   doc: Document,

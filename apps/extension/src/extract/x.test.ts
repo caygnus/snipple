@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { describe, expect, it } from "vitest";
-import { load } from "./fixtures/load";
+import { load } from "./fixture";
 import { extract } from "./index";
 
 describe("x extractor", () => {

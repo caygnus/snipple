@@ -1,5 +1,6 @@
 import type { Capture } from "../lib/messages";
-import { httpUrl, iso, mediaHints, meta, nodeText } from "./generic";
+import { httpUrl, mediaHints, meta } from "./generic";
+import { isoOf, read } from "./social";
 
 export const x = (doc: Document, loc: URL): Capture => {
   const id = /\/status\/(\d+)/.exec(loc.pathname)?.[1];
@@ -16,15 +17,15 @@ export const x = (doc: Document, loc: URL): Capture => {
     platform: "x",
     externalId: id,
     kind: "post",
-    text: nodeText(tweet?.querySelector("[data-testid=tweetText]")),
+    text: read(tweet?.querySelector("[data-testid=tweetText]")),
     author: who
       ? {
-          name: nodeText(who),
+          name: read(who),
           handle: profile?.pathname.split("/")[1],
           url: httpUrl(profile?.href, loc),
         }
       : undefined,
-    publishedAt: iso(
+    publishedAt: isoOf(
       tweet
         ?.querySelector(`a[href$="/status/${id}"] time`)
         ?.getAttribute("datetime"),
