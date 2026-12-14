@@ -93,7 +93,7 @@ Each environment's pipeline runs `snipple migrate` as its own job, from the new 
 
 ## Logs
 
-`kamal app logs -d <environment> --roles=api` (or `worker`); `kamal accessory logs fetcher -d <environment>`; `kamal app details -d <environment>` shows what is running. Monitoring and uptime checks arrive with C-04c; their details stay in private notes.
+`kamal app logs -d <environment> --roles=api` (or `worker`); `kamal accessory logs fetcher -d <environment>`; `kamal app details -d <environment>` shows what is running. Monitoring is below.
 
 ## Secrets
 
@@ -116,10 +116,56 @@ Secrets live in Infisical, one environment per destination, and never in git. **
 
 The fetcher downloads from arbitrary URLs, so it runs on its own Docker network (`fetchnet`, internal) whose only exit is the smokescreen egress proxy. The proxy refuses private addresses, so a hostile link cannot reach the database, the other containers or cloud metadata (decision 7). The pre-deploy hook creates the network and connects the proxy to it.
 
+## Monitoring
+
+Hosts, monitor names and the operator's contacts stay in private notes. What to set up, once, per live environment _(C-04c, owner steps)_:
+
+- **Uptime:** an HTTP(s) monitor in UptimeRobot on `https://<api-host>/healthz`, every 5 minutes, alerting the operator's email.
+- **Operator alerts:** set `SNIPPLE_OPERATOR_TELEGRAM_CHAT_ID` in Infisical and redeploy. To prove the `ops_alerts` job fires: note `SNIPPLE_AI_DAILY_BUDGET_USD`, set it to `0.000001`, redeploy, wait up to 10 minutes for the spend alert in the operator's chat (save one URL first if today's spend is 0), then put the noted value back and redeploy.
+- **PostHog:** session replay off in the project settings. Turning "Share usage data" off in the web Settings stops that user's events.
+
+## River dashboard
+
+The api serves River's own UI at `https://<api-host>/admin/river/`, behind HTTP basic auth: user `admin`, password `SNIPPLE_ADMIN_PASSWORD` (`openssl rand -base64 24`, kept in Infisical `/app`). With the password empty, which is the self-host default, the route answers 404. Check after a deploy:
+
+```sh
+curl -s -o /dev/null -w '%{http_code}\n' https://<api-host>/admin/river/                          # 401
+curl -s -o /dev/null -w '%{http_code}\n' -u "admin:$ADMIN_PASSWORD" https://<api-host>/admin/river/  # 200
+```
+
+The page lists queues and job kinds, and lets you retry or cancel a stuck job.
+
 ## Backups
 
-- **Postgres** is the only thing backed up: a nightly dump to off-site storage with a retention window _(C-04c, decision 61)_; where it goes stays in private notes. Supabase's free tier has no backups of its own.
+- **Postgres** is the only thing backed up: a nightly dump to off-site object storage with a retention window (decision 61). Supabase's free tier has no backups of its own.
 - **The `media` volume is a cache.** It is not backed up; files are deleted within 24 hours of processing, and everything useful is in Postgres. Losing the volume loses no user data.
+
+`deploy/backup.sh <rclone-remote:bucket>` writes two dumps, `app-<date>.dump` (schema `app`, without `goose_db_version`, since a restore runs `migrate` first) and `auth-users-<date>.dump` (the `auth.users` data, which `app.users` references). They are two dumps because `pg_dump` ignores `-n` when `-t` is given. It needs Docker, `rclone` and `SNIPPLE_MIGRATE_DATABASE_URL`; the `pg_dump` client major version follows the hosted server. It then deletes dumps older than `BACKUP_RETENTION` (default `30d`).
+
+One-time setup on the VPS _(owner step)_: a private bucket and a token limited to it, an `rclone` remote that uses the token, the Infisical CLI, and a machine identity with read access to `prod`, its credentials in a root-only file, plus `backup.sh` kept root-only. Names and credentials stay in private notes. The nightly job (early morning UTC) logs in to Infisical with that identity and runs the script, in this shape:
+
+```sh
+infisical run --env=prod --path=/supabase -- /path/to/backup.sh <remote:bucket>
+```
+
+Run it once by hand, then list the bucket: today's two dumps are there.
+
+## Restore
+
+From a laptop with this repo at the SHA `kamal app version` prints, and `supabase`, `psql` and `pg_restore` installed _(owner step: the first run is the restore test)_:
+
+1. Copy both dumps down: `rclone cat <remote:bucket>/app-<date>.dump > app.dump`, and the same for `auth-users-<date>.dump` into `auth-users.dump`.
+2. `supabase db reset && bun run --cwd server migrate:local` gives a fresh local Supabase with the same schema.
+3. `L=postgresql://supabase_admin:postgres@127.0.0.1:54322/postgres`, the local superuser that `--disable-triggers` needs.
+4. `pg_restore --data-only --disable-triggers --no-owner -d $L auth-users.dump`, then the same with `app.dump`. `auth.users` goes first, and disabling triggers stops the `auth.users` triggers from creating `app.users` rows a second time.
+5. Compare counts locally and on hosted (`psql "$SNIPPLE_MIGRATE_DATABASE_URL"`); they match when nothing changed in between:
+
+   ```sql
+   select (select count(*) from auth.users), (select count(*) from app.users),
+          (select count(*) from app.items), (select count(*) from app.collections);
+   ```
+
+River jobs are not restored; `migrate` recreates the `river` schema empty.
 
 ## Self-host: Docker Compose
 
@@ -145,6 +191,7 @@ Caddy gets the HTTPS certificate for `SITE_DOMAIN` and forwards to the API. Comp
 | Parallel build, signing, provenance | C-04d |
 | Staging and production pipeline, OIDC, `rollback.yml`, destination files, production settings | C-04a |
 | Deploy under load, then a rollback, drop nothing | C-04b |
-| Uptime monitor, River dashboard, nightly backups, restore test | C-04c |
+| River dashboard route and `backup.sh` | Built |
+| Uptime monitor, `ops_alerts` check, bucket, nightly job on the host, restore test | C-04c, owner steps |
 | Edge Worker, one Cloudflare deploy for the site and web app | Built |
 | Self-host guide, tested by someone who did not build the server | C-05 |

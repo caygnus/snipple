@@ -1,7 +1,9 @@
 package app
 
 import (
+	"context"
 	"errors"
+	"log/slog" //nolint:depguard // riverui takes a *slog.Logger; it is bridged to the zap logger below
 	"slices"
 
 	"github.com/google/uuid"
@@ -10,6 +12,8 @@ import (
 	"github.com/riverqueue/river"
 	"go.uber.org/fx"
 	"go.uber.org/zap"
+	"go.uber.org/zap/exp/zapslog"
+	"riverqueue.com/riverui"
 
 	"github.com/omkar273/snipple/server/internal/api"
 	accountapi "github.com/omkar273/snipple/server/internal/api/v1/account"
@@ -33,6 +37,7 @@ import (
 	postgresexport "github.com/omkar273/snipple/server/internal/repository/postgres/export"
 	"github.com/omkar273/snipple/server/internal/service"
 	"github.com/omkar273/snipple/server/internal/service/account"
+	"github.com/omkar273/snipple/server/internal/service/admin"
 	"github.com/omkar273/snipple/server/internal/service/ai"
 	asksvc "github.com/omkar273/snipple/server/internal/service/ask"
 	"github.com/omkar273/snipple/server/internal/service/billing"
@@ -94,6 +99,7 @@ func ServiceModule() fx.Option { //nolint:ireturn // fx modules are only availab
 		telegram.NewPoller,
 
 		provideHandlers,
+		newAdminRoute,
 		provideRoutes,
 		provideWorkers,
 		providePeriodic,
@@ -132,7 +138,31 @@ func MCPConfig(cfg *config.Configuration) mcpgw.Config {
 	}
 }
 
-func provideRoutes(cfg *config.Configuration, gw *mcpgw.Gateway, pool *pgxpool.Pool, logger *zap.Logger, imports *importssvc.Service) []Route {
+const adminRiverPrefix = "/admin/river"
+
+func newAdminRoute(lc fx.Lifecycle, cfg *config.Configuration, rc *river.Client[pgx.Tx], zl *zap.Logger) (Route, error) {
+	route := Route{Pattern: adminRiverPrefix + "/"}
+	if cfg.Admin.Password == "" {
+		route.Handler = admin.BasicAuth(nil, "")
+
+		return route, nil
+	}
+
+	logger := slog.New(zapslog.NewHandler(zl.Core()))
+
+	ui, err := riverui.NewHandler(&riverui.HandlerOpts{Endpoints: riverui.NewEndpoints(rc, nil), Logger: logger, Prefix: adminRiverPrefix})
+	if err != nil {
+		return Route{}, err //nolint:wrapcheck // riverui names the failure
+	}
+
+	lc.Append(fx.Hook{OnStart: func(ctx context.Context) error { return ui.Start(ctx) }}) //nolint:wrapcheck // riverui names the failure
+
+	route.Handler = admin.BasicAuth(ui, cfg.Admin.Password)
+
+	return route, nil
+}
+
+func provideRoutes(cfg *config.Configuration, gw *mcpgw.Gateway, pool *pgxpool.Pool, logger *zap.Logger, imports *importssvc.Service, adminRoute Route) []Route {
 	return []Route{
 		{Pattern: "GET /.well-known/assetlinks.json", Handler: account.AssetLinks(cfg)},
 		{Pattern: "/mcp", Handler: gw.Handler()},
@@ -140,6 +170,7 @@ func provideRoutes(cfg *config.Configuration, gw *mcpgw.Gateway, pool *pgxpool.P
 		{Pattern: "GET /.well-known/oauth-protected-resource/mcp", Handler: gw.MetadataHandler()},
 		{Pattern: "GET /c/{slug}", Handler: public.NewHandler(pool, logger)},
 		{Pattern: "GET /platform-icons/{slug}", Handler: imports.IconHandler()},
+		adminRoute,
 	}
 }
 
