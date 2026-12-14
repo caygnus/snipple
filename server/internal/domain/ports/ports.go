@@ -102,6 +102,7 @@ type ItemSaver interface {
 
 type BillingAccount interface {
 	CancelSubscription(ctx context.Context, userID uuid.UUID) error
+	IsPaid(ctx context.Context, userID uuid.UUID) (bool, error)
 }
 
 type TelegramSender interface {

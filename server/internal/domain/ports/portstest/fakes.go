@@ -216,7 +216,10 @@ type FakeBilling struct {
 	mu    sync.Mutex
 	Calls []uuid.UUID
 	Err   error
+	Paid  bool
 }
+
+func (f *FakeBilling) IsPaid(context.Context, uuid.UUID) (bool, error) { return f.Paid, f.Err }
 
 func (f *FakeBilling) CancelSubscription(_ context.Context, userID uuid.UUID) error {
 	f.mu.Lock()

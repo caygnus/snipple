@@ -17,6 +17,7 @@ type Querier interface {
 	CollectionActive(ctx context.Context, id string) (bool, error)
 	InsertCollection(ctx context.Context, arg InsertCollectionParams) error
 	ListCollections(ctx context.Context, id pgtype.Text) ([]ListCollectionsRow, error)
+	OutcomeRows(ctx context.Context, id string) ([]OutcomeRowsRow, error)
 	Ping(ctx context.Context) (int32, error)
 	PublishCollection(ctx context.Context, arg PublishCollectionParams) (int64, error)
 	RenameCollection(ctx context.Context, arg RenameCollectionParams) (int64, error)

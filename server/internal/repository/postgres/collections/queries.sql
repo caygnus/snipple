@@ -50,3 +50,11 @@ where id = @id and record_status = 'active';
 
 -- name: UnpublishCollection :execrows
 update app.collections set public_slug = null, published_at = null where id = @id and record_status = 'active';
+
+-- name: OutcomeRows :many
+select i.id, coalesce(i.structured->'recipe'->'ingredients', '[]'::jsonb)::text as ingredients,
+  coalesce(i.structured->'places', '[]'::jsonb)::text as places
+from app.collection_items ci
+join app.items i on i.id = ci.item_id
+where ci.collection_id = @id and ci.record_status = 'active' and i.record_status = 'active'
+order by i.saved_at, i.id;

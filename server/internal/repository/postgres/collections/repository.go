@@ -2,6 +2,7 @@ package collections
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 
 	"github.com/google/uuid"
@@ -111,6 +112,54 @@ func (r *Repository) RemoveItem(ctx context.Context, userID uuid.UUID, id, itemI
 
 		return foundOne(n)
 	})
+}
+
+func (r *Repository) OutcomeRows(ctx context.Context, userID uuid.UUID, id string) ([]domain.OutcomeRow, error) {
+	var out []domain.OutcomeRow
+
+	err := r.exec(ctx, userID, func(q *dbgen.Queries) error {
+		active, err := q.CollectionActive(ctx, id)
+		if err != nil {
+			return err //nolint:wrapcheck // an unclassified database error is a generic 500
+		}
+
+		if !active {
+			return errNotFound()
+		}
+
+		rows, err := q.OutcomeRows(ctx, id)
+		if err != nil {
+			return err //nolint:wrapcheck // an unclassified database error is a generic 500
+		}
+
+		out = lo.Map(rows, func(r dbgen.OutcomeRowsRow, _ int) domain.OutcomeRow {
+			return domain.OutcomeRow{ItemID: r.ID, Ingredients: jsonList[string](r.Ingredients), Places: lo.Map(jsonList[placeJSON](r.Places), placeJSON.domain)}
+		})
+
+		return nil
+	})
+
+	return out, err //nolint:wrapcheck // errors are classified where they arise
+}
+
+type placeJSON struct {
+	Name    string `json:"name"`
+	Address string `json:"address"`
+	City    string `json:"city"`
+	Country string `json:"country"`
+}
+
+func (p placeJSON) domain(_ int) domain.Place {
+	return domain.Place{Name: p.Name, Address: p.Address, City: p.City, Country: p.Country}
+}
+
+func jsonList[T any](raw string) []T {
+	var out []T
+	if json.Unmarshal([]byte(raw), &out) != nil {
+		return nil
+	}
+
+	return out
 }
 
 func (r *Repository) exec(ctx context.Context, userID uuid.UUID, fn func(q *dbgen.Queries) error) error {
