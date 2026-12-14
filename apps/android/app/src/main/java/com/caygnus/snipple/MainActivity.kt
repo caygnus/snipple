@@ -15,7 +15,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
@@ -60,6 +63,7 @@ import com.caygnus.snipple.resurface.RemindersViewModel
 import com.caygnus.snipple.resurface.ui.DigestScreen
 import com.caygnus.snipple.resurface.ui.RemindersScreen
 import com.caygnus.snipple.ui.theme.SnippleTheme
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     private val services get() = (application as SnippleApplication).services
@@ -74,6 +78,11 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         services.pendingLinks.restore()
         if (savedInstanceState == null) handle(intent)
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                services.auth.signedIn.collect { if (it) services.push.signedIn() }
+            }
+        }
         setContent {
             SnippleTheme {
                 Surface(color = SnippleTheme.colors.surfacePage) {
@@ -101,9 +110,20 @@ private fun SnippleNavHost(auth: AuthViewModel, services: AppServices) {
     val phase by auth.phase.collectAsStateWithLifecycle()
     val start = remember { if (phase == AuthPhase.SignedIn) HomeRoute() else if (auth.config.value != null) SignInRoute else WelcomeRoute }
     LaunchedEffect(phase) { navController.reachSession(phase == AuthPhase.SignedIn) }
+    LaunchedEffect(phase) {
+        if (phase == AuthPhase.SignedIn) {
+            services.pendingLinks.next.collect { link ->
+                when (val target = link.target) {
+                    is LinkTarget.Item -> navController.navigate(ItemRoute(target.id))
+                    is LinkTarget.Digest -> navController.navigate(DigestRoute(target.id))
+                    LinkTarget.Home, LinkTarget.Auth -> Unit
+                }
+                services.pendingLinks.taken(link)
+            }
+        }
+    }
     NavHost(navController, startDestination = start) {
         composable<HomeRoute> { entry ->
-            LaunchedEffect(Unit) { services.pendingLinks.next.collect(services.pendingLinks::taken) }
             val find = viewModel { FindViewModel(services.search, services.items, services.recentFinds) }
             val ask = viewModel { AskViewModel(services.ask, services.connection.config) }
             val library = viewModel { LibraryViewModel(services.items) }
