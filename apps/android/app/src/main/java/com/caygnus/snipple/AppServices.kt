@@ -24,6 +24,8 @@ import com.caygnus.snipple.push.PushRegistration
 import com.caygnus.snipple.push.PushTray
 import com.caygnus.snipple.resurface.ResurfaceApi
 import com.caygnus.snipple.search.SearchApi
+import com.caygnus.snipple.settings.MeApi
+import com.caygnus.snipple.settings.TimezoneSync
 import com.caygnus.snipple.server.ServerConnection
 import com.caygnus.snipple.server.ServerSettings
 import kotlinx.coroutines.CoroutineScope
@@ -82,6 +84,10 @@ class AppServices(private val context: Context) {
     val resurface: ResurfaceApi by lazy { ResurfaceApi(api) }
 
     val search: SearchApi by lazy { SearchApi(api) }
+
+    val me: MeApi by lazy { MeApi(api) }
+
+    val timezoneSync: TimezoneSync by lazy { TimezoneSync(me, preferences) }
 
     val ask: AskApi by lazy { AskApi(api) }
 

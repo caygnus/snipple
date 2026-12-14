@@ -1,0 +1,18 @@
+{
+  "id": "6f1c2f0e-5b1d-4a8e-9a53-2d6a1d0c9b11",
+  "email": "sam@example.com",
+  "timezone": "Asia/Kolkata",
+  "digest": { "enabled": true, "day": 3, "hour": 20 },
+  "plan": "paid",
+  "usage": {
+    "month": "2026-12",
+    "saves": 12,
+    "audio_seconds": 61,
+    "asks": 3,
+    "ai_tokens": 4096,
+    "limits": { "saves": 100, "audio_seconds": 3600, "asks": -1 }
+  },
+  "telegram_linked": false,
+  "share_usage_data": true,
+  "auto_file": true
+}

@@ -63,6 +63,7 @@ fun HomeScreen(
     onCleanup: () -> Unit,
     onImport: () -> Unit,
     onUpgrade: () -> Unit,
+    you: @Composable () -> Unit,
 ) {
     var selected by rememberSaveable(tab) { mutableStateOf(tab) }
     val platformList by platforms.collectAsStateWithLifecycle()
@@ -73,7 +74,7 @@ fun HomeScreen(
             when (selected) {
                 HomeTab.FIND -> FindScreen(find, ask, platformList, onOpen, onUpgrade, offerCleanup, onCleanup, cleanupOffer::dismiss, waitingForImport, onImport)
                 HomeTab.LIBRARY -> LibraryScreen(library, platformList, folders, onOpen, onFolders, onCleanup)
-                HomeTab.YOU -> Box(Modifier.fillMaxSize())
+                HomeTab.YOU -> you()
             }
         }
         TabBar(selected) { selected = it }
