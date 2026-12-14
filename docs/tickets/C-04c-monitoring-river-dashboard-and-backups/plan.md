@@ -10,6 +10,8 @@
 
 ### C-04c: Monitoring, River dashboard and backups
 
+**Lean start (decision 67):** monitoring, the River dashboard and backups are set up for the one production environment; staging gets none of it unless `API_STAGING=on` is turned on later.
+
 Split from C-04 · Depends on: C-04a · Blocks: C-05, C-09 · Size: 1.25 h · Owner: integration owner
 
 **Files:**

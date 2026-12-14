@@ -13,6 +13,8 @@ split_from: C-04
 
 ## Why
 
+**Lean start (decision 67):** monitoring, the River dashboard and backups are set up for the one production environment; staging gets none of it unless `API_STAGING=on` is turned on later.
+
 A live instance must tell the operator when it is down or overspending, let them see stuck jobs, and survive losing its database. This ticket adds monitoring, the River dashboard and nightly backups, and proves a backup restores. Owner: the integration owner.
 
 ## What it must do
