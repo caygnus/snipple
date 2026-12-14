@@ -66,3 +66,32 @@ where user_id = @user_id
   and (cardinality(@ids::text[]) = 0 and understood_depth is not null or id = any(@ids::text[]))
 order by id
 limit @batch;
+
+-- name: AutoFileEligible :one
+select (u.auto_file and not exists (select 1 from app.collection_items ci where ci.item_id = @item_id::text))::boolean
+from app.users u
+where u.id = @user_id::uuid;
+
+-- name: ActiveFolderNames :many
+select name
+from app.collections
+where user_id = @user_id::uuid and record_status = 'active'
+order by created_at desc, id desc
+limit 200;
+
+-- name: LinkAutoFolder :execrows
+insert into app.collection_items (collection_id, item_id, user_id, added_by)
+select c.id, @item_id::text, @user_id::uuid, 'auto'
+from app.collections c
+where c.user_id = @user_id::uuid and c.record_status = 'active' and lower(c.name) = lower(@name::text)
+on conflict do nothing;
+
+-- name: CountAutoFolders :one
+select count(*)::int
+from app.collections
+where user_id = @user_id::uuid and origin = 'auto' and record_status = 'active';
+
+-- name: InsertAutoFolder :exec
+insert into app.collections (id, user_id, name, origin)
+values (@id::text, @user_id::uuid, @name::text, 'auto')
+on conflict (user_id, lower(name)) where record_status = 'active' do nothing;

@@ -6,10 +6,17 @@ package dbgen
 
 import (
 	"context"
+
+	"github.com/google/uuid"
 )
 
 type Querier interface {
+	ActiveFolderNames(ctx context.Context, userID uuid.UUID) ([]string, error)
+	AutoFileEligible(ctx context.Context, arg AutoFileEligibleParams) (bool, error)
+	CountAutoFolders(ctx context.Context, userID uuid.UUID) (int32, error)
 	FinaliseItem(ctx context.Context, arg FinaliseItemParams) error
+	InsertAutoFolder(ctx context.Context, arg InsertAutoFolderParams) error
+	LinkAutoFolder(ctx context.Context, arg LinkAutoFolderParams) (int64, error)
 	LoadItem(ctx context.Context, arg LoadItemParams) (LoadItemRow, error)
 	MarkAudioCharged(ctx context.Context, arg MarkAudioChargedParams) error
 	MarkSavesCharged(ctx context.Context, arg MarkSavesChargedParams) error
