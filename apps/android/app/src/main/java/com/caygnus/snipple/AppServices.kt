@@ -89,9 +89,9 @@ class AppServices(private val context: Context) {
 
     val firstRun: FirstRun by lazy { FirstRun(preferences) }
 
-    val shareQueue: ShareQueue by lazy { ShareQueue(preferences, items, schedule = { ShareSyncWorker.schedule(context) }) }
+    val shareQueue: ShareQueue by lazy { ShareQueue(preferences, items, resurface, schedule = { ShareSyncWorker.schedule(context) }) }
 
-    val shareSaver: ShareSaver by lazy { ShareSaver(items, auth::accessToken, pendingShare, shareQueue, firstRun::saved) }
+    val shareSaver: ShareSaver by lazy { ShareSaver(items, resurface, auth::accessToken, pendingShare, shareQueue, firstRun::saved) }
 
     val cleanupOffer: CleanupOffer by lazy { CleanupOffer(items, preferences) }
 
