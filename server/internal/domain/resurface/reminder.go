@@ -40,3 +40,15 @@ type Digest struct {
 	ItemIDs []string
 	Cards   []items.Card
 }
+
+type DigestRecord struct {
+	ID       string
+	ItemIDs  []string
+	Channels []string
+}
+
+type DigestItem struct {
+	ID    string
+	Title string
+	URL   string
+}

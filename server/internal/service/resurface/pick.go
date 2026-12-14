@@ -15,7 +15,6 @@ import (
 	domain "github.com/omkar273/snipple/server/internal/domain/resurface"
 )
 
-//nolint:unused // used by the digest worker in L6-09b
 const (
 	ageCapDays     = 365
 	maxCoefficient = 10
@@ -24,16 +23,13 @@ const (
 	weightParts    = 3
 )
 
-//nolint:unused // used by the digest worker in L6-09b
 type candidate = domain.DigestCandidate
 
-//nolint:unused // used by the digest worker in L6-09b
 type weights struct{ Ka, Ko, Ks float64 } //nolint:forbidigo // sampling coefficients, not money
 
-//nolint:unused,gochecknoglobals // used by the digest worker in L6-09b
+//nolint:gochecknoglobals // a read-only default
 var defaultWeights = weights{2, 1, 2}
 
-//nolint:unused // used by the digest worker in L6-09b
 func parseWeights(s string) weights {
 	parts := strings.Split(s, ",")
 	if len(parts) != weightParts {
@@ -54,7 +50,7 @@ func parseWeights(s string) weights {
 	return weights{Ka: vals[0], Ko: vals[1], Ks: vals[2]}
 }
 
-//nolint:unused,forbidigo // used by the digest worker in L6-09b; a sampling weight, not money
+//nolint:forbidigo // a sampling weight, not money
 func weight(c candidate, now time.Time, w weights) float64 {
 	age := min(now.Sub(c.SavedAt).Hours()/24, ageCapDays) / ageCapDays //nolint:mnd // hours per day
 	age = max(age, 0)
@@ -64,7 +60,6 @@ func weight(c candidate, now time.Time, w weights) float64 {
 	return 1 + w.Ka*age + w.Ko*opened + w.Ks*related
 }
 
-//nolint:unused // used by the digest worker in L6-09b
 func pick(cands []candidate, now time.Time, w weights, r *rand.Rand, n int) []string {
 	type keyed struct {
 		id  string
@@ -88,7 +83,6 @@ func pick(cands []candidate, now time.Time, w weights, r *rand.Rand, n int) []st
 	return lo.Map(keys[:min(n, len(keys))], func(k keyed, _ int) string { return k.id })
 }
 
-//nolint:unused // used by the digest worker in L6-09b
 func seedFor(now time.Time, userID uuid.UUID) *rand.Rand {
 	return rand.New(rand.NewPCG(uint64(now.UnixNano()), binary.BigEndian.Uint64(userID[8:]))) //nolint:gosec // seed, not a security value
 }

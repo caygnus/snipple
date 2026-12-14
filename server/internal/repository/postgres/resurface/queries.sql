@@ -52,3 +52,21 @@ with prev as (select e.id, e.opened_at from app.digest_events e where e.id = @id
 update app.digest_events d set opened_at = coalesce(prev.opened_at, now())
 from prev where d.id = prev.id
 returning (prev.opened_at is null)::bool as first_open, d.sent_at;
+
+-- name: UsersDueForDigest :many
+select app.users_due_for_digest(sqlc.arg(now)::timestamptz)::uuid as user_id;
+
+-- name: RecentDigest :one
+select id, item_ids, channels from app.digest_events
+where sent_at > sqlc.arg(now)::timestamptz - interval '6 days' order by sent_at desc limit 1;
+
+-- name: InsertDigest :one
+insert into app.digest_events (id, user_id, item_ids) values (@id, app.current_user_id(), @item_ids::text[])
+returning id, item_ids, channels;
+
+-- name: DigestItems :many
+select id, title, url from app.items where id = any(@ids::text[]) and record_status = 'active';
+
+-- name: AddDigestChannel :exec
+update app.digest_events set channels = array_append(channels, @channel::text)
+where id = @id and not (@channel::text = any(channels));

@@ -12,18 +12,23 @@ import (
 )
 
 type Querier interface {
+	AddDigestChannel(ctx context.Context, arg AddDigestChannelParams) error
 	ArchiveDevice(ctx context.Context, fcmToken string) error
 	ArchiveDeviceByID(ctx context.Context, id uuid.UUID) error
 	ArchiveReminder(ctx context.Context, id string) (int64, error)
 	ClaimDevice(ctx context.Context, fcmToken string) error
 	DigestCandidates(ctx context.Context, now pgtype.Timestamptz) ([]DigestCandidatesRow, error)
+	DigestItems(ctx context.Context, ids []string) ([]DigestItemsRow, error)
 	GetUnsentReminder(ctx context.Context, id string) (GetUnsentReminderRow, error)
+	InsertDigest(ctx context.Context, arg InsertDigestParams) (InsertDigestRow, error)
 	InsertReminder(ctx context.Context, arg InsertReminderParams) error
 	LatestDigest(ctx context.Context) (LatestDigestRow, error)
 	ListActiveDevices(ctx context.Context) ([]ListActiveDevicesRow, error)
 	ListReminders(ctx context.Context) ([]ListRemindersRow, error)
 	MarkDigestOpened(ctx context.Context, id string) (MarkDigestOpenedRow, error)
 	MarkReminderSent(ctx context.Context, id string) error
+	RecentDigest(ctx context.Context, now pgtype.Timestamptz) (RecentDigestRow, error)
+	UsersDueForDigest(ctx context.Context, now pgtype.Timestamptz) ([]uuid.UUID, error)
 }
 
 var _ Querier = (*Queries)(nil)

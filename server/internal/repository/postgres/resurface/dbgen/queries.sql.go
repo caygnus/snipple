@@ -12,6 +12,21 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const addDigestChannel = `-- name: AddDigestChannel :exec
+update app.digest_events set channels = array_append(channels, $1::text)
+where id = $2 and not ($1::text = any(channels))
+`
+
+type AddDigestChannelParams struct {
+	Channel string `json:"channel"`
+	ID      string `json:"id"`
+}
+
+func (q *Queries) AddDigestChannel(ctx context.Context, arg AddDigestChannelParams) error {
+	_, err := q.db.Exec(ctx, addDigestChannel, arg.Channel, arg.ID)
+	return err
+}
+
 const archiveDevice = `-- name: ArchiveDevice :exec
 update app.devices set record_status = 'archived' where fcm_token = $1 and record_status = 'active'
 `
@@ -96,6 +111,36 @@ func (q *Queries) DigestCandidates(ctx context.Context, now pgtype.Timestamptz) 
 	return items, nil
 }
 
+const digestItems = `-- name: DigestItems :many
+select id, title, url from app.items where id = any($1::text[]) and record_status = 'active'
+`
+
+type DigestItemsRow struct {
+	ID    string      `json:"id"`
+	Title pgtype.Text `json:"title"`
+	Url   string      `json:"url"`
+}
+
+func (q *Queries) DigestItems(ctx context.Context, ids []string) ([]DigestItemsRow, error) {
+	rows, err := q.db.Query(ctx, digestItems, ids)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []DigestItemsRow{}
+	for rows.Next() {
+		var i DigestItemsRow
+		if err := rows.Scan(&i.ID, &i.Title, &i.Url); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const getUnsentReminder = `-- name: GetUnsentReminder :one
 select r.item_id, i.title, i.url
 from app.reminders r
@@ -113,6 +158,29 @@ func (q *Queries) GetUnsentReminder(ctx context.Context, id string) (GetUnsentRe
 	row := q.db.QueryRow(ctx, getUnsentReminder, id)
 	var i GetUnsentReminderRow
 	err := row.Scan(&i.ItemID, &i.Title, &i.Url)
+	return i, err
+}
+
+const insertDigest = `-- name: InsertDigest :one
+insert into app.digest_events (id, user_id, item_ids) values ($1, app.current_user_id(), $2::text[])
+returning id, item_ids, channels
+`
+
+type InsertDigestParams struct {
+	ID      string   `json:"id"`
+	ItemIds []string `json:"item_ids"`
+}
+
+type InsertDigestRow struct {
+	ID       string   `json:"id"`
+	ItemIds  []string `json:"item_ids"`
+	Channels []string `json:"channels"`
+}
+
+func (q *Queries) InsertDigest(ctx context.Context, arg InsertDigestParams) (InsertDigestRow, error) {
+	row := q.db.QueryRow(ctx, insertDigest, arg.ID, arg.ItemIds)
+	var i InsertDigestRow
+	err := row.Scan(&i.ID, &i.ItemIds, &i.Channels)
 	return i, err
 }
 
@@ -243,4 +311,46 @@ update app.reminders set sent_at = now() where id = $1 and sent_at is null
 func (q *Queries) MarkReminderSent(ctx context.Context, id string) error {
 	_, err := q.db.Exec(ctx, markReminderSent, id)
 	return err
+}
+
+const recentDigest = `-- name: RecentDigest :one
+select id, item_ids, channels from app.digest_events
+where sent_at > $1::timestamptz - interval '6 days' order by sent_at desc limit 1
+`
+
+type RecentDigestRow struct {
+	ID       string   `json:"id"`
+	ItemIds  []string `json:"item_ids"`
+	Channels []string `json:"channels"`
+}
+
+func (q *Queries) RecentDigest(ctx context.Context, now pgtype.Timestamptz) (RecentDigestRow, error) {
+	row := q.db.QueryRow(ctx, recentDigest, now)
+	var i RecentDigestRow
+	err := row.Scan(&i.ID, &i.ItemIds, &i.Channels)
+	return i, err
+}
+
+const usersDueForDigest = `-- name: UsersDueForDigest :many
+select app.users_due_for_digest($1::timestamptz)::uuid as user_id
+`
+
+func (q *Queries) UsersDueForDigest(ctx context.Context, now pgtype.Timestamptz) ([]uuid.UUID, error) {
+	rows, err := q.db.Query(ctx, usersDueForDigest, now)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []uuid.UUID{}
+	for rows.Next() {
+		var user_id uuid.UUID
+		if err := rows.Scan(&user_id); err != nil {
+			return nil, err
+		}
+		items = append(items, user_id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }

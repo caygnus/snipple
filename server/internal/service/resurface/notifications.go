@@ -28,7 +28,9 @@ const (
 	channelDigest   = "digest"
 )
 
-func Providers() fx.Option { return fx.Provide(fcmConfig, newNotifier, newReminderWorker) } //nolint:ireturn // fx modules are only available as fx.Option
+func Providers() fx.Option { //nolint:ireturn // fx modules are only available as fx.Option
+	return fx.Provide(fcmConfig, newNotifier, newReminderWorker, newDigestTickWorker, newWeeklyDigestWorker)
+}
 
 func fcmConfig(cfg *config.Configuration) fcm.Config {
 	if !cfg.PushEnabled() || cfg.Push.ServiceAccountJSON == "" {
