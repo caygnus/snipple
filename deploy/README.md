@@ -166,6 +166,39 @@ bun run up                           # migrate, then build and start everything
 
 Caddy gets the HTTPS certificate for `SITE_DOMAIN` and forwards to the API. Compose restarts a container on update, so there are a few seconds of downtime. The `api` serves no web UI (decision 60): self-hosters use the Android app or extension, or build `apps/web` themselves with `PUBLIC_API_URL`. The full guide is [`docs/self-host.md`](../docs/self-host.md) _(C-05 tests it on a fresh machine)_.
 
+## Load check
+
+`server/cmd/loadcheck` proves a deploy and a rollback drop no request (decision 39). It runs `-c` clients for `-d` against `/healthz`, `GET /v1/config` and an authenticated `GET /v1/items?limit=1`, prints one `ERR <path> <status or error>` line per failure and ends with `requests=<n> errors=<n>`. Exit 0: no errors. Exit 1: any error. Exit 2: a missing `-url` or `SNIPPLE_TOKEN`.
+
+The token belongs to a dedicated test user (credentials only in Infisical; C-09 deletes the user). Mint a fresh token before each run; the default lifetime covers 180 s.
+
+```bash
+export SNIPPLE_TOKEN=<token of the load-check test user>
+PREV=$(kamal app version -d production)        # the version running now
+# save 3 public YouTube links as the test user (POST /v1/items); note the 3 item ids
+cd server && go run ./cmd/loadcheck -url https://<api-host> -c 20 -d 180s &
+# within 10 s, deploy a new build; if none is waiting, redeploy the same one:
+kamal deploy -d production --skip-push --version=$PREV
+```
+
+Pass when all of these hold:
+
+- loadcheck exits 0;
+- the 3 items reach a final status (`ready`, `failed`, `needs_retry` or `blocked`) via `GET /v1/items/<id>`;
+- 10 min after the deploy both print 0:
+  - `psql "$MIGRATE_DATABASE_URL" -tAc "select count(*) from app.items where status in ('fetching','processing')"`
+  - `psql "$MIGRATE_DATABASE_URL" -tAc "select count(*) from river.river_job where state = 'running' and attempted_at < now() - interval '10 minutes'"`
+- exactly one Telegram poller: `kamal app details --roles=worker -d production` lists one container, and `/start` to the bot from an unlinked chat gets exactly one reply within 30 s.
+
+Then repeat with a fresh token and `kamal rollback -d production <the SHA before the deploy>` in place of the deploy (`kamal app containers -d production` lists it).
+
+Recorded output _(to fill in after the first deploy; not yet run)_:
+
+| Run | Date | loadcheck summary | Items final | Stuck rows after 10 min | Pollers |
+|---|---|---|---|---|---|
+| Deploy | _TODO(owner)_ | _TODO(owner)_ | _TODO(owner)_ | _TODO(owner)_ | _TODO(owner)_ |
+| Rollback | _TODO(owner)_ | _TODO(owner)_ | _TODO(owner)_ | _TODO(owner)_ | _TODO(owner)_ |
+
 ## Checks
 
 `bun deploy/check-parity.ts` fails when image names, env names or the secret list differ between `config/deploy.yml`, `deploy/compose.yaml` and `deploy/.env.example`. CI runs it.
