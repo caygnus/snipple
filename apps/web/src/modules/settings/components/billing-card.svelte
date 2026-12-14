@@ -2,6 +2,7 @@
   import { createMutation, useQueryClient } from "@tanstack/svelte-query";
   import { page } from "$app/state";
   import { Alert, Button, Card } from "@snipple/ui";
+  import { tap } from "#lib/analytics.ts";
   import { ApiError, errorMessage, unwrap } from "#lib/api-error.ts";
   import type { Me } from "#lib/me.ts";
   import type { Runtime } from "#lib/runtime.ts";
@@ -20,6 +21,7 @@
 
   const go = createMutation(() => ({
     mutationFn: async () => {
+      tap(view?.action === "manage" ? "manage_subscription" : "upgrade");
       const url = (
         await unwrap(
           view?.action === "manage"

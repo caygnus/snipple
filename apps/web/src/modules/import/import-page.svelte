@@ -6,6 +6,7 @@
   } from "@tanstack/svelte-query";
   import type { components } from "@snipple/api-client";
   import { Alert, Button, inputVariants, Spinner } from "@snipple/ui";
+  import { tap } from "#lib/analytics.ts";
   import { ApiError, errorMessage, unwrap } from "#lib/api-error.ts";
   import { platformsQuery } from "#lib/platforms.ts";
   import type { Runtime } from "#lib/runtime.ts";
@@ -80,7 +81,10 @@
     class="flex flex-col gap-4"
     onsubmit={(e) => {
       e.preventDefault();
-      if (file && !tooBig) upload.mutate(file);
+      if (file && !tooBig) {
+        tap("import_upload");
+        upload.mutate(file);
+      }
     }}
   >
     <label class="flex flex-col gap-1 text-label">

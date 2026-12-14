@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount } from "svelte";
   import { Alert, Button, Card, Input } from "@snipple/ui";
+  import { tap } from "#lib/analytics.ts";
   import { base } from "#lib/base.ts";
   import ExportButtons from "#lib/components/export-buttons.svelte";
   import type { Runtime } from "#lib/runtime.ts";
@@ -38,6 +39,7 @@
 
   const remove = async () => {
     phase = "deleting";
+    tap("delete_account");
     try {
       await deleteMe(rt);
       await signOut();

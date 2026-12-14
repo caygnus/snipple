@@ -2,6 +2,7 @@ import { error } from "@sveltejs/kit";
 import { createApiClient, type components } from "@snipple/api-client";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { errorMessage, unwrap } from "./api-error";
+import { initAnalytics } from "./analytics";
 
 export type ServerConfig = components["schemas"]["ServerConfig"];
 export type ApiClient = ReturnType<typeof createApiClient>;
@@ -30,6 +31,7 @@ const build = async (): Promise<Runtime> => {
       detectSessionInUrl: false,
     },
   });
+  initAnalytics(config, !!(await supabase.auth.getSession()).data.session);
   const api = createApiClient(
     serverUrl,
     async () =>

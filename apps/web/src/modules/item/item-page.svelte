@@ -7,6 +7,7 @@
     useQueryClient,
   } from "@tanstack/svelte-query";
   import PlatformBadge from "#lib/components/platform-badge.svelte";
+  import { tap } from "#lib/analytics.ts";
   import { ApiError, errorMessage } from "#lib/api-error.ts";
   import { formatDate } from "#lib/format.ts";
   import { authorLabel } from "#lib/platforms.ts";
@@ -107,6 +108,7 @@
           href={original}
           target="_blank"
           rel="noopener noreferrer"
+          onclick={() => tap("open_original")}
           class={buttonVariants()}
         >
           Open original
@@ -165,6 +167,7 @@
       class="flex flex-col gap-3"
       onsubmit={(e) => {
         e.preventDefault();
+        tap("note_save");
         save.mutate(note);
       }}
     >

@@ -4,6 +4,7 @@
   import { page } from "$app/state";
   import { onMount } from "svelte";
   import { Alert, Button, Spinner } from "@snipple/ui";
+  import { setSharing } from "#lib/analytics.ts";
   import { errorMessage } from "#lib/api-error.ts";
   import { getRuntime } from "#lib/runtime.ts";
   import { safeNext } from "#lib/safe-next.ts";
@@ -17,6 +18,7 @@
     if (message) return;
     try {
       const rt = await getRuntime();
+      setSharing(false);
       const code = params.get("code");
       const { error } = code
         ? await rt.supabase.auth.exchangeCodeForSession(code)

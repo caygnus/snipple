@@ -6,6 +6,7 @@
     createQuery,
   } from "@tanstack/svelte-query";
   import { Alert, Button, inputVariants, Spinner } from "@snipple/ui";
+  import { tap } from "#lib/analytics.ts";
   import { errorMessage, unwrap } from "#lib/api-error.ts";
   import { platformsQuery } from "#lib/platforms.ts";
   import type { Runtime } from "#lib/runtime.ts";
@@ -68,8 +69,10 @@
     draft = current.q;
   });
 
-  const go = (next: SearchState) =>
-    goto(searchHref(next), { reset: false });
+  const go = (next: SearchState) => {
+    tap("filter_change");
+    return goto(searchHref(next), { reset: false });
+  };
 </script>
 
 <svelte:head>
@@ -84,6 +87,7 @@
     class="flex gap-2"
     onsubmit={(e) => {
       e.preventDefault();
+      tap("search_submit");
       goto(searchHref({ ...current, q: draft.trim() }));
     }}
   >
