@@ -1,7 +1,6 @@
 package imports
 
 import (
-	"archive/zip"
 	"bytes"
 	"errors"
 	"io"
@@ -87,7 +86,7 @@ func detect(r io.ReaderAt, size int64, filename string, reg *sources.Registry) (
 }
 
 func detectZip(r io.ReaderAt, size int64, ps []parser) (string, bool) {
-	zr, err := zip.NewReader(r, size)
+	zr, err := openZip(r, size)
 	if err != nil {
 		return "", false
 	}

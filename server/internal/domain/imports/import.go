@@ -17,3 +17,17 @@ type Import struct {
 }
 
 func (i Import) Waiting() int { return i.Total - i.Searchable - i.Failed }
+
+type Work struct {
+	Platform   string
+	Format     string
+	Filename   string
+	Status     string
+	UploadPath string
+}
+
+type Placed struct {
+	ID           string
+	CanonicalURL string
+	Restored     bool
+}
