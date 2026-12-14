@@ -39,8 +39,8 @@ update app.items set status = 'queued', updated_at = now()
 where id = any(sqlc.arg(ids)::text[]) and status = 'over_quota' and record_status = 'active';
 
 -- name: UserForDodoCustomer :one
-select u.id as user_id from (select 1) as one
-left join app.users u on u.id = app.user_for_dodo_customer(sqlc.arg(customer_id)::text);
+select id::uuid as user_id from (select app.user_for_dodo_customer(sqlc.arg(customer_id)::text) as id) as found
+where id is not null;
 
 -- name: UsersWithLiveOverQuota :many
 select app.users_with_live_over_quota()::uuid as user_id;

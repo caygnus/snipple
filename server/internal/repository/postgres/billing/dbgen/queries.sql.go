@@ -187,13 +187,13 @@ func (q *Queries) UpdatePlan(ctx context.Context, arg UpdatePlanParams) error {
 }
 
 const userForDodoCustomer = `-- name: UserForDodoCustomer :one
-select u.id as user_id from (select 1) as one
-left join app.users u on u.id = app.user_for_dodo_customer($1::text)
+select id::uuid as user_id from (select app.user_for_dodo_customer($1::text) as id) as found
+where id is not null
 `
 
-func (q *Queries) UserForDodoCustomer(ctx context.Context, customerID string) (uuid.NullUUID, error) {
+func (q *Queries) UserForDodoCustomer(ctx context.Context, customerID string) (uuid.UUID, error) {
 	row := q.db.QueryRow(ctx, userForDodoCustomer, customerID)
-	var user_id uuid.NullUUID
+	var user_id uuid.UUID
 	err := row.Scan(&user_id)
 	return user_id, err
 }
