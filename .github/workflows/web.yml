@@ -2,6 +2,7 @@ name: web
 
 # Builds apps/edge (the marketing site at /, the web app at /app) and deploys it to Cloudflare, apart from the Kamal deploy.
 # Nothing touches Cloudflare until the owner sets the repository variable WEB_DEPLOY=on (apps/edge/README.md, "Turning it on").
+# Production-only by default (decision 64); WEB_STAGING=on adds the staging deploy and PR previews back (decision 62).
 
 on:
   push:
@@ -36,7 +37,7 @@ jobs:
 
   preview:
     if: >-
-      github.event_name == 'pull_request' && vars.WEB_DEPLOY == 'on' &&
+      github.event_name == 'pull_request' && vars.WEB_DEPLOY == 'on' && vars.WEB_STAGING == 'on' &&
       github.event.pull_request.head.repo.full_name == github.repository
     needs: check
     runs-on: ubuntu-latest
@@ -69,7 +70,7 @@ jobs:
         run: bunx wrangler versions upload --env staging --var "API_ORIGIN:${API_ORIGIN}" --preview-alias "pr-${PR}"
 
   staging:
-    if: github.event_name == 'push' && vars.WEB_DEPLOY == 'on'
+    if: github.event_name == 'push' && vars.WEB_DEPLOY == 'on' && vars.WEB_STAGING == 'on'
     needs: check
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -110,7 +111,11 @@ jobs:
           bunx wrangler deploy --env "$ENVIRONMENT" --domain "$WEB_HOST" --var "API_ORIGIN:${API_ORIGIN}"
 
   production:
-    needs: staging
+    if: >-
+      !cancelled() && github.event_name == 'push' && vars.WEB_DEPLOY == 'on' &&
+      needs.check.result == 'success' &&
+      (needs.staging.result == 'success' || needs.staging.result == 'skipped')
+    needs: [check, staging]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     environment: production
