@@ -32,9 +32,22 @@ const devConfig = (env: Record<string, string>): Plugin => ({
   },
 });
 
+const isBasePath = (v: string): v is "" | `/${string}` =>
+  v === "" || (v.startsWith("/") && !v.endsWith("/"));
+
 export default defineConfig(({ mode }) => {
-  const env = loadEnv(mode, ".", ["SNIPPLE_", "API_URL", "ANON_KEY"]);
+  const env = loadEnv(mode, ".", [
+    "SNIPPLE_",
+    "API_URL",
+    "ANON_KEY",
+    "PUBLIC_",
+  ]);
   const api = env.SNIPPLE_API ?? "http://localhost:8080";
+  const base = env.PUBLIC_BASE_PATH ?? "";
+  if (!isBasePath(base))
+    throw new Error(
+      "PUBLIC_BASE_PATH must be empty or start with / and not end with /",
+    );
   return {
     plugins: [
       devConfig(env),
@@ -42,8 +55,10 @@ export default defineConfig(({ mode }) => {
       sveltekit({
         preprocess: vitePreprocess(),
         adapter: adapter({ fallback: "index.html" }),
+        paths: { base },
       }),
     ],
+    envPrefix: ["VITE_", "PUBLIC_"],
     server: {
       port: 5173,
       strictPort: true,

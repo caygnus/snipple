@@ -37,3 +37,25 @@ export const plans: Plan[] = [
 
 export const pricingNote =
   "Your saves are never lost. Over the limit, only the transcript waits.";
+
+export const compare: { row: string; values: [string, string, string] }[] = [
+  {
+    row: "Price",
+    values: [
+      "Nothing to pay",
+      "Priced in your local currency",
+      "Free, on your server",
+    ],
+  },
+  { row: "Saves a month", values: ["50", "500", "Unlimited"] },
+  { row: "Listening a month", values: ["30 minutes", "10 hours", "No quota"] },
+  { row: "Questions a month", values: ["10", "200", "No quota"] },
+  {
+    row: "Over the limit",
+    values: [
+      "Only the transcript waits",
+      "Only the transcript waits",
+      "Only your daily spend cap applies",
+    ],
+  },
+];

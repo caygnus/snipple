@@ -7,15 +7,78 @@ package dbgen
 
 import (
 	"context"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
-const ping = `-- name: Ping :one
-select 1
+const chatForUser = `-- name: ChatForUser :one
+select telegram_chat_id from app.users where id = $1
 `
 
-func (q *Queries) Ping(ctx context.Context) (int32, error) {
-	row := q.db.QueryRow(ctx, ping)
-	var column_1 int32
-	err := row.Scan(&column_1)
-	return column_1, err
+func (q *Queries) ChatForUser(ctx context.Context, id uuid.UUID) (pgtype.Int8, error) {
+	row := q.db.QueryRow(ctx, chatForUser, id)
+	var telegram_chat_id pgtype.Int8
+	err := row.Scan(&telegram_chat_id)
+	return telegram_chat_id, err
+}
+
+const clearChat = `-- name: ClearChat :exec
+update app.users set telegram_chat_id = null where id = $1
+`
+
+func (q *Queries) ClearChat(ctx context.Context, id uuid.UUID) error {
+	_, err := q.db.Exec(ctx, clearChat, id)
+	return err
+}
+
+const deleteMyLinkCodes = `-- name: DeleteMyLinkCodes :exec
+delete from app.telegram_link_codes where user_id = $1
+`
+
+func (q *Queries) DeleteMyLinkCodes(ctx context.Context, userID uuid.UUID) error {
+	_, err := q.db.Exec(ctx, deleteMyLinkCodes, userID)
+	return err
+}
+
+const insertLinkCode = `-- name: InsertLinkCode :exec
+insert into app.telegram_link_codes (code, user_id, expires_at) values ($1, $2, $3)
+`
+
+type InsertLinkCodeParams struct {
+	Code      string             `json:"code"`
+	UserID    uuid.UUID          `json:"user_id"`
+	ExpiresAt pgtype.Timestamptz `json:"expires_at"`
+}
+
+func (q *Queries) InsertLinkCode(ctx context.Context, arg InsertLinkCodeParams) error {
+	_, err := q.db.Exec(ctx, insertLinkCode, arg.Code, arg.UserID, arg.ExpiresAt)
+	return err
+}
+
+const redeemLinkCode = `-- name: RedeemLinkCode :one
+select app.redeem_telegram_link_code($1::text, $2::bigint) as user_id
+`
+
+type RedeemLinkCodeParams struct {
+	Code   string `json:"code"`
+	ChatID int64  `json:"chat_id"`
+}
+
+func (q *Queries) RedeemLinkCode(ctx context.Context, arg RedeemLinkCodeParams) (uuid.UUID, error) {
+	row := q.db.QueryRow(ctx, redeemLinkCode, arg.Code, arg.ChatID)
+	var user_id uuid.UUID
+	err := row.Scan(&user_id)
+	return user_id, err
+}
+
+const userForChat = `-- name: UserForChat :one
+select app.user_for_telegram_chat($1::bigint) as user_id
+`
+
+func (q *Queries) UserForChat(ctx context.Context, chatID int64) (uuid.UUID, error) {
+	row := q.db.QueryRow(ctx, userForChat, chatID)
+	var user_id uuid.UUID
+	err := row.Scan(&user_id)
+	return user_id, err
 }

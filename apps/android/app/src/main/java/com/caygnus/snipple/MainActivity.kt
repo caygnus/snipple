@@ -16,13 +16,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.viewModelFactory
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.toRoute
+import com.caygnus.snipple.ask.AskViewModel
 import com.caygnus.snipple.auth.AuthPhase
 import com.caygnus.snipple.auth.AuthViewModel
 import com.caygnus.snipple.auth.ServerRoute
@@ -31,14 +34,23 @@ import com.caygnus.snipple.auth.WelcomeRoute
 import com.caygnus.snipple.auth.ui.ServerScreen
 import com.caygnus.snipple.auth.ui.SignInScreen
 import com.caygnus.snipple.auth.ui.WelcomeScreen
+import com.caygnus.snipple.collection.CollectionRoute
+import com.caygnus.snipple.collection.CollectionsRoute
+import com.caygnus.snipple.collection.CollectionsViewModel
+import com.caygnus.snipple.collection.ui.CollectionScreen
+import com.caygnus.snipple.collection.ui.CollectionsScreen
+import com.caygnus.snipple.find.FindViewModel
+import com.caygnus.snipple.home.HomeRoute
+import com.caygnus.snipple.home.HomeTab
+import com.caygnus.snipple.home.ui.HomeScreen
+import com.caygnus.snipple.item.ItemRoute
+import com.caygnus.snipple.item.Filters
+import com.caygnus.snipple.item.ItemViewModel
+import com.caygnus.snipple.item.LibraryViewModel
+import com.caygnus.snipple.item.ui.ItemScreen
 import com.caygnus.snipple.link.LinkIntent
 import com.caygnus.snipple.link.LinkTarget
-import com.caygnus.snipple.link.PendingLinks
 import com.caygnus.snipple.ui.theme.SnippleTheme
-import kotlinx.serialization.Serializable
-
-@Serializable
-data object HomeRoute
 
 class MainActivity : ComponentActivity() {
     private val services get() = (application as SnippleApplication).services
@@ -56,7 +68,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             SnippleTheme {
                 Surface(color = SnippleTheme.colors.surfacePage) {
-                    if (auth.phase.collectAsStateWithLifecycle().value == AuthPhase.Loading) Box(Modifier.fillMaxSize()) else SnippleNavHost(auth, services.pendingLinks)
+                    if (auth.phase.collectAsStateWithLifecycle().value == AuthPhase.Loading) Box(Modifier.fillMaxSize()) else SnippleNavHost(auth, services)
                 }
             }
         }
@@ -75,15 +87,41 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-private fun SnippleNavHost(auth: AuthViewModel, pendingLinks: PendingLinks) {
+private fun SnippleNavHost(auth: AuthViewModel, services: AppServices) {
     val navController = rememberNavController()
     val phase by auth.phase.collectAsStateWithLifecycle()
-    val start = remember { if (phase == AuthPhase.SignedIn) HomeRoute else if (auth.config.value != null) SignInRoute else WelcomeRoute }
+    val start = remember { if (phase == AuthPhase.SignedIn) HomeRoute() else if (auth.config.value != null) SignInRoute else WelcomeRoute }
     LaunchedEffect(phase) { navController.reachSession(phase == AuthPhase.SignedIn) }
     NavHost(navController, startDestination = start) {
-        composable<HomeRoute> {
-            LaunchedEffect(Unit) { pendingLinks.next.collect(pendingLinks::taken) }
-            Box(Modifier.fillMaxSize())
+        composable<HomeRoute> { entry ->
+            LaunchedEffect(Unit) { services.pendingLinks.next.collect(services.pendingLinks::taken) }
+            val find = viewModel { FindViewModel(services.search, services.items, services.recentFinds) }
+            val ask = viewModel { AskViewModel(services.ask, services.connection.config) }
+            val library = viewModel { LibraryViewModel(services.items) }
+            val folders = viewModel { CollectionsViewModel(services.collections) }
+            HomeScreen(
+                entry.toRoute<HomeRoute>().tab, find, ask, library, folders, services.platforms.platforms,
+                onOpen = { navController.navigate(ItemRoute(it)) },
+                onFolders = { navController.navigate(CollectionsRoute) },
+                onUpgrade = { navController.navigate(HomeRoute(tab = HomeTab.YOU)) },
+            )
+        }
+        composable<ItemRoute> { entry ->
+            val item = viewModel { ItemViewModel(entry.toRoute<ItemRoute>().id, services.items, services.resurface, services.connection.config) }
+            val platforms by services.platforms.platforms.collectAsStateWithLifecycle()
+            val folders = viewModel { CollectionsViewModel(services.collections) }
+            ItemScreen(item, folders, platforms, onBack = navController::popBackStack, onOpen = { navController.navigate(ItemRoute(it)) })
+        }
+        composable<CollectionsRoute> {
+            val folders = viewModel { CollectionsViewModel(services.collections) }
+            CollectionsScreen(folders, onBack = navController::popBackStack, onOpen = { navController.navigate(CollectionRoute(it)) })
+        }
+        composable<CollectionRoute> { entry ->
+            val id = entry.toRoute<CollectionRoute>().id
+            val folders = viewModel { CollectionsViewModel(services.collections) }
+            val items = viewModel { LibraryViewModel(services.items, Filters(collectionId = id)) }
+            val platforms by services.platforms.platforms.collectAsStateWithLifecycle()
+            CollectionScreen(id, folders, items, platforms, onBack = navController::popBackStack, onOpen = { navController.navigate(ItemRoute(it)) })
         }
         composable<WelcomeRoute> { WelcomeScreen(onContinue = { navController.navigate(SignInRoute) }) }
         composable<SignInRoute> { SignInScreen(auth, onOwnServer = { navController.navigate(ServerRoute) }) }
@@ -94,9 +132,11 @@ private fun SnippleNavHost(auth: AuthViewModel, pendingLinks: PendingLinks) {
 }
 
 private fun NavHostController.reachSession(signedIn: Boolean) {
-    val onHome = currentDestination?.hasRoute<HomeRoute>() == true
+    val onHome = currentDestination?.run {
+        hasRoute<HomeRoute>() || hasRoute<ItemRoute>() || hasRoute<CollectionsRoute>() || hasRoute<CollectionRoute>()
+    } == true
     when {
-        signedIn && !onHome -> navigate(HomeRoute) { popUpTo(graph.id) { inclusive = true } }
+        signedIn && !onHome -> navigate(HomeRoute()) { popUpTo(graph.id) { inclusive = true } }
         !signedIn && onHome -> navigate(SignInRoute) { popUpTo(graph.id) { inclusive = true } }
     }
 }

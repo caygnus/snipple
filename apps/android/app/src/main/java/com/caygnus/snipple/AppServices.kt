@@ -7,11 +7,16 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.preferencesDataStore
 import com.caygnus.snipple.api.ApiClient
+import com.caygnus.snipple.ask.AskApi
 import com.caygnus.snipple.auth.AuthRepository
+import com.caygnus.snipple.collection.CollectionsApi
+import com.caygnus.snipple.find.RecentFinds
 import com.caygnus.snipple.item.ItemsApi
 import com.caygnus.snipple.link.PendingLinks
 import com.caygnus.snipple.platform.PlatformsApi
 import com.caygnus.snipple.platform.PlatformsRepository
+import com.caygnus.snipple.resurface.ResurfaceApi
+import com.caygnus.snipple.search.SearchApi
 import com.caygnus.snipple.server.ServerConnection
 import com.caygnus.snipple.server.ServerSettings
 import kotlinx.coroutines.CoroutineScope
@@ -62,6 +67,16 @@ class AppServices(private val context: Context) {
     }
 
     val items: ItemsApi by lazy { ItemsApi(api) }
+
+    val collections: CollectionsApi by lazy { CollectionsApi(api) }
+
+    val resurface: ResurfaceApi by lazy { ResurfaceApi(api) }
+
+    val search: SearchApi by lazy { SearchApi(api) }
+
+    val ask: AskApi by lazy { AskApi(api) }
+
+    val recentFinds: RecentFinds by lazy { RecentFinds(preferences) }
 
     val platforms: PlatformsRepository by lazy { PlatformsRepository(PlatformsApi(api), preferences, connection.config, scope) }
 }

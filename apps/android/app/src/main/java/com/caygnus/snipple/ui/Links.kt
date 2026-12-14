@@ -9,20 +9,18 @@ import android.os.Build
 import androidx.browser.customtabs.CustomTabsIntent
 import androidx.core.net.toUri
 import com.caygnus.snipple.R
+import com.caygnus.snipple.link.WebLink
 import com.caygnus.snipple.log.Logger
 import com.caygnus.snipple.snackbar.SnackbarKind
 import com.caygnus.snipple.snackbar.Snackbars
 
-val Uri.isWeb: Boolean get() = scheme == "http" || scheme == "https"
-
 object Links {
     fun open(context: Context, url: String) {
-        val uri = url.toUri()
-        if (!uri.isWeb) {
+        if (!WebLink.isWeb(url)) {
             Logger.w(tag = "Links") { "refused a link that is not http or https" }
             return
         }
-        if (openInApp(context, uri) || browse(context, url)) return
+        if (openInApp(context, url.toUri()) || browse(context, url)) return
         Snackbars.show(SnackbarKind.Error, R.string.link_no_app)
     }
 

@@ -39,6 +39,9 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.caygnus.snipple.R
+import com.caygnus.snipple.collection.CollectionsViewModel
+import com.caygnus.snipple.collection.ui.AddToCollectionSheet
+import com.caygnus.snipple.collection.ui.FailureToast
 import com.caygnus.snipple.item.Author
 import com.caygnus.snipple.item.Depth
 import com.caygnus.snipple.item.Filters
@@ -65,6 +68,7 @@ class LibraryActions(
     val onTranscribe: () -> Unit = {},
     val onDelete: () -> Unit = {},
     val onMove: ((List<String>) -> Unit)? = null,
+    val onFolders: () -> Unit = {},
     val onFilters: (Filters) -> Unit = {},
     val onLoadMore: () -> Unit = {},
     val onRefresh: () -> Unit = {},
@@ -74,10 +78,14 @@ class LibraryActions(
 fun LibraryScreen(
     viewModel: LibraryViewModel,
     platforms: List<PlatformInfo>,
+    folders: CollectionsViewModel,
     onOpen: (String) -> Unit,
-    onMove: ((List<String>) -> Unit)? = null,
+    onFolders: () -> Unit,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val folderState by folders.state.collectAsStateWithLifecycle()
+    var moving by remember { mutableStateOf<List<String>?>(null) }
+    FailureToast(folderState)
     LaunchedEffect(state.message) {
         val message = state.message ?: return@LaunchedEffect
         when (message) {
@@ -87,7 +95,7 @@ fun LibraryScreen(
         }
         viewModel.messageShown()
     }
-    val actions = remember(viewModel, onOpen, onMove) {
+    val actions = remember(viewModel, folders, onOpen, onFolders) {
         LibraryActions(
             onOpen = onOpen,
             onToggleSelected = viewModel::toggleSelected,
@@ -95,13 +103,23 @@ fun LibraryScreen(
             onClearSelection = viewModel::clearSelection,
             onTranscribe = viewModel::transcribeSelected,
             onDelete = viewModel::deleteSelected,
-            onMove = onMove,
+            onMove = { ids -> folders.load(); moving = ids },
+            onFolders = onFolders,
             onFilters = viewModel::setFilters,
             onLoadMore = viewModel::loadMore,
             onRefresh = viewModel::refresh,
         )
     }
     LibraryContent(state, platforms, actions)
+    moving?.let { ids ->
+        val file = { folderId: String -> moving = null; folders.addItems(folderId, ids); viewModel.clearSelection() }
+        AddToCollectionSheet(
+            state = folderState,
+            onPick = file,
+            onCreate = { name -> folders.create(name) { made -> file(made.id) } },
+            onDismiss = { moving = null },
+        )
+    }
 }
 
 @Composable
@@ -115,12 +133,10 @@ private fun LibraryContent(state: LibraryState, platforms: List<PlatformInfo>, a
         if (selecting) {
             SelectionBar(state, actions, onDelete = { confirmDelete = true })
         } else {
-            Text(
-                stringResource(R.string.library_title),
-                style = SnippleTypography.title,
-                color = colors.textPrimary,
-                modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 16.dp, bottom = 8.dp),
-            )
+            Row(Modifier.fillMaxWidth().padding(start = 24.dp, end = 16.dp, top = 16.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(R.string.library_title), style = SnippleTypography.title, color = colors.textPrimary, modifier = Modifier.weight(1f))
+                TextButton(onClick = actions.onFolders) { Text(stringResource(R.string.folders_title), color = colors.textPrimary) }
+            }
             FilterRow(state.filters, platforms, onOpenSheet = { sheet = true }, onChange = actions.onFilters)
         }
         Box(Modifier.weight(1f).fillMaxWidth()) {
@@ -221,7 +237,13 @@ private fun SelectionBar(state: LibraryState, actions: LibraryActions, onDelete:
 private fun androidx.compose.ui.graphics.Color.disabledIf(disabled: Boolean) = if (disabled) copy(alpha = 0.38f) else this
 
 @Composable
-private fun FilterRow(filters: Filters, platforms: List<PlatformInfo>, onOpenSheet: () -> Unit, onChange: (Filters) -> Unit) {
+fun FilterRow(
+    filters: Filters,
+    platforms: List<PlatformInfo>,
+    onOpenSheet: () -> Unit,
+    onChange: (Filters) -> Unit,
+    leading: @Composable () -> Unit = {},
+) {
     val waiting = stringResource(R.string.filters_waiting)
     val blocked = stringResource(R.string.filters_blocked)
     LazyRow(
@@ -229,6 +251,7 @@ private fun FilterRow(filters: Filters, platforms: List<PlatformInfo>, onOpenShe
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         modifier = Modifier.padding(bottom = 8.dp),
     ) {
+        item { leading() }
         item { Chip(stringResource(R.string.filters), selected = false, onClick = onOpenSheet) }
         items(filters.platforms.toList(), key = { "p-$it" }) { slug ->
             Chip(platforms.firstOrNull { it.slug == slug }?.name ?: slug, selected = true) { onChange(filters.copy(platforms = filters.platforms - slug)) }

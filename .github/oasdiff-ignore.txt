@@ -1,0 +1,5 @@
+GET /v1/collections added the required property `items/outcomes` to the response with the `200` status
+POST /v1/collections added the required property `outcomes` to the response with the `201` status
+PATCH /v1/collections/{id} added the required property `outcomes` to the response with the `200` status
+POST /v1/collections/{id}/publish added the required property `outcomes` to the response with the `200` status
+DELETE /v1/collections/{id}/publish added the required property `outcomes` to the response with the `200` status

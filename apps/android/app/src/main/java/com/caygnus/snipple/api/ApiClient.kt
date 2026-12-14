@@ -33,6 +33,9 @@ class ApiClient(
     suspend inline fun <reified I, reified O> patch(path: String, body: I): O =
         send(path, { target -> url(target).patch(jsonBody(body, serializer<I>())) }) { decode(it, serializer<O>()) }
 
+    suspend inline fun <reified O> deleteReturning(path: String): O =
+        send(path, { target -> url(target).delete() }) { decode(it, serializer<O>()) }
+
     suspend fun delete(path: String, query: List<Pair<String, String>> = emptyList()) =
         send(path, { target -> url(withQuery(target, query)).delete() }) { }
 

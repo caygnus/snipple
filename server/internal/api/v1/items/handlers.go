@@ -3,8 +3,11 @@ package items
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"net/http"
+	"reflect" //nolint:depguard // Huma's validator takes a reflect.Type
 
+	"github.com/danielgtaylor/huma/v2"
 	"github.com/samber/lo"
 
 	"github.com/omkar273/snipple/server/internal/api"
@@ -12,32 +15,100 @@ import (
 	v1 "github.com/omkar273/snipple/server/internal/api/v1"
 	"github.com/omkar273/snipple/server/internal/auth"
 	"github.com/omkar273/snipple/server/internal/domain/items"
+	"github.com/omkar273/snipple/server/internal/domain/ports"
+	ierr "github.com/omkar273/snipple/server/internal/errors"
 	itemsvc "github.com/omkar273/snipple/server/internal/service/items"
 )
 
 func Handlers(s *itemsvc.Saver, svc *itemsvc.Service) api.Handlers {
 	return api.Handlers{
-		CreateItem: createItem(s), ListItems: listItems(svc), GetItem: getItem(svc), UpdateItem: updateItem(svc),
+		CreateItem: createItem(s), UploadItem: uploadItem(s), ListItems: listItems(svc), GetItem: getItem(svc), UpdateItem: updateItem(svc),
 		DeleteItem: deleteItem(svc), OpenItem: openItem(svc), TranscribeItems: transcribeItems(svc),
+		BulkItems: bulkItems(svc),
 	}
 }
 
 func createItem(s *itemsvc.Saver) func(context.Context, *dto.CreateItemInput) (*dto.CreateItemOutput, error) {
 	return func(ctx context.Context, in *dto.CreateItemInput) (*dto.CreateItemOutput, error) {
-		card, res, err := s.Create(ctx, auth.UserID(ctx), itemsvc.CreateInput{
-			SavedPost: in.Body.SavedPost, Source: in.Body.Source, ThumbnailURL: in.Body.ThumbnailURL,
-			CollectionID: string(in.Body.CollectionID),
-		})
+		card, res, err := s.Create(ctx, auth.UserID(ctx), createInput(in.Body))
 		if err != nil {
 			return nil, err //nolint:wrapcheck // service errors are already classified
 		}
 
-		return &dto.CreateItemOutput{
-			Status: lo.Ternary(res.Duplicate, http.StatusOK, http.StatusCreated),
-			Body: dto.CreateItemResponse{
-				Item: v1.ItemCard(card), Duplicate: res.Duplicate, Requeued: res.Requeued, Restored: res.Restored,
-			},
-		}, nil
+		return created(card, res), nil
+	}
+}
+
+func uploadItem(s *itemsvc.Saver) func(context.Context, *dto.UploadItemInput) (*dto.UploadItemOutput, error) {
+	return func(ctx context.Context, in *dto.UploadItemInput) (*dto.UploadItemOutput, error) {
+		form := in.RawBody.Data()
+
+		defer closeParts(form)
+
+		req, err := decodeMeta(form.Meta)
+		if err != nil {
+			return nil, err
+		}
+
+		up := itemsvc.UploadInput{
+			CreateInput: createInput(req),
+			Frames: lo.FilterMap(form.Frames, func(f huma.FormFile, _ int) (itemsvc.Part, bool) {
+				return itemsvc.Part{Body: f, Size: f.Size}, f.IsSet
+			}),
+		}
+
+		if form.Audio.IsSet {
+			up.Audio = &itemsvc.Part{Body: form.Audio, Size: form.Audio.Size}
+		}
+
+		card, res, err := s.Upload(ctx, auth.UserID(ctx), up)
+		if err != nil {
+			return nil, err //nolint:wrapcheck // service errors are already classified
+		}
+
+		return created(card, res), nil
+	}
+}
+
+func closeParts(form *dto.UploadItemForm) {
+	for _, f := range append([]huma.FormFile{form.Audio}, form.Frames...) {
+		if f.IsSet {
+			_ = f.Close()
+		}
+	}
+}
+
+func decodeMeta(meta string) (dto.CreateItemRequest, error) {
+	var raw any
+
+	if err := json.Unmarshal([]byte(meta), &raw); err != nil {
+		return dto.CreateItemRequest{}, ierr.Wrap(err, ierr.CodeUnprocessable, "meta must be a JSON object")
+	}
+
+	if errs := huma.NewModelValidator().Validate(reflect.TypeFor[dto.CreateItemRequest](), raw); len(errs) > 0 {
+		return dto.CreateItemRequest{}, ierr.Wrap(errors.Join(errs...), ierr.CodeUnprocessable, "meta does not match the createItem body")
+	}
+
+	var req dto.CreateItemRequest
+	if err := json.Unmarshal([]byte(meta), &req); err != nil {
+		return dto.CreateItemRequest{}, ierr.Wrap(err, ierr.CodeUnprocessable, "meta must be a JSON object")
+	}
+
+	return req, nil
+}
+
+func createInput(req dto.CreateItemRequest) itemsvc.CreateInput {
+	return itemsvc.CreateInput{
+		SavedPost: req.SavedPost, Source: req.Source, ThumbnailURL: req.ThumbnailURL, CollectionID: string(req.CollectionID),
+	}
+}
+
+func created(card items.Card, res ports.SaveResult) *dto.CreateItemOutput {
+	return &dto.CreateItemOutput{
+		Status: lo.Ternary(res.Duplicate, http.StatusOK, http.StatusCreated),
+		Body: dto.CreateItemResponse{
+			Item: v1.ItemCard(card), Duplicate: res.Duplicate, Requeued: res.Requeued, Restored: res.Restored,
+		},
 	}
 }
 
@@ -68,28 +139,13 @@ func getItem(svc *itemsvc.Service) func(context.Context, *dto.GetItemInput) (*dt
 			return nil, err //nolint:wrapcheck // service errors are already classified
 		}
 
-		var structured *dto.Structured
-		if len(d.Structured) > 0 {
-			if err := json.Unmarshal(d.Structured, &structured); err != nil {
-				return nil, err //nolint:wrapcheck // a malformed stored column is a generic 500
-			}
+		item, err := v1.Item(d)
+		if err != nil {
+			return nil, err //nolint:wrapcheck // a malformed stored column is a generic 500
 		}
 
 		return &dto.GetItemOutput{Body: dto.ItemDetail{
-			Item: dto.Item{
-				ItemCard: v1.ItemCard(d.Card), CanonicalURL: d.CanonicalURL, Source: d.Source, ExternalID: d.ExternalID,
-				PublishedAt: d.PublishedAt, Extra: d.Extra, SummaryOriginal: d.SummaryOriginal,
-				KeyPoints: lo.Ternary(d.KeyPoints == nil, []string{}, d.KeyPoints), Language: d.Language,
-				ContentType: d.ContentType, Structured: structured, Caption: d.Caption, PageText: d.PageText,
-				Transcript: d.Transcript, OCRText: d.OCRText, Error: d.Error, CreatedAt: d.CreatedAt,
-				Collections: lo.Map(d.Folders, func(f items.Folder, _ int) dto.FolderRef {
-					return dto.FolderRef{ID: dto.FolderID(f.ID), Name: f.Name, Origin: f.Origin}
-				}),
-				Subtype: d.Subtype, SourceSummary: d.SourceSummary,
-				SourceTags: lo.Ternary(d.SourceTags == nil, []string{}, d.SourceTags), Community: d.Community,
-				SiteName: d.SiteName, EditedAt: d.EditedAt, TextPartial: d.TextPartial,
-				Card: d.Relations.Card, Quote: d.Relations.Quote, InReplyTo: d.Relations.InReplyTo,
-			},
+			Item:    item,
 			Related: cards(d.Related),
 		}}, nil
 	}
@@ -137,6 +193,26 @@ func transcribeItems(svc *itemsvc.Service) func(context.Context, *dto.Transcribe
 
 		out := &dto.TranscribeItemsOutput{}
 		out.Body.Queued, out.Body.Skipped = queued, skipped
+
+		return out, nil
+	}
+}
+
+func bulkItems(svc *itemsvc.Service) func(context.Context, *dto.BulkItemsInput) (*dto.BulkItemsOutput, error) {
+	return func(ctx context.Context, in *dto.BulkItemsInput) (*dto.BulkItemsOutput, error) {
+		res, err := svc.Bulk(ctx, auth.UserID(ctx), itemsvc.BulkInput{
+			Action:       in.Body.Action,
+			IDs:          lo.Map(in.Body.ItemIDs, func(id dto.ItemID, _ int) string { return string(id) }),
+			Days:         lo.FromPtr(in.Body.Days),
+			CollectionID: string(in.Body.CollectionID),
+		})
+		if err != nil {
+			return nil, err //nolint:wrapcheck // service errors are already classified
+		}
+
+		out := &dto.BulkItemsOutput{}
+		out.Body.Done = res.Done
+		out.Body.ReminderIDs = lo.Map(res.ReminderIDs, func(id string, _ int) dto.ReminderID { return dto.ReminderID(id) })
 
 		return out, nil
 	}

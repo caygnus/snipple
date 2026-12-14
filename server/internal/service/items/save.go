@@ -66,11 +66,15 @@ func (s *Saver) SaveURL(ctx context.Context, userID uuid.UUID, r ports.SaveReque
 }
 
 func (s *Saver) Create(ctx context.Context, userID uuid.UUID, req CreateInput) (domain.Card, ports.SaveResult, error) {
+	return s.create(ctx, userID, saveInput{CreateInput: req})
+}
+
+func (s *Saver) create(ctx context.Context, userID uuid.UUID, in saveInput) (domain.Card, ports.SaveResult, error) {
 	if !s.limiter.allow(userID) {
 		return domain.Card{}, ports.SaveResult{}, ierr.New(ierr.CodeRateLimited, "too many saves, try again in a minute")
 	}
 
-	res, err := s.save(ctx, userID, saveInput{CreateInput: req})
+	res, err := s.save(ctx, userID, in)
 	if err != nil {
 		return domain.Card{}, ports.SaveResult{}, err
 	}

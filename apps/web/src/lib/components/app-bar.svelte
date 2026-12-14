@@ -1,13 +1,14 @@
 <script lang="ts">
   import { goto } from "$app/navigation";
+  import { base } from "#lib/base.ts";
   import { page } from "$app/state";
   import { Button } from "@snipple/ui";
   import { signOut } from "#lib/sign-out.ts";
 
   const links = [
-    { href: "/", label: "Search" },
-    { href: "/import", label: "Import" },
-    { href: "/settings", label: "Settings" },
+    { href: `${base}/`, label: "Search" },
+    { href: `${base}/import`, label: "Import" },
+    { href: `${base}/settings`, label: "Settings" },
   ];
 
   let busy = $state(false);
@@ -16,7 +17,7 @@
     busy = true;
     try {
       await signOut();
-      await goto("/sign-in");
+      await goto(`${base}/sign-in`);
     } finally {
       busy = false;
     }

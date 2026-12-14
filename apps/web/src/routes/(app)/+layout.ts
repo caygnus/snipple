@@ -1,4 +1,5 @@
 import type { LayoutLoad } from "./$types";
+import { base } from "#lib/base.ts";
 import { redirect } from "@sveltejs/kit";
 import { loadRuntime } from "#lib/runtime.ts";
 
@@ -8,7 +9,7 @@ export const load: LayoutLoad = async ({ url }) => {
   if (!data.session)
     redirect(
       307,
-      `/sign-in?next=${encodeURIComponent(url.pathname + url.search)}`,
+      `${base}/sign-in?next=${encodeURIComponent(url.pathname + url.search)}`,
     );
   return { rt };
 };
