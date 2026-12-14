@@ -20,6 +20,8 @@ var (
 	ErrUnknownMode = errors.New("unknown mode")
 )
 
+const unsetPlaceholder = "__FILL_ME__"
+
 //go:embed config.yaml
 var defaults []byte
 
@@ -195,8 +197,25 @@ func New() (*Configuration, error) {
 	return &cfg, nil
 }
 
+func isUnset(s string) bool {
+	s = strings.TrimSpace(s)
+
+	return s == "" || s == unsetPlaceholder
+}
+
+func placeholderHook() mapstructure.DecodeHookFunc { //nolint:ireturn // mapstructure returns its hook as an interface
+	return mapstructure.DecodeHookFuncType(func(_, _ reflect.Type, data any) (any, error) {
+		if s, ok := data.(string); ok && isUnset(s) {
+			return "", nil
+		}
+
+		return data, nil
+	})
+}
+
 func decodeHook() mapstructure.DecodeHookFunc { //nolint:ireturn // mapstructure returns its hook as an interface
 	return mapstructure.ComposeDecodeHookFunc(
+		placeholderHook(),
 		mapstructure.StringToTimeDurationHookFunc(),
 		mapstructure.StringToSliceHookFunc(","),
 		mapstructure.TextUnmarshallerHookFunc(),
