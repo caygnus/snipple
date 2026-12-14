@@ -78,8 +78,8 @@ The [export guide for every app](/blog/export-your-saved-posts) covers the
 others, including
 [Instagram saved posts and collections](/blog/export-instagram-saved-posts).
 
-Snipple can bring in this file as your old saves, and it never asks for your
-TikTok password. The [FAQ](/docs/faq) lists the apps it works with.
+Importing this file as your old saves is coming to Snipple, and it will never
+ask for your TikTok password. The [FAQ](/docs/faq) lists the apps it works with.
 
 ## What this is based on
 

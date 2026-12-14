@@ -92,10 +92,10 @@ see [how to export your TikTok Favorites](/blog/export-tiktok-favorites).
 
 ## Where Snipple fits
 
-Snipple can bring in your TikTok data file, and it never asks for your TikTok
-password. When you share a TikTok to it, it listens to the video and keeps what
-was said, so later you can type the line you remember and see when it was said.
-More in [the FAQ](/docs/faq).
+Importing your TikTok data file is coming to Snipple, and it will never ask for
+your TikTok password. When you share a TikTok to it, it listens to the video and
+keeps what was said, so later you can type the line you remember and see when it
+was said. More in [the FAQ](/docs/faq).
 
 ## What this is based on
 

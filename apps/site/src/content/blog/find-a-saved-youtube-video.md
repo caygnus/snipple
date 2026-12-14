@@ -110,10 +110,10 @@ date-first approach.
 
 ## Where Snipple fits
 
-Snipple can bring in your YouTube export, and it never asks for your Google
-password. When you share a video to it, it listens and keeps what was said, so
-later you type the line you remember and it shows the line and when it was said.
-More in [the FAQ](/docs/faq).
+Importing your YouTube export is coming to Snipple, and it will never ask for
+your Google password. When you share a video to it, it listens and keeps what
+was said, so later you type the line you remember and it shows the line and when
+it was said. More in [the FAQ](/docs/faq).
 
 ## What this is based on
 

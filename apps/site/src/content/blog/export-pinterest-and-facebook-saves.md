@@ -68,10 +68,10 @@ If your file comes back empty, see
 
 ## Where Snipple fits
 
-Snipple brings in old saves from the exports Instagram, TikTok, YouTube and
-LinkedIn give you, not from these two. For anything new, it works with any app
-you can share a link from, and it never asks for your password. The
-[FAQ](/docs/faq) has more.
+Import is coming to Snipple for the exports Instagram, TikTok, YouTube and
+LinkedIn give you, not for these two. For anything new, you can share a link
+from any app, and Snipple never asks for your password. The [FAQ](/docs/faq) has
+more.
 
 ## What this is based on
 

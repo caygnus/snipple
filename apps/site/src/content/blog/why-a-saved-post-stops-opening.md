@@ -97,9 +97,9 @@ None of this needs a special app:
 ## Where Snipple fits
 
 Snipple listens to a video when you share its link and keeps what was said, so
-the text and transcript stay even if the original post is deleted. If Instagram
-hides a post, it still keeps the link, any caption from your export and your own
-note.
+the text and transcript stay even if the original post is deleted. Snipple is
+being built so that when Instagram hides a post, it keeps the link, any caption
+from your export and your own note.
 [What Snipple can and can't read from a post](/blog/what-snipple-can-and-cant-read-from-a-post)
 has the details, and the [FAQ](/docs/faq) answers the rest. For how other apps
 handle old saves, see

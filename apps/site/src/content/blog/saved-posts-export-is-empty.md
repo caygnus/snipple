@@ -98,8 +98,9 @@ The [YouTube export guide](/blog/export-youtube-watch-later) lists the files.
 The [export guide for every platform](/blog/export-your-saved-posts) has where
 to ask, what format to pick and how long each one takes.
 
-Snipple brings in old saves from Instagram, TikTok, YouTube and LinkedIn
-exports, and never asks for your password. The [FAQ](/docs/faq) has the details.
+Import from Instagram, TikTok, YouTube and LinkedIn exports is coming to
+Snipple, and it will never ask for your password. The [FAQ](/docs/faq) has the
+details.
 
 ## What this is based on
 

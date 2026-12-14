@@ -91,9 +91,9 @@ what's inside either file.
 If you remember what was said in a video but not who posted it or when, start
 with [how to find a reel you saved](/blog/find-a-reel-you-saved) instead.
 
-Snipple can bring in your old saves from the Instagram, TikTok, YouTube and
-LinkedIn exports above. It starts from these files and never asks for your
-password. The [FAQ](/docs/faq) lists the apps it works with.
+Snipple is adding import for the Instagram, TikTok, YouTube and LinkedIn exports
+above. It will start from these files and never ask for your password. The
+[FAQ](/docs/faq) lists the apps it works with.
 
 ## What this is based on
 

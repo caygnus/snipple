@@ -1,8 +1,8 @@
 ---
 title: Why we use your data export, not your password
 description:
-  Why Snipple brings in old saves from each app's own data export instead of
-  logging in as you, and what that choice costs you.
+  Why Snipple is built to bring in old saves from each app's own data export
+  instead of logging in as you, and what that choice costs you.
 date: 2026-12-14
 updated: 2026-12-14
 cluster: privacy
@@ -62,9 +62,9 @@ The export is safer, not better in every way. Here is what you give up:
   found nothing in new exports; one open-source project's bug report says it
   "fails on the new export format".
 
-So the file is a starting point, not the finished thing. Snipple fetches what it
-can afterwards. For posts it can't reach, it keeps the link, any caption from
-your export and your own note.
+So the file is a starting point, not the finished thing. Snipple is being built
+to fetch what it can afterwards, and for posts it can't reach, to keep the link,
+any caption from your export and your own note.
 
 ## Where the other route is better
 
@@ -75,9 +75,9 @@ To be fair to the tools that log in or read your pages:
   only the link (its own claim).
 - Readwise Reader brings in X bookmarks through X's own sign-in, which is not
   the same as handing over your password.
-- Snipple has its own browser extension for this: if a post is behind a login,
-  you can open it yourself and save it, and the extension reads what the page
-  shows.
+- Snipple is building its own browser extension for this: if a post is behind a
+  login, you will be able to open it yourself and save it, and the extension
+  will read what the page shows.
 
 ## We can't lock you in
 
@@ -100,8 +100,8 @@ saves, run it yourself. The [self-host guide](/docs/self-host) has the steps.
 ## Where Snipple fits
 
 Snipple listens to a video when you share its link and keeps what was said, and
-it brings in old saves from the exports Instagram, TikTok, YouTube and LinkedIn
-give you. The [FAQ](/docs/faq) answers the rest.
+it is adding import for the exports Instagram, TikTok, YouTube and LinkedIn give
+you. The [FAQ](/docs/faq) answers the rest.
 
 The Snipple team
 

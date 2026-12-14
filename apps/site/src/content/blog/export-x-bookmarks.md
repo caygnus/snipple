@@ -79,9 +79,9 @@ closest case: a file exists, but it holds less than you'd hope.
 
 ## Where Snipple fits
 
-Snipple doesn't read X archives. You can share an X post to Snipple from the X
-app like any other link, and if it's a video, Snipple listens to it and keeps
-what was said. It never asks for your X password; the [FAQ](/docs/faq) has more.
+Snipple doesn't read X archives. You can share an X post to Snipple like any
+other link, and if it's a video, Snipple listens to it and keeps what was said.
+It never asks for your X password; the [FAQ](/docs/faq) has more.
 
 ## What this is based on
 
