@@ -4,6 +4,7 @@ import android.content.Intent
 import android.os.Build
 import android.provider.Settings
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -25,18 +26,27 @@ import com.caygnus.snipple.settings.ui.SettingsScreen
 import com.caygnus.snipple.snackbar.SnackbarKind
 import com.caygnus.snipple.snackbar.Snackbars
 import com.caygnus.snipple.ui.Clipboard
+import com.caygnus.snipple.ui.Links
 import kotlinx.coroutines.launch
 import java.io.IOException
 
 @Composable
-fun SettingsRoute(services: AppServices, onDigest: () -> Unit, onReminders: () -> Unit, onImport: () -> Unit, onServer: () -> Unit) {
+fun SettingsRoute(services: AppServices, onDigest: () -> Unit, onReminders: () -> Unit, onImport: () -> Unit, onServer: () -> Unit, onDeleteAccount: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val viewModel = viewModel { SettingsViewModel(services.me, services.connection.config) }
+    val viewModel = viewModel { SettingsViewModel(services.me, services.telegram, services.billing, services.connection.config) }
     val state by viewModel.state.collectAsStateWithLifecycle()
     val serverUrl by produceState("") { value = services.connection.savedUrl().orEmpty() }
     var notificationsOn by remember { mutableStateOf(NotificationManagerCompat.from(context).areNotificationsEnabled()) }
     var asking by remember { mutableStateOf(false) }
+    LaunchedEffect(viewModel) {
+        viewModel.effects.collect { effect ->
+            when (effect) {
+                is SettingsEffect.OpenUrl -> if (!Links.browse(context, effect.url)) Snackbars.show(SnackbarKind.Error, R.string.page_refused)
+                is SettingsEffect.OpenLink -> Links.open(context, effect.url)
+            }
+        }
+    }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         viewModel.load()
         notificationsOn = NotificationManagerCompat.from(context).areNotificationsEnabled()
@@ -47,7 +57,7 @@ fun SettingsRoute(services: AppServices, onDigest: () -> Unit, onReminders: () -
         )
     }
     SettingsScreen(
-        state, notificationsOn, serverUrl,
+        state, notificationsOn, serverUrl, services.me,
         SettingsActions(
             retry = viewModel::load,
             setDigestEnabled = { viewModel.setDigest(enabled = it) },
@@ -73,6 +83,12 @@ fun SettingsRoute(services: AppServices, onDigest: () -> Unit, onReminders: () -
             setAutoFile = viewModel::setAutoFile,
             changeServer = onServer,
             signOut = { scope.launch { services.auth.signOut() } },
+            pageRefusedShown = viewModel::pageRefusedShown,
+            upgrade = viewModel::upgrade,
+            managePlan = viewModel::managePlan,
+            linkTelegram = viewModel::linkTelegram,
+            unlinkTelegram = viewModel::unlinkTelegram,
+            deleteAccount = onDeleteAccount,
         ),
     )
     if (asking) {

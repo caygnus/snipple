@@ -71,7 +71,10 @@ import com.caygnus.snipple.resurface.RemindersRoute
 import com.caygnus.snipple.resurface.RemindersViewModel
 import com.caygnus.snipple.resurface.ui.DigestScreen
 import com.caygnus.snipple.resurface.ui.RemindersScreen
+import com.caygnus.snipple.settings.AccountViewModel
+import com.caygnus.snipple.settings.DeleteAccountRoute
 import com.caygnus.snipple.settings.SettingsRoute
+import com.caygnus.snipple.settings.ui.DeleteAccountScreen
 import com.caygnus.snipple.share.DemoRoute
 import com.caygnus.snipple.share.FirstRunStep
 import com.caygnus.snipple.share.PinRoute
@@ -203,6 +206,7 @@ private fun SnippleNavHost(auth: AuthViewModel, services: AppServices) {
                         onReminders = { navController.navigate(RemindersRoute) },
                         onImport = { navController.navigate(ImportRoute) },
                         onServer = { navController.navigate(ServerRoute) },
+                        onDeleteAccount = { navController.navigate(DeleteAccountRoute) },
                     )
                 },
             )
@@ -253,6 +257,10 @@ private fun SnippleNavHost(auth: AuthViewModel, services: AppServices) {
                 onUpgrade = { navController.navigate(HomeRoute(tab = HomeTab.YOU)) },
             )
         }
+        composable<DeleteAccountRoute> {
+            val account = viewModel { AccountViewModel(services.me, services.auth, services.push::forget) }
+            DeleteAccountScreen(account, services.me, onBack = navController::popBackStack)
+        }
         composable<RemindersRoute> {
             val reminders = viewModel { RemindersViewModel(services.resurface) }
             val platforms by services.platforms.platforms.collectAsStateWithLifecycle()
@@ -302,7 +310,7 @@ private fun SnippleNavHost(auth: AuthViewModel, services: AppServices) {
 private fun NavHostController.reachSession(signedIn: Boolean) {
     val onHome = currentDestination?.run {
         hasRoute<HomeRoute>() || hasRoute<ItemRoute>() || hasRoute<CleanupRoute>() || hasRoute<ImportRoute>() || hasRoute<CollectionsRoute>() || hasRoute<CollectionRoute>() ||
-            hasRoute<OutcomeRoute>() || hasRoute<RemindersRoute>() || hasRoute<DigestRoute>() || hasRoute<StartRoute>() || hasRoute<DemoRoute>() || hasRoute<PinRoute>() || hasRoute<ServerRoute>()
+            hasRoute<OutcomeRoute>() || hasRoute<RemindersRoute>() || hasRoute<DigestRoute>() || hasRoute<StartRoute>() || hasRoute<DemoRoute>() || hasRoute<PinRoute>() || hasRoute<ServerRoute>() || hasRoute<DeleteAccountRoute>()
     } == true
     when {
         signedIn && !onHome -> navigate(HomeRoute()) { popUpTo(graph.id) { inclusive = true } }
