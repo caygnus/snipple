@@ -4,12 +4,21 @@ Direction (2026-12-12): **social memory**. Save posts from social media, keep a 
 
 Decision order: features, then clients, then tech stack, then data and AI, then deployment, then launch.
 
+## Platform-agnostic by design
+
+Snipple is not an Instagram tool. It is one place for anything you save from any app. The named platforms (Instagram, TikTok, YouTube, LinkedIn, X, Reddit) are the ones with their own adapters and export importers today; they are examples, not the scope.
+
+- **Any link works.** A link from an app without an adapter is saved as a web page (a generic adapter), then read, searched and reminded about like any other save.
+- **No platform is special.** The database, search, clients and API know one post shape (`SavedPost`); a platform is only a label on it (`docs/architecture.md`, "Platform-neutral data layer").
+- **A new platform is an adapter, not a rewrite.** Adding one needs no migration and no client release, and anyone can write a transformer in any language.
+- **Copy follows the same rule.** Examples in the product, store listing and site name several platforms, never only one. "Reel" is a figure of speech for a saved post.
+
 ## 1. Features chosen for v1
 
 | Job | Feature | Status |
 |---|---|---|
 | Capture | Forward to Telegram | done |
-| Capture | Import existing saves from official exports (Instagram, TikTok, YouTube, LinkedIn); no logins or cookies | |
+| Capture | Save a link from any app or web page; import existing saves from official exports (today Instagram, TikTok, YouTube, LinkedIn, more as adapters are added); no logins or cookies | |
 | Capture | Android share-sheet app | |
 | Capture | Offline share queue, and "why I saved this" chips on the share screen (decision 48) | |
 | Capture | Browser extension | |
@@ -83,7 +92,7 @@ Evidence: `docs/research/consumer-positioning.md`, `docs/research/consumer-growt
 
 - **Audience:** everyday people who save reels and posts and never find them again. Not developers; open source is a trust footnote, not the pitch.
 - **Promise:** no effort to save, find it by describing it, and it comes back when it matters.
-- **Headline draft:** "Find that reel. Even if you only half remember it." Subtitle names the platforms: "Save reels, TikToks, YouTube and posts, and search what they said."
+- **Headline:** "Remember what they said? That's enough to find it." (the README's, platform-neutral; `docs/brand/strategy.md` has the position). The earlier draft, "Find that reel. Even if you only half remember it.", led with Instagram and is set aside. Copy names several platforms side by side and says "every app you save from"; it never implies one.
 - **Hooks to test:** "Your Saved tab is a graveyard." "Find that reel by describing it."
 - **Avoid:** "second brain", "knowledge base", "semantic search", AI-first wording, and downloader wording (wrong intent and Play policy risk).
 - **First run:** value immediately: import your Instagram/TikTok saves, or share one post; never an empty library.
