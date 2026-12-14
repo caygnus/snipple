@@ -74,7 +74,7 @@ func ServiceModule() fx.Option { //nolint:ireturn // fx modules are only availab
 		asksvc.New,
 		func(s *items.Saver) ports.ItemSaver { return s },
 		fx.Annotate(telegram.NewSender, fx.As(fx.Self()), fx.As(new(ports.TelegramSender))),
-		provideMCPConfig,
+		MCPConfig,
 		mcptools.NewTools,
 		billing.NewAccount,
 		func(s *billing.Service) ports.BillingAccount { return s },
@@ -115,7 +115,7 @@ func provideHandlers(
 
 var errNotUserToken = errors.New("not a user token")
 
-func provideMCPConfig(cfg *config.Configuration) mcpgw.Config {
+func MCPConfig(cfg *config.Configuration) mcpgw.Config {
 	return mcpgw.Config{
 		ResourceURL:          cfg.Server.PublicURL + "/mcp",
 		AuthorizationServers: []string{cfg.Supabase.URL + "/auth/v1"},
