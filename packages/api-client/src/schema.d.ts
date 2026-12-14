@@ -294,7 +294,7 @@ export interface paths {
         put?: never;
         /**
          * Upload an export
-         * @description Errors: 413, 415 `unsupported_file`, 422 `unrecognised_export`, 429 `too_many_imports`.
+         * @description Errors: 413 `file_too_large`, 415 `unsupported_file`, 422 `unrecognised_export`, 429 `too_many_imports`.
          */
         post: operations["createImport"];
         delete?: never;
