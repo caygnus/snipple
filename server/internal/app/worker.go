@@ -70,6 +70,8 @@ type runParams struct {
 }
 
 func runWorker(p runParams) {
+	var cancelRun context.CancelFunc
+
 	p.Lifecycle.Append(fx.Hook{
 		OnStart: func(ctx context.Context) error {
 			for _, b := range p.Background {
@@ -84,12 +86,23 @@ func runWorker(p runParams) {
 				return nil
 			}
 
-			return p.Client.Start(ctx) //nolint:wrapcheck // River names the failure
+			runCtx, cancel := context.WithCancel(context.WithoutCancel(ctx))
+			cancelRun = cancel
+
+			if err := p.Client.Start(runCtx); err != nil {
+				cancel()
+
+				return err //nolint:wrapcheck // River names the failure
+			}
+
+			return nil
 		},
 		OnStop: func(ctx context.Context) error {
 			if len(p.Workers) == 0 {
 				return nil
 			}
+
+			defer cancelRun()
 
 			stopCtx, cancel := context.WithTimeout(ctx, gracefulStop)
 			defer cancel()
