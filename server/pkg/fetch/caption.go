@@ -17,7 +17,7 @@ const maxCaptionBytes = 2 << 20
 var captionTag = regexp.MustCompile(`<[^>]*>`)
 
 func fetchCaption(ctx context.Context, hc *http.Client, rawURL string) (string, error) {
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, rawURL, http.NoBody)
+	req, err := guardedGet(ctx, rawURL)
 	if err != nil {
 		return "", fmt.Errorf("fetch caption: %w", err)
 	}

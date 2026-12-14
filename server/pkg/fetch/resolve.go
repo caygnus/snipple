@@ -13,7 +13,7 @@ func resolve(ctx context.Context, hc *http.Client, res Resolver, rawURL string) 
 	cur := rawURL
 
 	for range maxRedirects {
-		req, err := http.NewRequestWithContext(ctx, http.MethodGet, cur, http.NoBody)
+		req, err := guardedGet(ctx, cur)
 		if err != nil {
 			return "", fmt.Errorf("resolve: %w", err)
 		}

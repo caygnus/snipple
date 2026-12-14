@@ -4,6 +4,7 @@ import (
 	"crypto/rand"
 	"encoding/hex"
 	"net/http"
+	"strings"
 	"time"
 
 	"go.uber.org/zap"
@@ -31,7 +32,7 @@ func RequestLog(logger *zap.Logger) func(http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			start := time.Now()
 
-			id := r.Header.Get(requestIDHeader)
+			id := strings.NewReplacer("\n", "", "\r", "").Replace(r.Header.Get(requestIDHeader))
 			if id == "" {
 				id = newRequestID()
 			}
