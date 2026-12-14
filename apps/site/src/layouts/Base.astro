@@ -2,6 +2,7 @@
 import "../styles/site.css";
 import Footer from "../components/Footer.astro";
 import Header from "../components/Header.astro";
+import Live from "../components/Live.astro";
 import Motion from "../components/Motion.astro";
 import { links } from "../links";
 
@@ -109,6 +110,7 @@ const fullTitle = title ? `${title} · Snipple` : "Snipple: find what you saved"
         syncMotion();
       }
     </script>
+    <Live />
     <Motion />
   </body>
 </html>

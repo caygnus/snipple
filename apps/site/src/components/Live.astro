@@ -1,0 +1,8 @@
+<script>
+  const watched = document.querySelectorAll(".hero-demo, .steps, .strip, .ai-diagram, .ai-flow, .btn.play");
+  const io = new IntersectionObserver((entries) => {
+    document.documentElement.classList.add("live-js");
+    for (const entry of entries) entry.target.classList.toggle("live", entry.isIntersecting);
+  });
+  for (const el of watched) io.observe(el);
+</script>

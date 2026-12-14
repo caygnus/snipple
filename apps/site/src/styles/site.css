@@ -913,7 +913,9 @@ html[data-js] .theme-toggle .tt-thumb {
   height: 3px;
   border-radius: 2px;
   background: var(--color-text-primary);
-  width: 0;
+  width: 100%;
+  transform: scaleX(0);
+  transform-origin: left;
 }
 
 .panel {
@@ -1112,6 +1114,7 @@ html[data-js] .theme-toggle .tt-thumb {
 
 .grow {
   width: 62%;
+  transform-origin: left;
   height: 8px;
   border-radius: 4px;
   background: var(--color-text-primary);
@@ -1776,7 +1779,7 @@ a.drow:hover .dt {
 }
 @keyframes grow {
   from {
-    width: 0;
+    transform: scaleX(0);
   }
 }
 @keyframes float {
@@ -1858,14 +1861,14 @@ a.drow:hover .dt {
 }
 @keyframes fill {
   0% {
-    width: 0;
+    transform: scaleX(0);
   }
   33.3% {
-    width: 100%;
+    transform: scaleX(1);
   }
   33.4%,
   100% {
-    width: 0;
+    transform: scaleX(0);
   }
 }
 
@@ -1921,15 +1924,15 @@ a.drow:hover .dt {
 }
 
 .l1,
-.l1 * {
+.l1 :is(.pp, .pp2, .pp3, .mk2, .fill, .ty, .qc) {
   animation-delay: calc(var(--d, 15s) * -0.2);
 }
 .l2,
-.l2 * {
+.l2 :is(.pp, .pp2, .pp3, .mk2, .fill, .ty, .qc) {
   animation-delay: calc(var(--d, 15s) * -0.8667);
 }
 .l3,
-.l3 * {
+.l3 :is(.pp, .pp2, .pp3, .mk2, .fill, .ty, .qc) {
   animation-delay: calc(var(--d, 15s) * -0.5333);
 }
 
@@ -2785,13 +2788,17 @@ html[data-js] .motion-toggle {
   animation: wire 2.4s var(--ease) infinite;
 }
 
+.ai-wire {
+  container-type: inline-size;
+}
+
 .ai-wire + .ai-node + .ai-wire i {
   animation-delay: 1.2s;
 }
 
 @keyframes wire {
   0% {
-    left: 0;
+    transform: translateX(0);
     opacity: 0;
   }
   15%,
@@ -2799,7 +2806,7 @@ html[data-js] .motion-toggle {
     opacity: 1;
   }
   100% {
-    left: calc(100% - 8px);
+    transform: translateX(calc(100cqw - 8px));
     opacity: 0;
   }
 }
@@ -3648,12 +3655,6 @@ html[data-js] .motion-toggle {
 .steps.scrolly .lay.on {
   opacity: 1;
   translate: 0 0;
-}
-
-.steps.scrolly .fill {
-  width: 100%;
-  transform: scaleX(0);
-  transform-origin: left;
 }
 
 .steps.scrolly .step {
@@ -4884,4 +4885,34 @@ a.doc-link:hover .doc-arrow {
   .wl .wl-form .btn {
     height: 48px;
   }
+}
+
+/* infinite loops run only while their section is on screen: Live.astro sets .live from an IntersectionObserver */
+:where(.live-js)
+  :where(.hero-demo, .steps, .strip, .ai-diagram, .ai-flow, .btn.play):not(
+    .live
+  ) {
+  --ps: paused;
+}
+
+.lay,
+.pp,
+.pp2,
+.pp3,
+.mk2,
+.fill,
+.ty,
+.ph-more .qc,
+.eq i,
+.wave i,
+.strip-track,
+.ai-wire i,
+.ai-caret,
+.ai-dots i,
+.btn.play::after {
+  animation-play-state: var(--ps, running);
+}
+
+.save-card {
+  animation-play-state: running, var(--ps, running);
 }
