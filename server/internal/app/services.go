@@ -91,6 +91,7 @@ func ServiceModule() fx.Option { //nolint:ireturn // fx modules are only availab
 		importssvc.New,
 		telegram.NewLinker,
 		telegram.NewHandler,
+		telegram.NewPoller,
 
 		provideHandlers,
 		provideRoutes,
@@ -155,4 +156,4 @@ func providePeriodic() []*river.PeriodicJob {
 	return slices.Concat([]*river.PeriodicJob{ops.PeriodicJob(), resurfacesvc.DigestPeriodicJob()}, billing.PeriodicJobs(), importssvc.PeriodicJobs(), fetcher.PeriodicJobs())
 }
 
-func provideBackground() []Background { return nil }
+func provideBackground(p *telegram.Poller) []Background { return []Background{p} }
