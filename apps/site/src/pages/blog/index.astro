@@ -19,7 +19,9 @@ const mins = (body?: string) => Math.max(1, Math.round((body ?? "").split(/\s+/)
     {latest && (
       <a class="card rise post-feat" href={`/blog/${latest.id}`}>
         <div class="post-cover" aria-hidden="true">
-          <span class="post-q">Saved <span class="mk">isn't</span> the same as found</span>
+          <span class="post-q">
+            {latest.id === "welcome" ? (<>Saved <span class="mk">isn't</span> the same as found</>) : latest.data.title}
+          </span>
           <span class="post-dots"></span>
         </div>
         <div class="post-body">
