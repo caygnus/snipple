@@ -53,6 +53,12 @@ import com.caygnus.snipple.item.LibraryViewModel
 import com.caygnus.snipple.item.ui.ItemScreen
 import com.caygnus.snipple.link.LinkIntent
 import com.caygnus.snipple.link.LinkTarget
+import com.caygnus.snipple.resurface.DigestRoute
+import com.caygnus.snipple.resurface.DigestViewModel
+import com.caygnus.snipple.resurface.RemindersRoute
+import com.caygnus.snipple.resurface.RemindersViewModel
+import com.caygnus.snipple.resurface.ui.DigestScreen
+import com.caygnus.snipple.resurface.ui.RemindersScreen
 import com.caygnus.snipple.ui.theme.SnippleTheme
 
 class MainActivity : ComponentActivity() {
@@ -144,6 +150,16 @@ private fun SnippleNavHost(auth: AuthViewModel, services: AppServices) {
                 onUpgrade = { navController.navigate(HomeRoute(tab = HomeTab.YOU)) },
             )
         }
+        composable<RemindersRoute> {
+            val reminders = viewModel { RemindersViewModel(services.resurface) }
+            val platforms by services.platforms.platforms.collectAsStateWithLifecycle()
+            RemindersScreen(reminders, platforms, onBack = navController::popBackStack, onOpen = { navController.navigate(ItemRoute(it)) })
+        }
+        composable<DigestRoute> { entry ->
+            val digest = viewModel { DigestViewModel(entry.toRoute<DigestRoute>().id, services.resurface) }
+            val platforms by services.platforms.platforms.collectAsStateWithLifecycle()
+            DigestScreen(digest, platforms, onBack = navController::popBackStack, onOpen = { navController.navigate(ItemRoute(it)) })
+        }
         composable<WelcomeRoute> { WelcomeScreen(onContinue = { navController.navigate(SignInRoute) }) }
         composable<SignInRoute> { SignInScreen(auth, onOwnServer = { navController.navigate(ServerRoute) }) }
         composable<ServerRoute> {
@@ -154,7 +170,8 @@ private fun SnippleNavHost(auth: AuthViewModel, services: AppServices) {
 
 private fun NavHostController.reachSession(signedIn: Boolean) {
     val onHome = currentDestination?.run {
-        hasRoute<HomeRoute>() || hasRoute<ItemRoute>() || hasRoute<CollectionsRoute>() || hasRoute<CollectionRoute>() || hasRoute<OutcomeRoute>()
+        hasRoute<HomeRoute>() || hasRoute<ItemRoute>() || hasRoute<CollectionsRoute>() || hasRoute<CollectionRoute>() || hasRoute<OutcomeRoute>() ||
+            hasRoute<RemindersRoute>() || hasRoute<DigestRoute>()
     } == true
     when {
         signedIn && !onHome -> navigate(HomeRoute()) { popUpTo(graph.id) { inclusive = true } }
