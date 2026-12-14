@@ -26,6 +26,9 @@ import com.caygnus.snipple.resurface.ResurfaceApi
 import com.caygnus.snipple.search.SearchApi
 import com.caygnus.snipple.server.ServerConnection
 import com.caygnus.snipple.server.ServerSettings
+import com.caygnus.snipple.share.FirstRun
+import com.caygnus.snipple.share.PendingShare
+import com.caygnus.snipple.share.ShareSaver
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -74,6 +77,12 @@ class AppServices(private val context: Context) {
     }
 
     val items: ItemsApi by lazy { ItemsApi(api) }
+
+    val pendingShare: PendingShare by lazy { PendingShare(preferences) }
+
+    val firstRun: FirstRun by lazy { FirstRun(preferences) }
+
+    val shareSaver: ShareSaver by lazy { ShareSaver(items, auth::accessToken, pendingShare, firstRun::saved) }
 
     val cleanupOffer: CleanupOffer by lazy { CleanupOffer(items, preferences) }
 

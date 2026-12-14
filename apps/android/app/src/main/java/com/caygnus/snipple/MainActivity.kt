@@ -13,6 +13,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.Lifecycle
@@ -63,13 +64,25 @@ import com.caygnus.snipple.item.LibraryViewModel
 import com.caygnus.snipple.item.ui.ItemScreen
 import com.caygnus.snipple.link.LinkIntent
 import com.caygnus.snipple.link.LinkTarget
+import com.caygnus.snipple.push.ui.NotificationPermission
 import com.caygnus.snipple.resurface.DigestRoute
 import com.caygnus.snipple.resurface.DigestViewModel
 import com.caygnus.snipple.resurface.RemindersRoute
 import com.caygnus.snipple.resurface.RemindersViewModel
 import com.caygnus.snipple.resurface.ui.DigestScreen
 import com.caygnus.snipple.resurface.ui.RemindersScreen
+import com.caygnus.snipple.share.DemoRoute
+import com.caygnus.snipple.share.FirstRunStep
+import com.caygnus.snipple.share.PinRoute
+import com.caygnus.snipple.share.ShareState
+import com.caygnus.snipple.share.StartRoute
+import com.caygnus.snipple.share.ui.DemoScreen
+import com.caygnus.snipple.share.ui.PinScreen
+import com.caygnus.snipple.share.ui.StartScreen
+import com.caygnus.snipple.snackbar.SnackbarKind
+import com.caygnus.snipple.snackbar.Snackbars
 import com.caygnus.snipple.ui.theme.SnippleTheme
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
@@ -87,7 +100,12 @@ class MainActivity : ComponentActivity() {
         if (savedInstanceState == null) handle(intent)
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
-                services.auth.signedIn.collect { if (it) services.push.signedIn() }
+                services.auth.signedIn.collect {
+                    if (it) {
+                        services.push.signedIn()
+                        reportPendingShare(services.shareSaver.savePending())
+                    }
+                }
             }
         }
         setContent {
@@ -103,6 +121,16 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         handle(intent)
+    }
+
+    private fun reportPendingShare(state: ShareState?) {
+        when (state) {
+            null, ShareState.Saving, ShareState.SignedOut -> Unit
+            is ShareState.Saved -> Snackbars.show(SnackbarKind.Success, R.string.share_saved)
+            ShareState.NoLink, ShareState.TooLong, is ShareState.Failed ->
+                Snackbars.show(SnackbarKind.Error, if (state is ShareState.Failed && state.retrying) R.string.share_failed else R.string.share_bad_link)
+            ShareState.RateLimited -> Snackbars.show(SnackbarKind.Error, R.string.share_failed)
+        }
     }
 
     private fun handle(intent: Intent) {
@@ -123,9 +151,22 @@ private fun SnippleNavHost(auth: AuthViewModel, services: AppServices) {
                 when (val target = link.target) {
                     is LinkTarget.Item -> navController.navigate(ItemRoute(target.id))
                     is LinkTarget.Digest -> navController.navigate(DigestRoute(target.id))
+                    LinkTarget.Plan -> navController.navigate(HomeRoute(tab = HomeTab.YOU))
                     LinkTarget.Home, LinkTarget.Auth -> Unit
                 }
                 services.pendingLinks.taken(link)
+            }
+        }
+    }
+    val scope = rememberCoroutineScope()
+    LaunchedEffect(phase) {
+        if (phase == AuthPhase.SignedIn) {
+            services.firstRun.step.collect { step ->
+                when (step) {
+                    FirstRunStep.Start -> if (navController.currentDestination?.hasRoute<StartRoute>() != true) navController.navigate(StartRoute)
+                    FirstRunStep.Pin -> if (navController.currentDestination?.hasRoute<PinRoute>() != true) navController.navigate(PinRoute)
+                    FirstRunStep.Done -> Unit
+                }
             }
         }
     }
@@ -136,6 +177,15 @@ private fun SnippleNavHost(auth: AuthViewModel, services: AppServices) {
             val library = viewModel { LibraryViewModel(services.items) }
             val folders = viewModel { CollectionsViewModel(services.collections) }
             val cleanupOffer = viewModel { CleanupOfferViewModel(services.cleanupOffer) }
+            val askForNotifications by remember {
+                services.firstRun.canAskForNotifications.combine(services.push.shouldAsk) { first, ask -> first && ask }
+            }.collectAsStateWithLifecycle(false)
+            if (askForNotifications) {
+                NotificationPermission(
+                    onAnswered = { granted -> scope.launch { services.push.permissionAnswered(granted) } },
+                    onDismiss = { scope.launch { services.push.permissionAnswered(false) } },
+                )
+            }
             HomeScreen(
                 entry.toRoute<HomeRoute>().tab, find, ask, library, folders, cleanupOffer, services.platforms.platforms, services.importWaiting.waiting,
                 onOpen = { navController.navigate(ItemRoute(it)) },
@@ -201,6 +251,32 @@ private fun SnippleNavHost(auth: AuthViewModel, services: AppServices) {
             val platforms by services.platforms.platforms.collectAsStateWithLifecycle()
             DigestScreen(digest, platforms, onBack = navController::popBackStack, onOpen = { navController.navigate(ItemRoute(it)) })
         }
+        composable<StartRoute> {
+            val leave: () -> Unit = {
+                scope.launch { services.firstRun.startShown() }
+                navController.popBackStack()
+            }
+            StartScreen(
+                onImport = {
+                    scope.launch { services.firstRun.startShown() }
+                    navController.navigate(ImportRoute) { popUpTo<StartRoute> { inclusive = true } }
+                },
+                onDemo = {
+                    scope.launch { services.firstRun.startShown() }
+                    navController.navigate(DemoRoute) { popUpTo<StartRoute> { inclusive = true } }
+                },
+                onSkip = leave,
+            )
+        }
+        composable<DemoRoute> { DemoScreen(onDone = navController::popBackStack) }
+        composable<PinRoute> {
+            PinScreen(
+                onDone = {
+                    scope.launch { services.firstRun.pinShown() }
+                    navController.popBackStack()
+                },
+            )
+        }
         composable<WelcomeRoute> { WelcomeScreen(onContinue = { navController.navigate(SignInRoute) }) }
         composable<SignInRoute> { SignInScreen(auth, onOwnServer = { navController.navigate(ServerRoute) }) }
         composable<ServerRoute> {
@@ -211,8 +287,8 @@ private fun SnippleNavHost(auth: AuthViewModel, services: AppServices) {
 
 private fun NavHostController.reachSession(signedIn: Boolean) {
     val onHome = currentDestination?.run {
-        hasRoute<HomeRoute>() || hasRoute<ItemRoute>() || hasRoute<CleanupRoute>() || hasRoute<ImportRoute>() || hasRoute<CollectionsRoute>() || hasRoute<CollectionRoute>() || hasRoute<OutcomeRoute>() ||
-            hasRoute<RemindersRoute>() || hasRoute<DigestRoute>()
+        hasRoute<HomeRoute>() || hasRoute<ItemRoute>() || hasRoute<CleanupRoute>() || hasRoute<ImportRoute>() || hasRoute<CollectionsRoute>() || hasRoute<CollectionRoute>() ||
+            hasRoute<OutcomeRoute>() || hasRoute<RemindersRoute>() || hasRoute<DigestRoute>() || hasRoute<StartRoute>() || hasRoute<DemoRoute>() || hasRoute<PinRoute>()
     } == true
     when {
         signedIn && !onHome -> navigate(HomeRoute()) { popUpTo(graph.id) { inclusive = true } }
