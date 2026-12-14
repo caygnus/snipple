@@ -6,9 +6,15 @@ package dbgen
 
 import (
 	"context"
+
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 type Querier interface {
+	CountActiveImports(ctx context.Context) (int32, error)
+	ImportCounts(ctx context.Context, ids []string) ([]ImportCountsRow, error)
+	InsertImport(ctx context.Context, arg InsertImportParams) error
+	ListImports(ctx context.Context, id pgtype.Text) ([]ListImportsRow, error)
 	Ping(ctx context.Context) (int32, error)
 }
 

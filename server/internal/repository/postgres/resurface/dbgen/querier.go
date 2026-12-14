@@ -8,6 +8,7 @@ import (
 	"context"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 type Querier interface {
@@ -15,6 +16,7 @@ type Querier interface {
 	ArchiveDeviceByID(ctx context.Context, id uuid.UUID) error
 	ArchiveReminder(ctx context.Context, id string) (int64, error)
 	ClaimDevice(ctx context.Context, fcmToken string) error
+	DigestCandidates(ctx context.Context, now pgtype.Timestamptz) ([]DigestCandidatesRow, error)
 	GetUnsentReminder(ctx context.Context, id string) (GetUnsentReminderRow, error)
 	InsertReminder(ctx context.Context, arg InsertReminderParams) error
 	ListActiveDevices(ctx context.Context) ([]ListActiveDevicesRow, error)

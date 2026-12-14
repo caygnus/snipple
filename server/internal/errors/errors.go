@@ -48,6 +48,7 @@ var (
 	CodeFrameTooLarge      = Code{"frame_too_large", http.StatusRequestEntityTooLarge}
 	CodeTooManyFrames      = Code{"too_many_frames", http.StatusRequestEntityTooLarge}
 	CodeUnsupportedFile    = Code{"unsupported_file", http.StatusUnsupportedMediaType}
+	CodeFileTooLarge       = Code{"file_too_large", http.StatusRequestEntityTooLarge}
 	CodeBadPlatform        = Code{"bad_platform", http.StatusUnprocessableEntity}
 	CodeBadTimezone        = Code{"bad_timezone", http.StatusUnprocessableEntity}
 	CodeUnrecognisedExport = Code{"unrecognised_export", http.StatusUnprocessableEntity} //nolint:misspell // the contract spells the code so

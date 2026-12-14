@@ -223,6 +223,21 @@ func (q *Queries) RequeueFailedItem(ctx context.Context, arg RequeueFailedItemPa
 	return id, err
 }
 
+const requeueFetchItems = `-- name: RequeueFetchItems :exec
+update app.items set status = 'queued', fetch_attempts = 0, updated_at = now()
+where id = any($1::text[]) and user_id = $2 and status = 'fetching' and record_status = 'active'
+`
+
+type RequeueFetchItemsParams struct {
+	Ids    []string  `json:"ids"`
+	UserID uuid.UUID `json:"user_id"`
+}
+
+func (q *Queries) RequeueFetchItems(ctx context.Context, arg RequeueFetchItemsParams) error {
+	_, err := q.db.Exec(ctx, requeueFetchItems, arg.Ids, arg.UserID)
+	return err
+}
+
 const saveFetchPacing = `-- name: SaveFetchPacing :exec
 update app.fetch_pacing set next_allowed_at = $2, paused_until = $3, backoff_seconds = $4 where platform = $1
 `

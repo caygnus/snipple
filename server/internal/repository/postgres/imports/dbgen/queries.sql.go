@@ -7,7 +7,134 @@ package dbgen
 
 import (
 	"context"
+
+	"github.com/jackc/pgx/v5/pgtype"
 )
+
+const countActiveImports = `-- name: CountActiveImports :one
+select count(*)::int from app.imports
+where user_id = app.current_user_id() and record_status = 'active' and status in ('uploaded', 'parsing', 'running')
+`
+
+func (q *Queries) CountActiveImports(ctx context.Context) (int32, error) {
+	row := q.db.QueryRow(ctx, countActiveImports)
+	var column_1 int32
+	err := row.Scan(&column_1)
+	return column_1, err
+}
+
+const importCounts = `-- name: ImportCounts :many
+select import_id::text as import_id, count(*)::int as total,
+  (count(*) filter (where processed_at is not null))::int as searchable,
+  (count(*) filter (where processed_at is null and status in ('failed', 'blocked', 'needs_retry')))::int as failed
+from app.items
+where user_id = app.current_user_id() and record_status = 'active' and import_id = any($1::text[])
+group by import_id
+`
+
+type ImportCountsRow struct {
+	ImportID   string `json:"import_id"`
+	Total      int32  `json:"total"`
+	Searchable int32  `json:"searchable"`
+	Failed     int32  `json:"failed"`
+}
+
+func (q *Queries) ImportCounts(ctx context.Context, ids []string) ([]ImportCountsRow, error) {
+	rows, err := q.db.Query(ctx, importCounts, ids)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ImportCountsRow{}
+	for rows.Next() {
+		var i ImportCountsRow
+		if err := rows.Scan(
+			&i.ImportID,
+			&i.Total,
+			&i.Searchable,
+			&i.Failed,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const insertImport = `-- name: InsertImport :exec
+insert into app.imports (id, user_id, platform, format, filename, upload_path)
+values ($1, app.current_user_id(), $2, $3, $4, $5)
+`
+
+type InsertImportParams struct {
+	ID         string      `json:"id"`
+	Platform   string      `json:"platform"`
+	Format     string      `json:"format"`
+	Filename   string      `json:"filename"`
+	UploadPath pgtype.Text `json:"upload_path"`
+}
+
+func (q *Queries) InsertImport(ctx context.Context, arg InsertImportParams) error {
+	_, err := q.db.Exec(ctx, insertImport,
+		arg.ID,
+		arg.Platform,
+		arg.Format,
+		arg.Filename,
+		arg.UploadPath,
+	)
+	return err
+}
+
+const listImports = `-- name: ListImports :many
+select id, platform, format, filename, status, error, created_at, finished_at
+from app.imports
+where user_id = app.current_user_id() and record_status = 'active' and ($1::text is null or id = $1)
+order by created_at desc, id desc
+limit 50
+`
+
+type ListImportsRow struct {
+	ID         string             `json:"id"`
+	Platform   string             `json:"platform"`
+	Format     string             `json:"format"`
+	Filename   string             `json:"filename"`
+	Status     string             `json:"status"`
+	Error      pgtype.Text        `json:"error"`
+	CreatedAt  pgtype.Timestamptz `json:"created_at"`
+	FinishedAt pgtype.Timestamptz `json:"finished_at"`
+}
+
+func (q *Queries) ListImports(ctx context.Context, id pgtype.Text) ([]ListImportsRow, error) {
+	rows, err := q.db.Query(ctx, listImports, id)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListImportsRow{}
+	for rows.Next() {
+		var i ListImportsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Platform,
+			&i.Format,
+			&i.Filename,
+			&i.Status,
+			&i.Error,
+			&i.CreatedAt,
+			&i.FinishedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
 
 const ping = `-- name: Ping :one
 select 1

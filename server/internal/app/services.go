@@ -16,6 +16,7 @@ import (
 	billingapi "github.com/omkar273/snipple/server/internal/api/v1/billing"
 	collectionsapi "github.com/omkar273/snipple/server/internal/api/v1/collections"
 	exportapi "github.com/omkar273/snipple/server/internal/api/v1/export"
+	importsapi "github.com/omkar273/snipple/server/internal/api/v1/imports"
 	itemsapi "github.com/omkar273/snipple/server/internal/api/v1/items"
 	resurfaceapi "github.com/omkar273/snipple/server/internal/api/v1/resurface"
 	searchapi "github.com/omkar273/snipple/server/internal/api/v1/search"
@@ -36,6 +37,7 @@ import (
 	"github.com/omkar273/snipple/server/internal/service/billing"
 	collectionssvc "github.com/omkar273/snipple/server/internal/service/collections"
 	exportsvc "github.com/omkar273/snipple/server/internal/service/export"
+	importssvc "github.com/omkar273/snipple/server/internal/service/imports"
 	"github.com/omkar273/snipple/server/internal/service/items"
 	mcptools "github.com/omkar273/snipple/server/internal/service/mcp"
 	"github.com/omkar273/snipple/server/internal/service/ops"
@@ -84,6 +86,7 @@ func ServiceModule() fx.Option { //nolint:ireturn // fx modules are only availab
 		fx.Annotate(postgresexport.New, fx.As(new(domainexport.Repository))),
 		exportsvc.New,
 		resurfacesvc.New,
+		importssvc.New,
 		telegram.NewLinker,
 
 		provideHandlers,
@@ -97,12 +100,12 @@ func ServiceModule() fx.Option { //nolint:ireturn // fx modules are only availab
 func provideHandlers(
 	searcher ports.Searcher, saver *items.Saver, svc *items.Service, accounts *account.Service, cfg *config.Configuration,
 	asker *asksvc.Service, exporter *exportsvc.Service, folders *collectionssvc.Service, bill *billing.Service, rc *river.Client[pgx.Tx],
-	resurface *resurfacesvc.Service, linker *telegram.Linker, joins *waitlist.Service,
+	resurface *resurfacesvc.Service, linker *telegram.Linker, joins *waitlist.Service, imports *importssvc.Service,
 ) []api.Handlers {
 	return []api.Handlers{
 		searchapi.Handlers(searcher), itemsapi.Handlers(saver, svc), accountapi.Handlers(accounts, cfg), askapi.Handlers(asker), exportapi.Handlers(exporter),
 		collectionsapi.Handlers(folders), billingapi.Handlers(bill, rc), resurfaceapi.Handlers(resurface),
-		telegramapi.Handlers(linker), waitlistapi.Handlers(joins),
+		telegramapi.Handlers(linker), waitlistapi.Handlers(joins), importsapi.Handlers(imports),
 	}
 }
 
@@ -125,13 +128,14 @@ func provideMCPConfig(cfg *config.Configuration) mcpgw.Config {
 	}
 }
 
-func provideRoutes(cfg *config.Configuration, gw *mcpgw.Gateway, pool *pgxpool.Pool, logger *zap.Logger) []Route {
+func provideRoutes(cfg *config.Configuration, gw *mcpgw.Gateway, pool *pgxpool.Pool, logger *zap.Logger, imports *importssvc.Service) []Route {
 	return []Route{
 		{Pattern: "GET /.well-known/assetlinks.json", Handler: account.AssetLinks(cfg)},
 		{Pattern: "/mcp", Handler: gw.Handler()},
 		{Pattern: "GET /.well-known/oauth-protected-resource", Handler: gw.MetadataHandler()},
 		{Pattern: "GET /.well-known/oauth-protected-resource/mcp", Handler: gw.MetadataHandler()},
 		{Pattern: "GET /c/{slug}", Handler: public.NewHandler(pool, logger)},
+		{Pattern: "GET /platform-icons/{slug}", Handler: imports.IconHandler()},
 	}
 }
 

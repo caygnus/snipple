@@ -83,3 +83,14 @@ func ListActiveDevices(ctx context.Context, tx pgx.Tx) ([]domain.Device, error) 
 func ArchiveDeviceByID(ctx context.Context, tx pgx.Tx, id uuid.UUID) error {
 	return dbgen.New(tx).ArchiveDeviceByID(ctx, id) //nolint:wrapcheck // an unclassified database error is a generic 500
 }
+
+func DigestCandidates(ctx context.Context, tx pgx.Tx, now time.Time) ([]domain.DigestCandidate, error) {
+	rows, err := dbgen.New(tx).DigestCandidates(ctx, pgtype.Timestamptz{Time: now, Valid: true})
+	if err != nil {
+		return nil, err //nolint:wrapcheck // an unclassified database error is a generic 500
+	}
+
+	return lo.Map(rows, func(r dbgen.DigestCandidatesRow, _ int) domain.DigestCandidate {
+		return domain.DigestCandidate{ID: r.ID, SavedAt: r.SavedAt.Time, Opened: r.Opened, Related: r.Related}
+	}), nil
+}

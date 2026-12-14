@@ -31,3 +31,15 @@ select id, fcm_token from app.devices where record_status = 'active' order by cr
 
 -- name: ArchiveDeviceByID :exec
 update app.devices set record_status = 'archived' where id = @id and record_status = 'active';
+
+-- name: DigestCandidates :many
+with recent as (
+  select i.id, e.embedding from app.items i join app.item_embeddings e on e.item_id = i.id
+  where i.record_status = 'active' and i.saved_at > sqlc.arg(now)::timestamptz - interval '14 days' order by i.saved_at desc limit 20),
+shown as (select unnest(item_ids) as id from app.digest_events where sent_at > sqlc.arg(now)::timestamptz - interval '56 days')
+select i.id, i.saved_at, (i.opened_at is not null)::bool as opened,
+  coalesce((select max(1 - (e.embedding <=> r.embedding)) from recent r where r.id <> i.id), 0)::float8 as related
+from app.items i left join app.item_embeddings e on e.item_id = i.id
+where i.record_status = 'active' and i.processed_at is not null and i.saved_at <= sqlc.arg(now)::timestamptz - interval '7 days'
+  and i.id not in (select id from shown)
+order by i.id;
