@@ -3,6 +3,8 @@ package com.caygnus.snipple.imports
 import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.caygnus.snipple.analytics.Analytics
+import com.caygnus.snipple.analytics.AnalyticsEvent
 import com.caygnus.snipple.R
 import com.caygnus.snipple.api.ApiError
 import com.caygnus.snipple.log.Logger
@@ -69,6 +71,7 @@ class ImportViewModel(
             try {
                 waiting.clear()
                 val created = imports.create(name, body)
+                Analytics.track(AnalyticsEvent.IMPORT_STARTED)
                 _state.update { it.copy(uploading = false, current = created, past = listOfNotNull(it.current) + it.past) }
                 poll(created)
             } catch (cancelled: CancellationException) {

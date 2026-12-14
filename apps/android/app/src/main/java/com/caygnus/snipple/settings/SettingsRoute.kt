@@ -81,6 +81,7 @@ fun SettingsRoute(services: AppServices, onDigest: () -> Unit, onReminders: () -
             },
             openImport = onImport,
             setAutoFile = viewModel::setAutoFile,
+            setShareUsage = viewModel::setShareUsage,
             openAppearance = onAppearance,
             changeServer = onServer,
             signOut = { scope.launch { services.auth.signOut() } },

@@ -2,6 +2,8 @@ package com.caygnus.snipple.collection
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.caygnus.snipple.analytics.Analytics
+import com.caygnus.snipple.analytics.AnalyticsEvent
 import com.caygnus.snipple.api.ApiError
 import com.caygnus.snipple.log.Logger
 import kotlinx.coroutines.CancellationException
@@ -58,7 +60,10 @@ class CollectionsViewModel(private val api: CollectionsApi) : ViewModel() {
     fun confirmPublish() {
         val id = _state.value.confirmPublish ?: return
         cancelPublish()
-        act { replace(api.publish(id)) }
+        act {
+            replace(api.publish(id))
+            Analytics.track(AnalyticsEvent.COLLECTION_PUBLISHED)
+        }
     }
 
     fun unpublish(id: String) = act { replace(api.unpublish(id)) }

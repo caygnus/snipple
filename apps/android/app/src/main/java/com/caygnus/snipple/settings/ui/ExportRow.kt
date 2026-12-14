@@ -14,6 +14,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import com.caygnus.snipple.analytics.Analytics
+import com.caygnus.snipple.analytics.AnalyticsEvent
 import com.caygnus.snipple.R
 import com.caygnus.snipple.log.Logger
 import com.caygnus.snipple.settings.ExportFormat
@@ -41,6 +43,7 @@ fun ExportRow(label: String, format: ExportFormat, me: MeApi, modifier: Modifier
                     val sink = context.contentResolver.openOutputStream(target, "wt") ?: throw IOException("no output stream")
                     sink.use { me.export(format, it) }
                 }
+                Analytics.track(AnalyticsEvent.EXPORT_DOWNLOADED)
                 Snackbars.show(SnackbarKind.Success, R.string.you_export_saved)
             } catch (cancelled: CancellationException) {
                 throw cancelled

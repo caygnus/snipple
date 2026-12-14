@@ -180,6 +180,8 @@
     <string name="you_data">Your data</string>
     <string name="you_import">Bring in my saves</string>
     <string name="you_auto_file">Auto-file new saves into folders</string>
+    <string name="you_share_usage">Share usage data</string>
+    <string name="you_share_usage_detail">Anonymous screen views and crash reports. Never what you save.</string>
     <string name="you_appearance">Appearance</string>
     <string name="you_about">About</string>
     <string name="appearance_title">Appearance</string>

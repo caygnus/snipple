@@ -1,6 +1,7 @@
 package com.caygnus.snipple.auth
 
 import android.content.Intent
+import com.caygnus.snipple.analytics.Analytics
 import com.caygnus.snipple.server.ServerConnection
 import io.github.jan.supabase.auth.SignOutScope
 import io.github.jan.supabase.auth.auth
@@ -96,6 +97,7 @@ class AuthRepository(
 
     private suspend fun endSession(scope: SignOutScope) {
         val auth = connection.supabase().auth
+        Analytics.reset()
         try {
             auth.signOut(scope)
         } catch (failed: CancellationException) {

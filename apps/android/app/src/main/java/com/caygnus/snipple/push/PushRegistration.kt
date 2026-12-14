@@ -11,6 +11,8 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
+import com.caygnus.snipple.analytics.Analytics
+import com.caygnus.snipple.analytics.AnalyticsEvent
 import com.caygnus.snipple.api.ApiError
 import com.caygnus.snipple.log.Logger
 import com.caygnus.snipple.server.ServerConfig
@@ -56,6 +58,7 @@ class PushRegistration(
 
     suspend fun permissionAnswered(granted: Boolean) {
         preferences.edit { it[DECLINED] = !granted }
+        Analytics.track(AnalyticsEvent.PUSH_PERMISSION_ANSWERED)
         if (granted) signedIn()
     }
 

@@ -2,6 +2,8 @@ package com.caygnus.snipple.settings
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.caygnus.snipple.analytics.Analytics
+import com.caygnus.snipple.analytics.AnalyticsEvent
 import com.caygnus.snipple.api.ApiError
 import com.caygnus.snipple.billing.BillingApi
 import com.caygnus.snipple.billing.UrlResponse
@@ -54,6 +56,7 @@ class SettingsViewModel(
     private val billing: BillingApi,
     private val config: StateFlow<ServerConfig?>,
     private val deviceZone: () -> String = { ZoneId.systemDefault().id },
+    private val optOut: (Boolean) -> Unit = Analytics::optOut,
 ) : ViewModel() {
     private val current = MutableStateFlow<Me?>(null)
     private val failed = MutableStateFlow(false)
@@ -90,6 +93,7 @@ class SettingsViewModel(
 
     fun upgrade() {
         if (state.value.plan != PlanAction.Upgrade) return
+        Analytics.track(AnalyticsEvent.UPGRADE_TAPPED)
         openPage(
             request = billing::checkout,
             onConflict = { code -> if (code == "upgrade_unavailable") planOverride.value = PlanAction.ComingSoon else failed.value = true },
@@ -136,6 +140,11 @@ class SettingsViewModel(
     }
 
     fun setAutoFile(on: Boolean) = launch { me.update(MeUpdate(autoFile = on)) }
+
+    fun setShareUsage(on: Boolean) {
+        if (!on) optOut(true)
+        launch { me.update(MeUpdate(shareUsageData = on)).also { optOut(!it.shareUsageData) } }
+    }
 
     private fun launch(request: suspend () -> Me) {
         viewModelScope.launch { attempt { current.value = request() } }

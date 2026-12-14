@@ -2,6 +2,7 @@ package com.caygnus.snipple.log
 
 import android.util.Log
 import com.caygnus.snipple.BuildConfig
+import com.caygnus.snipple.analytics.Analytics
 import timber.log.Timber
 
 object Logger {
@@ -36,6 +37,7 @@ object Logger {
 
         override fun log(priority: Int, tag: String?, message: String, t: Throwable?) {
             Log.println(priority, tag ?: DEFAULT_TAG, message)
+            if (priority >= Log.ERROR && t != null) Analytics.captureError(t, "source" to (tag ?: DEFAULT_TAG))
         }
     }
 }
