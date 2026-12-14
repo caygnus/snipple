@@ -14,51 +14,59 @@ One Infisical project (its id is the non-secret `INFISICAL_PROJECT_ID`), three e
 | `staging` | The staging Supabase project, the test bot, test-mode Dodo | the staging deploy |
 | `prod` | Live values | the production deploy, releases and store submissions |
 
-Folders keep unrelated consumers apart. `infisical export` and `infisical run` read one folder and do not recurse, so a value in a sub-folder never reaches a container by accident.
+Folders group keys by provider or consumer, as in kip: every environment has the same folders, and a key sits in exactly one. A consumer reads only the folders it needs (`infisical run --path=/supabase --path=/ai`, repeatable), or all of them with `--recursive` on a developer machine. Names are the existing `SNIPPLE_*` names, never renamed per environment.
 
-| Path | Holds |
-|---|---|
-| `/` | Server variables (`SNIPPLE_*`) and the Kamal registry password |
-| `/ci` | Deploy plumbing that no container needs: the SSH deploy key, host and user |
-| `/web` | The Cloudflare deploy token and account id |
-| `/android` | Release signing and `google-services.json` |
-| `/stores` | Chrome Web Store, Firefox Add-ons and Play Console credentials |
-| `/ops` | The benchmark account and operator-only values |
-| `/prototype` | The Python prototype bot (`TELEGRAM_BOT_TOKEN`, `TELEGRAM_ALLOWED_USER_ID`, `ANTHROPIC_API_KEY`), `dev` only |
+| Folder | Holds | Read by |
+|---|---|---|
+| `/supabase` | Database URLs, `app_rw` password, Supabase URL and keys | server, migrate step |
+| `/ai` | AI Gateway key and the model names | server |
+| `/billing` | Dodo keys, product id, environment | server |
+| `/telegram` | Bot token, bot username, operator chat id | server |
+| `/mail` | Resend key, waitlist segment id | server |
+| `/push` | Firebase project id and service account | server |
+| `/analytics` | PostHog keys and host | server |
+| `/youtube` | YouTube Data API key | server |
+| `/app` | Public URLs, admin password, Android certificate fingerprints, limits and other server settings | server |
+| `/deploy` | Kamal registry password, SSH deploy key, host, user, site domain | Kamal, deploy jobs |
+| `/web` | Cloudflare token and account id, public build-time values | web deploy job |
+| `/android` | Release signing and `google-services.json` | Android release job |
+| `/stores` | Chrome Web Store, Firefox Add-ons and Play Console credentials | store submissions |
+| `/ops` | The benchmark account and operator-only values | the owner |
+| `/prototype` | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_ALLOWED_USER_ID`, `ANTHROPIC_API_KEY` for the Python prototype | `dev` only |
 
-Every environment holds every `/` key in `deploy/.env.example`; names are the `SNIPPLE_*` names, never renamed per environment.
+What reaches a container is decided by `env.secret` in `config/deploy.yml`, not by the folder: Kamal exports the server folders and passes only the listed names.
 
-## Server (`/`, in `dev`, `staging` and `prod`)
+## Server (`dev`, `staging`, `prod`)
 
-Read by the `api` and `worker` containers. Delivered by Kamal: `.kamal/secrets` runs `infisical export` and passes the names listed under `env.secret` in `config/deploy.yml`. Locally, `infisical run --env=dev --`.
+Read by the `api` and `worker` containers. Delivered by Kamal: `.kamal/secrets` runs `infisical export --path=/<folder>` for each server folder and passes the names listed under `env.secret` in `config/deploy.yml`. Locally, `infisical run --env=dev --recursive --`.
 
-| Key | Notes |
-|---|---|
-| `SNIPPLE_DATABASE_URL` | `app_rw` connection string |
-| `SNIPPLE_MIGRATE_DATABASE_URL` | Owner connection string. Only the migrate step reads it: the `pre-deploy` hook and the CI migrate job, never a container |
-| `SNIPPLE_APP_RW_PASSWORD` | Same: migrate step only |
-| `SNIPPLE_SUPABASE_ANON_KEY` | |
-| `SNIPPLE_SUPABASE_SECRET_KEY` | |
-| `SNIPPLE_AI_GATEWAY_API_KEY` | Vercel AI Gateway |
-| `SNIPPLE_DODO_PAYMENTS_API_KEY` | `test_mode` key until C-08d |
-| `SNIPPLE_DODO_PAYMENTS_WEBHOOK_KEY` | |
-| `SNIPPLE_TELEGRAM_BOT_TOKEN` | The test bot in `dev` and `staging`; the production bot only in `prod` |
-| `SNIPPLE_YOUTUBE_API_KEY` | |
-| `SNIPPLE_FIREBASE_SERVICE_ACCOUNT_JSON` | FCM sender |
-| `SNIPPLE_ADMIN_PASSWORD` | River dashboard |
-| `SNIPPLE_POSTHOG_KEY` | |
-| `SNIPPLE_POSTHOG_PERSONAL_API_KEY` | |
-| `SNIPPLE_RESEND_API_KEY` | |
-| `KAMAL_REGISTRY_PASSWORD` | GHCR token for pulling images on the VPS. Read by Kamal only, never passed to a container. In CI the job's `GITHUB_TOKEN` replaces it once C-04d pushes images |
+| Key | Folder | Notes |
+|---|---|---|
+| `SNIPPLE_DATABASE_URL` | `/supabase` | `app_rw` connection string |
+| `SNIPPLE_MIGRATE_DATABASE_URL` | `/supabase` | Owner connection string. Only the migrate step reads it: the `pre-deploy` hook and the CI migrate job, never a container |
+| `SNIPPLE_APP_RW_PASSWORD` | `/supabase` | Same: migrate step only |
+| `SNIPPLE_SUPABASE_ANON_KEY` | `/supabase` | |
+| `SNIPPLE_SUPABASE_SECRET_KEY` | `/supabase` | |
+| `SNIPPLE_AI_GATEWAY_API_KEY` | `/ai` | Vercel AI Gateway |
+| `SNIPPLE_DODO_PAYMENTS_API_KEY` | `/billing` | `test_mode` key until C-08d |
+| `SNIPPLE_DODO_PAYMENTS_WEBHOOK_KEY` | `/billing` | |
+| `SNIPPLE_TELEGRAM_BOT_TOKEN` | `/telegram` | The test bot in `dev` and `staging`; the production bot only in `prod` |
+| `SNIPPLE_YOUTUBE_API_KEY` | `/youtube` | |
+| `SNIPPLE_FIREBASE_SERVICE_ACCOUNT_JSON` | `/push` | FCM sender |
+| `SNIPPLE_ADMIN_PASSWORD` | `/app` | River dashboard |
+| `SNIPPLE_POSTHOG_KEY` | `/analytics` | |
+| `SNIPPLE_POSTHOG_PERSONAL_API_KEY` | `/analytics` | |
+| `SNIPPLE_RESEND_API_KEY` | `/mail` | |
 
-Config values that are not secret sit in the same folder so one export carries them: `SNIPPLE_PUBLIC_URL`, `SNIPPLE_SUPABASE_URL`, `SNIPPLE_WEB_APP_URL`, `SNIPPLE_DODO_PRODUCT_ID`, `SNIPPLE_TELEGRAM_BOT_USERNAME`, `SNIPPLE_OPERATOR_TELEGRAM_CHAT_ID`, `SNIPPLE_FIREBASE_PROJECT_ID`, `SNIPPLE_WAITLIST_IOS_SEGMENT_ID`, `SNIPPLE_ANDROID_CERT_SHA256` (prod: the upload and Play signing fingerprints) and the rest listed in `deploy/.env.example`. Real hostnames live here, not in git.
+Config values that are not secret sit in the same folder as the key they belong with: `SNIPPLE_SUPABASE_URL` in `/supabase`, `SNIPPLE_DODO_PRODUCT_ID` in `/billing`, `SNIPPLE_TELEGRAM_BOT_USERNAME` and `SNIPPLE_OPERATOR_TELEGRAM_CHAT_ID` in `/telegram`, `SNIPPLE_FIREBASE_PROJECT_ID` in `/push`, `SNIPPLE_WAITLIST_IOS_SEGMENT_ID` in `/mail`, `SNIPPLE_PUBLIC_URL`, `SNIPPLE_WEB_APP_URL` and `SNIPPLE_ANDROID_CERT_SHA256` (prod: the upload and Play signing fingerprints) in `/app`, and the rest of `deploy/.env.example` by the same rule. Real hostnames live here, not in git.
 
 ## Deploy and CI (`staging` and `prod`)
 
-| Key | Path | Read by | Delivered by |
+| Key | Folder | Read by | Delivered by |
 |---|---|---|---|
-| `DEPLOY_SSH_PRIVATE_KEY` | `/ci` | The deploy and rollback jobs (C-04a) | OIDC login, then `infisical secrets get` into an ssh-agent; one key per environment. A developer deploying by hand uses their own key in their ssh-agent |
-| `DEPLOY_HOST`, `DEPLOY_USER`, `SITE_DOMAIN` | `/ci` | Kamal, the deploy jobs | Config, not secret |
+| `KAMAL_REGISTRY_PASSWORD` | `/deploy` | Kamal (`.kamal/secrets`) | GHCR token for pulling images on the VPS; never passed to a container. In CI the job's `GITHUB_TOKEN` replaces it once C-04d pushes images |
+| `DEPLOY_SSH_PRIVATE_KEY` | `/deploy` | The deploy and rollback jobs (C-04a) | OIDC login, then `infisical secrets get --path=/deploy` into an ssh-agent; one key per environment. A developer deploying by hand uses their own key in their ssh-agent |
+| `DEPLOY_HOST`, `DEPLOY_USER`, `SITE_DOMAIN` | `/deploy` | Kamal, the deploy jobs | Config, not secret |
 | `CLOUDFLARE_API_TOKEN` | `/web` | The web deploy job | OIDC login, `infisical run`. Set by the web-deploy PR |
 | `CLOUDFLARE_ACCOUNT_ID` | `/web` | The web deploy job | Same |
 
@@ -113,8 +121,8 @@ No plaintext file of live values on a laptop. Commands that need secrets run und
 
 ```sh
 infisical login
-infisical run --env=dev -- bun run up        # Compose stack
-infisical run --env=dev -- bun run --cwd server dev
+bun run up                                    # Compose stack, runs under infisical --recursive
+bun run --cwd server dev                      # API, same
 infisical run --env=dev --path=/prototype -- uv run python -m savebench.bot
 ```
 
@@ -123,15 +131,15 @@ Set `INFISICAL_PROJECT_ID` in your shell, or run `infisical init` once (it write
 ## Owner: one-time move of the local `.env`
 
 1. `mise install`, then `infisical login`.
-2. In the Infisical project create the `dev` environment if it is missing, and the folders `/prototype`, `/android`, `/web`, `/ci`, `/stores` and `/ops` as they are needed.
+2. In the Infisical project create the `dev` environment if it is missing, and the folders from the table under "Layout" as they are needed.
 3. Import the current file without printing it. For the prototype keys in the repo root `.env`:
    `infisical secrets set --env=dev --path=/prototype --file .env`
-   (or Secrets → Add → Import `.env` in the dashboard). If the file also holds `SNIPPLE_*` keys, import them with `--path=/`. Move any other service's keys the same way.
+   (or Secrets → Add → Import `.env` in the dashboard). If the file also holds `SNIPPLE_*` keys, put each in its folder from the Layout table (the dashboard import lets you pick the folder). Move any other service's keys the same way.
 4. Check the names arrived: `infisical secrets --env=dev --path=/prototype` (values are masked).
 5. Check it works: `infisical run --env=dev --path=/prototype -- uv run python -m savebench.bot` starts the bot with no `.env` present.
 6. Delete the plaintext: `rm .env deploy/.env`, and empty your shell history of any `export KEY=...` lines. Check `git status` shows no env file.
 7. Rotate every credential that was ever pasted into a chat, an issue, a commit or a shared doc, or shown on a screen share, starting with the Telegram bot token (BotFather `/revokesecret`) and `ANTHROPIC_API_KEY`. Put the new values straight into Infisical. Treat anything that sat in a plaintext file on a synced or backed-up disk as shared.
-8. Move `KAMAL_REGISTRY_PASSWORD` from your shell profile into `prod` `/` (and `staging`), then remove it from the profile.
+8. Move `KAMAL_REGISTRY_PASSWORD` from your shell profile into `prod` `/deploy` (and `staging`), then remove it from the profile.
 
 ## Adding a secret
 
