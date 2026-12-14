@@ -57,7 +57,7 @@ production:  migrate ─▶ deploy ─▶ smoke                      (waits for 
 - Images are built once, so production runs the exact bytes staging tested.
 - Production waits for the owner's approval on the GitHub `production` environment. Without it nothing in production changes; the images are already built and signed.
 - Each environment's jobs run one at a time (`concurrency` per environment).
-- The web deploy (`web.yml`) is separate from this one and follows the same rule: staging automatically, production after approval.
+- The web deploy (`web.yml`) is separate from this one. It starts production-only, with the owner's approval on the `production` environment; the repository variable `WEB_STAGING=on` adds staging first, as above (decision 64; `apps/edge/README.md`).
 
 ## First setup (C-01)
 
