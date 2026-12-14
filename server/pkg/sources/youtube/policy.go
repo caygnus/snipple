@@ -10,7 +10,7 @@ func policy() sources.Policy {
 	return sources.Policy{
 		MinDelay: 3 * time.Second, MaxDelay: 8 * time.Second,
 		BlockedBy: []string{"Sign in to confirm you"},
-		Names:     []string{"youtube"},
+		Names:     []string{slug},
 	}
 }
 

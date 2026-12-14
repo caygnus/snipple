@@ -9,6 +9,8 @@ import (
 	"github.com/omkar273/snipple/server/pkg/sources/web"
 )
 
+const slug = "youtube"
+
 //go:embed icon.svg
 var icon []byte
 
@@ -17,7 +19,7 @@ type Adapter struct {
 }
 
 func (Adapter) Info() sources.Info {
-	return sources.Info{Slug: "youtube", Name: "YouTube", Icon: icon, HasMedia: true}
+	return sources.Info{Slug: slug, Name: "YouTube", Icon: icon, HasMedia: true}
 }
 
 func (Adapter) Match(u *url.URL) bool {
