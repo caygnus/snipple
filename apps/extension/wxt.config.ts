@@ -14,6 +14,21 @@ export default defineConfig({
   modules: ["@wxt-dev/module-svelte"],
   manifestVersion: 3,
   outDirTemplate: `{{browser}}-mv{{manifestVersion}}{{modeSuffix}}${storeBuild ? "-store" : ""}`,
+  zip: {
+    artifactTemplate: "snipple-{{version}}-{{browser}}.zip",
+    sourcesTemplate: "snipple-{{version}}-sources.zip",
+    sourcesRoot: "../..",
+    includeSources: [
+      "apps/extension/{src,store}/**",
+      "apps/extension/{package.json,wxt.config.ts,tsconfig.json,vitest.config.ts,.env.example}",
+      "packages/ui/{src/**,package.json,tsconfig.json}",
+      "packages/api-client/{src/**,package.json,tsconfig.json}",
+      "package.json",
+      "bun.lock",
+      "turbo.json",
+      "mise.toml",
+    ],
+  },
   vite: () => ({ plugins: [tailwindcss()] }),
   manifest: ({ browser }) => ({
     name: "Snipple",
@@ -30,6 +45,18 @@ export default defineConfig({
             gecko: {
               id: "snipple@snipple.extension",
               strict_min_version: "140.0",
+              ...(storeBuild
+                ? {
+                    data_collection_permissions: {
+                      required: [
+                        "authenticationInfo",
+                        "browsingActivity",
+                        "personallyIdentifyingInfo",
+                        "websiteContent",
+                      ],
+                    },
+                  }
+                : {}),
             },
           },
         }
