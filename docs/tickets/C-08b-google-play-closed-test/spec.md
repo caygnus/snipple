@@ -30,6 +30,7 @@ New personal Play accounts need a 14-day closed test with 12+ testers before pro
   - the feature graphic exported to `feature-graphic.png` at 1024×500 from `docs/brand/store/feature-graphic.svg`;
   - 4 phone screenshots (Find, item, share sheet "Saved to Snipple", Folders), taken from a debug build against the hosted instance with the bench account (C-04a). No real user's data.
 - Write `docs/store/play-data-safety.md` (new) with the answers listed in the plan, and enter them in the form so the two match.
+- Before the release, `ANDROID_DEFAULT_SERVER_URL` (`https://<api-host>`) and `ANDROID_APP_LINK_HOST` (`<web-host>`) are set in Infisical `prod` `/android` (`docs/secrets.md`); the release build fails without them.
 - Create the Play Console app and upload the AAB. Account-deletion URL `https://<domain>/delete-account`; privacy policy URL `https://<domain>/privacy`.
 - Internal testing track first (installs within minutes, so the App Links and sign-in checks can run on day 2). Then a closed testing track with 12+ testers invited (team and friends). Production access only after 14 days.
 - App Links (D41): copy the Play App Signing key's SHA-256 (Play Console → App integrity) into Infisical `SNIPPLE_ANDROID_CERT_SHA256`, next to the upload key's, and redeploy.
