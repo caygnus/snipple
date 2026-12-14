@@ -3,6 +3,8 @@ name: web
 # Builds apps/edge (the marketing site at /, the web app at /app) and deploys it to Cloudflare, apart from the Kamal deploy.
 # Nothing touches Cloudflare until the owner sets the repository variable WEB_DEPLOY=on (apps/edge/README.md, "Turning it on").
 # Production-only by default (decision 64); WEB_STAGING=on adds the staging deploy and PR previews back (decision 62).
+# Secrets and hosts come from Infisical, folder /web of the environment (decision 65): the job logs in with GitHub OIDC, so GitHub
+# holds only the switches and, per GitHub environment, the non-secret INFISICAL_PROJECT_ID and INFISICAL_IDENTITY_ID.
 
 on:
   push:
@@ -45,29 +47,38 @@ jobs:
     environment: web-preview
     permissions:
       contents: read
+      id-token: write
+    env:
+      INFISICAL_ENV: staging
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: $/.github/actions/setup
+      - name: Read the values from Infisical
+        uses: Infisical/secrets-action@d2e351f16c6ca20d17c85e6c992e04bdeb64e87d # v1.0.18
+        with:
+          method: oidc
+          identity-id: ${{ vars.INFISICAL_IDENTITY_ID }}
+          project-id: ${{ vars.INFISICAL_PROJECT_ID }}
+          env-slug: ${{ env.INFISICAL_ENV }}
+          secret-path: /web
+          include-imports: "false"
       - name: Build
-        env:
-          PUBLIC_API_URL: ${{ vars.API_ORIGIN }}
-          SNIPPLE_SUPABASE_URL: ${{ vars.SUPABASE_URL }}
-          SNIPPLE_POSTHOG_HOST: ${{ vars.POSTHOG_HOST }}
-          SNIPPLE_ANDROID_CERT_SHA256: ${{ vars.ANDROID_CERT_SHA256 }}
         run: |
-          : "${PUBLIC_API_URL:?set API_ORIGIN on the web-preview environment}"
-          : "${SNIPPLE_SUPABASE_URL:?set SUPABASE_URL on the web-preview environment}"
+          : "${API_ORIGIN:?set API_ORIGIN in Infisical /web (staging)}"
+          : "${SUPABASE_URL:?set SUPABASE_URL in Infisical /web (staging)}"
+          export PUBLIC_API_URL="$API_ORIGIN" SNIPPLE_SUPABASE_URL="$SUPABASE_URL"
+          export SNIPPLE_POSTHOG_HOST="$POSTHOG_HOST" SNIPPLE_ANDROID_CERT_SHA256="$ANDROID_CERT_SHA256"
           bun run --cwd apps/edge build
       - name: Upload a preview version of the staging Worker
         working-directory: apps/edge
         env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          API_ORIGIN: ${{ vars.API_ORIGIN }}
           PR: ${{ github.event.pull_request.number }}
-        run: bunx wrangler versions upload --env staging --var "API_ORIGIN:${API_ORIGIN}" --preview-alias "pr-${PR}"
+        run: |
+          : "${CLOUDFLARE_API_TOKEN:?set CLOUDFLARE_API_TOKEN in Infisical /web (staging)}"
+          : "${CLOUDFLARE_ACCOUNT_ID:?set CLOUDFLARE_ACCOUNT_ID in Infisical /web (staging)}"
+          bunx wrangler versions upload --env staging --var "API_ORIGIN:${API_ORIGIN}" --preview-alias "pr-${PR}"
 
   staging:
     if: github.event_name == 'push' && vars.WEB_DEPLOY == 'on' && vars.WEB_STAGING == 'on'
@@ -80,34 +91,39 @@ jobs:
       cancel-in-progress: false
     permissions:
       contents: read
+      id-token: write
     env:
       ENVIRONMENT: staging
+      INFISICAL_ENV: staging
     steps: &deploy
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: $/.github/actions/setup
+      - name: Read the values from Infisical
+        uses: Infisical/secrets-action@d2e351f16c6ca20d17c85e6c992e04bdeb64e87d # v1.0.18
+        with:
+          method: oidc
+          identity-id: ${{ vars.INFISICAL_IDENTITY_ID }}
+          project-id: ${{ vars.INFISICAL_PROJECT_ID }}
+          env-slug: ${{ env.INFISICAL_ENV }}
+          secret-path: /web
+          include-imports: "false"
       - name: Build
-        env:
-          PUBLIC_API_URL: ${{ vars.API_ORIGIN }}
-          SNIPPLE_SUPABASE_URL: ${{ vars.SUPABASE_URL }}
-          SNIPPLE_POSTHOG_HOST: ${{ vars.POSTHOG_HOST }}
-          PUBLIC_POSTHOG_KEY: ${{ vars.SITE_POSTHOG_KEY }}
-          PUBLIC_POSTHOG_HOST: ${{ vars.POSTHOG_HOST }}
-          SNIPPLE_ANDROID_CERT_SHA256: ${{ vars.ANDROID_CERT_SHA256 }}
         run: |
-          : "${PUBLIC_API_URL:?set API_ORIGIN on this environment}"
-          : "${SNIPPLE_SUPABASE_URL:?set SUPABASE_URL on this environment}"
+          : "${API_ORIGIN:?set API_ORIGIN in Infisical /web for this environment}"
+          : "${SUPABASE_URL:?set SUPABASE_URL in Infisical /web for this environment}"
+          export PUBLIC_API_URL="$API_ORIGIN" SNIPPLE_SUPABASE_URL="$SUPABASE_URL"
+          export SNIPPLE_POSTHOG_HOST="$POSTHOG_HOST" PUBLIC_POSTHOG_HOST="$POSTHOG_HOST"
+          export SNIPPLE_ANDROID_CERT_SHA256="$ANDROID_CERT_SHA256"
+          export PUBLIC_POSTHOG_KEY="$SITE_POSTHOG_KEY"
           bun run --cwd apps/edge build
       - name: Deploy
         working-directory: apps/edge
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          API_ORIGIN: ${{ vars.API_ORIGIN }}
-          WEB_HOST: ${{ vars.WEB_HOST }}
         run: |
-          : "${WEB_HOST:?set WEB_HOST on this environment}"
+          : "${CLOUDFLARE_API_TOKEN:?set CLOUDFLARE_API_TOKEN in Infisical /web for this environment}"
+          : "${CLOUDFLARE_ACCOUNT_ID:?set CLOUDFLARE_ACCOUNT_ID in Infisical /web for this environment}"
+          : "${WEB_HOST:?set WEB_HOST in Infisical /web for this environment}"
           bunx wrangler deploy --env "$ENVIRONMENT" --domain "$WEB_HOST" --var "API_ORIGIN:${API_ORIGIN}"
 
   production:
@@ -124,6 +140,8 @@ jobs:
       cancel-in-progress: false
     permissions:
       contents: read
+      id-token: write
     env:
       ENVIRONMENT: production
+      INFISICAL_ENV: prod
     steps: *deploy
