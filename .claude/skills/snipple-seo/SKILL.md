@@ -42,7 +42,7 @@ Shared facts that drive every decision:
 4. **Link.** Link to the cluster hub and two sibling posts with descriptive anchors; the hub links back. Done when another page links to this one (the sitemap alone does not count).
 5. **Metadata** ([Page technical spec](#page-technical-spec)). Done when the page reads the same to every crawler: all facts in the static HTML, nothing only in JavaScript, markup or a bot-only file.
 6. **Gates.** Run the [review checklist](#review-checklist). Done when every line passes.
-7. **Ship in its cohort** ([Cadence](#cadence-and-quality-gates)). Done when the PR names its cohort and stage.
+7. **Ship in its cohort** ([Cadence](#cadence-and-quality-gates)). Done when the PR names its cohort and stage, `bun run format:check` passes (oxfmt checks `apps/site` content, not `docs/`; run `node_modules/.bin/oxfmt apps/site/src/content` to fix), the site builds, and commit subjects use a type from the repo's list (`style` is not one).
 
 ## Rules that hold everywhere
 
