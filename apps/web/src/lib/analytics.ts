@@ -55,7 +55,7 @@ export const KEPT_PROPS: readonly string[] = [
 
 let started = false;
 let sharing = true;
-let currentRoute = "unknown";
+let currentRoute = "/unknown";
 
 type Dict = Record<string, unknown>;
 
@@ -157,7 +157,7 @@ export const syncSharing = async (rt: Runtime): Promise<void> => {
 };
 
 export const pageview = (routeId: string | null): void => {
-  currentRoute = routeId ?? "unknown";
+  currentRoute = routeId?.replaceAll(/\/\([^/]*\)/g, "") ?? "/unknown";
   if (started) posthog.capture("$pageview", { route: currentRoute });
 };
 
