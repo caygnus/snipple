@@ -10,9 +10,9 @@
 
 ### C-07: Telegram cutover and legacy move
 
-Depends on: C-04a, L3-10 (Lane 3 done) · Blocks: C-09 · Size: 45 min · Owner: Lane 3 owner after C-02
+Depends on: C-04a · Blocks: C-09 · Size: 45 min · Owner: Lane 3 owner after C-02
 
-These commands replace L3-10's runbook steps 2–3. Those were written for Compose (`infisical run --env=prod -- docker compose up -d api worker`) and named the process `snipple.bot`. Hosted runs Kamal, and the Python bot runs as `python -m savebench.bot`.
+These commands replace the earlier Compose-based cutover steps. Those were written for Compose (`infisical run --env=prod -- docker compose up -d api worker`) and named the process `snipple.bot`. Hosted runs Kamal, and the Python bot runs as `python -m savebench.bot`.
 
 **Files:** Move (`git mv`): `savebench/` → `legacy/python/savebench/`; `pyproject.toml`, `uv.lock` → `legacy/python/`; `tests/*` except `test_metrics.py`, `test_bench_run.py` and `test_bench_export.py` → `legacy/python/tests/`. Create or modify: `legacy/python/README.md`.
 

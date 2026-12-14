@@ -14,7 +14,7 @@ Split from C-04 · Depends on: C-02, C-04d · Blocks: C-03, C-04b, C-04c, C-05, 
 
 **Files:** Create: `.github/workflows/deploy.yml`. Modify: `deploy/README.md` (add "Deploy job", "Rollback", "Logs"). The change goes to `main` by PR (branch protection from C-02).
 
-- [ ] **Step 1: Destinations.** Split `config/deploy.yml` into the shared file plus `config/deploy.staging.yml` (`service: snipple-staging`, the staging host, its own network and volume names, and resource limits low enough that production keeps its full budget) and `config/deploy.production.yml` (`service: snipple`, the production host, the A-10 network, volume and limits). `.kamal/secrets.staging` and `.kamal/secrets.production` run `infisical export --env=staging|prod`. The pre-deploy hook takes the network name from the destination.
+- [ ] **Step 1: Destinations.** Split `config/deploy.yml` into the shared file plus `config/deploy.staging.yml` (`service: snipple-staging`, the staging host, its own network and volume names, and resource limits low enough that production keeps its full budget) and `config/deploy.production.yml` (`service: snipple`, the production host, the existing network, volume and limits). `.kamal/secrets.staging` and `.kamal/secrets.production` run `infisical export --env=staging|prod`. The pre-deploy hook takes the network name from the destination.
 - [ ] **Step 2: Pipeline jobs.** In `.github/workflows/deploy.yml`, after C-04d's `digests`:
   - `migrate-staging` (`environment: staging`, `needs: digests`) → `deploy-staging` → `smoke-staging`;
   - `migrate-production` (`environment: production`, `needs: smoke-staging`) → `deploy-production` → `smoke-production`.
@@ -26,7 +26,7 @@ Split from C-04 · Depends on: C-02, C-04d · Blocks: C-03, C-04b, C-04c, C-05, 
 - [ ] **Step 3b: Rollback.** `.github/workflows/rollback.yml` as in the spec, plus `deploy/README.md` sections "Deploy pipeline", "Approve a production deploy", "Rollback", "Logs" (`kamal app logs -d <env> --roles=api|worker|fetcher`).
 - [ ] **Step 4a: Production values.** In Infisical `prod`, set three values:
   - `POSTHOG_ENVIRONMENT=production`.
-  - `SNIPPLE_ANDROID_PLAY_URL=https://play.google.com/store/apps/details?id=com.caygnus.snipple` (config `android.play_url`, read by L7-10's `getConfig` into `ServerConfig.play_url`; the page shows the app to testers once C-08b's closed test is live).
+  - `SNIPPLE_ANDROID_PLAY_URL=https://play.google.com/store/apps/details?id=com.caygnus.snipple` (config `android.play_url`, read by `getConfig` into `ServerConfig.play_url`; the page shows the app to testers once C-08b's closed test is live).
   - `SNIPPLE_ANDROID_CERT_SHA256` = the upload key's SHA-256 from L4A-15 (C-08b adds the Play App Signing key's).
 
   Leave the rest alone. `TELEGRAM_BOT_TOKEN` and `TELEGRAM_BOT_USERNAME` stay on C-01's test bot until C-07. Dodo stays `test_mode` with `BILLING_UPGRADE_ENABLED=true` until C-03 Path 4; C-03 then turns the flag off and C-08d does the live switch. Check the host has memory headroom for both environments' limits.
@@ -41,10 +41,10 @@ Split from C-04 · Depends on: C-02, C-04d · Blocks: C-03, C-04b, C-04c, C-05, 
     - the dev Chrome extension: `https://<dev-id>.chromiumapp.org/**`;
     - Firefox: `https://<hash>.extensions.allizom.org/**` (L5-03 posts both values; C-08c adds the store-assigned Chrome id).
   - If S1 was go: OAuth 2.1 server on, dynamic client registration on, authorization URL `https://<web-host>/app/oauth/consent`.
-  - Re-run A-09's anon test against the hosted project with its anon key: `cd server && SUPABASE_URL=https://<ref>.supabase.co SUPABASE_ANON_KEY=… go test ./internal/db/ -run Anon -count=1` (the test reads the URL and key from env when set).
+  - Re-run the isolation suite's anon test against the hosted project with its anon key: `cd server && SUPABASE_URL=https://<ref>.supabase.co SUPABASE_ANON_KEY=… go test ./internal/db/ -run Anon -count=1` (the test reads the URL and key from env when set).
 - [ ] **Step 3b: Benchmark account.** C-06b's account must not hit the free plan's `LIMIT_FREE_SAVES`, so it goes on the paid plan by SQL, with a far-future `paid_until` so the daily billing sync never downgrades it. Create the user in the Supabase dashboard (auto-confirmed, strong random password), keep its credentials only in Infisical in a folder the containers do not read, sign in once so the app row exists, then set `plan = 'paid'` as owner. Check `GET /v1/me` shows `plan: "paid"` and `usage.limits.saves: 2000`. The exact commands are in the owner's private notes (`.scratch/`, never committed).
 - [ ] **Step 4: Smoke.**
-  - `curl -sI https://snipple.caygnus.com/` and `https://<web-host>/app/` → 200, `content-type: text/html` (the edge Worker, L4B-17; its own deploy, so this only checks it is up).
+  - `curl -sI https://snipple.caygnus.com/` and `https://<web-host>/app/` → 200, `content-type: text/html` (the edge Worker; its own deploy, so this only checks it is up).
   - `curl -s https://<api-host>/healthz` → `{"ok":true}`.
   - `curl -s -w '\n%{http_code}' https://<api-host>/v1/nope` → JSON `{"code":…}` with 404.
   - `curl -s https://<api-host>/.well-known/oauth-protected-resource` → JSON naming `<SUPABASE_URL>/auth/v1`.

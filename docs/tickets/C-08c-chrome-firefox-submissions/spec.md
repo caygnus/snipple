@@ -33,13 +33,13 @@ Extension reviews take days, so both submissions must start on day 2 for the ext
 
 ## Uses
 
-- Store package (listing, permission justifications, reviewer notes, `store/privacy.md`) from L5-09.
+- Store package (listing, permission justifications, reviewer notes, `store/privacy.md`).
 - Extension builds merged at C-02.
 - `/privacy` content from C-08a; hosted Supabase redirect URLs from C-04a Step 3.
 
 ## Out of scope
 
-- Writing the listing and store files: L5-09.
+- Writing the listing and store files.
 - Google Play: C-08b. Dodo live: C-08d.
 
 ## Done when
@@ -54,4 +54,3 @@ Extension reviews take days, so both submissions must start on day 2 for the ext
 - `docs/architecture.md`: Tools and packages (Browser extension (`apps/extension`)); Product analytics, errors and flags (PostHog)
 - `docs/roadmap.md`: Risks accepted with the 2-day target
 - `docs/brand/voice.md`
-- [L5-09 plan](../L5-09-store-package/plan.md)

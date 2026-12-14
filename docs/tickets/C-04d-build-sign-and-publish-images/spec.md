@@ -33,7 +33,7 @@ Every environment must run exactly the bytes that were built and tested, so imag
 
 ## Uses
 
-- The Dockerfiles from A-10 and L2-05; CI from A-11; D58.
+- The Dockerfiles; CI; D58.
 
 ## Out of scope
 

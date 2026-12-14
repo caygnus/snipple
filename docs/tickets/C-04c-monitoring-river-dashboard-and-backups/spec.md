@@ -39,7 +39,7 @@ A live instance must tell the operator when it is down or overspending, let them
 ## Uses
 
 - The deploy job, `deploy/README.md` "Change an env value and redeploy" (C-01) and production settings from C-04a.
-- `ops_alerts` from L3-09; config `ADMIN_PASSWORD` from A-02; the `/admin/river/` row from A-03; `app.Route` and the `routes` group from A-07; the River client the api mode already builds (A-07); `migrate:local` from A-04.
+- `ops_alerts`; config `ADMIN_PASSWORD`; the `/admin/river/` row; `app.Route` and the `routes` group; the River client the api mode already builds; `migrate:local`.
 
 ## Out of scope
 

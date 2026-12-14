@@ -12,14 +12,14 @@
 
 Split from C-08 · Depends on: C-04a (hosted instance and deploy job live; C-02 before it) · Blocks: C-08b, C-08c · Size: 0.5 h · Owner: Lane 4b owner
 
-**Files:** Modify: `apps/web/src/modules/legal/privacy-page.svelte` (L4B-10's placeholder), rendered inside `legal-article.svelte`. The change goes by PR to `main` and deploys through C-04a's job.
+**Files:** Modify: `apps/web/src/modules/legal/privacy-page.svelte` (the placeholder), rendered inside `legal-article.svelte`. The change goes by PR to `main` and deploys through C-04a's job.
 
 - [ ] **Step 1: Write the policy** (voice: `docs/brand/voice.md`; company: Caygnus Tech Pvt. Ltd., `docs/brand/strategy.md`). Sections:
   1. **What we store:**
      - links, captions, page text, transcripts, on-screen text, summaries, tags, notes and folders;
      - the account email;
      - the Telegram chat id if linked; device push tokens.
-     No media files are kept: audio and frames sit on the server only while an item is processed and are deleted after it, and a sweep removes leftovers within 24 hours (L2-14 `media_sweep`).
+     No media files are kept: audio and frames sit on the server only while an item is processed and are deleted after it, and a sweep removes leftovers within 24 hours (the `media_sweep` job).
   2. **Who processes it:**
      - Supabase (database, sign-in);
      - Google (sign-in, if chosen);
@@ -39,7 +39,7 @@ Split from C-08 · Depends on: C-04a (hosted instance and deploy job live; C-02 
      - delete the account in the apps or at `https://<domain>/app/delete-account`;
      - turn analytics off with "Share usage data".
   5. **Contact:** the support address the owner chose (open decision, Phase C overview). Don't merge without it.
-  Keep the processor list the same as `apps/extension/store/privacy.md` (L5-09).
+  Keep the processor list the same as `apps/extension/store/privacy.md`.
 - [ ] **Step 2:** Run `cd apps/web && bun run check-types && bun run build`. `grep -c PostHog build/privacy.html` (or `build/privacy/index.html`, whichever the prerender writes) prints 1 or more, and `grep -c "published with the first release" <same file>` prints 0.
 - [ ] **Step 3:** Open the PR to `main`, merge it, and wait for `deploy.yml` to go green.
 

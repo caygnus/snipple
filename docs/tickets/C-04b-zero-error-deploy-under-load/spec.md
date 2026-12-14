@@ -36,7 +36,7 @@ Architecture decision 39 picked Kamal so that a deploy drops no request and lose
 ## Uses
 
 - The deploy job, production settings and `deploy/README.md` from C-04a.
-- Poller 409 backoff from L3-07b; `stop_wait_time: 120` on the worker role from A-10; River's job rescue.
+- Poller 409 backoff; `stop_wait_time: 120` on the worker role; River's job rescue.
 
 ## Out of scope
 
@@ -52,4 +52,3 @@ Architecture decision 39 picked Kamal so that a deploy drops no request and lose
 - Lane overview: [docs/plans/phase-c-integrate-ship.md](../../plans/phase-c-integrate-ship.md)
 - Plan: [plan.md](plan.md)
 - `docs/architecture.md`: Deployment; Worker; Decision log 39
-- [L3-07b plan](../L3-07b-poll-conflict-backoff/plan.md)

@@ -3,7 +3,7 @@ id: C-02
 title: "Final merge and every gate test"
 lane: phase-c-integrate-ship
 size_h: 2.0
-waits_for: [C-01, L1-14, L2-06, L2-15, L3-10, L4A-17, L4B-13, L5-10, L6-11, L7-09]
+waits_for: [C-01, L4A-17, L4B-13, L5-10]
 blocks: [C-04a, L1-10]
 features: []
 ---
@@ -29,7 +29,7 @@ From midday on day 2 the integration owner merges the lanes C-01 left out and pr
   - `cd server && go test -race ./... -count=1`;
   - both Docker images build: the `images` job is green on the PR.
 - Merge the PR into `main` (merge commit). Then turn on branch protection for `main`: required checks `ci`, `images`, `ssrf`; no direct pushes.
-- Delete `spikes/`, the throwaway code A-12 (S1) and A-13 (S3) left there. Results stay in `docs/research/`.
+- Delete `spikes/`, the throwaway code the S1 and S3 spikes left there. Results stay in `docs/research/`.
 
 ## Gives
 
@@ -39,9 +39,9 @@ From midday on day 2 the integration owner merges the lanes C-01 left out and pr
 ## Uses
 
 - The checkpoint merge and its order from C-01.
-- Each lane's done check: L1-14, L2-15 (after L2-14), L2-06 (the SSRF suite, integration owner), L3-10, L4A-17 (with Lane 4c), L4B-13, L5-10, L6-11, L7-09.
-- Gate tests: A-09 (isolation, metadata, soft delete), A-06 and Lane 6 (token separation), A-01 (depguard), L2-06 (SSRF suite), Lane 1 (quota, `pkg/ai`), L7-05 (webhook), L6-03 (public page).
-- Required checks `ci`, `images`, `ssrf` from A-11; `migrate:local` from A-04; `TestWorkerPeriodicKinds` from A-07; `spikes/` from A-12 and A-13.
+- Each open lane's done check: L4A-17 (with Lane 4c), L4B-13, L5-10.
+- Gate tests: isolation, metadata and soft delete (Phase A), token separation (Phase A and Lane 6), depguard, the SSRF suite, quota and `pkg/ai` (Lane 1), the payment webhook (Lane 7) and the public page (Lane 6).
+- Required checks `ci`, `images`, `ssrf`; `migrate:local`; `TestWorkerPeriodicKinds`; `spikes/`.
 
 ## Out of scope
 

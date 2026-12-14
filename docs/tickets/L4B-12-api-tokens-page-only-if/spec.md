@@ -3,7 +3,7 @@ id: L4B-12
 title: "API tokens page (only if S1 is no-go)"
 lane: lane-4b-web
 size_h: 1.0
-waits_for: [L4B-04, L6-10]
+waits_for: [L6-10]
 blocks: [L4B-13]
 features: [F12]
 ---
@@ -28,13 +28,13 @@ If spike S1 finds Supabase's OAuth server unusable, AI apps connect to Snipple w
 
 ## Uses
 
-- The `(shell)` layout and `app-bar.svelte` from L4B-04; `getRuntime` (`config.mcp_url`) from L4B-03.
+- The `(shell)` layout and `app-bar.svelte`; `getRuntime` (`config.mcp_url`).
 - `listTokens`, `createToken`, `revokeToken` in `@snipple/api-client` from L6-10 (Lane 6's fallback contract change).
-- Components from L5-11.
+- Components.
 
 ## Out of scope
 
-- The OAuth consent page (when S1 is go): L4B-11.
+- The OAuth consent page (when S1 is go).
 - Token storage and checks on the server: L6-10.
 
 ## Done when

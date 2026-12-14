@@ -20,8 +20,8 @@ Before the final merge, the Android lane proves what the roadmap promises: every
 - Step 2: every screen in L4A-16's table exists and is verified on staging or, for lanes not yet merged, by its MockWebServer tests.
 - Account deletion end to end on staging with a throwaway account: export downloaded first, then deleted, then signing in with the same email creates a fresh empty account.
 - Step 3: share one post each from Instagram, TikTok, YouTube, LinkedIn, X, Reddit and Chrome on a real phone; each appears in the library with `source = app` and the shared text as its post text.
-- Step 4: repeat L4A-11 Step 5 with the release APK from L4A-15 (console test messages in `digest` and `reminders`).
-- Step 5: if staging has a `posthog_key`, repeat L4A-14 Step 5 with the release APK; an exception from the debug build's "Crash test" row appears in PostHog error tracking with only the SDK's fields and `source`.
+- Step 4: repeat the FCM check from the Android README with the release APK from L4A-15 (console test messages in `digest` and `reminders`).
+- Step 5: if staging has a `posthog_key`, repeat the PostHog check from the Android README with the release APK; an exception from the debug build's "Crash test" row appears in PostHog error tracking with only the SDK's fields and `source`.
 - Step 6: the L4A-15 prerelease run (or a newer one) is green.
 
 ## Gives

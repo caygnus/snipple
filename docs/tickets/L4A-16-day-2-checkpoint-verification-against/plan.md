@@ -10,7 +10,7 @@
 
 ### L4A-16: Day-2 checkpoint verification against staging
 
-Depends on: C-01, L4A-03, L4A-04a, L4A-04b, L4A-04c, L4A-08, L4A-09, L4A-11, L4A-12, L4A-13, L4A-14 · Blocks: L4A-17 · Parallel with: L4A-15 · Size: 0.75 h · Features: all screens
+Depends on: C-01 · Blocks: L4A-17 · Parallel with: L4A-15 · Size: 0.75 h · Features: all screens
 
 Day 2 morning (D2). Debug build on a real phone, server URL = the C-01 staging domain, hosted Supabase. Read `docs/plans/checkpoint-day1.md` first: a lane not merged there keeps its screens on MockWebServer until C-02.
 

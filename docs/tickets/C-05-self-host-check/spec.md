@@ -24,7 +24,7 @@ Self-hosting is part of the product promise. This ticket writes the guide and ha
   - commands run from the repo root, where `-f deploy/compose.yaml` loads `deploy/.env` by itself:
     - `docker compose -f deploy/compose.yaml --profile tools run --rm migrate`;
     - `docker compose -f deploy/compose.yaml up -d`, with Caddy for TLS (`SITE_DOMAIN=<your-domain>`);
-    - or `bun run up` (A-10), which does both.
+    - or `bun run up`, which does both.
   - connecting the Android app, web app or extension by entering only the server URL (P6);
   - Google sign-in on Android needs the published app's Google client id in the self-hoster's Supabase Google provider (D25); magic links work without it;
   - magic links on a free Supabase project use the built-in mailer, which sends only a few emails an hour. Set custom SMTP (Auth → SMTP settings) before inviting anyone.
@@ -43,9 +43,9 @@ Self-hosting is part of the product promise. This ticket writes the guide and ha
 
 ## Uses
 
-- `deploy/compose.yaml`, `deploy/.env.example` and CI's Compose/Kamal parity check from A-10 and A-11.
+- `deploy/compose.yaml`, `deploy/.env.example` and CI's Compose/Kamal parity check.
 - Hosted Supabase settings from C-04a Step 3 (as the model for the self-host list); `deploy/backup.sh` and the restore runbook from C-04c.
-- Server URL connection on each client from L4A-03, L4B-03 and L5-03.
+- Server URL connection on each client and L5-03.
 
 ## Out of scope
 

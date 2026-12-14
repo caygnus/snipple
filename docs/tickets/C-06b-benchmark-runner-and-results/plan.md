@@ -63,7 +63,7 @@ The runner keeps `bench/metrics.py` and the protocol; it stops importing the Pyt
 - [ ] **Step 3:** `bench/export.py` reads the bench account's items via `items()` instead of SQLite and appends to `posts.csv`, keeping existing ids. It uses the same env and account as `run.py`.
 - [ ] **Step 4:** `git mv` the old `bench/results.md` (and `data/smoke-results.md` if present) into `bench/archive/python-era/`. Update `bench/PROTOCOL.md` "Collect" and "Run" with the commands above, and "Before you re-run" with the server, account and plan needs.
 - [ ] **Step 5: Run on the hosted instance** with the public `bench/posts.csv` and `queries.jsonl`.
-  1. Set `LIMIT_PAID_DAILY_SAVES=-1` and `LIMIT_PAID_DAILY_AUDIO_SECONDS=-1` in Infisical `prod` and redeploy (`deploy/README.md` "Change an env value and redeploy"). `-1` means unlimited (A-02).
+  1. Set `LIMIT_PAID_DAILY_SAVES=-1` and `LIMIT_PAID_DAILY_AUDIO_SECONDS=-1` in Infisical `prod` and redeploy (`deploy/README.md` "Change an env value and redeploy"). `-1` means unlimited.
   2. Run.
   3. Restore `LIMIT_PAID_DAILY_SAVES=300` and `LIMIT_PAID_DAILY_AUDIO_SECONDS=7200` and redeploy.
   If fewer than ~200 posts / 50 queries exist yet, run `bench/seed/` as a smoke test (the cap change isn't needed) and record "not published: dataset incomplete".

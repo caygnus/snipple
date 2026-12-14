@@ -10,7 +10,7 @@
 
 ### L4C-03: Lane done check
 
-Depends on: C-01, L4A-06a, L4A-06b, L4A-08, L4A-09, L4A-10, L4A-13a, L4A-13b, L4C-01, L4C-02, L4C-04 · Blocks: L4A-17 · Size: 0.75 h
+Depends on: C-01 · Blocks: L4A-17 · Size: 0.75 h
 
 - [ ] Step 1: `cd apps/android && ./gradlew :app:testDebugUnitTest --tests '*LibraryViewModel*' --tests '*FiltersTest*' --tests '*ThumbTest*' --tests '*PlatformsRepository*' --tests '*PlatformIcons*' --tests '*FindViewModel*' --tests '*AskViewModel*' --tests '*AskOffer*' --tests '*CollectionsViewModel*' --tests '*RemindersViewModel*' --tests '*DigestViewModel*' --tests '*DigestDay*' --tests '*Timezones*' --tests '*TimezoneSync*' --tests '*SettingsViewModel*' --tests '*AccountViewModel*' --tests '*Cleanup*' --tests '*Outcome*' --tests '*Themes*' --tests '*ContractJsonTest*'` → `BUILD SUCCESSFUL`, 0 skipped.
 - [ ] Step 2: Debug build on a phone, server URL = the C-01 staging domain, signed in with a test account that has at least 10 saves (2 of them recipes, 3 with places). Tick each row in the lane PR:

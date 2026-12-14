@@ -10,7 +10,7 @@
 
 ### L4B-12: API tokens page (only if S1 is no-go)
 
-Depends on: L4B-04, Lane 6's fallback contract change (`listTokens`, `createToken`, `revokeToken` in `@snipple/api-client`) · Blocks: L4B-13 · Parallel with: L4B-09, L4B-10 · Size: 1 h · Features: F12
+Depends on: L6-10 (`listTokens`, `createToken`, `revokeToken` in `@snipple/api-client`) · Blocks: L4B-13 · Size: 1 h · Features: F12
 
 **Files**
 - Create: `apps/web/src/modules/tokens/tokens-page.svelte`, `apps/web/src/modules/tokens/lib/tokens.ts`, `apps/web/src/modules/tokens/lib/tokens.test.ts`, `apps/web/src/routes/(app)/(shell)/tokens/+page.svelte`; add "AI apps" to `app-bar.svelte`.
