@@ -68,6 +68,7 @@ order by id
 limit @batch;
 
 -- name: AutoFileEligible :one
+-- reads-archived: an item the owner removed from a folder is never auto-filed again
 select (u.auto_file and not exists (select 1 from app.collection_items ci where ci.item_id = @item_id::text))::boolean
 from app.users u
 where u.id = @user_id::uuid;
