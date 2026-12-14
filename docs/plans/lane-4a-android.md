@@ -99,7 +99,7 @@ Each ticket is its own folder under [docs/tickets/](../tickets/README.md): `spec
 
 ## Contract changes requested
 
-1. **New file `.github/workflows/android-release.yml`** (decision 31): written by this lane in L4A-15, merged by the integration owner because `.github/workflows/*` is shared. Needs GitHub secrets `INFISICAL_CLIENT_ID`/`INFISICAL_CLIENT_SECRET` (the CI machine identity) and Infisical `prod` path `/android` holding the six `ANDROID_*` secrets.
+1. **New file `.github/workflows/android-release.yml`** (decision 31): written by this lane in L4A-15, merged by the integration owner because `.github/workflows/*` is shared. Logs in to Infisical with GitHub OIDC (no stored client secret) and reads Infisical `prod` path `/android`, which holds the six `ANDROID_*` secrets (`docs/secrets.md`).
 
 ## Decisions (README)
 
