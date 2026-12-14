@@ -246,3 +246,26 @@ func LockDeepenTargets(ctx context.Context, tx pgx.Tx, userID uuid.UUID, ids []s
 func MarkDeepenQueued(ctx context.Context, tx pgx.Tx, id string) error {
 	return dbgen.New(tx).MarkDeepenQueued(ctx, id) //nolint:wrapcheck // an unclassified database error is a generic 500
 }
+
+func SetRecordStatus(ctx context.Context, tx pgx.Tx, userID uuid.UUID, ids []string, from, to string) (int, error) {
+	n, err := dbgen.New(tx).SetRecordStatus(ctx, dbgen.SetRecordStatusParams{ToStatus: to, UserID: userID, Ids: ids, FromStatus: from})
+
+	return int(n), err //nolint:wrapcheck // an unclassified database error is a generic 500
+}
+
+func InsertReminders(ctx context.Context, tx pgx.Tx, userID uuid.UUID, itemIDs, reminderIDs []string, dueAt time.Time) (map[string]string, error) {
+	rows, err := dbgen.New(tx).InsertReminders(ctx, dbgen.InsertRemindersParams{
+		UserID: userID, DueAt: timestamptz(&dueAt), ReminderIds: reminderIDs, ItemIds: itemIDs,
+	})
+	if err != nil {
+		return nil, err //nolint:wrapcheck // an unclassified database error is a generic 500
+	}
+
+	return lo.SliceToMap(rows, func(r dbgen.InsertRemindersRow) (string, string) { return r.ItemID, r.ID }), nil
+}
+
+func MoveToFolder(ctx context.Context, tx pgx.Tx, userID uuid.UUID, folderID string, ids []string) (int, error) {
+	n, err := dbgen.New(tx).MoveToFolder(ctx, dbgen.MoveToFolderParams{CollectionID: folderID, UserID: userID, Ids: ids})
+
+	return int(n), err //nolint:wrapcheck // an unclassified database error is a generic 500
+}

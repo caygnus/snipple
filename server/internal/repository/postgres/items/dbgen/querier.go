@@ -15,6 +15,7 @@ type Querier interface {
 	FolderIDsByName(ctx context.Context, arg FolderIDsByNameParams) ([]string, error)
 	InsertFolders(ctx context.Context, arg InsertFoldersParams) error
 	InsertItem(ctx context.Context, arg InsertItemParams) (string, error)
+	InsertReminders(ctx context.Context, arg InsertRemindersParams) ([]InsertRemindersRow, error)
 	ItemDetail(ctx context.Context, id string) (ItemDetailRow, error)
 	ItemFolders(ctx context.Context, itemID string) ([]ItemFoldersRow, error)
 	LinkFolders(ctx context.Context, arg LinkFoldersParams) error
@@ -23,8 +24,10 @@ type Querier interface {
 	// reads-archived: saving an archived URL again reactivates the row
 	LockItemByCanonicalURL(ctx context.Context, arg LockItemByCanonicalURLParams) (LockItemByCanonicalURLRow, error)
 	MarkDeepenQueued(ctx context.Context, id string) error
+	MoveToFolder(ctx context.Context, arg MoveToFolderParams) (int64, error)
 	OpenItem(ctx context.Context, id string) (OpenItemRow, error)
 	OwnedFolderExists(ctx context.Context, arg OwnedFolderExistsParams) (bool, error)
+	SetRecordStatus(ctx context.Context, arg SetRecordStatusParams) (int64, error)
 	UpdateNote(ctx context.Context, arg UpdateNoteParams) (bool, error)
 }
 
