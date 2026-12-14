@@ -73,3 +73,7 @@ update app.items set record_status = 'archived', updated_at = now() where id = @
 update app.items set status = 'queued', error = null, fetch_attempts = 0, updated_at = now()
 where id = @id and user_id = @user_id and record_status = 'active' and status in ('failed', 'needs_retry', 'blocked')
 returning id;
+
+-- name: RequeueFetchItems :exec
+update app.items set status = 'queued', fetch_attempts = 0, updated_at = now()
+where id = any(@ids::text[]) and user_id = @user_id and status = 'fetching' and record_status = 'active';
