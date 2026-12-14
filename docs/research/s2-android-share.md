@@ -55,6 +55,8 @@ The seven fixture files under `apps/android/app/src/test/resources/share/` hold 
 
 The probe is `SharePeekActivity` in the `debug` source set (label "S2 probe"). It logs the action, type, `EXTRA_TEXT`, `EXTRA_SUBJECT`, the `clipData` item count and the extras keys under the tag `S2Probe`, then closes at once. It saves nothing and sends nothing.
 
+Logging the raw share is a deliberate exception to "logs carry no user content": S2 exists to record the real strings, the activity lives only in the `debug` source set (never in a release build), and it runs only on the owner's phone with public posts. Delete `SharePeekActivity`, its manifest entry and its label string once the table and fixtures hold the captured values.
+
 1. Connect the phone with USB debugging on, and check `adb devices` lists it.
 2. From the repo root, build and install the debug app: `cd apps/android && ./gradlew installDebug`.
 3. Start the log: `adb logcat -c && adb logcat -s S2Probe`.
