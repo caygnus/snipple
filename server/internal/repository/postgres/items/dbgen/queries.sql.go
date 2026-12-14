@@ -249,6 +249,53 @@ func (q *Queries) InsertItem(ctx context.Context, arg InsertItemParams) (string,
 	return id, err
 }
 
+const insertReminders = `-- name: InsertReminders :many
+insert into app.reminders (id, user_id, item_id, due_at)
+select r.id, $1, i.id, $2::timestamptz
+from unnest($3::text[]) with ordinality as r(id, n)
+join unnest($4::text[]) with ordinality as t(item_id, n) on t.n = r.n
+join app.items i on i.id = t.item_id and i.user_id = $1
+where i.record_status = 'active'
+returning id, item_id
+`
+
+type InsertRemindersParams struct {
+	UserID      uuid.UUID          `json:"user_id"`
+	DueAt       pgtype.Timestamptz `json:"due_at"`
+	ReminderIds []string           `json:"reminder_ids"`
+	ItemIds     []string           `json:"item_ids"`
+}
+
+type InsertRemindersRow struct {
+	ID     string `json:"id"`
+	ItemID string `json:"item_id"`
+}
+
+func (q *Queries) InsertReminders(ctx context.Context, arg InsertRemindersParams) ([]InsertRemindersRow, error) {
+	rows, err := q.db.Query(ctx, insertReminders,
+		arg.UserID,
+		arg.DueAt,
+		arg.ReminderIds,
+		arg.ItemIds,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []InsertRemindersRow{}
+	for rows.Next() {
+		var i InsertRemindersRow
+		if err := rows.Scan(&i.ID, &i.ItemID); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const itemDetail = `-- name: ItemDetail :one
 select canonical_url, source, external_id, published_at, extra, summary_original, key_points, language,
        content_type, structured, caption, page_text, transcript, ocr_text, error, created_at, subtype,
@@ -532,6 +579,28 @@ func (q *Queries) MarkDeepenQueued(ctx context.Context, id string) error {
 	return err
 }
 
+const moveToFolder = `-- name: MoveToFolder :execrows
+insert into app.collection_items (collection_id, item_id, user_id, added_by)
+select $1::text, i.id, i.user_id, 'user'
+from app.items i
+where i.user_id = $2 and i.id = any($3::text[]) and i.record_status = 'active'
+on conflict (collection_id, item_id) do update set record_status = 'active'
+`
+
+type MoveToFolderParams struct {
+	CollectionID string    `json:"collection_id"`
+	UserID       uuid.UUID `json:"user_id"`
+	Ids          []string  `json:"ids"`
+}
+
+func (q *Queries) MoveToFolder(ctx context.Context, arg MoveToFolderParams) (int64, error) {
+	result, err := q.db.Exec(ctx, moveToFolder, arg.CollectionID, arg.UserID, arg.Ids)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const openItem = `-- name: OpenItem :one
 update app.items set opened_at = coalesce(opened_at, now())
 where id = $1 and record_status = 'active'
@@ -571,6 +640,31 @@ func (q *Queries) OwnedFolderExists(ctx context.Context, arg OwnedFolderExistsPa
 	var column_1 bool
 	err := row.Scan(&column_1)
 	return column_1, err
+}
+
+const setRecordStatus = `-- name: SetRecordStatus :execrows
+update app.items set record_status = $1::text, updated_at = now()
+where user_id = $2 and id = any($3::text[]) and record_status = $4::text
+`
+
+type SetRecordStatusParams struct {
+	ToStatus   string    `json:"to_status"`
+	UserID     uuid.UUID `json:"user_id"`
+	Ids        []string  `json:"ids"`
+	FromStatus string    `json:"from_status"`
+}
+
+func (q *Queries) SetRecordStatus(ctx context.Context, arg SetRecordStatusParams) (int64, error) {
+	result, err := q.db.Exec(ctx, setRecordStatus,
+		arg.ToStatus,
+		arg.UserID,
+		arg.Ids,
+		arg.FromStatus,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }
 
 const updateNote = `-- name: UpdateNote :one

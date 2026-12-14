@@ -9,17 +9,19 @@ import (
 
 	"github.com/omkar273/snipple/server/internal/config"
 	domain "github.com/omkar273/snipple/server/internal/domain/collections"
+	"github.com/omkar273/snipple/server/internal/domain/ports"
 	ierr "github.com/omkar273/snipple/server/internal/errors"
 	"github.com/omkar273/snipple/server/internal/types"
 )
 
 type Service struct {
 	repo      domain.Repository
+	billing   ports.BillingAccount
 	publicURL string
 }
 
-func New(repo domain.Repository, cfg *config.Configuration) *Service {
-	return &Service{repo: repo, publicURL: cfg.Server.PublicURL}
+func New(repo domain.Repository, billing ports.BillingAccount, cfg *config.Configuration) *Service {
+	return &Service{repo: repo, billing: billing, publicURL: cfg.Server.PublicURL}
 }
 
 func (s *Service) PublicURL(slug string) string {
