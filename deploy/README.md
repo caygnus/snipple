@@ -101,7 +101,8 @@ Secrets live in Infisical, one environment per destination, and never in git. **
 
 - **Kamal** reads them through `.kamal/secrets`, which holds only `infisical export` references, never values.
 - **CI** logs in to Infisical with GitHub OIDC, a separate machine identity per environment, each allowed only its own environment. A staging job cannot read production secrets, and no Infisical client secret is stored _(C-04a)_.
-- **Actions secrets** are scoped to the `staging` and `production` environments; nothing is set at repository level.
+- **The web deploy** (`web.yml`, `apps/edge/README.md`) keeps nothing secret in GitHub: its Cloudflare credentials, hosts and URLs live in Infisical under the `/web` folder of each environment, and the job reads them through the same OIDC login. GitHub holds the switches `WEB_DEPLOY` and `WEB_STAGING` and, on each GitHub environment, two non-secret pointers, `INFISICAL_PROJECT_ID` and `INFISICAL_IDENTITY_ID` (decision 65).
+- **Actions secrets** are scoped to the `staging` and `production` environments; nothing is set at repository level. The SSH deploy key is the one that stays _(C-04a)_.
 - **Self-host** uses `deploy/.env` (git-ignored). Lines marked `#secret` in `deploy/.env.example` are secrets; the example holds placeholders only.
 - New setting? Add it to `.env.example` with a placeholder, to `config/deploy.yml`, and to `deploy/compose.yaml`; the parity check below keeps them in step.
 
