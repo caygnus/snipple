@@ -60,7 +60,13 @@ func (s *Server) fetchMedia(ctx context.Context, req FetchRequest, t Target, res
 		return
 	}
 
-	dir := s.itemDir(req.ItemID)
+	dir := filepath.Clean(s.itemDir(req.ItemID))
+	if !strings.HasPrefix(dir, filepath.Join(s.cfg.MediaDir, "items")+string(filepath.Separator)) {
+		resp.Error = ErrFetchFailed
+
+		return
+	}
+
 	if req.Want == WantMedia {
 		if err := os.MkdirAll(dir, 0o750); err != nil {
 			resp.Error = ErrFetchFailed
