@@ -3886,7 +3886,7 @@ html[data-js] .motion-toggle {
   padding: 3px 10px;
   border-radius: 999px;
   background: var(--color-highlight-bg);
-  color: #1c1b18;
+  color: var(--color-highlight-text);
   font-size: 12px;
   line-height: 18px;
   font-weight: 700;
@@ -4455,7 +4455,7 @@ a.doc-link:hover .doc-arrow {
 
 .post-q .mk {
   background: var(--color-highlight-bg);
-  color: #1c1b18;
+  color: var(--color-highlight-text);
   padding: 0 6px;
   border-radius: 4px;
 }
@@ -4803,7 +4803,7 @@ a.doc-link:hover .doc-arrow {
   padding: 4px 12px 4px 8px;
   border-radius: 999px;
   background: var(--color-highlight-bg);
-  color: #1c1b18;
+  color: var(--color-highlight-text);
   font-size: 13px;
   line-height: 18px;
   font-weight: 700;
