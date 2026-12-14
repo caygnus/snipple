@@ -7,15 +7,288 @@ package dbgen
 
 import (
 	"context"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgtype"
+	pgvector_go "github.com/pgvector/pgvector-go"
 )
 
-const ping = `-- name: Ping :one
-select 1
+const finaliseItem = `-- name: FinaliseItem :exec
+update app.items set
+  status = $1,
+  error = case when $1::text = 'blocked' then error else $2 end,
+  depth = $3,
+  processed_at = coalesce(processed_at, now()),
+  updated_at = now()
+where id = $4 and user_id = $5
 `
 
-func (q *Queries) Ping(ctx context.Context) (int32, error) {
-	row := q.db.QueryRow(ctx, ping)
-	var column_1 int32
-	err := row.Scan(&column_1)
-	return column_1, err
+type FinaliseItemParams struct {
+	Status string      `json:"status"`
+	Error  pgtype.Text `json:"error"`
+	Depth  string      `json:"depth"`
+	ID     string      `json:"id"`
+	UserID uuid.UUID   `json:"user_id"`
+}
+
+func (q *Queries) FinaliseItem(ctx context.Context, arg FinaliseItemParams) error {
+	_, err := q.db.Exec(ctx, finaliseItem,
+		arg.Status,
+		arg.Error,
+		arg.Depth,
+		arg.ID,
+		arg.UserID,
+	)
+	return err
+}
+
+const loadItem = `-- name: LoadItem :one
+select id, user_id, platform, source, status, depth, title, language, caption, source_summary, page_text, transcript,
+       audio_seconds, understood_depth, saves_charged_at, audio_charged_at, author_name, author_handle, community,
+       site_name, source_tags, note, summary, summary_original, tags, ocr_text
+from app.items
+where id = $1 and user_id = $2 and record_status = 'active'
+`
+
+type LoadItemParams struct {
+	ID     string    `json:"id"`
+	UserID uuid.UUID `json:"user_id"`
+}
+
+type LoadItemRow struct {
+	ID              string             `json:"id"`
+	UserID          uuid.UUID          `json:"user_id"`
+	Platform        string             `json:"platform"`
+	Source          string             `json:"source"`
+	Status          string             `json:"status"`
+	Depth           string             `json:"depth"`
+	Title           pgtype.Text        `json:"title"`
+	Language        pgtype.Text        `json:"language"`
+	Caption         pgtype.Text        `json:"caption"`
+	SourceSummary   pgtype.Text        `json:"source_summary"`
+	PageText        pgtype.Text        `json:"page_text"`
+	Transcript      pgtype.Text        `json:"transcript"`
+	AudioSeconds    pgtype.Int4        `json:"audio_seconds"`
+	UnderstoodDepth pgtype.Text        `json:"understood_depth"`
+	SavesChargedAt  pgtype.Timestamptz `json:"saves_charged_at"`
+	AudioChargedAt  pgtype.Timestamptz `json:"audio_charged_at"`
+	AuthorName      pgtype.Text        `json:"author_name"`
+	AuthorHandle    pgtype.Text        `json:"author_handle"`
+	Community       pgtype.Text        `json:"community"`
+	SiteName        pgtype.Text        `json:"site_name"`
+	SourceTags      []string           `json:"source_tags"`
+	Note            pgtype.Text        `json:"note"`
+	Summary         pgtype.Text        `json:"summary"`
+	SummaryOriginal pgtype.Text        `json:"summary_original"`
+	Tags            []string           `json:"tags"`
+	OcrText         pgtype.Text        `json:"ocr_text"`
+}
+
+func (q *Queries) LoadItem(ctx context.Context, arg LoadItemParams) (LoadItemRow, error) {
+	row := q.db.QueryRow(ctx, loadItem, arg.ID, arg.UserID)
+	var i LoadItemRow
+	err := row.Scan(
+		&i.ID,
+		&i.UserID,
+		&i.Platform,
+		&i.Source,
+		&i.Status,
+		&i.Depth,
+		&i.Title,
+		&i.Language,
+		&i.Caption,
+		&i.SourceSummary,
+		&i.PageText,
+		&i.Transcript,
+		&i.AudioSeconds,
+		&i.UnderstoodDepth,
+		&i.SavesChargedAt,
+		&i.AudioChargedAt,
+		&i.AuthorName,
+		&i.AuthorHandle,
+		&i.Community,
+		&i.SiteName,
+		&i.SourceTags,
+		&i.Note,
+		&i.Summary,
+		&i.SummaryOriginal,
+		&i.Tags,
+		&i.OcrText,
+	)
+	return i, err
+}
+
+const markAudioCharged = `-- name: MarkAudioCharged :exec
+update app.items set audio_charged_at = now() where id = $1 and user_id = $2
+`
+
+type MarkAudioChargedParams struct {
+	ID     string    `json:"id"`
+	UserID uuid.UUID `json:"user_id"`
+}
+
+func (q *Queries) MarkAudioCharged(ctx context.Context, arg MarkAudioChargedParams) error {
+	_, err := q.db.Exec(ctx, markAudioCharged, arg.ID, arg.UserID)
+	return err
+}
+
+const markSavesCharged = `-- name: MarkSavesCharged :exec
+update app.items set saves_charged_at = now() where id = $1 and user_id = $2
+`
+
+type MarkSavesChargedParams struct {
+	ID     string    `json:"id"`
+	UserID uuid.UUID `json:"user_id"`
+}
+
+func (q *Queries) MarkSavesCharged(ctx context.Context, arg MarkSavesChargedParams) error {
+	_, err := q.db.Exec(ctx, markSavesCharged, arg.ID, arg.UserID)
+	return err
+}
+
+const requeueProcessing = `-- name: RequeueProcessing :exec
+update app.items set status = 'queued', updated_at = now()
+where id = $1 and user_id = $2 and status = 'processing'
+`
+
+type RequeueProcessingParams struct {
+	ID     string    `json:"id"`
+	UserID uuid.UUID `json:"user_id"`
+}
+
+func (q *Queries) RequeueProcessing(ctx context.Context, arg RequeueProcessingParams) error {
+	_, err := q.db.Exec(ctx, requeueProcessing, arg.ID, arg.UserID)
+	return err
+}
+
+const saveTranscript = `-- name: SaveTranscript :exec
+update app.items set
+  transcript = $1,
+  language = coalesce(nullif(language, ''), nullif($2::text, '')),
+  audio_seconds = coalesce(audio_seconds, nullif($3::int, 0)),
+  updated_at = now()
+where id = $4 and user_id = $5
+`
+
+type SaveTranscriptParams struct {
+	Transcript   pgtype.Text `json:"transcript"`
+	Language     string      `json:"language"`
+	AudioSeconds int32       `json:"audio_seconds"`
+	ID           string      `json:"id"`
+	UserID       uuid.UUID   `json:"user_id"`
+}
+
+func (q *Queries) SaveTranscript(ctx context.Context, arg SaveTranscriptParams) error {
+	_, err := q.db.Exec(ctx, saveTranscript,
+		arg.Transcript,
+		arg.Language,
+		arg.AudioSeconds,
+		arg.ID,
+		arg.UserID,
+	)
+	return err
+}
+
+const saveUnderstood = `-- name: SaveUnderstood :one
+update app.items set
+  title = coalesce(nullif(title, ''), nullif($1::text, '')),
+  summary = $2,
+  summary_original = $3,
+  key_points = $4::jsonb,
+  tags = $5::text[],
+  language = coalesce(nullif(language, ''), nullif($6::text, '')),
+  content_type = $7,
+  ocr_text = $8,
+  structured = $9::jsonb,
+  understood_depth = $10,
+  updated_at = now()
+where id = $11 and user_id = $12
+returning title, summary, summary_original, tags, ocr_text
+`
+
+type SaveUnderstoodParams struct {
+	Title           string      `json:"title"`
+	Summary         pgtype.Text `json:"summary"`
+	SummaryOriginal pgtype.Text `json:"summary_original"`
+	KeyPoints       []byte      `json:"key_points"`
+	Tags            []string    `json:"tags"`
+	Language        string      `json:"language"`
+	ContentType     pgtype.Text `json:"content_type"`
+	OcrText         pgtype.Text `json:"ocr_text"`
+	Structured      []byte      `json:"structured"`
+	UnderstoodDepth pgtype.Text `json:"understood_depth"`
+	ID              string      `json:"id"`
+	UserID          uuid.UUID   `json:"user_id"`
+}
+
+type SaveUnderstoodRow struct {
+	Title           pgtype.Text `json:"title"`
+	Summary         pgtype.Text `json:"summary"`
+	SummaryOriginal pgtype.Text `json:"summary_original"`
+	Tags            []string    `json:"tags"`
+	OcrText         pgtype.Text `json:"ocr_text"`
+}
+
+func (q *Queries) SaveUnderstood(ctx context.Context, arg SaveUnderstoodParams) (SaveUnderstoodRow, error) {
+	row := q.db.QueryRow(ctx, saveUnderstood,
+		arg.Title,
+		arg.Summary,
+		arg.SummaryOriginal,
+		arg.KeyPoints,
+		arg.Tags,
+		arg.Language,
+		arg.ContentType,
+		arg.OcrText,
+		arg.Structured,
+		arg.UnderstoodDepth,
+		arg.ID,
+		arg.UserID,
+	)
+	var i SaveUnderstoodRow
+	err := row.Scan(
+		&i.Title,
+		&i.Summary,
+		&i.SummaryOriginal,
+		&i.Tags,
+		&i.OcrText,
+	)
+	return i, err
+}
+
+const setProcessing = `-- name: SetProcessing :exec
+update app.items set status = 'processing', updated_at = now()
+where id = $1 and user_id = $2 and status <> 'blocked'
+`
+
+type SetProcessingParams struct {
+	ID     string    `json:"id"`
+	UserID uuid.UUID `json:"user_id"`
+}
+
+func (q *Queries) SetProcessing(ctx context.Context, arg SetProcessingParams) error {
+	_, err := q.db.Exec(ctx, setProcessing, arg.ID, arg.UserID)
+	return err
+}
+
+const upsertEmbedding = `-- name: UpsertEmbedding :exec
+insert into app.item_embeddings (item_id, user_id, model, embedding)
+values ($1, $2, $3, $4)
+on conflict (item_id) do update set model = excluded.model, embedding = excluded.embedding, created_at = now()
+`
+
+type UpsertEmbeddingParams struct {
+	ItemID    string             `json:"item_id"`
+	UserID    uuid.UUID          `json:"user_id"`
+	Model     string             `json:"model"`
+	Embedding pgvector_go.Vector `json:"embedding"`
+}
+
+func (q *Queries) UpsertEmbedding(ctx context.Context, arg UpsertEmbeddingParams) error {
+	_, err := q.db.Exec(ctx, upsertEmbedding,
+		arg.ItemID,
+		arg.UserID,
+		arg.Model,
+		arg.Embedding,
+	)
+	return err
 }
