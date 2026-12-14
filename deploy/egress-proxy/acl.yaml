@@ -1,0 +1,10 @@
+version: v1
+services: []
+default:
+  project: snipple
+  action: open
+global_deny_list:
+  - localhost
+  - "*.localhost"
+  - "*.internal"
+  - "*.local"

@@ -7,7 +7,59 @@ package dbgen
 
 import (
 	"context"
+
+	"github.com/jackc/pgx/v5/pgtype"
 )
+
+const ensureFetchPacing = `-- name: EnsureFetchPacing :exec
+insert into app.fetch_pacing (platform) values ($1) on conflict do nothing
+`
+
+func (q *Queries) EnsureFetchPacing(ctx context.Context, platform string) error {
+	_, err := q.db.Exec(ctx, ensureFetchPacing, platform)
+	return err
+}
+
+const lockFetchPacing = `-- name: LockFetchPacing :one
+select next_allowed_at, paused_until, backoff_seconds from app.fetch_pacing where platform = $1 for update
+`
+
+type LockFetchPacingRow struct {
+	NextAllowedAt  pgtype.Timestamptz `json:"next_allowed_at"`
+	PausedUntil    pgtype.Timestamptz `json:"paused_until"`
+	BackoffSeconds int32              `json:"backoff_seconds"`
+}
+
+func (q *Queries) LockFetchPacing(ctx context.Context, platform string) (LockFetchPacingRow, error) {
+	row := q.db.QueryRow(ctx, lockFetchPacing, platform)
+	var i LockFetchPacingRow
+	err := row.Scan(&i.NextAllowedAt, &i.PausedUntil, &i.BackoffSeconds)
+	return i, err
+}
+
+const pausedFetchKeys = `-- name: PausedFetchKeys :many
+select platform from app.fetch_pacing where paused_until > now()
+`
+
+func (q *Queries) PausedFetchKeys(ctx context.Context) ([]string, error) {
+	rows, err := q.db.Query(ctx, pausedFetchKeys)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []string{}
+	for rows.Next() {
+		var platform string
+		if err := rows.Scan(&platform); err != nil {
+			return nil, err
+		}
+		items = append(items, platform)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
 
 const ping = `-- name: Ping :one
 select 1
@@ -18,4 +70,25 @@ func (q *Queries) Ping(ctx context.Context) (int32, error) {
 	var column_1 int32
 	err := row.Scan(&column_1)
 	return column_1, err
+}
+
+const saveFetchPacing = `-- name: SaveFetchPacing :exec
+update app.fetch_pacing set next_allowed_at = $2, paused_until = $3, backoff_seconds = $4 where platform = $1
+`
+
+type SaveFetchPacingParams struct {
+	Platform       string             `json:"platform"`
+	NextAllowedAt  pgtype.Timestamptz `json:"next_allowed_at"`
+	PausedUntil    pgtype.Timestamptz `json:"paused_until"`
+	BackoffSeconds int32              `json:"backoff_seconds"`
+}
+
+func (q *Queries) SaveFetchPacing(ctx context.Context, arg SaveFetchPacingParams) error {
+	_, err := q.db.Exec(ctx, saveFetchPacing,
+		arg.Platform,
+		arg.NextAllowedAt,
+		arg.PausedUntil,
+		arg.BackoffSeconds,
+	)
+	return err
 }

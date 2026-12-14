@@ -39,6 +39,10 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.caygnus.snipple.R
+import com.caygnus.snipple.collection.CollectionsState
+import com.caygnus.snipple.collection.CollectionsViewModel
+import com.caygnus.snipple.collection.ui.AddToCollectionSheet
+import com.caygnus.snipple.collection.ui.FailureToast
 import com.caygnus.snipple.item.Author
 import com.caygnus.snipple.item.Depth
 import com.caygnus.snipple.item.FolderRef
@@ -76,24 +80,29 @@ import java.time.format.FormatStyle
 class ItemActions(
     val onBack: () -> Unit = {},
     val onOpen: (String) -> Unit = {},
-    val onMove: ((String) -> Unit)? = null,
+    val onMove: ((itemId: String, folderId: String) -> Unit)? = null,
     val onUpgrade: (() -> Unit)? = null,
     val onSaveNote: (String) -> Unit = {},
     val onRemind: (Int) -> Unit = {},
     val onDelete: () -> Unit = {},
     val onRefresh: () -> Unit = {},
+    val onOpenFolders: () -> Unit = {},
+    val onCreateFolder: (itemId: String, name: String) -> Unit = { _, _ -> },
+    val onRemoveFrom: (itemId: String, folderId: String) -> Unit = { _, _ -> },
 )
 
 @Composable
 fun ItemScreen(
     viewModel: ItemViewModel,
+    folders: CollectionsViewModel,
     platforms: List<PlatformInfo>,
     onBack: () -> Unit,
     onOpen: (String) -> Unit,
-    onMove: ((String) -> Unit)? = null,
     onUpgrade: (() -> Unit)? = null,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val folderState by folders.state.collectAsStateWithLifecycle()
+    FailureToast(folderState)
     LaunchedEffect(state.message) {
         val message = state.message ?: return@LaunchedEffect
         when (message) {
@@ -108,21 +117,33 @@ fun ItemScreen(
         Snackbars.show(SnackbarKind.Success, R.string.item_deleted)
         onBack()
     }
-    val actions = remember(viewModel, onBack, onOpen, onMove, onUpgrade) {
-        ItemActions(onBack, onOpen, onMove, onUpgrade, viewModel::saveNote, viewModel::remind, viewModel::delete, viewModel::refresh)
+    val actions = remember(viewModel, folders, onBack, onOpen, onUpgrade) {
+        ItemActions(
+            onBack = onBack,
+            onOpen = onOpen,
+            onMove = { itemId, folderId -> folders.addItems(folderId, listOf(itemId), onDone = viewModel::refresh) },
+            onUpgrade = onUpgrade,
+            onSaveNote = viewModel::saveNote,
+            onRemind = viewModel::remind,
+            onDelete = viewModel::delete,
+            onRefresh = viewModel::refresh,
+            onOpenFolders = folders::load,
+            onCreateFolder = { itemId, name -> folders.create(name) { made -> folders.addItems(made.id, listOf(itemId), onDone = viewModel::refresh) } },
+            onRemoveFrom = { itemId, folderId -> folders.removeItem(folderId, itemId, onDone = viewModel::refresh) },
+        )
     }
-    ItemContent(state, platforms, actions)
+    ItemContent(state, platforms, actions, folderState)
 }
 
 @Composable
-private fun ItemContent(state: ItemState, platforms: List<PlatformInfo>, actions: ItemActions) {
+private fun ItemContent(state: ItemState, platforms: List<PlatformInfo>, actions: ItemActions, folders: CollectionsState = CollectionsState()) {
     val item = state.item
     Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
         IconButton(onClick = actions.onBack, modifier = Modifier.padding(start = 8.dp, top = 4.dp)) {
             Icon(painterResource(R.drawable.ic_back), contentDescription = stringResource(R.string.item_back), tint = SnippleTheme.colors.textPrimary)
         }
         when {
-            item != null -> ItemBody(item, state, platforms, actions)
+            item != null -> ItemBody(item, state, platforms, actions, folders)
             state.failed -> LoadFailed(stringResource(R.string.item_load_failed), actions.onRefresh, Modifier.fillMaxSize(), retrying = state.loading)
             else -> Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) { LoadingDots() }
         }
@@ -130,11 +151,13 @@ private fun ItemContent(state: ItemState, platforms: List<PlatformInfo>, actions
 }
 
 @Composable
-private fun ItemBody(item: ItemDetail, state: ItemState, platforms: List<PlatformInfo>, actions: ItemActions) {
+private fun ItemBody(item: ItemDetail, state: ItemState, platforms: List<PlatformInfo>, actions: ItemActions, folders: CollectionsState) {
     val colors = SnippleTheme.colors
     val context = LocalContext.current
     var reminding by rememberSaveable { mutableStateOf(false) }
     var confirmDelete by rememberSaveable { mutableStateOf(false) }
+    var moving by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(item.collections) { moving = false }
     var revealed by rememberSaveable { mutableStateOf(setOf<String>()) }
     val platform = platforms.firstOrNull { it.slug == item.platform } ?: PlatformInfo(item.platform, item.platform, "")
     LazyColumn(
@@ -188,12 +211,27 @@ private fun ItemBody(item: ItemDetail, state: ItemState, platforms: List<Platfor
             ItemSection(R.string.item_note) { NoteEditor(item.note, state.noteTooLong, state.working, actions.onSaveNote) }
         }
         if (item.collections.isNotEmpty()) {
-            item(key = "folders") { ItemSection(R.string.item_folders) { Lines(item.collections.map { it.name }) } }
+            item(key = "folders") {
+                ItemSection(R.string.item_folders) {
+                    Column {
+                        item.collections.forEach { folder ->
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(folder.name, style = SnippleTypography.body, color = colors.textPrimary, modifier = Modifier.weight(1f))
+                                TextButton(onClick = { actions.onRemoveFrom(item.id, folder.id) }, enabled = !folders.loading) {
+                                    Text(stringResource(R.string.folders_remove), color = colors.textPrimary)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
         }
         item(key = "actions") {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 SecondaryButton(stringResource(R.string.item_remind), onClick = { reminding = true }, enabled = !state.working)
-                actions.onMove?.let { move -> SecondaryButton(stringResource(R.string.library_move), onClick = { move(item.id) }) }
+                if (actions.onMove != null) {
+                    SecondaryButton(stringResource(R.string.library_move), onClick = { actions.onOpenFolders(); moving = true })
+                }
             }
         }
         item(key = "delete") {
@@ -202,6 +240,14 @@ private fun ItemBody(item: ItemDetail, state: ItemState, platforms: List<Platfor
                 Text(stringResource(R.string.item_delete), color = colors.danger, modifier = Modifier.padding(start = 8.dp))
             }
         }
+    }
+    if (moving) {
+        AddToCollectionSheet(
+            state = folders,
+            onPick = { moving = false; actions.onMove?.invoke(item.id, it) },
+            onCreate = { actions.onCreateFolder(item.id, it) },
+            onDismiss = { moving = false },
+        )
     }
     if (reminding) RemindSheet(onPick = { reminding = false; actions.onRemind(it) }, onDismiss = { reminding = false })
     if (confirmDelete) {
@@ -329,7 +375,7 @@ private fun previewState(item: ItemDetail, billing: Boolean = false) = ItemState
 @Composable
 private fun ItemRecipePreview() {
     val recipe = Structured(kind = "recipe", recipe = StructuredRecipe(listOf("200 g pasta", "150 g paneer", "2 tomatoes"), listOf("Crush the tomatoes into the pan", "Add pasta and water", "Cook until the water is gone")))
-    SnippleTheme(dark = false) { ItemContent(previewState(previewItem(structured = recipe)), PreviewPlatforms, ItemActions(onMove = {})) }
+    SnippleTheme(dark = false) { ItemContent(previewState(previewItem(structured = recipe)), PreviewPlatforms, ItemActions(onMove = { _, _ -> })) }
 }
 
 @Preview(name = "Item, link card and quote", showBackground = true, heightDp = 1200)

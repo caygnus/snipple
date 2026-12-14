@@ -4,37 +4,50 @@ import (
 	"errors"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/riverqueue/river"
 	"go.uber.org/fx"
+	"go.uber.org/zap"
 
 	"github.com/omkar273/snipple/server/internal/api"
 	accountapi "github.com/omkar273/snipple/server/internal/api/v1/account"
 	askapi "github.com/omkar273/snipple/server/internal/api/v1/ask"
+	billingapi "github.com/omkar273/snipple/server/internal/api/v1/billing"
+	collectionsapi "github.com/omkar273/snipple/server/internal/api/v1/collections"
 	exportapi "github.com/omkar273/snipple/server/internal/api/v1/export"
 	itemsapi "github.com/omkar273/snipple/server/internal/api/v1/items"
+	resurfaceapi "github.com/omkar273/snipple/server/internal/api/v1/resurface"
 	searchapi "github.com/omkar273/snipple/server/internal/api/v1/search"
 	waitlistapi "github.com/omkar273/snipple/server/internal/api/v1/waitlist"
 	"github.com/omkar273/snipple/server/internal/config"
 	domainaccount "github.com/omkar273/snipple/server/internal/domain/account"
+	domaincollections "github.com/omkar273/snipple/server/internal/domain/collections"
 	domainexport "github.com/omkar273/snipple/server/internal/domain/export"
 	"github.com/omkar273/snipple/server/internal/domain/ports"
 	postgresaccount "github.com/omkar273/snipple/server/internal/repository/postgres/account"
+	postgrescollections "github.com/omkar273/snipple/server/internal/repository/postgres/collections"
 	postgresexport "github.com/omkar273/snipple/server/internal/repository/postgres/export"
 	"github.com/omkar273/snipple/server/internal/service"
 	"github.com/omkar273/snipple/server/internal/service/account"
 	"github.com/omkar273/snipple/server/internal/service/ai"
 	asksvc "github.com/omkar273/snipple/server/internal/service/ask"
 	"github.com/omkar273/snipple/server/internal/service/billing"
+	collectionssvc "github.com/omkar273/snipple/server/internal/service/collections"
 	exportsvc "github.com/omkar273/snipple/server/internal/service/export"
 	"github.com/omkar273/snipple/server/internal/service/items"
 	mcptools "github.com/omkar273/snipple/server/internal/service/mcp"
 	"github.com/omkar273/snipple/server/internal/service/ops"
+	"github.com/omkar273/snipple/server/internal/service/pipeline"
+	"github.com/omkar273/snipple/server/internal/service/public"
 	"github.com/omkar273/snipple/server/internal/service/quota"
+	resurfacesvc "github.com/omkar273/snipple/server/internal/service/resurface"
 	"github.com/omkar273/snipple/server/internal/service/search"
 	"github.com/omkar273/snipple/server/internal/service/telegram"
 	"github.com/omkar273/snipple/server/internal/service/waitlist"
 	"github.com/omkar273/snipple/server/pkg/authjwt"
 	"github.com/omkar273/snipple/server/pkg/mcpgw"
+	"github.com/omkar273/snipple/server/pkg/media"
 	tgnotify "github.com/omkar273/snipple/server/pkg/notifications/telegram"
 	"github.com/omkar273/snipple/server/pkg/resend"
 	"github.com/omkar273/snipple/server/pkg/sources"
@@ -48,7 +61,8 @@ func ServiceModule() fx.Option { //nolint:ireturn // fx modules are only availab
 		func(cfg *config.Configuration) resend.Config { return resend.Config{APIKey: cfg.Waitlist.ResendAPIKey} },
 		waitlist.New,
 
-		fx.Annotate(quota.New, fx.As(new(ports.Quota))),
+		quota.New,
+		func(q *quota.Service) ports.Quota { return q },
 		fx.Annotate(search.NewSearcher, fx.As(new(ports.Searcher))),
 		items.NewSaver,
 		items.NewService,
@@ -64,8 +78,11 @@ func ServiceModule() fx.Option { //nolint:ireturn // fx modules are only availab
 		fx.Annotate(postgresaccount.New, fx.As(new(domainaccount.Repository))),
 		account.New,
 
+		fx.Annotate(postgrescollections.New, fx.As(new(domaincollections.Repository))),
+		collectionssvc.New,
 		fx.Annotate(postgresexport.New, fx.As(new(domainexport.Repository))),
 		exportsvc.New,
+		resurfacesvc.New,
 
 		provideHandlers,
 		provideRoutes,
@@ -77,11 +94,12 @@ func ServiceModule() fx.Option { //nolint:ireturn // fx modules are only availab
 
 func provideHandlers(
 	searcher ports.Searcher, saver *items.Saver, svc *items.Service, accounts *account.Service, cfg *config.Configuration,
-	asker *asksvc.Service, exporter *exportsvc.Service, joins *waitlist.Service,
+	asker *asksvc.Service, exporter *exportsvc.Service, folders *collectionssvc.Service, bill *billing.Service, rc *river.Client[pgx.Tx],
+	resurface *resurfacesvc.Service, joins *waitlist.Service,
 ) []api.Handlers {
 	return []api.Handlers{
 		searchapi.Handlers(searcher), itemsapi.Handlers(saver, svc), accountapi.Handlers(accounts, cfg), askapi.Handlers(asker), exportapi.Handlers(exporter),
-		waitlistapi.Handlers(joins),
+		collectionsapi.Handlers(folders), billingapi.Handlers(bill, rc), resurfaceapi.Handlers(resurface), waitlistapi.Handlers(joins),
 	}
 }
 
@@ -104,17 +122,21 @@ func provideMCPConfig(cfg *config.Configuration) mcpgw.Config {
 	}
 }
 
-func provideRoutes(cfg *config.Configuration, gw *mcpgw.Gateway) []Route {
+func provideRoutes(cfg *config.Configuration, gw *mcpgw.Gateway, pool *pgxpool.Pool, logger *zap.Logger) []Route {
 	return []Route{
 		{Pattern: "GET /.well-known/assetlinks.json", Handler: account.AssetLinks(cfg)},
 		{Pattern: "/mcp", Handler: gw.Handler()},
 		{Pattern: "GET /.well-known/oauth-protected-resource", Handler: gw.MetadataHandler()},
 		{Pattern: "GET /.well-known/oauth-protected-resource/mcp", Handler: gw.MetadataHandler()},
+		{Pattern: "GET /c/{slug}", Handler: public.NewHandler(pool, logger)},
 	}
 }
 
-func provideWorkers(p service.Params, n *tgnotify.Sender, reg *sources.Registry) []WorkerReg {
-	return []WorkerReg{ops.Register(p, n), items.RegisterDeepen(p.Pool, reg)}
+func provideWorkers(p service.Params, n *tgnotify.Sender, reg *sources.Registry, aiClient ports.AI, q *quota.Service, store *media.Store) []WorkerReg {
+	return []WorkerReg{
+		ops.Register(p, n), items.RegisterDeepen(p.Pool, reg), pipeline.Register(p, aiClient, q, store, reg),
+		pipeline.RegisterReembed(p.Pool, aiClient, p.Config.AI.Models.Embed),
+	}
 }
 
 func providePeriodic() []*river.PeriodicJob { return []*river.PeriodicJob{ops.PeriodicJob()} }

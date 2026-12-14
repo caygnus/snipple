@@ -107,8 +107,6 @@ services:
       context: ..
       dockerfile: deploy/fetcher.Dockerfile
       target: final
-      additional_contexts:
-        snipple-server: service:api
     command: [fetcher]
     restart: unless-stopped
     logging: *logging

@@ -6,10 +6,13 @@ package dbgen
 
 import (
 	"context"
+
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 type Querier interface {
 	Ping(ctx context.Context) (int32, error)
+	PublicItems(ctx context.Context, slug pgtype.Text) ([]PublicItemsRow, error)
 }
 
 var _ Querier = (*Queries)(nil)

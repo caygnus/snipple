@@ -1,2 +1,17 @@
--- name: Ping :one
-select 1;
+-- name: UserForChat :one
+select app.user_for_telegram_chat(@chat_id::bigint) as user_id;
+
+-- name: RedeemLinkCode :one
+select app.redeem_telegram_link_code(@code::text, @chat_id::bigint) as user_id;
+
+-- name: ChatForUser :one
+select telegram_chat_id from app.users where id = @id;
+
+-- name: ClearChat :exec
+update app.users set telegram_chat_id = null where id = @id;
+
+-- name: DeleteMyLinkCodes :exec
+delete from app.telegram_link_codes where user_id = @user_id;
+
+-- name: InsertLinkCode :exec
+insert into app.telegram_link_codes (code, user_id, expires_at) values (@code, @user_id, @expires_at);

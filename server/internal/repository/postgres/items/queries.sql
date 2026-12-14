@@ -146,3 +146,23 @@ for update;
 -- name: MarkDeepenQueued :exec
 update app.items set status = 'queued', error = null, updated_at = now()
 where id = @id and record_status = 'active';
+
+-- name: SetRecordStatus :execrows
+update app.items set record_status = @to_status::text, updated_at = now()
+where user_id = @user_id and id = any(@ids::text[]) and record_status = @from_status::text;
+
+-- name: InsertReminders :many
+insert into app.reminders (id, user_id, item_id, due_at)
+select r.id, @user_id, i.id, @due_at::timestamptz
+from unnest(@reminder_ids::text[]) with ordinality as r(id, n)
+join unnest(@item_ids::text[]) with ordinality as t(item_id, n) on t.n = r.n
+join app.items i on i.id = t.item_id and i.user_id = @user_id
+where i.record_status = 'active'
+returning id, item_id;
+
+-- name: MoveToFolder :execrows
+insert into app.collection_items (collection_id, item_id, user_id, added_by)
+select @collection_id::text, i.id, i.user_id, 'user'
+from app.items i
+where i.user_id = @user_id and i.id = any(@ids::text[]) and i.record_status = 'active'
+on conflict (collection_id, item_id) do update set record_status = 'active';

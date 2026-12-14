@@ -169,6 +169,7 @@ type Collection struct {
 	Name       string    `json:"name" minLength:"1" maxLength:"100"`
 	Origin     string    `json:"origin" enum:"user,auto,import"`
 	ItemCount  int       `json:"item_count"`
+	Outcomes   []string  `json:"outcomes" enum:"shopping_list,map" doc:"Which outcomes the folder's items support; [] when none."`
 	PublicSlug string    `json:"public_slug,omitempty"`
 	PublicURL  string    `json:"public_url,omitempty"`
 	CreatedAt  time.Time `json:"created_at"`

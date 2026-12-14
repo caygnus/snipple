@@ -9,7 +9,16 @@ import (
 )
 
 type Querier interface {
-	Ping(ctx context.Context) (int32, error)
+	FinaliseItem(ctx context.Context, arg FinaliseItemParams) error
+	LoadItem(ctx context.Context, arg LoadItemParams) (LoadItemRow, error)
+	MarkAudioCharged(ctx context.Context, arg MarkAudioChargedParams) error
+	MarkSavesCharged(ctx context.Context, arg MarkSavesChargedParams) error
+	ReembedItems(ctx context.Context, arg ReembedItemsParams) ([]ReembedItemsRow, error)
+	RequeueProcessing(ctx context.Context, arg RequeueProcessingParams) error
+	SaveTranscript(ctx context.Context, arg SaveTranscriptParams) error
+	SaveUnderstood(ctx context.Context, arg SaveUnderstoodParams) (SaveUnderstoodRow, error)
+	SetProcessing(ctx context.Context, arg SetProcessingParams) error
+	UpsertEmbedding(ctx context.Context, arg UpsertEmbeddingParams) error
 }
 
 var _ Querier = (*Queries)(nil)
