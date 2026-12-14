@@ -12,7 +12,6 @@ const helpText = "Forward me a post or send a link and I will save it.\nPlain te
 
 var urlRE = regexp.MustCompile(`https?://\S+`)
 
-//nolint:unused // used by the message handler in L3-05b
 func messageText(m *models.Message) string {
 	text, entities := m.Text, m.Entities
 	if text == "" {
