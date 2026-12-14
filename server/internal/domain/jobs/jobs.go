@@ -40,6 +40,7 @@ const (
 const (
 	attemptsItem   = 6
 	attemptsNotify = 5
+	attemptsImport = 3
 )
 
 func AllKinds() []string {
@@ -102,7 +103,9 @@ type ImportFile struct {
 
 func (ImportFile) Kind() string { return KindImportFile }
 
-func (ImportFile) InsertOpts() river.InsertOpts { return river.InsertOpts{Queue: QueueBulk} }
+func (ImportFile) InsertOpts() river.InsertOpts {
+	return river.InsertOpts{Queue: QueueBulk, MaxAttempts: attemptsImport}
+}
 
 type ImportTick struct{}
 

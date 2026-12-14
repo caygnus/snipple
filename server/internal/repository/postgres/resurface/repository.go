@@ -11,6 +11,7 @@ import (
 	"github.com/samber/lo"
 
 	domain "github.com/omkar273/snipple/server/internal/domain/resurface"
+	ierr "github.com/omkar273/snipple/server/internal/errors"
 	"github.com/omkar273/snipple/server/internal/repository/postgres/resurface/dbgen"
 )
 
@@ -93,4 +94,22 @@ func DigestCandidates(ctx context.Context, tx pgx.Tx, now time.Time) ([]domain.D
 	return lo.Map(rows, func(r dbgen.DigestCandidatesRow, _ int) domain.DigestCandidate {
 		return domain.DigestCandidate{ID: r.ID, SavedAt: r.SavedAt.Time, Opened: r.Opened, Related: r.Related}
 	}), nil
+}
+
+func LatestDigest(ctx context.Context, tx pgx.Tx) (domain.Digest, error) {
+	r, err := dbgen.New(tx).LatestDigest(ctx)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return domain.Digest{}, ierr.New(ierr.CodeNotFound, "no digest yet")
+	}
+
+	return domain.Digest{ID: r.ID, SentAt: r.SentAt.Time, ItemIDs: r.ItemIds}, err //nolint:wrapcheck // an unclassified database error is a generic 500
+}
+
+func MarkDigestOpened(ctx context.Context, tx pgx.Tx, id string) (bool, time.Time, error) {
+	r, err := dbgen.New(tx).MarkDigestOpened(ctx, id)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return false, time.Time{}, ierr.New(ierr.CodeNotFound, "digest not found")
+	}
+
+	return r.FirstOpen, r.SentAt.Time, err //nolint:wrapcheck // an unclassified database error is a generic 500
 }

@@ -131,6 +131,23 @@ func (q *Queries) InsertReminder(ctx context.Context, arg InsertReminderParams) 
 	return err
 }
 
+const latestDigest = `-- name: LatestDigest :one
+select id, sent_at, item_ids from app.digest_events order by sent_at desc limit 1
+`
+
+type LatestDigestRow struct {
+	ID      string             `json:"id"`
+	SentAt  pgtype.Timestamptz `json:"sent_at"`
+	ItemIds []string           `json:"item_ids"`
+}
+
+func (q *Queries) LatestDigest(ctx context.Context) (LatestDigestRow, error) {
+	row := q.db.QueryRow(ctx, latestDigest)
+	var i LatestDigestRow
+	err := row.Scan(&i.ID, &i.SentAt, &i.ItemIds)
+	return i, err
+}
+
 const listActiveDevices = `-- name: ListActiveDevices :many
 select id, fcm_token from app.devices where record_status = 'active' order by created_at, id
 `
@@ -198,6 +215,25 @@ func (q *Queries) ListReminders(ctx context.Context) ([]ListRemindersRow, error)
 		return nil, err
 	}
 	return items, nil
+}
+
+const markDigestOpened = `-- name: MarkDigestOpened :one
+with prev as (select e.id, e.opened_at from app.digest_events e where e.id = $1 for update)
+update app.digest_events d set opened_at = coalesce(prev.opened_at, now())
+from prev where d.id = prev.id
+returning (prev.opened_at is null)::bool as first_open, d.sent_at
+`
+
+type MarkDigestOpenedRow struct {
+	FirstOpen bool               `json:"first_open"`
+	SentAt    pgtype.Timestamptz `json:"sent_at"`
+}
+
+func (q *Queries) MarkDigestOpened(ctx context.Context, id string) (MarkDigestOpenedRow, error) {
+	row := q.db.QueryRow(ctx, markDigestOpened, id)
+	var i MarkDigestOpenedRow
+	err := row.Scan(&i.FirstOpen, &i.SentAt)
+	return i, err
 }
 
 const markReminderSent = `-- name: MarkReminderSent :exec

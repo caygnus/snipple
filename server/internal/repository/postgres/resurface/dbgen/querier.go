@@ -19,8 +19,10 @@ type Querier interface {
 	DigestCandidates(ctx context.Context, now pgtype.Timestamptz) ([]DigestCandidatesRow, error)
 	GetUnsentReminder(ctx context.Context, id string) (GetUnsentReminderRow, error)
 	InsertReminder(ctx context.Context, arg InsertReminderParams) error
+	LatestDigest(ctx context.Context) (LatestDigestRow, error)
 	ListActiveDevices(ctx context.Context) ([]ListActiveDevicesRow, error)
 	ListReminders(ctx context.Context) ([]ListRemindersRow, error)
+	MarkDigestOpened(ctx context.Context, id string) (MarkDigestOpenedRow, error)
 	MarkReminderSent(ctx context.Context, id string) error
 }
 

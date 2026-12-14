@@ -29,6 +29,28 @@ data class Collection(
 )
 
 @Serializable
+enum class OutcomeKind {
+    @SerialName("shopping_list") SHOPPING_LIST,
+    @SerialName("map") MAP,
+}
+
+@Serializable
+data class OutcomeItem(
+    val name: String,
+    val quantities: List<String> = emptyList(),
+    @SerialName("item_ids") val itemIds: List<String> = emptyList(),
+    val address: String? = null,
+    @SerialName("item_id") val itemId: String? = null,
+)
+
+@Serializable
+data class FolderOutcome(
+    val kind: OutcomeKind,
+    val items: List<OutcomeItem> = emptyList(),
+    @SerialName("maps_urls") val mapsUrls: List<String> = emptyList(),
+)
+
+@Serializable
 private data class CollectionName(val name: String)
 
 @Serializable
@@ -50,4 +72,7 @@ class CollectionsApi(private val api: ApiClient) {
     suspend fun publish(id: String): Collection = api.post("/v1/collections/$id/publish", JsonObject(emptyMap()))
 
     suspend fun unpublish(id: String): Collection = api.deleteReturning("/v1/collections/$id/publish")
+
+    suspend fun outcome(id: String, kind: OutcomeKind): FolderOutcome =
+        api.get("/v1/collections/$id/outcome", listOf("kind" to kind.name.lowercase()))
 }
