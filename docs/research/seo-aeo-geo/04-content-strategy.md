@@ -70,13 +70,15 @@ Each is a HYPOTHESIS operationalising Google's own wording (cited in the right-h
 2. **Information gain line.** One sentence in the brief naming what this page has that the top five results do not. No line, no page. [Google helpful content](https://developers.google.com/search/docs/fundamentals/creating-helpful-content).
 3. **Logo-swap test.** If a competitor's logo could replace ours and nothing became false, rewrite it (a heuristic from the November 2026 core update write-ups, OBSERVED, [SEJ](https://searchenginejournal.com/november-core-update-hit-scaled-and-commodity-content-patterns-from-30-sites/600622)).
 4. **Human fact-check.** A named reviewer checks every claim, number, link, title, meta description and alt text. [Google on AI content](https://developers.google.com/search/docs/fundamentals/using-gen-ai-content).
-5. **Real byline and author page**, no invented persona, no AI headshot; disclose AI assistance where readers would expect it.
+5. **Honest byline:** "The Snipple team" (owner decision 2026-12-14; no named authors or author pages), no invented persona, no AI headshot; disclose AI assistance where readers would expect it.
 6. **Answer first**, in the first 150 to 200 words. No word-count target (Google has none).
 7. **No self-ranking listicle** without a disclosed method, first-hand testing and third-party evidence.
 8. **Date honesty.** Change `updated` only on a substantive edit; add a changelog line.
 9. **Sourced numbers only.** Every statistic links to its source and date; no fake precision.
 
 ### 4.2 Staged cadence
+
+The owner chose this staged approach over a fixed count on 2026-12-14: go to the next stage only when the indexation and impression gates in the right-hand column pass (cohorts of about 30, 100 and 300 pages, then more).
 
 No primary source publishes a safe pages-per-week number. These thresholds are derived from observed timing (peaks at 3 to 6 months, decay around 3 months in the SE Ranking test, recovery taking 3 to 6 months or longer) and are a HYPOTHESIS to be revised with our own data. Read each cohort in its own sitemap in Search Console ([crawler guide section 6](03-crawler-configuration-guide.md#6-sitemaps-feeds-and-push-indexing)).
 

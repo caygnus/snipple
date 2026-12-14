@@ -103,6 +103,8 @@ Rules for every experiment:
 
 ## E11. Free on-device tool
 
+**Parked (owner, 2026-12-14): not now.** Reopen only if the owner does.
+
 - **Hypothesis.** A browser-only export-file reader earns links and repeat visits that a post cannot, and funnels into the product (HYPOTHESIS; pages with working tools gained in the November 2026 core update, OBSERVED qualitative, [SEJ](https://searchenginejournal.com/november-core-update-hit-scaled-and-commodity-content-patterns-from-30-sites/600622), 2026-12-09).
 - **Steps.** Needs a product decision and a ticket before anything else. If approved: ship the tool with an explainer page; log only page views and "file read" events, never file contents.
 - **Success metric.** Referring domains to the tool page, tool completions, and signups attributed to it at 90 days.

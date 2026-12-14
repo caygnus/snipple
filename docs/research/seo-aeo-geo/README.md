@@ -1,6 +1,6 @@
 # SEO, AEO and GEO research (checked 2026-12-14)
 
-Research for the owner on how to be found, understood, cited and recommended by search engines and AI answer engines, written for this repo's stack (Astro content collections, static HTML, one Cloudflare Worker in front). It is research, not feature work: nothing here edits site code. The condensed rulebook for writing is the [`snipple-seo` skill](../../../.claude/skills/snipple-seo/SKILL.md). Planned scale: the owner's 1,000 to 2,000 blog posts, assessed in [the content strategy](04-content-strategy.md).
+Research for the owner on how to be found, understood, cited and recommended by search engines and AI answer engines, written for this repo's stack (Astro content collections, static HTML, one Cloudflare Worker in front). The owner has since decided the open questions (below); the code that follows from them ships in a separate PR. The condensed rulebook for writing is the [`snipple-seo` skill](../../../.claude/skills/snipple-seo/SKILL.md). Planned scale: the owner's 1,000 to 2,000 blog posts, assessed in [the content strategy](04-content-strategy.md).
 
 Labels used throughout: **VERIFIED** (the operator's own docs), **OBSERVED** (an independent test, log study or case study; mostly vendor studies and correlational, so percentages are direction, not fact), **HYPOTHESIS** (inference, needs a test), **SPECULATION** (a guess). Every important claim links to its source with the source's date. Hostnames are written `<web-host>`; real names stay out of this public repo.
 
@@ -14,12 +14,12 @@ Labels used throughout: **VERIFIED** (the operator's own docs), **OBSERVED** (an
 6. **Blocking the wrong token removes you from a product.** `Google-Extended` does not control AI Overviews or AI Mode (Search Console's "Search generative AI" setting does). `GPTBot` is independent of ChatGPT search (`OAI-SearchBot`). Refusing training also drops Gemini-app grounding ([crawler guide](03-crawler-configuration-guide.md#3-robotstxt-three-choices-and-a-recommendation)).
 7. **First-party counts are the scoreboard.** Search Console now reports AI Overviews and AI Mode data (clicks and CTR since 2026-12-01; API since 2026-12-09), Bing Webmaster Tools reports Copilot citations, Cloudflare reports crawler hits. Paid AI trackers run made-up prompts, and the same prompt gives the same brand list under 1% of the time ([measurement spec](08-measurement-dashboard-spec.md)).
 8. **The repo has first-hand material nobody else has:** research on what each platform's export contains, a public retrieval benchmark, product behaviour. That is the information-gain line for the first cohort.
-9. **PostHog is the right analytics tool,** with one owner decision first (the site README promises no cookies and no third-party scripts). Cookieless mode keeps that promise but cannot stitch a blog visitor to a signup, so carry the source on the signup link. Heatmaps are free to ingest ([setup guide](09-analytics-and-free-tracking-setup.md)).
+9. **PostHog is the right analytics tool.** The owner chose full PostHog with cookies behind a consent gate, which replaces the site README's no-cookies stance ([owner decisions](#owner-decisions-2026-12-14)). With consent the visitor ID persists, so a blog visitor can be stitched to a signup; the source still rides on the signup link for those who decline. Heatmaps are free to ingest ([setup guide](09-analytics-and-free-tracking-setup.md)).
 10. **Most of the stack can be free:** Search Console with a daily API archive, Bing Webmaster Tools, PostHog, Cloudflare AI Crawl Control (and Logpush, now on Free), Lighthouse CI, and a $5 to $30 a month DIY prompt runner on official APIs ([tool comparison](05-tool-comparison.md)).
 
 ## What to do first
 
-1. Decide the owner questions below (the training stance and analytics on the site block the rest).
+1. The seven owner questions are decided (see [Owner decisions](#owner-decisions-2026-12-14)).
 2. In one afternoon: verify Search Console and Bing Webmaster Tools, submit the sitemap, submit to Brave, check the Cloudflare AI-crawler settings, switch Bot Fight Mode off, turn AI Crawl Control on ([roadmap quick wins](06-implementation-roadmap.md#quick-wins-weeks-1-to-2)).
 3. Then the small code changes: robots.txt, `updated` in the sitemap, JSON-LD, an RSS feed, author pages, IndexNow.
 4. Then the first cohort of 20 to 30 strong pages, measured against the gates, before any scaling.
@@ -57,15 +57,31 @@ Everything below was checked on **2026-12-14** (the date of this research). A "l
 | PostHog pricing, heatmaps, cookieless mode, AI channel | 2026-12-14 | Full AI domain list, heatmap retention and Lighthouse impact unverified; "no banner" is the vendor's view, not legal advice |
 | Free tracking methods, quotas, open-source trackers | 2026-12-14 | Several GitHub archivers have 0 stars; Logpush on Free may need a card; YouTube API quotas not checked |
 
-## Open questions for the owner
+## Owner decisions (2026-12-14)
 
-1. **AI-training stance in robots.txt:** allow everything (recommended now), refuse training, or allow everything plus the shared no-training token. Refusing training also drops Gemini-app grounding.
-2. **Analytics on the marketing site:** adopt PostHog in cookieless mode, which changes the README's "no cookies, no third-party scripts" promise and needs a privacy-policy update, or stay with no analytics.
-3. **Public folder pages (`/c/*`):** keep decision D13 (indexable) but list only folders that pass a quality bar, make them `noindex` by default, or leave as is.
-4. **Named authors and reviewers** for posts (Google asks for accurate bylines; the blog shows "The Snipple team" today).
-5. **Publishing target:** staged cohorts with gates instead of a fixed 1,000 to 2,000 count.
-6. **A free on-device export-file tool** as a link and signup asset (needs a product decision; not in the ticket plan).
-7. **Is the zone on a paid Cloudflare plan?** It changes Markdown for Agents, referral views and the Worker request limit.
+The owner answered the seven open questions on 2026-12-14. These are binding for the build; the deliverables below were updated to match, and the older recommendations they contradict were removed.
+
+| # | Question | Decision | What it changes |
+| --- | --- | --- | --- |
+| 1 | AI-training stance in robots.txt | **Recipe A:** refuse training crawlers, allow search and retrieval crawlers. Disallow `GPTBot`, `ClaudeBot`, `Google-Extended`, `Applebot-Extended`, `Amazonbot`, `meta-externalagent`, `CCBot`, `Bytespider` and the shared `__usage_ai-training` token. Allow `Googlebot`, `Bingbot`, `OAI-SearchBot`, `ChatGPT-User`, `Claude-SearchBot`, `Claude-User`, `PerplexityBot`, `Perplexity-User`, `Applebot`, `Amzn-SearchBot`, `DuckAssistBot`, `meta-webindexer`. | `apps/site/src/pages/robots.txt.ts` ([crawler guide section 3](03-crawler-configuration-guide.md#3-robotstxt-three-choices-and-a-recommendation)). Review at 6 months. |
+| 2 | Analytics on the marketing site | **Full PostHog with cookies** (not cookieless), loaded only after consent. This ends the site README's "no cookies, no third-party scripts" stance. | `apps/site` gets PostHog, a consent control and a privacy link; see [what a cookie setup needs](#what-cookie-analytics-needs) and [the setup guide](09-analytics-and-free-tracking-setup.md). |
+| 3 | Public folder pages `/c/*` | Keep D13 (indexable), but list in the sitemap **only folders that pass a quality bar**. The bar and the server change are proposed in [section 4 of the crawler guide](03-crawler-configuration-guide.md#4-public-folder-pages-c-need-a-decision); not built by the site work. | A server ticket (API sitemap feed and headers) and a sitemap-generator change. |
+| 4 | Authors | **Keep "The Snipple team"**; no named authors. Posts still get a human reviewer who checks facts, recorded in the PR, not on the page. | Roadmap Q9 (author pages) is dropped; the blog layout stays as is. |
+| 5 | Publishing target | **Staged cohorts with indexation and impression gates (30, 100, 300 and on)**, not a fixed 1,000 to 2,000 count. | [Content strategy section 4](04-content-strategy.md#4-staged-publishing-and-quality-gates). |
+| 6 | Free on-device export-file tool | **Not now.** Do not build it or plan it into a cohort. | Roadmap L4 and experiment E11 are parked. |
+| 7 | Cloudflare plan | The zone is on the **Free plan.** Use the free AI Crawl Control, Logpush on Free and the free tracking stack. | Markdown for Agents is not available, so the `.md` twins are built by us, not by Cloudflare. The Worker limit of 100,000 requests a day applies. |
+
+Notes on decision 1: `Google-Extended` is a control token only. Disallowing it does **not** affect Search, AI Overviews or AI Mode (those follow `Googlebot` and the Search Console setting), but it does drop Gemini-app grounding, which the owner accepted. No other training token in the guide's table also removes a search feature, so all eight stay disallowed and every search or retrieval token stays allowed. `ChatGPT-User`, `Claude-User` and `Perplexity-User` fetch pages when a person asks, so they stay allowed.
+
+### What cookie analytics needs
+
+Decision 2 changes the site README's promise of no cookies and no third-party scripts. Before the PostHog code ships, the cookie setup needs:
+
+1. **Consent before any cookie or event.** Nothing is stored or sent until the visitor accepts (opt-in is required in the EEA, UK and Switzerland). The static site cannot tell where a visitor is, so the banner is shown to everyone, default off, with equal-weight Accept and Decline buttons and a way to change the choice later.
+2. **A privacy-policy update.** The policy lives in the web app at `/app/privacy` (`/privacy` in `apps/web`, ticket L4B-10; the site only links to it via `links.ts`). It must name PostHog (EU cloud) as a processor for the marketing site, list the cookie or storage key, say what is collected (page views, referrer, UTM, clicks, scroll, approximate region) and what is not (content, search text), the retention period and how to withdraw consent.
+3. **The site README** drops the "no cookies, no third-party scripts" sentence and describes the consent gate (updated with the code PR).
+4. **Legal review.** The wording and the banner design are not legal advice; counsel should read both before launch.
+5. **No analytics on `/app`.** The app has its own PostHog init and consent rules; the site tag must not load there.
 
 ## Refresh cadence
 
