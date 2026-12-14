@@ -45,6 +45,7 @@ import com.caygnus.snipple.item.ui.LibraryScreen
 import com.caygnus.snipple.platform.PlatformInfo
 import com.caygnus.snipple.ui.theme.SnippleTheme
 import com.caygnus.snipple.ui.theme.SnippleTypography
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 
 @Composable
@@ -56,18 +57,21 @@ fun HomeScreen(
     folders: CollectionsViewModel,
     cleanupOffer: CleanupOfferViewModel,
     platforms: StateFlow<List<PlatformInfo>>,
+    importWaiting: Flow<Boolean>,
     onOpen: (String) -> Unit,
     onFolders: () -> Unit,
     onCleanup: () -> Unit,
+    onImport: () -> Unit,
     onUpgrade: () -> Unit,
 ) {
     var selected by rememberSaveable(tab) { mutableStateOf(tab) }
     val platformList by platforms.collectAsStateWithLifecycle()
+    val waitingForImport by importWaiting.collectAsStateWithLifecycle(false)
     val offerCleanup by cleanupOffer.show.collectAsStateWithLifecycle()
     Column(Modifier.fillMaxSize()) {
         Box(Modifier.weight(1f).fillMaxWidth().consumeWindowInsets(WindowInsets.navigationBars)) {
             when (selected) {
-                HomeTab.FIND -> FindScreen(find, ask, platformList, onOpen, onUpgrade, offerCleanup, onCleanup, cleanupOffer::dismiss)
+                HomeTab.FIND -> FindScreen(find, ask, platformList, onOpen, onUpgrade, offerCleanup, onCleanup, cleanupOffer::dismiss, waitingForImport, onImport)
                 HomeTab.LIBRARY -> LibraryScreen(library, platformList, folders, onOpen, onFolders, onCleanup)
                 HomeTab.YOU -> Box(Modifier.fillMaxSize())
             }
