@@ -37,8 +37,8 @@ data class LibraryState(
     }
 }
 
-class LibraryViewModel(private val items: ItemsApi) : ViewModel() {
-    private val _state = MutableStateFlow(LibraryState())
+class LibraryViewModel(private val items: ItemsApi, filters: Filters = Filters()) : ViewModel() {
+    private val _state = MutableStateFlow(LibraryState(filters = filters))
     val state: StateFlow<LibraryState> = _state.asStateFlow()
 
     private var page: Job? = null
