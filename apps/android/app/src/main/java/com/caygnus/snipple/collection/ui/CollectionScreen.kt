@@ -34,6 +34,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.caygnus.snipple.R
 import com.caygnus.snipple.collection.Collection
 import com.caygnus.snipple.collection.CollectionsViewModel
+import com.caygnus.snipple.collection.OutcomeKind
 import com.caygnus.snipple.item.LibraryViewModel
 import com.caygnus.snipple.item.Thumb
 import com.caygnus.snipple.item.ui.ItemCardView
@@ -53,6 +54,7 @@ fun CollectionScreen(
     platforms: List<PlatformInfo>,
     onBack: () -> Unit,
     onOpen: (String) -> Unit,
+    onOutcome: (OutcomeKind) -> Unit,
 ) {
     val colors = SnippleTheme.colors
     val context = LocalContext.current
@@ -73,6 +75,10 @@ fun CollectionScreen(
         Column(Modifier.padding(horizontal = 24.dp).padding(bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(folder?.name.orEmpty(), style = SnippleTypography.title, color = colors.textPrimary)
             if (folder != null) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    SecondaryButton(stringResource(R.string.outcome_shopping_list), onClick = { onOutcome(OutcomeKind.SHOPPING_LIST) }, modifier = Modifier.weight(1f))
+                    SecondaryButton(stringResource(R.string.outcome_map), onClick = { onOutcome(OutcomeKind.MAP) }, modifier = Modifier.weight(1f))
+                }
                 val link = folder.publicUrl
                 if (link == null) {
                     SecondaryButton(stringResource(R.string.folders_publish), onClick = { folders.publish(folder.id) }, enabled = !foldersState.loading)

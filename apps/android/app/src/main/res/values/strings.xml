@@ -162,4 +162,20 @@
     <string name="filters_blocked">Couldn\u2019t fetch</string>
     <string name="filters_apply">Show saves</string>
     <string name="filters_clear">Clear filters</string>
+    <string name="outcome_shopping_list">Shopping list</string>
+    <string name="outcome_map">Open on map</string>
+    <string name="outcome_map_title">Map</string>
+    <string name="outcome_copy">Copy</string>
+    <string name="outcome_share">Share</string>
+    <string name="outcome_copy_list">Copy list</string>
+    <string name="outcome_open_maps">Open in Google Maps</string>
+    <string name="outcome_open_maps_n">Open in Google Maps (%1$d of %2$d)</string>
+    <string name="outcome_empty_recipes">No recipes in this folder yet.</string>
+    <string name="outcome_empty_places">No places in this folder yet.</string>
+    <string name="outcome_paywall">Shopping lists and maps are part of the paid plan.</string>
+    <string name="outcome_upgrade">Upgrade</string>
+    <string name="outcome_coming_soon">Paid plan coming soon</string>
+    <string name="outcome_failed">Couldn\u2019t build that. Try again in a minute.</string>
+    <string name="outcome_sources_title">From these saves</string>
+    <string name="outcome_sources_failed">Couldn\u2019t load those saves. Try again in a minute.</string>
 </resources>
