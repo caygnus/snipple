@@ -63,7 +63,7 @@ func emitRows(rows [][]string, playlist string, emit func(sources.SavedPost) err
 
 		p := sources.SavedPost{
 			URL:         "https://www.youtube.com/watch?v=" + id,
-			Platform:    "youtube",
+			Platform:    slug,
 			ExternalID:  id,
 			Kind:        sources.KindVideo,
 			Collections: []string{playlist},
