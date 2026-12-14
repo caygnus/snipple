@@ -119,3 +119,23 @@ type Cursor struct {
 type DeepenTarget struct {
 	ID, Platform, Depth, Status string
 }
+
+func ColumnsOf(p sources.SavedPost) PostColumns {
+	c := PostColumns{
+		ExternalID: p.ExternalID, Kind: p.Kind, Subtype: p.Subtype, Title: p.Title, Caption: p.Text,
+		TextPartial: p.TextPartial, SourceSummary: p.Summary, Language: p.Language, SourceTags: p.Tags,
+		Community: p.Community, SiteName: p.SiteName, PublishedAt: p.PublishedAt, EditedAt: p.EditedAt,
+		SavedAt: p.SavedAt, Sensitive: p.Sensitive, Note: p.Note, Transcript: p.Transcript,
+		MediaHints: p.Media, CaptionHints: p.Captions, Extra: p.Extra,
+	}
+
+	if a := p.Author; a != nil {
+		c.AuthorName, c.AuthorHandle, c.AuthorURL, c.AuthorExtID, c.AuthorAvatarURL = a.Name, a.Handle, a.URL, a.ID, a.AvatarURL
+	}
+
+	if p.Card != nil || p.Quote != nil || p.InReplyTo != nil {
+		c.Relations = &Relations{Card: p.Card, Quote: p.Quote, InReplyTo: p.InReplyTo}
+	}
+
+	return c
+}

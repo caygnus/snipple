@@ -28,12 +28,12 @@ func RegisterRequeue(s *Service) func(*river.Workers) {
 }
 
 func (w *requeueWorker) Work(ctx context.Context, job *river.Job[jobs.RequeueOverQuota]) error {
-	_, err := w.s.requeueUser(ctx, river.ClientFromContext[pgx.Tx](ctx), job.Args.UserID, false)
+	err := w.s.requeueUser(ctx, river.ClientFromContext[pgx.Tx](ctx), job.Args.UserID, false)
 
 	return err
 }
 
-func (s *Service) requeueUser(ctx context.Context, rc *river.Client[pgx.Tx], userID uuid.UUID, liveOnly bool) (int, error) {
+func (s *Service) requeueUser(ctx context.Context, rc *river.Client[pgx.Tx], userID uuid.UUID, liveOnly bool) error {
 	total := 0
 
 	for after := ""; ; {
@@ -63,7 +63,7 @@ func (s *Service) requeueUser(ctx context.Context, rc *river.Client[pgx.Tx], use
 			return err //nolint:wrapcheck // wrapped below
 		})
 		if err != nil {
-			return total, fmt.Errorf("requeue batch: %w", err)
+			return fmt.Errorf("requeue batch: %w", err)
 		}
 
 		if s.afterBatch != nil {
@@ -79,5 +79,5 @@ func (s *Service) requeueUser(ctx context.Context, rc *river.Client[pgx.Tx], use
 
 	s.log.Info("billing_requeued", zap.String("user_id", userID.String()), zap.Int("count", total))
 
-	return total, nil
+	return nil
 }
