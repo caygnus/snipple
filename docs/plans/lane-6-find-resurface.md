@@ -27,7 +27,7 @@
 - Analytics (decision 35): `an.Track` on the `*analytics.Client` that `ask.New`, `mcp.NewTools`, `resurface.NewHandlers` and the resurface notifier take as a parameter right before `logger` (tests pass `analytics.Nop()`, or `analytics.New` against a fake PostHog server to assert an event), with only the frozen events and props: `ask {result_count, fell_back}`, `mcp_tool_called {tool}`, `digest_sent {item_count, channels}`, `digest_opened {}`, `reminder_set {source}`, `reminder_sent {channel}`. Never content.
 - `TestModesResolve` (`cmd/snipple`) stays green after every change to `internal/app/services.go`.
 - Item cards: any card this lane builds from item ids (reminders, the latest digest) comes from Lane 1's `items.Cards`.
-- Hostile text: the Ask question and the MCP `search_saves` query go through `textclean.Clean` first; NUL-only input → the empty result, never a 500.
+- Hostile text: the Ask question and the MCP `search_saves` query go through `types.CleanText` first; NUL-only input → the empty result, never a 500.
 
 ## Review Focus
 
@@ -54,7 +54,7 @@
 | `pkg/authjwt` (`Verifier.Verify` → `Claims` with `ClientID`, `Role`, `Subject`); `auth.UserID`, `auth.WithUserID` for REST | `pkg/authjwt`, `internal/auth` | — |
 | `pkg/notifications` (`Sender`, `Recipient`, `Message`, `Outcome`); `mcpgw` and `notifications/fcm` modules listed in api and worker modes | `pkg/notifications`, `internal/app` | — |
 | `*analytics.Client` (`Track`, `FlagString`), `analytics.Nop()` | `internal/analytics` | a no-op client (empty `posthog.key`) |
-| `items.Cards`; `textclean.Clean` | Lane 1 | — |
+| `items.Cards`; `types.CleanText` | Lane 1 | — |
 | `db.WithUser`, `db.WithSystem`, `testdb.New`, `Env.NewUser`, `Env.Owner` | `internal/db`, `internal/testdb` | — |
 | `jobs.DigestTick`, `jobs.WeeklyDigest`, `jobs.SendReminder`; `app.Route`, `app.WorkerReg`, `providePeriodic`; insert-only `*river.Client[pgx.Tx]` in api mode | `internal/domain/jobs`, `internal/app` | — |
 | `ports.Searcher.Search` (hybrid mode, filters) | Lane 1 `search` | `portstest.FakeSearcher` returning fixture items inserted with `Env.Owner` |

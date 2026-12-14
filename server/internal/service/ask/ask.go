@@ -18,7 +18,7 @@ import (
 	"github.com/omkar273/snipple/server/internal/domain/items"
 	"github.com/omkar273/snipple/server/internal/domain/ports"
 	repo "github.com/omkar273/snipple/server/internal/repository/postgres/ask"
-	"github.com/omkar273/snipple/server/pkg/textclean"
+	"github.com/omkar273/snipple/server/internal/types"
 )
 
 const (
@@ -72,7 +72,7 @@ func (s *Service) Ask(ctx context.Context, userID uuid.UUID, question string, fi
 }
 
 func (s *Service) run(ctx context.Context, userID uuid.UUID, question string, filters ports.SearchParams) (result, error) {
-	question = strings.TrimSpace(textclean.Clean(question))
+	question = strings.TrimSpace(types.CleanText(question))
 	if question == "" {
 		return nothing(), nil
 	}
