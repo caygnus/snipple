@@ -12,6 +12,23 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const appendNote = `-- name: AppendNote :exec
+update app.items
+set note = left(case when coalesce(note, '') = '' then $1::text else note || E'\n' || $1::text end, 5000),
+    updated_at = now()
+where id = $2 and record_status = 'active'
+`
+
+type AppendNoteParams struct {
+	Note string `json:"note"`
+	ID   string `json:"id"`
+}
+
+func (q *Queries) AppendNote(ctx context.Context, arg AppendNoteParams) error {
+	_, err := q.db.Exec(ctx, appendNote, arg.Note, arg.ID)
+	return err
+}
+
 const chatForUser = `-- name: ChatForUser :one
 select telegram_chat_id from app.users where id = $1
 `
@@ -87,6 +104,26 @@ func (q *Queries) ItemForReply(ctx context.Context, id string) (ItemForReplyRow,
 		&i.Error,
 		&i.Processed,
 	)
+	return i, err
+}
+
+const lastItem = `-- name: LastItem :one
+select id, coalesce(title, url)::text as title
+from app.items
+where record_status = 'active'
+order by saved_at desc, id desc
+limit 1
+`
+
+type LastItemRow struct {
+	ID    string `json:"id"`
+	Title string `json:"title"`
+}
+
+func (q *Queries) LastItem(ctx context.Context) (LastItemRow, error) {
+	row := q.db.QueryRow(ctx, lastItem)
+	var i LastItemRow
+	err := row.Scan(&i.ID, &i.Title)
 	return i, err
 }
 
