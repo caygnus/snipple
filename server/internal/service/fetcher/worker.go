@@ -45,6 +45,10 @@ const (
 
 	codeFetcherUnavailable = "fetcher_unavailable"
 
+	captionOK     = "ok"
+	captionFailed = "failed"
+	captionNone   = "none"
+
 	sourceTelegram = "telegram"
 	maxAttempts    = 3
 	audioCapSecond = 600
@@ -160,6 +164,7 @@ type result struct {
 	reason  string
 	gone    bool
 	capture bool
+	caption string
 	snooze  time.Duration
 	save    func(ctx context.Context, tx pgx.Tx) error
 }
@@ -343,13 +348,16 @@ func done(depth string, save func(ctx context.Context, tx pgx.Tx) error) result 
 	return result{code: outcomeOK, status: statusQueued, depth: depth, save: save}
 }
 
-func (r *run) fetch(ctx context.Context) (result, error) {
-	want := r.job.Args.Want
-	if want == fetch.WantMedia && !r.w.hasMedia(r.item.Platform) {
-		want = fetch.WantMetadata
+func (r *run) wantFor() string {
+	if r.job.Args.Want == fetch.WantMedia && !r.w.hasMedia(r.item.Platform) {
+		return fetch.WantMetadata
 	}
 
-	resp, err := r.w.client.Fetch(ctx, fetch.FetchRequest{URL: r.url, Want: want, ItemID: r.item.ID})
+	return r.job.Args.Want
+}
+
+func (r *run) fetch(ctx context.Context) (result, error) {
+	resp, err := r.w.client.Fetch(ctx, fetch.FetchRequest{URL: r.url, Want: r.wantFor(), ItemID: r.item.ID})
 	if err != nil {
 		return result{}, err //nolint:wrapcheck // the job logger records the failure
 	}
@@ -373,6 +381,8 @@ func (r *run) fetch(ctx context.Context) (result, error) {
 		res = r.coded(resp.Error)
 	}
 
+	res.caption = r.caption(ctx, res.code, post, &f)
+
 	res.save = func(ctx context.Context, tx pgx.Tx) error {
 		if err := writePost(ctx, tx, r.job.Args.UserID, r.item.ID, post, f.ThumbnailURL); err != nil {
 			return err
@@ -382,6 +392,28 @@ func (r *run) fetch(ctx context.Context) (result, error) {
 	}
 
 	return res, nil
+}
+
+func (r *run) caption(ctx context.Context, code string, post sources.SavedPost, f *domain.Fetched) string {
+	if code != outcomeOK || r.wantFor() != fetch.WantMedia {
+		return captionNone
+	}
+
+	tracks := lo.Ternary(len(post.Captions) > 0, post.Captions, r.item.CaptionHints)
+
+	track, ok := lo.First(tracks)
+	if !ok || r.item.Transcript != "" {
+		return captionNone
+	}
+
+	resp, err := r.w.client.Caption(ctx, fetch.CaptionRequest{URL: track.URL, ItemID: r.item.ID})
+	if err != nil || resp.Error != "" || resp.Text == "" {
+		return captionFailed
+	}
+
+	f.Transcript, f.Language = resp.Text, track.Language
+
+	return captionOK
 }
 
 func fetched(resp fetch.FetchResponse, post sources.SavedPost) domain.Fetched {
@@ -511,7 +543,7 @@ func (r *run) finish(ctx context.Context, res result) {
 
 	fields := []zap.Field{
 		zap.String("item_id", r.item.ID), zap.String("platform", r.item.Platform), zap.String("source", "fetcher"),
-		zap.String("want", r.job.Args.Want), zap.Int64("duration_ms", time.Since(r.start).Milliseconds()),
+		zap.String("want", r.job.Args.Want), zap.String("caption", lo.CoalesceOrEmpty(res.caption, captionNone)), zap.Int64("duration_ms", time.Since(r.start).Milliseconds()),
 	}
 
 	if lo.Contains([]string{outcomeOK, outcomeBlocked, outcomeGone, outcomeTooLarge}, res.code) {

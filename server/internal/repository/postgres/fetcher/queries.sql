@@ -14,7 +14,7 @@ update app.fetch_pacing set next_allowed_at = $2, paused_until = $3, backoff_sec
 select platform from app.fetch_pacing where paused_until > now();
 
 -- name: LoadFetchItems :many
-select id, url, canonical_url, platform, external_id, source, status, caption, page_text, transcript, (processed_at is not null)::boolean as processed
+select id, url, canonical_url, platform, external_id, source, status, caption, page_text, transcript, caption_hints, (processed_at is not null)::boolean as processed
 from app.items
 where id = any(@ids::text[]) and user_id = @user_id and record_status = 'active';
 
@@ -32,6 +32,8 @@ update app.items set
   text_partial = text_partial or (@text_partial::boolean and nullif(@page_text::text, '') is not null),
   thumbnail_url = coalesce(nullif(thumbnail_url, ''), nullif(@thumbnail_url::text, '')),
   audio_seconds = coalesce(sqlc.narg(audio_seconds)::int, audio_seconds),
+  transcript = coalesce(transcript, nullif(@transcript::text, '')),
+  language = coalesce(nullif(language, ''), nullif(@language::text, '')),
   updated_at = now()
 where id = @id and user_id = @user_id;
 
