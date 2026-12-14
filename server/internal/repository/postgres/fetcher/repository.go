@@ -92,3 +92,7 @@ func MergeDuplicate(ctx context.Context, tx pgx.Tx, userID uuid.UUID, fromID, ca
 
 	return into.ID, err == nil, err //nolint:wrapcheck // see above
 }
+
+func RequeueForFetcher(ctx context.Context, tx pgx.Tx, userID uuid.UUID, ids []string) error {
+	return dbgen.New(tx).RequeueFetchItems(ctx, dbgen.RequeueFetchItemsParams{Ids: ids, UserID: userID}) //nolint:wrapcheck // the job logger records the failure
+}
