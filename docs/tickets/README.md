@@ -91,6 +91,7 @@ Older docs may name these IDs; each became the parts listed.
 
 Where a ticket or lane plan still reads differently, these win (architecture decisions 54 to 57 and AGENTS.md):
 
+- **One environment first (decision 67):** the first hosted deploy is production only, on one VPS, with no staging. Where a ticket says "staging" (C-01, L4A-16, L4B-13, L5-10), read it as the single hosted instance before go-live, unless staging has been switched on with `API_STAGING=on`.
 - **Layout:** services in `internal/service/<feature>`, models and repository interfaces in `internal/domain/<feature>/model.go`, repositories in `internal/repository/postgres/<feature>/` with `queries.sql` and `dbgen` beside them, handlers in `internal/api/v1/<feature>`, request and response types in `internal/api/dto`; `Handlers`, `Merge`, `Register` and the `<Op>Op()` functions live in `internal/api`.
 - **Ids:** `<prefix>_<ULID>` text from `types.GenerateUIDWithPrefix` only; id columns are `text` with no default; only `users.id` and `devices.id` stay `uuid`.
 - **Errors:** `internal/errors` (`ierr`) holds every code; services and repositories return `*ierr.Error`; handlers return it; one middleware renders it. A lane adds a code to the registry, never its own.

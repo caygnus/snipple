@@ -4,6 +4,50 @@ Target (user's decision, 2026-12-13): code for the entire product, all 13 featur
 
 
 Tickets: one folder per open ticket in [docs/tickets/](tickets/README.md); lane overviews in [docs/plans/](plans/README.md).
+## Where we are (2026-12-14)
+
+A status snapshot, not a plan: it says what exists, how far to trust it, and what is left. The board ([docs/tickets/](tickets/README.md)) and GitHub hold the live ticket state; 138 of 162 tickets are done (issue closed), 24 are open.
+
+**Built** (merged to `main`, issue closed):
+
+- The Go server and its lanes: contract, schema and isolation, auth, config and wiring, the fetcher and platform sources, items and the pipeline, search, quotas, import, Telegram, find and resurface, MCP, billing, account and export. Layout and decisions are in `docs/architecture.md`.
+- The clients: the Android app and its features, the web app, the browser extension, and the edge Worker that serves the site and the web app (decision 63).
+- Deploy pieces that exist: the Dockerfiles, `config/deploy.yml` (one environment), the Compose file, the parity check, the secrets map, and the web deploy workflow.
+- A load test of the server on a laptop (stubbed AI and fetcher, 2026-12-14) and the worker fix it found (PR 398: the worker stopped 15 seconds after start). It sized the VPS; see `deploy/README.md` "VPS size".
+
+**Merged but not verified** (do not read "merged" as "works"):
+
+- The Android PRs were never run on a device or emulator by a person; push CI builds no Android (decision 31).
+- Several "Done when" test commands across the lanes name tests that were never written (tests are written only when the human asks, AGENTS.md), so those gates pass vacuously or match no test. They prove nothing until a real test or a live check runs.
+- The live AI test has not run: the pipeline has never called the real AI Gateway, only stubs.
+- Nothing is deployed: no VPS, no hosted Supabase project, no DNS, no published images. Whether Instagram, YouTube and TikTok block the VPS's address is untested.
+
+**What remains** (the open tickets; "who" is my reading of each spec):
+
+| Ticket | What | Who |
+|---|---|---|
+| C-01 | First VPS, DNS, Supabase project, Infisical `prod`, first deploy by hand (production only, decision 67; checklist in `deploy/README.md`) | Owner machine and owner accounts |
+| C-02 | Final merge, every gate, branch protection | Session; branch protection needs the owner's GitHub admin |
+| C-03 | End-to-end paths on the deployed instance, on a real phone | Owner machine |
+| C-04d | Build, sign and publish the images | Session writes it; owner sets the packages public once |
+| C-04a | Deploy pipeline, destination files, production settings, per-container limits | Session writes it; owner creates the GitHub environment, Infisical identity and Supabase settings |
+| C-04b | Deploy under load, and a rollback | Session writes the load check; owner machine runs it |
+| C-04c | Monitoring, River dashboard, backups | Session writes the code; owner accounts for the monitor and the bucket |
+| C-05 | Self-host check on a fresh machine | Owner machine, ideally a person who did not build it |
+| C-06b | Benchmark runner and results | Session, after the deploy |
+| C-07 | Telegram cutover to the production bot | Owner accounts and owner machine |
+| C-08a | Privacy policy page | Session drafts; owner reviews |
+| C-08b | Google Play closed test | Owner accounts |
+| C-08c | Chrome and Firefox submissions | Owner accounts |
+| C-08d | Dodo live, once the account is approved | Owner accounts |
+| C-09 | Go-live | Owner |
+| L4A-15 | Android signing and the release workflow | Owner machine (keystore) and session |
+| L4A-16, L4A-17, L4B-13, L4C-03, L5-10 | Lane checks on a device or browser against the first instance | Owner machine |
+| L1-10 | Rerank | Session |
+| L4B-12, L6-10 | API tokens, only if the OAuth spike was no-go | Not needed unless S1 says no-go |
+
+**Deploy strategy:** a lean start of one production environment on one dedicated VPS with Kamal, deployed by hand until the pipeline exists; staging is added later behind a switch (decision 67, `deploy/README.md`). Open owner choices: whether the fetcher runs at launch (and so the VPS plan), when staging comes back, and the hosting provider.
+
 ## Before hour 0: accounts only the user can create
 
 Supabase project (same region as the VPS), Vercel AI Gateway key with transcription enabled, Dodo Payments account (test mode is enough to build), Infisical project, Google Play developer account, Chrome Web Store and Firefox Add-ons developer accounts, Firebase project with an Android app and a service-account key for FCM, Telegram bot token, PostHog project (EU region), YouTube Data API key, off-site bucket for backups, a domain (hosted: `api.` subdomain pointed at the VPS; root and `www` on one Cloudflare Worker, decision 63), a Cloudflare account for Workers.

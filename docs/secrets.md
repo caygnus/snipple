@@ -11,7 +11,7 @@ One Infisical project (its id is the non-secret `INFISICAL_PROJECT_ID`), three e
 | Environment | Holds | Used by |
 |---|---|---|
 | `dev` | Test and sandbox values, plus the local Supabase defaults | a developer's machine, through `infisical run --env=dev` |
-| `staging` | The staging Supabase project, the test bot, test-mode Dodo | the staging deploy |
+| `staging` | The staging Supabase project, the test bot, test-mode Dodo | the staging deploy; empty until staging is switched on (decision 67) |
 | `prod` | Live values | the production deploy, releases and store submissions |
 
 Folders group keys by provider or consumer, as in kip: every environment has the same folders, and a key sits in exactly one. A consumer reads only the folders it needs (`infisical run --path=/supabase --path=/ai`, repeatable), or all of them with `--recursive` on a developer machine. Names are the existing `SNIPPLE_*` names, never renamed per environment.

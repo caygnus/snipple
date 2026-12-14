@@ -13,6 +13,8 @@ split_from: C-04
 
 ## Why
 
+**Lean start (decision 67):** the first deploy is one production environment, so this check runs on that instance before go-live, when nobody else uses it. With `API_STAGING=on`, run it on staging first.
+
 Architecture decision 39 picked Kamal so that a deploy drops no request and loses no job. This ticket proves that on the hosted instance before launch: one deploy and one rollback while traffic runs. Owner: the integration owner.
 
 ## What it must do
