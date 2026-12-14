@@ -2,6 +2,7 @@ package collections
 
 import (
 	"context"
+	"crypto/rand"
 	"strings"
 
 	"github.com/google/uuid"
@@ -61,6 +62,14 @@ func (s *Service) AddItems(ctx context.Context, userID uuid.UUID, id string, ite
 
 func (s *Service) RemoveItem(ctx context.Context, userID uuid.UUID, id, itemID string) error {
 	return s.repo.RemoveItem(ctx, userID, id, itemID) //nolint:wrapcheck // repository errors are already classified
+}
+
+func (s *Service) Publish(ctx context.Context, userID uuid.UUID, id string) (domain.Collection, error) {
+	return s.repo.Publish(ctx, userID, id, strings.ToLower(rand.Text())) //nolint:wrapcheck // repository errors are already classified
+}
+
+func (s *Service) Unpublish(ctx context.Context, userID uuid.UUID, id string) (domain.Collection, error) {
+	return s.repo.Unpublish(ctx, userID, id) //nolint:wrapcheck // repository errors are already classified
 }
 
 func cleanName(name string) (string, error) {
