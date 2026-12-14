@@ -29,6 +29,9 @@ where record_status = 'active'
 order by saved_at desc, id desc
 limit 1;
 
+-- name: UserTimezone :one
+select timezone from app.users where id = app.current_user_id();
+
 -- name: AppendNote :exec
 update app.items
 set note = left(case when coalesce(note, '') = '' then @note::text else note || E'\n' || @note::text end, 5000),
