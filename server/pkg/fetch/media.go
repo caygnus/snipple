@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/samber/lo"
@@ -52,11 +53,12 @@ func ffmpegArgs(args ...string) []string {
 }
 
 func safeInput(dir, in string) error {
-	if filepath.Dir(filepath.Clean(in)) != filepath.Clean(dir) {
+	cin, cdir := filepath.Clean(in), filepath.Clean(dir)
+	if filepath.Dir(cin) != cdir || !strings.HasPrefix(cin, cdir+string(filepath.Separator)) {
 		return codeError(ErrUnsupportedMedia)
 	}
 
-	fi, err := os.Lstat(in)
+	fi, err := os.Lstat(cin)
 	if err != nil || !fi.Mode().IsRegular() {
 		return codeError(ErrUnsupportedMedia)
 	}
