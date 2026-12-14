@@ -1,5 +1,7 @@
 package com.caygnus.snipple.share
 
+import com.caygnus.snipple.analytics.Analytics
+import com.caygnus.snipple.analytics.AnalyticsEvent
 import com.caygnus.snipple.api.ApiError
 import com.caygnus.snipple.item.CreateItemRequest
 import com.caygnus.snipple.item.ItemsApi
@@ -23,6 +25,7 @@ class ShareSaver(
         return try {
             val created = items.create(CreateItemRequest(share.url, share.text, SOURCE_APP))
             onSaved()
+            Analytics.track(AnalyticsEvent.SHARE_SAVED)
             ShareState.Saved(created.duplicate, created.requeued, created.restored, created.item.status, created.item.id, created.item.savedAt)
         } catch (failed: ApiError) {
             when (failed.status) {

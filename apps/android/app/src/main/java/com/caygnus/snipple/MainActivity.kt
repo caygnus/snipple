@@ -29,6 +29,8 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
+import com.caygnus.snipple.analytics.Analytics
+import com.caygnus.snipple.analytics.ScreenNames
 import com.caygnus.snipple.ask.AskViewModel
 import com.caygnus.snipple.auth.AuthPhase
 import com.caygnus.snipple.auth.AuthViewModel
@@ -89,6 +91,8 @@ import com.caygnus.snipple.snackbar.SnackbarKind
 import com.caygnus.snipple.snackbar.Snackbars
 import com.caygnus.snipple.ui.theme.SnippleTheme
 import com.caygnus.snipple.ui.theme.ThemeChoice
+import com.caygnus.snipple.log.Logger
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 
@@ -110,6 +114,7 @@ class MainActivity : ComponentActivity() {
                 services.auth.signedIn.collect {
                     if (it) {
                         services.push.signedIn()
+                        syncAnalytics()
                         reportPendingShare(services.shareSaver.savePending())
                     }
                 }
@@ -129,6 +134,19 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         handle(intent)
+    }
+
+    private suspend fun syncAnalytics() {
+        Analytics.optOut(true)
+        try {
+            val me = services.me.get()
+            Analytics.optOut(!me.shareUsageData)
+            Analytics.identify(me.id)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (failed: Exception) {
+            Logger.w(failed, tag = "Analytics") { "usage sharing not read" }
+        }
     }
 
     private fun reportPendingShare(state: ShareState?) {
@@ -153,6 +171,9 @@ private fun SnippleNavHost(auth: AuthViewModel, services: AppServices) {
     val navController = rememberNavController()
     val phase by auth.phase.collectAsStateWithLifecycle()
     val start = remember { if (phase == AuthPhase.SignedIn) HomeRoute() else if (auth.config.value != null) SignInRoute else WelcomeRoute }
+    LaunchedEffect(navController) {
+        navController.currentBackStackEntryFlow.collect { Analytics.screen(ScreenNames.of(it.destination.route)) }
+    }
     LaunchedEffect(phase) { navController.reachSession(phase == AuthPhase.SignedIn) }
     LaunchedEffect(phase) {
         if (phase == AuthPhase.SignedIn) {

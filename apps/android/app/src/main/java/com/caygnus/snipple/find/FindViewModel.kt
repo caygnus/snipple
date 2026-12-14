@@ -2,6 +2,8 @@ package com.caygnus.snipple.find
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.caygnus.snipple.analytics.Analytics
+import com.caygnus.snipple.analytics.AnalyticsEvent
 import com.caygnus.snipple.item.Filters
 import com.caygnus.snipple.item.ItemsApi
 import com.caygnus.snipple.log.Logger
@@ -60,6 +62,7 @@ class FindViewModel(
     }
 
     fun setMode(mode: SearchMode?) {
+        Analytics.track(AnalyticsEvent.SEARCH_MODE_CHANGED)
         _state.update { it.copy(mode = mode) }
         run(0)
     }

@@ -70,6 +70,7 @@ class SettingsActions(
     val copyPushToken: () -> Unit,
     val openImport: () -> Unit,
     val setAutoFile: (Boolean) -> Unit,
+    val setShareUsage: (Boolean) -> Unit,
     val openAppearance: () -> Unit,
     val changeServer: () -> Unit,
     val signOut: () -> Unit,
@@ -136,6 +137,7 @@ private fun Content(me: Me, state: SettingsState, notificationsOn: Boolean, serv
             SwitchRow(R.string.you_auto_file, me.autoFile, actions.setAutoFile)
             ExportRow(stringResource(R.string.you_export_json), ExportFormat.JSON, meApi)
             ExportRow(stringResource(R.string.you_export_csv), ExportFormat.CSV, meApi)
+            SwitchRow(R.string.you_share_usage, me.shareUsageData, actions.setShareUsage, R.string.you_share_usage_detail)
             LinkRow(stringResource(R.string.you_delete_account), actions.deleteAccount)
         }
         Group(R.string.you_appearance) {
@@ -221,9 +223,12 @@ private fun LinkRow(label: String, onClick: () -> Unit) {
 }
 
 @Composable
-private fun SwitchRow(label: Int, checked: Boolean, onChange: (Boolean) -> Unit) {
+private fun SwitchRow(label: Int, checked: Boolean, onChange: (Boolean) -> Unit, detail: Int? = null) {
     Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-        Text(stringResource(label), style = SnippleTypography.label, color = SnippleTheme.colors.textPrimary, modifier = Modifier.weight(1f))
+        Column(Modifier.weight(1f)) {
+            Text(stringResource(label), style = SnippleTypography.label, color = SnippleTheme.colors.textPrimary)
+            detail?.let { Text(stringResource(it), style = SnippleTypography.caption, color = SnippleTheme.colors.textSecondary) }
+        }
         Switch(checked, onChange)
     }
 }

@@ -8,7 +8,11 @@ import coil3.disk.DiskCache
 import coil3.disk.directory
 import coil3.network.okhttp.OkHttpNetworkFetcherFactory
 import coil3.request.crossfade
+import com.caygnus.snipple.analytics.Analytics
 import com.caygnus.snipple.log.Logger
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 
 class SnippleApplication : Application(), SingletonImageLoader.Factory {
     val services: AppServices by lazy { AppServices(this) }
@@ -16,6 +20,12 @@ class SnippleApplication : Application(), SingletonImageLoader.Factory {
     override fun onCreate() {
         super.onCreate()
         Logger.plant()
+        services.scope.launch {
+            val config = services.connection.config.filterNotNull().first()
+            val key = config.posthogKey
+            val host = config.posthogHost
+            if (!key.isNullOrBlank() && !host.isNullOrBlank()) Analytics.setup(this@SnippleApplication, key, host)
+        }
         services.platforms
         services.pushTray.channels()
     }
