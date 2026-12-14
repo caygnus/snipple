@@ -2,8 +2,10 @@ package resurface
 
 import (
 	"context"
+	"errors"
 	"time"
 
+	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/samber/lo"
@@ -48,4 +50,36 @@ func ClaimDevice(ctx context.Context, tx pgx.Tx, token string) error {
 
 func ArchiveDevice(ctx context.Context, tx pgx.Tx, token string) error {
 	return dbgen.New(tx).ArchiveDevice(ctx, token) //nolint:wrapcheck // an unclassified database error is a generic 500
+}
+
+func GetUnsentReminder(ctx context.Context, tx pgx.Tx, id string) (domain.DueReminder, bool, error) {
+	row, err := dbgen.New(tx).GetUnsentReminder(ctx, id)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return domain.DueReminder{}, false, nil
+	}
+
+	if err != nil {
+		return domain.DueReminder{}, false, err //nolint:wrapcheck // an unclassified database error is a generic 500
+	}
+
+	return domain.DueReminder{ItemID: row.ItemID, Title: row.Title.String, URL: row.Url}, true, nil
+}
+
+func MarkReminderSent(ctx context.Context, tx pgx.Tx, id string) error {
+	return dbgen.New(tx).MarkReminderSent(ctx, id) //nolint:wrapcheck // an unclassified database error is a generic 500
+}
+
+func ListActiveDevices(ctx context.Context, tx pgx.Tx) ([]domain.Device, error) {
+	rows, err := dbgen.New(tx).ListActiveDevices(ctx)
+	if err != nil {
+		return nil, err //nolint:wrapcheck // an unclassified database error is a generic 500
+	}
+
+	return lo.Map(rows, func(r dbgen.ListActiveDevicesRow, _ int) domain.Device {
+		return domain.Device{ID: r.ID, Token: r.FcmToken}
+	}), nil
+}
+
+func ArchiveDeviceByID(ctx context.Context, tx pgx.Tx, id uuid.UUID) error {
+	return dbgen.New(tx).ArchiveDeviceByID(ctx, id) //nolint:wrapcheck // an unclassified database error is a generic 500
 }

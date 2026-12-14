@@ -6,14 +6,20 @@ package dbgen
 
 import (
 	"context"
+
+	"github.com/google/uuid"
 )
 
 type Querier interface {
 	ArchiveDevice(ctx context.Context, fcmToken string) error
+	ArchiveDeviceByID(ctx context.Context, id uuid.UUID) error
 	ArchiveReminder(ctx context.Context, id string) (int64, error)
 	ClaimDevice(ctx context.Context, fcmToken string) error
+	GetUnsentReminder(ctx context.Context, id string) (GetUnsentReminderRow, error)
 	InsertReminder(ctx context.Context, arg InsertReminderParams) error
+	ListActiveDevices(ctx context.Context) ([]ListActiveDevicesRow, error)
 	ListReminders(ctx context.Context) ([]ListRemindersRow, error)
+	MarkReminderSent(ctx context.Context, id string) error
 }
 
 var _ Querier = (*Queries)(nil)
