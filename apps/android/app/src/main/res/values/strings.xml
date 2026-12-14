@@ -254,6 +254,7 @@
     <string name="import_reminder_body">Choose it in Snipple to find your old saves.</string>
     <string name="share_saving">Saving\u2026</string>
     <string name="share_saved">Saved to Snipple</string>
+    <string name="share_queued">Saved. Snipple will finish it when you\u2019re back online.</string>
     <string name="share_saved_on">You saved this on %1$s</string>
     <string name="share_open">Open</string>
     <string name="share_over_quota_upgrade">Saved. Full transcript when your plan resets, or upgrade</string>

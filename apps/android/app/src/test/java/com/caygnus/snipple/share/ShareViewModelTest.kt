@@ -39,7 +39,7 @@ class ShareViewModelTest {
     private val shared = "Check this out! #recipe https://vm.tiktok.com/ZMabc/"
 
     private fun run(server: TestServer, pending: PendingShare = PendingShare(preferences()), token: String? = "t", text: String = shared): ShareState {
-        val viewModel = ShareViewModel(ShareSaver(ItemsApi(server.api), { token }, pending))
+        val viewModel = ShareViewModel(ShareSaver(ItemsApi(server.api), { token }, pending, ShareQueue(preferences(), ItemsApi(server.api))))
         viewModel.share(text)
         return runBlocking { withTimeout(5_000) { viewModel.state.first { it != ShareState.Saving } } }
     }
@@ -86,8 +86,8 @@ class ShareViewModelTest {
     }
 
     @Test
-    fun serverErrorOffersRetry() {
-        TestServer { MockResponse().setResponseCode(500) }.use { server -> assertEquals(ShareState.Failed(retrying = true), run(server)) }
+    fun serverErrorQueuesShare() {
+        TestServer { MockResponse().setResponseCode(500) }.use { server -> assertIs<ShareState.Queued>(run(server)) }
     }
 
     @Test
@@ -121,7 +121,7 @@ class ShareViewModelTest {
         val pending = PendingShare(preferences())
         TestServer { json(created()) }.use { server ->
             run(server, pending, token = null)
-            val saver = ShareSaver(ItemsApi(server.api), { "t" }, pending)
+            val saver = ShareSaver(ItemsApi(server.api), { "t" }, pending, ShareQueue(preferences(), ItemsApi(server.api)))
             assertIs<ShareState.Saved>(runBlocking { saver.savePending() })
             assertEquals(1, server.requests.size)
         }

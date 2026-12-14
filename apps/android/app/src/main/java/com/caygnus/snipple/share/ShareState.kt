@@ -26,6 +26,8 @@ sealed interface ShareState {
         val savedAt: Instant,
     ) : ShareState
 
+    data class Queued(val entryId: String) : ShareState
+
     data class Failed(val retrying: Boolean) : ShareState
 }
 

@@ -127,6 +127,7 @@ class MainActivity : ComponentActivity() {
         when (state) {
             null, ShareState.Saving, ShareState.SignedOut -> Unit
             is ShareState.Saved -> Snackbars.show(SnackbarKind.Success, R.string.share_saved)
+            is ShareState.Queued -> Snackbars.show(SnackbarKind.Success, R.string.share_queued)
             ShareState.NoLink, ShareState.TooLong, is ShareState.Failed ->
                 Snackbars.show(SnackbarKind.Error, if (state is ShareState.Failed && state.retrying) R.string.share_failed else R.string.share_bad_link)
             ShareState.RateLimited -> Snackbars.show(SnackbarKind.Error, R.string.share_failed)

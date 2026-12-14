@@ -11,6 +11,7 @@ class ShareSaver(
     private val items: ItemsApi,
     private val token: suspend () -> String?,
     private val pending: PendingShare,
+    private val queue: ShareQueue,
     private val onSaved: suspend () -> Unit = {},
 ) {
     suspend fun save(share: SharedText): ShareState {
@@ -25,10 +26,11 @@ class ShareSaver(
                 401 -> signedOut(share)
                 429 -> ShareState.RateLimited
                 400, 422 -> ShareState.Failed(retrying = false)
+                in 500..599 -> queued(share)
                 else -> failed(failed)
             }
         } catch (failed: IOException) {
-            failed(failed)
+            queued(share)
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (failed: Exception) {
@@ -47,6 +49,8 @@ class ShareSaver(
         pending.hold(share)
         return ShareState.SignedOut
     }
+
+    private suspend fun queued(share: SharedText): ShareState = ShareState.Queued(queue.add(share))
 
     private fun failed(cause: Exception): ShareState {
         Logger.w(cause, tag = TAG) { "share not saved" }
