@@ -22,6 +22,8 @@ type Service struct {
 	log   *zap.Logger
 	now   func() time.Time
 	track func(ctx context.Context, userID uuid.UUID, event string, props map[string]any)
+
+	afterBatch func()
 }
 
 type Params struct {
