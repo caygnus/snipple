@@ -4,7 +4,7 @@ Each open ticket has its own folder: `spec.md` says what and why, `plan.md` give
 
 **Picking a ticket:** run `bun tooling/tickets/claim.ts`, read the ticket's `spec.md`, then check every ticket in "Waits for" is merged into `main`. Write tests only when the human asks (AGENTS.md, Rules), and finish when the spec's "Done when" passes. Lane rules (global constraints) live in the lane overview the spec links to; `docs/architecture.md` wins any disagreement.
 
-29 tickets, 38 h left. Lanes are suggested owners, not walls.
+27 tickets, 34.5 h left. Lanes are suggested owners, not walls.
 
 ## Lane 1: server core (1 h)
 
@@ -26,15 +26,14 @@ Overview: [docs/plans/lane-4a-android.md](../plans/lane-4a-android.md)
 | [L4A-16](L4A-16-day-2-checkpoint-verification-against/spec.md) | Day-2 checkpoint verification against staging | 0.75 h | C-01, L4A-04c, L4A-14, L4A-13b |
 | [L4A-17](L4A-17-lane-done-check/spec.md) | Lane done check | 0.75 h | L4A-15, L4A-16, L4C-03 |
 
-## Lane 4c: Android features (3.75 h)
+## Lane 4c: Android features (2 h)
 
 Overview: [docs/plans/lane-4c-android-features.md](../plans/lane-4c-android-features.md)
 
 | Ticket | Title | Size | Waits for |
 |---|---|---|---|
 | [L4A-13b](L4A-13b-telegram-billing-export-account-deletion/spec.md) | You: Telegram, billing, export, account deletion | 1.25 h | nothing |
-| [L4C-03](L4C-03-lane-done-check/spec.md) | Lane done check | 0.75 h | C-01, L4A-13b, L4C-04 |
-| [L4C-04](L4C-04-appearance-themes-d50/spec.md) | Appearance: themes (D50) | 1.75 h | nothing |
+| [L4C-03](L4C-03-lane-done-check/spec.md) | Lane done check | 0.75 h | C-01, L4A-13b |
 
 ## Lane 4b: web app (2.75 h)
 
@@ -45,14 +44,13 @@ Overview: [docs/plans/lane-4b-web.md](../plans/lane-4b-web.md)
 | [L4B-12](L4B-12-api-tokens-page-only-if/spec.md) | API tokens page (only if S1 is no-go) | 1 h | L6-10 |
 | [L4B-13](L4B-13-lane-done-check/spec.md) | Lane done check | 1.75 h | C-01, L4B-12 |
 
-## Lane 5: extension and shared UI (3.75 h)
+## Lane 5: extension and shared UI (2 h)
 
 Overview: [docs/plans/lane-5-extension.md](../plans/lane-5-extension.md)
 
 | Ticket | Title | Size | Waits for |
 |---|---|---|---|
-| [L5-09](L5-09-store-package/spec.md) | Store package | 1.75 h | nothing |
-| [L5-10](L5-10-lane-done-check/spec.md) | Lane done check | 2 h | L5-09, C-01 |
+| [L5-10](L5-10-lane-done-check/spec.md) | Lane done check | 2 h | C-01 |
 
 ## Lane 6: find and resurface (2.5 h)
 

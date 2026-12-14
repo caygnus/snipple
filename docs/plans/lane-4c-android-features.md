@@ -14,11 +14,11 @@
 
 ## Tickets
 
-Lane 4c owns Find and Library, Ask as a mode of Find, Folders, Reminders and digest, and the You screen (moved from Lane 4a; their specs keep L4A ids), plus Clean-up mode and folder outcomes. Still open: L4A-13b, You: Telegram, billing, export, account deletion (its row is in [lane-4a-android.md](lane-4a-android.md)'s ticket table), then L4C-04 and L4C-03.
+Lane 4c owns Find and Library, Ask as a mode of Find, Folders, Reminders and digest, and the You screen (moved from Lane 4a; their specs keep L4A ids), plus Clean-up mode and folder outcomes. Still open: L4A-13b, You: Telegram, billing, export, account deletion (its row is in [lane-4a-android.md](lane-4a-android.md)'s ticket table), then L4C-03.
 
 | Track | Tickets in order |
 |---|---|
-| Single session | L4A-13b → L4C-04 → L4C-03 |
+| Single session | L4A-13b → L4C-03 |
 
 Cross-lane wiring: every in-app "Upgrade" navigates to `HomeRoute(tab = HomeTab.YOU)`, where L4A-13b shows the plan. The item view carries "Move to folder" and folder removal, and Find shows the waiting-for-import card. L4A-14 adds analytics calls to `FindViewModel`, `AskViewModel`, `CollectionsViewModel` and `SettingsViewModel` through an appended `track` parameter.
 
@@ -30,5 +30,4 @@ Each ticket is its own folder under [docs/tickets/](../tickets/README.md): `spec
 
 | Ticket | Title | Size | Waits for |
 |---|---|---|---|
-| [L4C-03](../tickets/L4C-03-lane-done-check/spec.md) | Lane done check | 0.75 h | C-01, L4A-13b, L4C-04 |
-| [L4C-04](../tickets/L4C-04-appearance-themes-d50/spec.md) | Appearance: themes (D50) | 1.75 h | nothing |
+| [L4C-03](../tickets/L4C-03-lane-done-check/spec.md) | Lane done check | 0.75 h | C-01, L4A-13b |

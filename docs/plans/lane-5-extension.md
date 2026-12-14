@@ -35,13 +35,13 @@
 2. **A platform changes its markup, or injection is refused** (`chrome://`, the Web Store, the PDF viewer, `about:`). Saving must degrade to the URL, never fail. Tests: `returns the url only for the feed`; `a refused injection still saves the tab url`; `a non-http url ends as unsupported_page with no request`.
 3. **Oversized or odd input fails the whole save with 422 or 413.** Tests: `caps media hints at five`, `throws when the url cannot fit`; `applies limits so one long field cannot fail the save`, `drops audio over the cap and frames over 5 MB`; `retries a 413 upload once as createItem`, `a url too long for 2048 is rejected without a request`.
 4. **Session trouble mid-save.** A refresh-token race between popup and background revokes the session; a context-menu save while signed out must say so. Test: `a 401 ends as signed_out with the ! badge`. No test checks the popup's import chain yet.
-5. **Permission creep and unsafe rendering get through store review or reach users.** Tests: `have exactly the five permissions`, `no build has host permissions` (`src/manifest.test.ts`); L5-09 `every manifest permission has a justification`. No test checks for `{@html}` or `openExternal` (`lib/links.ts`) yet.
+5. **Permission creep and unsafe rendering get through store review or reach users.** Tests: `have exactly the five permissions`, `no build has host permissions` (`src/manifest.test.ts`). No test checks for `{@html}` or `openExternal` (`lib/links.ts`) yet.
 
 ## Feature coverage
 
 | Feature | Where it lives |
 |---|---|
-| F04 Browser extension | `apps/extension`, `packages/ui`; the store package (L5-09) and the lane done check (L5-10) are open |
+| F04 Browser extension | `apps/extension`, `packages/ui`; the lane done check (L5-10) is open |
 
 ## What this lane builds on
 
@@ -62,8 +62,7 @@ Each ticket is its own folder under [docs/tickets/](../tickets/README.md): `spec
 
 | Ticket | Title | Size | Waits for |
 |---|---|---|---|
-| [L5-09](../tickets/L5-09-store-package/spec.md) | Store package | 1.75 h | nothing |
-| [L5-10](../tickets/L5-10-lane-done-check/spec.md) | Lane done check | 2.0 h | L5-09, C-01 |
+| [L5-10](../tickets/L5-10-lane-done-check/spec.md) | Lane done check | 2.0 h | C-01 |
 
 ## Contract changes requested
 
