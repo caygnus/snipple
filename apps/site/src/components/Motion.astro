@@ -34,7 +34,7 @@
       wrap.classList.add("scrolly");
       show(0);
 
-      // pin = sticky section inside a spacer that holds it for 1.5 screens; progress is the scroll distance through that hold
+      // pin = sticky section in a spacer that holds it for 1.5 screens, whole-pixel start like ScrollTrigger's; progress is the scroll distance through the hold
       const pin = document.createElement("div");
       section.before(pin);
       pin.append(section);
@@ -49,11 +49,12 @@
         show(progress);
       };
       const refresh = () => {
-        const top = (innerHeight - section.getBoundingClientRect().height) / 2;
-        hold = innerHeight * 1.5;
-        pin.style.height = `${section.getBoundingClientRect().height + hold}px`;
-        section.style.top = `${top}px`;
-        start = pin.getBoundingClientRect().top + scrollY - top;
+        const height = section.getBoundingClientRect().height;
+        hold = Math.round(innerHeight * 1.5);
+        pin.style.height = `${height + hold}px`;
+        const at = pin.getBoundingClientRect().top + scrollY;
+        start = Math.round(at - (innerHeight - height) / 2);
+        section.style.top = `${at - start}px`;
         update();
       };
       const unscroll = lenis.on("scroll", update);
