@@ -10,7 +10,7 @@
 
 ### L4A-15: Signing and the `android-release` workflow
 
-Depends on: L4A-01 · Blocks: L4A-17 · Parallel with: L4A-02 … L4A-14 · Size: 1 h · Features: —
+Depends on: nothing · Blocks: L4A-17 · Size: 1 h · Features: —
 
 Architecture decision 31. The workflow file is new; it lives in a shared directory, so the integration owner reviews it (Contract changes requested 1).
 

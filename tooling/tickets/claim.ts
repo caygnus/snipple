@@ -12,7 +12,6 @@ interface Issue {
   state: "OPEN" | "CLOSED";
 }
 
-const GATE = "A-14";
 const REPO = "repos/{owner}/{repo}";
 const branch = (id: string) => `ticket/${id.toLowerCase()}`;
 
@@ -28,8 +27,7 @@ const tickets = async (): Promise<Map<string, Ticket>> => {
       .replace(/^\[|\]$/gu, "")
       .split(",")
       .map((x) => x.trim())
-      .filter(Boolean)
-      .map((x) => (x === "A-GATE" ? GATE : x));
+      .filter(Boolean);
     found.set(id, {
       id,
       title: field("title").replace(/^"|"$/gu, ""),

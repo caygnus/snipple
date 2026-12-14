@@ -3,7 +3,7 @@ id: L4A-16
 title: "Day-2 checkpoint verification against staging"
 lane: lane-4a-android
 size_h: 0.75
-waits_for: [C-01, L4A-03, L4A-04a, L4A-04b, L4A-04c, L4A-08, L4A-09, L4A-11, L4A-12, L4A-14, L4A-13a, L4A-13b]
+waits_for: [C-01]
 blocks: [L4A-17]
 features: []
 ---
@@ -35,7 +35,7 @@ Until day 2 the app is tested against hand-written fixtures. On day 2 morning th
 ## Uses
 
 - The staging server from C-01.
-- Every screen it walks: L4A-03, L4A-04a/b/c, L4A-08, L4A-09, L4A-11, L4A-12, L4A-13, L4A-14 (and the screens under them).
+- Every screen the app has.
 
 ## Out of scope
 

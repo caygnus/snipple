@@ -45,25 +45,25 @@ Every store (Play, Chrome, Firefox) needs a public privacy policy URL before it 
 
 ## Gives
 
-- Policy content in `apps/web/src/modules/legal/privacy-page.svelte` (the file L4B-10 names for it), live at `https://<domain>/app/privacy`.
+- Policy content in `apps/web/src/modules/legal/privacy-page.svelte`, live at `https://<domain>/app/privacy`.
 
 ## Uses
 
-- The `/privacy` route, `privacy-page.svelte` placeholder and `legal-article.svelte` from L4B-10 (its text calls this ticket "C-08").
+- The `/privacy` route, `privacy-page.svelte` placeholder and `legal-article.svelte` (its text calls this ticket "C-08").
 - The live hosted instance and deploy job from C-04a; the VPS host from C-01.
-- The extension's `store/privacy.md` from L5-09, so both say the same; `media_sweep` (24 h) from L2-14; backups (30 days) from C-04c.
+- The extension's `store/privacy.md`, so both say the same; `media_sweep` (24 h); backups (30 days) from C-04c.
 
 ## Out of scope
 
 - Play data-safety form and account-deletion URL: C-08b.
 - Chrome and Firefox privacy practices tabs: C-08c.
-- The `/delete-account` page itself: L4B-10.
+- The `/delete-account` page itself.
 
 ## Done when
 
 `curl -s https://<domain>/app/privacy` shows the policy with what is stored, every processor listed above, retention, export and deletion, and the contact address:
 
-- `curl -s https://<domain>/app/privacy | grep -o -e PostHog -e Cloudflare -e 'Dodo Payments' | sort -u | wc -l` prints 3 (the page is prerendered, L4B-10);
+- `curl -s https://<domain>/app/privacy | grep -o -e PostHog -e Cloudflare -e 'Dodo Payments' | sort -u | wc -l` prints 3 (the page is prerendered);
 - the placeholder sentence is gone.
 
 ## Read first
@@ -73,4 +73,3 @@ Every store (Play, Chrome, Firefox) needs a public privacy policy URL before it 
 - `docs/architecture.md`: Product analytics, errors and flags (PostHog); Account deletion; AI price table (model providers); Decision log 35
 - `docs/plans/README.md`: Decisions taken D33
 - `docs/brand/voice.md`, `docs/brand/strategy.md`
-- [L4B-10 plan](../L4B-10-public-pages-privacy-and-delete/plan.md)

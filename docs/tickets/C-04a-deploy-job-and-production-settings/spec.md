@@ -27,7 +27,7 @@ C-01 set up the VPS and deployed staging by hand. From now on, every green merge
 - `.github/workflows/rollback.yml` (`workflow_dispatch`): inputs `environment` (`staging` or `production`) and `version` (a commit SHA whose images exist, checked against `^[0-9a-f]{40}$`); runs in that GitHub environment (so production rollback also needs approval); `kamal rollback -d <env> <version>`; no build, no migration. Migrations are additive (C-02), so an older version runs on the newer schema.
 - Production values in Infisical `prod` (C-01 filled the rest):
   - `POSTHOG_ENVIRONMENT=production`;
-  - `SNIPPLE_ANDROID_PLAY_URL=https://play.google.com/store/apps/details?id=com.caygnus.snipple`, which `ServerConfig.play_url` reads (L7-10's `getConfig`);
+  - `SNIPPLE_ANDROID_PLAY_URL=https://play.google.com/store/apps/details?id=com.caygnus.snipple`, which `getConfig` puts in `ServerConfig.play_url`;
   - `SNIPPLE_ANDROID_CERT_SHA256` with the upload key's SHA-256 from L4A-15.
 - Values that stay as they are: the Telegram test bot until C-07; Dodo `test_mode` until C-03 Path 4 and C-08d.
 - Supabase hosted settings:
@@ -35,7 +35,7 @@ C-01 set up the VPS and deployed staging by hand. From now on, every green merge
   - Google provider and email (magic link), with "Confirm email" on;
   - Site URL and redirect URLs for web (the web app's base URL, `https://<web-host>/app` on production and the same path on the staging host for the staging project; decision 63), Android and both extensions (C-08c adds the store-assigned Chrome id later);
   - OAuth 2.1 server and dynamic registration, if S1 was go.
-  - Re-run A-09's anon test against the hosted project.
+  - Re-run the isolation suite's anon test against the hosted project.
 - The benchmark account (for C-06b) is a hosted user on the paid plan, set by SQL as owner (`plan = 'paid'`, `paid_until = '2099-12-31'`):
   - The dashboard creates it with a password, auto-confirmed.
   - Its credentials go in Infisical `prod`, in a folder that is not exported to the containers.
@@ -59,7 +59,7 @@ C-01 set up the VPS and deployed staging by hand. From now on, every green merge
 
 - Merged, gated, protected `main` from C-02.
 - The VPS, Kamal setup, Infisical `prod`, `deploy/README.md` and the test bot from C-01.
-- `config/deploy.yml`, `.kamal/secrets`, `.kamal/hooks/pre-deploy` from A-10; job names from A-11; the anon test from A-09; `assetlinks.json` and `getConfig` from L7-10; `.well-known/oauth-protected-resource` from L6-05; the upload key's SHA-256 from L4A-15; paid limits (`limits.paid.*`) from A-02; `IsPaid` from L7-03.
+- `config/deploy.yml`, `.kamal/secrets`, `.kamal/hooks/pre-deploy`; job names; the anon test; `assetlinks.json` and `getConfig`; `.well-known/oauth-protected-resource`; the upload key's SHA-256 from L4A-15; paid limits (`limits.paid.*`); `IsPaid`.
 
 ## Out of scope
 
@@ -83,4 +83,3 @@ C-01 set up the VPS and deployed staging by hand. From now on, every green merge
 - Plan: [plan.md](plan.md)
 - `docs/architecture.md`: Deployment; Auth; Billing and quotas (hosted only); Decision log 39, 43
 - `docs/plans/README.md`: Decisions taken D4, D41
-- [A-10 plan](../A-10-kamal-hosted-compose-self-host/plan.md), [A-11 plan](../A-11-ci/plan.md)

@@ -3,7 +3,7 @@ id: C-01
 title: "Day-1 checkpoint merge, first VPS setup and staging deploy"
 lane: phase-c-integrate-ship
 size_h: 2.5
-waits_for: [A-GATE]
+waits_for: []
 blocks: [C-02, L4A-16, L4B-13, L4C-03, L5-10]
 features: []
 ---
@@ -14,11 +14,11 @@ features: []
 
 ## Why
 
-On the evening of day 1 the integration owner merges every lane branch that is green and deploys it as an unannounced staging instance. The Android app, web app and extension then test against real endpoints on day 2 morning (D2). Lanes that are not green wait for C-02. Nothing hosted exists before this ticket, so it also sets up the VPS and Kamal once, from A-10's config, and deploys by hand; C-04a later automates the deploy and C-04b/C-04c harden production.
+On the evening of day 1 the integration owner merges every lane branch that is green and deploys it as an unannounced staging instance. The Android app, web app and extension then test against real endpoints on day 2 morning (D2). Lanes that are not green wait for C-02. Nothing hosted exists before this ticket, so it also sets up the VPS and Kamal once, from the repo's config, and deploys by hand; C-04a later automates the deploy and C-04b/C-04c harden production.
 
 ## What it must do
 
-- Waits for no fixed list of tickets: it starts after Phase A (A-GATE) and merges whatever lane tickets are green at the end of day 1.
+- Waits for no fixed list of tickets: it merges whatever lane tickets are green at the end of day 1.
 - Lane branches are named after their lane overview file: `lane-1-server-core`, `lane-2-fetcher-import`, `lane-3-telegram-legacy`, `lane-4a-android`, `lane-4b-web`, `lane-4c-android-features`, `lane-5-extension`, `lane-6-find-resurface`, `lane-7-billing`.
 - A branch is green when `gh run list --branch <branch> --workflow ci.yml --limit 1 --json conclusion --jq '.[0].conclusion'` prints `success`.
 - Merge server lanes in the order 1, 2, 7, 6, 3 with `git merge --no-ff <branch>`. After each merge, run `bun run gen:check && (cd server && go test ./... -skip TestWorkerPeriodicKinds -count=1)`.
@@ -29,9 +29,9 @@ On the evening of day 1 the integration owner merges every lane branch that is g
   - `supabase db reset`, then `bun run --cwd server migrate:local` twice; both exit 0.
   - The additive check prints nothing.
 - Run `cd server && go test ./cmd/... -run TestWorkerPeriodicKinds -count=1` once and record the output in `checkpoint-day1.md`. It is red until every lane merges. It may fail only on periodic kinds owned by lanes that did not merge; a missing kind from a merged lane means that merge is reverted.
-- First VPS and Kamal setup, once, from the integration owner's machine with A-10's `config/deploy.yml` and `.kamal/secrets`. Staging and production share this VPS as two Kamal destinations (decision 62); C-04a adds the destination files, so here set up the host for both and deploy staging only:
+- First VPS and Kamal setup, once, from the integration owner's machine with `config/deploy.yml` and `.kamal/secrets`. Staging and production share this VPS as two Kamal destinations (decision 62); C-04a adds the destination files, so here set up the host for both and deploy staging only:
   - a VPS in the Supabase projects' region, sized for both environments, with inbound limited to SSH, HTTP and HTTPS; provider, address and firewall details stay in the owner's private notes (`.scratch/`, never committed);
-  - DNS A/AAAA for the API hosts, production `<api-host>` and one for staging (names kept out of the repo), DNS-only so kamal-proxy gets its own certificates; the web hosts are the Cloudflare edge Worker's (L4B-17, decision 63), not the VPS;
+  - DNS A/AAAA for the API hosts, production `<api-host>` and one for staging (names kept out of the repo), DNS-only so kamal-proxy gets its own certificates; the web hosts are the Cloudflare edge Worker's (decision 63), not the VPS;
   - two Supabase projects, `snipple-staging` and `snipple`, and two Infisical environments, `staging` and `prod`, each holding every `deploy/.env.example` variable for its own project;
   - images built and pushed to GHCR tagged with the commit SHA;
   - `kamal setup` for the staging service; production stays undeployed until C-04a's pipeline and the owner's approval.
@@ -39,7 +39,7 @@ On the evening of day 1 the integration owner merges every lane branch that is g
   - `BILLING=on` with Dodo `test_mode` keys and `BILLING_UPGRADE_ENABLED=true`;
   - a test Telegram bot's token and username. The production token stays out of Infisical until C-07 replaces the test one.
   - `POSTHOG_ENVIRONMENT=staging`.
-- Deploy only when A-09 isolation tests and every merged lane's gate tests are green. If Lane 2's SSRF suite is not green, stop the Kamal `fetcher` role after each deploy (`kamal app stop --roles=fetcher`) and say so in `checkpoint-day1.md`.
+- Deploy only when the isolation tests and every merged lane's gate tests are green. If Lane 2's SSRF suite is not green, stop the Kamal `fetcher` role after each deploy (`kamal app stop --roles=fetcher`) and say so in `checkpoint-day1.md`.
 - On the hosted Supabase project, turn on the Google provider with the Google OAuth web client id and secret from Infisical (the user created them before hour 0, Lane 4a). Add the redirect URLs Lanes 4a, 4b and 5 post: web origin, `snipple://auth`, `https://<id>.chromiumapp.org/`, and the Firefox equivalent.
 - Run the Telegram path from README "Cross-lane end-to-end paths" against staging with the test bot.
 - Post the staging URL, `/v1/config` output and `checkpoint-day1.md` to the team.
@@ -49,13 +49,13 @@ On the evening of day 1 the integration owner merges every lane branch that is g
 - `docs/plans/checkpoint-day1.md`: what merged, what didn't and why, known gaps, the `TestWorkerPeriodicKinds` output.
 - `deploy/README.md` (operator runbook, first sections): first setup, manual deploy, "Change an env value and redeploy". C-04a–c add the rest.
 - The VPS with Kamal set up, Infisical `staging` and `prod` filled, DNS live for both hosts.
-- A staging API (and, once L4B-17 is deployed, a staging web app), on its own Supabase project, that day-2 lane testing uses (L4A-16, L5-10, L2-13a–c).
+- A staging API (and, once the edge Worker is deployed, a staging web app), on its own Supabase project, that day-2 lane testing uses (L4A-16, L5-10).
 
 ## Uses
 
-- Lane branches and their done checks, whichever are green (for example L1-14, L3-10, L7-09, L7-12).
-- `cmd/snipple` mode list and `app.ServiceModule` with every lane's constructor, plus `TestModesResolve` and `TestWorkerPeriodicKinds` from A-07.
-- Isolation tests from A-09; `config/deploy.yml`, `.kamal/secrets`, `.kamal/hooks/pre-deploy`, the Dockerfiles and `deploy/.env.example` from A-10; CI from A-11; `migrate:local` from A-04.
+- Lane branches and their done checks, whichever are green.
+- `cmd/snipple` mode list and `app.ServiceModule` with every lane's constructor, plus `TestModesResolve` and `TestWorkerPeriodicKinds`.
+- Isolation tests; `config/deploy.yml`, `.kamal/secrets`, `.kamal/hooks/pre-deploy`, the Dockerfiles and `deploy/.env.example`; CI; `migrate:local`.
 - The Firebase project, Google OAuth web client and upload key from the user before hour 0 (Lane 4a overview).
 
 ## Out of scope
@@ -78,4 +78,3 @@ On the evening of day 1 the integration owner merges every lane branch that is g
 - `docs/architecture.md`: Deployment; Tenant isolation (applies to every component); Decision log 31 (no Android build on push), 39 (Kamal), 43 (domain)
 - `docs/plans/README.md`: Order of work ("Cross-lane end-to-end paths"); Decisions taken D2, D4
 - `docs/roadmap.md`: Checkpoint C-01 (end of day 1)
-- [A-10 plan](../A-10-kamal-hosted-compose-self-host/plan.md)

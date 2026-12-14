@@ -10,11 +10,11 @@
 
 ### L4B-13: Lane done check
 
-Depends on: C-01, L4B-02 … L4B-11, L4B-14, L4B-15 (and L4B-12 if run) · Blocks: C-02 · Size: 1.75 h (Step 4's staging walkthrough of eight pages, with a Dodo checkout, a Telegram link, a claude.ai connector and an account deletion, is about 1 h by itself) · Features: all of the above
+Depends on: C-01 (and L4B-12 if run) · Blocks: C-02 · Size: 1.75 h (Step 4's staging walkthrough of eight pages, with a Dodo checkout, a Telegram link, a claude.ai connector and an account deletion, is about 1 h by itself) · Features: all of the above
 
 Roadmap done-when: "Import upload, search, settings, the MCP consent page, export, account deletion and billing work against the generated client; static build hosted separately from the Go `api`" (decision 60).
 
-Precondition: C-01 has merged (day 2 morning, D2), so L7-10's `getConfig` is on `main`; after Step 1 it is the only source of `/v1/config`.
+Precondition: C-01 has merged (day 2 morning, D2), so `getConfig` is on `main`; after Step 1 it is the only source of `/v1/config`.
 
 - [ ] Step 1: Delete the `SNIPPLE_DEV_CONFIG` middleware from `vite.config.ts` and the README's `SNIPPLE_DEV_CONFIG` line.
 - [ ] Step 2: Whole-lane checks: `bun run --cwd packages/ui check-types && turbo run check-types test --filter=web` → all pass (every logic test above runs against mocked `fetch`/XHR and the generated types, which is what "against the generated client" means before C-01).
@@ -23,7 +23,7 @@ Precondition: C-01 has merged (day 2 morning, D2), so L7-10's `getConfig` is on 
   - `grep -c 'Privacy policy' apps/web/build/privacy.html` ≥ 1 (prerendered page);
   - with the `api` running, `curl -s localhost:8080/v1/nope` and `curl -s localhost:8080/settings` return JSON with `"code"`, not HTML.
 - [ ] Step 4 (day 2 morning, after C-01, decision D2): against staging, `SNIPPLE_API=https://<domain> bun run --cwd apps/web dev` (dev proxy, so no CORS; needs `http://localhost:5173/**` in the staging Supabase redirect URLs), with a throwaway Google or magic-link account:
-  - `/` signed out → "Saving is easy. Finding is Snipple.", "Sign in", and "Get it on Google Play" only if staging's `play_url` is set (L4B-15);
+  - `/` signed out → "Saving is easy. Finding is Snipple.", "Sign in", and "Get it on Google Play" only if staging's `play_url` is set;
   - `/sign-in` → Google and magic link both land on `/`, which now shows Find at the same URL (Supabase hosted, Lane 7 `getConfig`, `getMe`);
   - `/` search and browse on a few saved links: filters, each mode, "Show more", "Open original" (Lane 1);
   - `/items/<id>` of an imported text-only item → "Getting the transcript…" then the status updates (Lanes 1, 2);

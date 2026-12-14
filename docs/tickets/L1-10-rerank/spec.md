@@ -3,7 +3,7 @@ id: L1-10
 title: "Rerank"
 lane: lane-1-server-core
 size_h: 1.0
-waits_for: [L1-09, L1-04, C-02]
+waits_for: [C-02]
 blocks: [C-06b]
 features: [F09]
 ---
@@ -32,14 +32,14 @@ Rerank asks Claude to reorder the top hybrid results. It is a benchmark mode: th
 
 ## Uses
 
-- Hybrid search and the `Searcher` from L1-09.
-- `ports.AI.Complete` (with `Purpose: "rerank"`, effort `low`) from L1-04.
+- Hybrid search and the `Searcher`.
+- `ports.AI.Complete` (with `Purpose: "rerank"`, effort `low`).
 - The merged and deployed server from C-02.
 
 ## Out of scope
 
 - Running the benchmark and picking the default mode (C-06).
-- Keyword, embedding and hybrid modes (L1-09).
+- Keyword, embedding and hybrid modes.
 
 ## Done when
 

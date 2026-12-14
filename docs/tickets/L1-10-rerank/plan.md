@@ -10,7 +10,7 @@
 
 ### L1-10: Rerank
 
-**Timing (D45): Phase C, after C-02, by the Lane 1 owner next to C-06; not part of the Phase B total. Until then `mode=rerank` falls back to `hybrid` with `mode_used: "hybrid"`.** Depends on: L1-09, L1-04, C-02 · Blocks: C-06b · Size: 1 h · Features: F09
+**Timing (D45): Phase C, after C-02, by the Lane 1 owner next to C-06; not part of the Phase B total. Until then `mode=rerank` falls back to `hybrid` with `mode_used: "hybrid"`.** Depends on: C-02 · Blocks: C-06b · Size: 1 h · Features: F09
 
 **Files**
 - Create: `server/internal/service/search/rerank.go`, `server/internal/service/search/rerank_test.go`

@@ -48,8 +48,8 @@ New personal Play accounts need a 14-day closed test with 12+ testers before pro
 ## Uses
 
 - The release workflow and the upload key's SHA-256 from L4A-15.
-- `/privacy` content from C-08a; `/delete-account` route from L4B-10.
-- `/.well-known/assetlinks.json` from L7-10; the deploy job and the bench account from C-04a; "Change an env value and redeploy" from C-01's `deploy/README.md`.
+- `/privacy` content from C-08a; `/delete-account` route.
+- `/.well-known/assetlinks.json`; the deploy job and the bench account from C-04a; "Change an env value and redeploy" from C-01's `deploy/README.md`.
 - `docs/brand/voice.md`, `docs/brand/store/feature-graphic.svg`.
 
 ## Out of scope

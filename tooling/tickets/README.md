@@ -13,7 +13,7 @@ bun tooling/tickets/claim.ts --release L1-10  # give it back
 ```
 
 - **Ready:** the issue is open, no `ticket/<id>` branch exists, and every
-  ticket in the spec's `waits_for` has a closed issue (`A-GATE` stands for the closed contract-freeze ticket).
+  ticket in the spec's `waits_for` has a closed issue.
 - **Claim:** creates `ticket/<id>` at `main` through the GitHub API, which
   refuses (HTTP 422) when the ref already exists, so of two agents racing only
   one wins. It then comments on the issue.

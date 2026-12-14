@@ -3,7 +3,7 @@ id: C-07
 title: "Telegram cutover and legacy move"
 lane: phase-c-integrate-ship
 size_h: 0.75
-waits_for: [C-04a, L3-10]
+waits_for: [C-04a]
 blocks: [C-09]
 features: []
 ---
@@ -16,7 +16,7 @@ The production Telegram bot moves from the Python prototype to the Go worker wit
 
 ## What it must do
 
-- Commands here win over L3-10's runbook steps 2–3, which were written for Compose; hosted runs Kamal. The Python bot's process is `python -m savebench.bot` (`pkill -f savebench.bot`), not `snipple.bot`.
+- Commands here win over the Compose-based cutover steps written earlier; hosted runs Kamal. The Python bot's process is `python -m savebench.bot` (`pkill -f savebench.bot`), not `snipple.bot`.
 - Stop the Python bot wherever it runs (`pkill -f savebench.bot`, or its systemd unit or tmux pane). Confirm both:
   - `curl https://api.telegram.org/bot<token>/getWebhookInfo` shows no webhook (`"url":""`);
   - `pgrep -f savebench.bot` prints nothing on every machine that ran it.
@@ -38,7 +38,7 @@ The production Telegram bot moves from the Python prototype to the Go worker wit
 ## Uses
 
 - The deployed worker, Infisical `prod` and `deploy/README.md` from C-01 and C-04a.
-- The cutover runbook and the Telegram worker from L3-10 (Lane 3 done); this ticket's commands replace its Compose ones.
+- The Telegram worker; this ticket's commands replace the earlier Compose cutover ones.
 - `legacy/python/README.md` from C-05, if C-05 ran first.
 
 ## Out of scope
@@ -60,4 +60,3 @@ The production Telegram bot moves from the Python prototype to the Go worker wit
 - Plan: [plan.md](plan.md)
 - `docs/architecture.md`: Telegram bot (inside the worker); Deployment; Calls made for the builder (open to change) ("Legacy data")
 - `docs/plans/README.md`: Decisions taken D3
-- `docs/plans/lane-3-telegram-legacy.md` (cutover runbook from L3-10)

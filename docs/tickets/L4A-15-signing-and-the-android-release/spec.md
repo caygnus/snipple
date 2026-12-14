@@ -3,7 +3,7 @@ id: L4A-15
 title: "Signing and the `android-release` workflow"
 lane: lane-4a-android
 size_h: 1.0
-waits_for: [L4A-01]
+waits_for: []
 blocks: [L4A-17]
 features: []
 ---
@@ -33,12 +33,12 @@ People install a signed APK, and Play needs a signed AAB. Release builds are slo
 
 ## Uses
 
-- The Gradle project and `versionName`/`versionCode` properties from L4A-01.
+- The Gradle project and `versionName`/`versionCode` properties.
 - GitHub OIDC login to Infisical (`id-token: write`, the `INFISICAL_PROJECT_ID` and identity-id variables; no stored client secret, `docs/secrets.md`) and the six `ANDROID_*` secrets in Infisical `prod` `/android` (user, before hour 0).
 
 ## Out of scope
 
-- Play App Signing key, Play closed test and `android-v1.0.0`: C-08. Push CI: A-11 (runs no Android build).
+- Play App Signing key, Play closed test and `android-v1.0.0`: C-08. Push CI runs no Android build.
 
 ## Done when
 

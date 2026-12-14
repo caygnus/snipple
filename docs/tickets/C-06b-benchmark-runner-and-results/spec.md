@@ -61,8 +61,8 @@ Snipple publishes fresh retrieval results for the new stack, labelled with model
 ## Uses
 
 - Hosted instance, deploy, the paid bench account and Infisical `/bench` from C-04a; "Change an env value and redeploy" from C-01's `deploy/README.md`.
-- `mode=rerank` from L1-10 (built after C-02 by the Lane 1 owner, D45); `SearchResponse.mode_used`/`fell_back_to_keyword` from L1-09.
-- `GET /v1/config`, `/v1/me`, `/v1/items`, `/v1/search` from A-03, L1-07a, L1-09 and L7-10; paid limits from A-02.
+- `mode=rerank` from L1-10 (built after C-02 by the Lane 1 owner, D45); `SearchResponse.mode_used`/`fell_back_to_keyword`.
+- `GET /v1/config`, `/v1/me`, `/v1/items`, `/v1/search`; paid limits.
 
 ## Out of scope
 

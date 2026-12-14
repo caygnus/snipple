@@ -3,7 +3,7 @@ id: L4C-03
 title: "Lane done check"
 lane: lane-4c-android-features
 size_h: 0.75
-waits_for: [C-01, L4A-06a, L4A-06b, L4A-08, L4A-09, L4A-10, L4A-13a, L4A-13b, L4C-01, L4C-02, L4C-04]
+waits_for: [C-01]
 blocks: [L4A-17]
 features: []
 ---
@@ -27,7 +27,7 @@ Lane 4c's screens merge through Lane 4a's branch. This check proves they all pas
 
 ## Uses
 
-- The screens from L4A-06a, L4A-06b, L4A-08, L4A-09, L4A-10, L4A-13a, L4A-13b, L4C-01, L4C-02, L4C-04.
+- The screens.
 - The staging server and `docs/plans/checkpoint-day1.md` from C-01.
 
 ## Out of scope

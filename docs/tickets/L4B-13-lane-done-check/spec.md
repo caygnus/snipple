@@ -3,7 +3,7 @@ id: L4B-13
 title: "Lane done check"
 lane: lane-4b-web
 size_h: 1.75
-waits_for: [C-01, L4B-02, L4B-03, L4B-04, L4B-05a, L4B-05b, L4B-06, L4B-07, L4B-08, L4B-09, L4B-10, L4B-11, L4B-14, L4B-15, L4B-12]
+waits_for: [C-01, L4B-12]
 blocks: [C-02]
 features: []
 ---
@@ -16,7 +16,7 @@ Before the final merge, the team needs proof that the whole web app builds, pass
 
 ## What it must do
 
-- Starts after C-01 (day 2 morning, D2): deleting the middleware leaves the real `getConfig` (L7-10) as the only config source, and C-01 merges it.
+- Starts after C-01 (day 2 morning, D2): deleting the middleware leaves the real `getConfig` as the only config source, and C-01 merges it.
 - Delete the `SNIPPLE_DEV_CONFIG` middleware from `vite.config.ts` and its README line.
 - Whole-lane checks: `bun run --cwd packages/ui check-types && turbo run check-types test --filter=web` all pass.
 - `bun run --cwd apps/web build`, then `apps/web/build/index.html` (SPA fallback) exists and `apps/web/build/privacy.html` contains "Privacy policy" (prerendered page). With the `api` running locally, `curl -s localhost:8080/v1/nope` and `curl -s localhost:8080/settings` return JSON with `"code"`, not HTML.
@@ -29,7 +29,7 @@ Before the final merge, the team needs proof that the whole web app builds, pass
 
 ## Uses
 
-- Every L4B ticket above (L4B-12 only if it ran); C-01 (day-1 checkpoint merge, which brings L7-10's `getConfig`).
+- Every L4B ticket above (L4B-12 only if it ran); C-01 (day-1 checkpoint merge, which brings `getConfig`).
 - Staging and the hosted Supabase project from C-01.
 - Server endpoints from Lanes 1, 2, 3, 6 and 7, merged at C-01.
 

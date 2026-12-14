@@ -42,7 +42,7 @@ Each lane built its side against fakes. This ticket proves the pieces work toget
   - `search_saves` links open the original post.
   - If S1 was no-go: Claude Desktop with an API token instead.
 - Path 6, resurfacing and sharing:
-  - The debug APK carries `google-services.json` from Infisical (L4A-11 Step 5); without it no push arrives.
+  - The debug APK carries `google-services.json` from Infisical (see the Android README); without it no push arrives.
   - A digest set to the current hour → FCM push in the `digest` channel, plus a Telegram message.
   - A muted `digest` channel still lets a reminder through in `reminders`.
   - Opening the digest logs `digest_events.opened_at`.
@@ -66,7 +66,7 @@ Each lane built its side against fakes. This ticket proves the pieces work toget
 
 - The deployed instance, production settings and `deploy/README.md` from C-01 and C-04a.
 - Every lane's work merged in C-02.
-- The consent page from L4B-11; Lane 7's runbook for the Dodo cancel; the debug APK and `google-services.json` from Lane 4a (L4A-11).
+- The consent page; the debug APK and `google-services.json` from Lane 4a.
 
 ## Out of scope
 
