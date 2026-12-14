@@ -9,7 +9,11 @@ import (
 )
 
 type Querier interface {
+	EnsureFetchPacing(ctx context.Context, platform string) error
+	LockFetchPacing(ctx context.Context, platform string) (LockFetchPacingRow, error)
+	PausedFetchKeys(ctx context.Context) ([]string, error)
 	Ping(ctx context.Context) (int32, error)
+	SaveFetchPacing(ctx context.Context, arg SaveFetchPacingParams) error
 }
 
 var _ Querier = (*Queries)(nil)

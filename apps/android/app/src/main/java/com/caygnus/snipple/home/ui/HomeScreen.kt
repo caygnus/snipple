@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.caygnus.snipple.R
 import com.caygnus.snipple.ask.AskViewModel
+import com.caygnus.snipple.collection.CollectionsViewModel
 import com.caygnus.snipple.find.FindViewModel
 import com.caygnus.snipple.find.ui.FindScreen
 import com.caygnus.snipple.home.HomeTab
@@ -51,8 +52,10 @@ fun HomeScreen(
     find: FindViewModel,
     ask: AskViewModel,
     library: LibraryViewModel,
+    folders: CollectionsViewModel,
     platforms: StateFlow<List<PlatformInfo>>,
     onOpen: (String) -> Unit,
+    onFolders: () -> Unit,
     onUpgrade: () -> Unit,
 ) {
     var selected by rememberSaveable(tab) { mutableStateOf(tab) }
@@ -61,7 +64,7 @@ fun HomeScreen(
         Box(Modifier.weight(1f).fillMaxWidth().consumeWindowInsets(WindowInsets.navigationBars)) {
             when (selected) {
                 HomeTab.FIND -> FindScreen(find, ask, platformList, onOpen, onUpgrade)
-                HomeTab.LIBRARY -> LibraryScreen(library, platformList, onOpen)
+                HomeTab.LIBRARY -> LibraryScreen(library, platformList, folders, onOpen, onFolders)
                 HomeTab.YOU -> Box(Modifier.fillMaxSize())
             }
         }
