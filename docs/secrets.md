@@ -115,6 +115,25 @@ The reviewer test account in the Chrome and AMO forms is entered by the owner an
 
 Anything else a workflow reads from `secrets.` is a bug: move the value into Infisical and read it through OIDC.
 
+## CI audit (2026-12-14)
+
+- `ci.yml`, `security.yml`, `api-breaking.yml`, `pr-rules.yml` read no secret at all. `pr-title.yml` reads `github.token`, which is `GITHUB_TOKEN`.
+- `web.yml` reads `secrets.CLOUDFLARE_API_TOKEN` and `secrets.CLOUDFLARE_ACCOUNT_ID` and several `vars.*`; PR "ci: read the web deploy secrets from infisical" moves them to `/web` over OIDC. Until it merges the lint guardrail cannot be on.
+- No script under `tooling/`, `deploy/` or `.github/actions` reads a token or key from the environment; `tooling/tickets/claim.ts` uses the developer's `gh` login.
+- The ticket specs still described GitHub-held credentials in two places, now corrected: L4A-15 (stored `INFISICAL_CLIENT_ID` and `INFISICAL_CLIENT_SECRET`, six `ANDROID_*` GitHub secrets) and C-04a (SSH deploy key as an environment secret). The deploy workflow (C-04a, C-04d) and the rollback workflow do not exist yet.
+
+## What the unbuilt tickets must follow
+
+The same pattern as the web deploy, so none of them adds a GitHub secret:
+
+- **Every job that needs a secret** sets `permissions: id-token: write` (and `contents: read`), runs in a GitHub environment, logs in to Infisical over OIDC, and reads only its own folder with a read-only identity. One identity per environment; production's login stays behind its approval.
+- **L4A-15, Android release:** `android-release.yml` reads `prod` `/android` (six `ANDROID_*` keys). `release-secrets.sh` writes the keystore and `google-services.json` to `$RUNNER_TEMP`; an `if: always()` step deletes them. It writes `SNIPPLE_ANDROID_CERT_SHA256` (`prod` `/app`) by hand, once.
+- **C-04a, deploy and rollback:** the migrate job reads `/supabase`; the deploy job reads `/deploy` (SSH key, host, user) and Kamal exports the server folders. `rollback.yml` uses the same identities.
+- **C-04d, images:** pushes to GHCR with `GITHUB_TOKEN` (`packages: write`), signs and attests with the job's OIDC token; no Infisical needed.
+- **C-08b, Play:** uploading the first AAB is a manual step in the Play Console; if a later workflow uploads it, it reads `PLAY_SERVICE_ACCOUNT_JSON` from `prod` `/stores`. Play App Signing fingerprints go to `SNIPPLE_ANDROID_CERT_SHA256`.
+- **C-08c, Chrome and Firefox:** submissions are manual; if automated, the job reads `/stores` (`CHROME_WEBSTORE_*`, `AMO_*`) in a `production`-gated environment. The reviewer test account never enters git.
+- **C-06b, C-03:** the benchmark and end-to-end accounts are read from `prod` `/ops` or `dev` by the person or job running them.
+
 ## Local development
 
 No plaintext file of live values on a laptop. Commands that need secrets run under `infisical run`:
