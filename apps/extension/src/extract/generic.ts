@@ -6,12 +6,17 @@ type Media = NonNullable<Capture["media"]>;
 const LANG = /^[A-Za-z]{2,3}(-[A-Za-z0-9]{1,8})*$/;
 const SEPARATORS = [" | ", " - ", " – ", " — ", " · "];
 
-const httpUrl = (v: string | null | undefined, base: URL) => {
+export const httpUrl = (v: string | null | undefined, base: URL) => {
   const u = v ? URL.parse(v, base) : null;
   return u && /^https?:$/.test(u.protocol) ? u.href : undefined;
 };
 
-const meta = (doc: Document, ...keys: string[]) => {
+export const nodeText = (el: Element | null | undefined) => {
+  const t = el?.textContent.trim();
+  return t === "" ? undefined : t;
+};
+
+export const meta = (doc: Document, ...keys: string[]) => {
   for (const k of keys) {
     const v = doc
       .querySelector(`meta[property="${k}"],meta[name="${k}"]`)
@@ -49,19 +54,25 @@ const jsonLdDate = (doc: Document) => {
   }
 };
 
-const published = (doc: Document) => {
-  const raw =
-    meta(doc, "article:published_time") ??
-    jsonLdDate(doc) ??
-    doc.querySelector("time[datetime]")?.getAttribute("datetime") ??
-    undefined;
+export const iso = (raw: string | null | undefined) => {
   const ms = raw ? Date.parse(raw) : Number.NaN;
   return Number.isNaN(ms) ? undefined : new Date(ms).toISOString();
 };
 
-const mediaHints = (doc: Document, base: URL): Media => {
+const published = (doc: Document) =>
+  iso(
+    meta(doc, "article:published_time") ??
+      jsonLdDate(doc) ??
+      doc.querySelector("time[datetime]")?.getAttribute("datetime"),
+  );
+
+export const mediaHints = (
+  doc: Document,
+  base: URL,
+  root: ParentNode = doc,
+): Media => {
   const srcs = (kind: Media[number]["kind"]) =>
-    [...doc.querySelectorAll(`${kind}[src],${kind} source[src]`)].map(
+    [...root.querySelectorAll(`${kind}[src],${kind} source[src]`)].map(
       (e): [Media[number]["kind"], string | null] => [
         kind,
         e.getAttribute("src"),
