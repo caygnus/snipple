@@ -82,3 +82,6 @@ where id = @id and user_id = app.current_user_id();
 -- name: ClearImportUpload :exec
 update app.imports set upload_path = null
 where id = @id and user_id = app.current_user_id();
+
+-- name: PausedFetchKeys :many
+select platform from app.fetch_pacing where paused_until > now();

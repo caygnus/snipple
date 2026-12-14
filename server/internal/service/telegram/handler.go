@@ -2,6 +2,7 @@ package telegram
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"strings"
 	"time"
@@ -17,10 +18,15 @@ import (
 	"github.com/omkar273/snipple/server/internal/config"
 	"github.com/omkar273/snipple/server/internal/db"
 	"github.com/omkar273/snipple/server/internal/domain/items"
+	"github.com/omkar273/snipple/server/internal/domain/jobs"
 	"github.com/omkar273/snipple/server/internal/domain/ports"
 	"github.com/omkar273/snipple/server/internal/repository/postgres/telegram/dbgen"
 	"github.com/omkar273/snipple/server/pkg/sources"
 )
+
+var errHandlerPanic = errors.New("telegram: handler panic")
+
+const tagStep = "step"
 
 const (
 	findLimit     = 3
@@ -29,6 +35,10 @@ const (
 	findNoneText  = "Nothing found"
 	findFailText  = "Search isn't working right now, try again"
 	failedText    = "Something went wrong, try again"
+
+	panicText   = "Something went wrong saving that, try again"
+	noSavesText = "No saves yet. Send me a link first."
+	sourceTG    = "telegram"
 )
 
 const (
@@ -36,6 +46,9 @@ const (
 	kindFind     = "find"
 	kindRemind   = "remind"
 	kindHelp     = "help"
+	kindSave     = "save"
+	kindNote     = "note"
+	kindPanic    = "panic"
 	kindUnlinked = "unlinked"
 	kindIgnored  = "ignored"
 )
@@ -92,7 +105,7 @@ func (h *Handler) Handle(ctx context.Context, in Incoming, progress func()) stri
 	return reply
 }
 
-func (h *Handler) route(ctx context.Context, in Incoming, _ func()) (reply, kind string, uid uuid.UUID) { //nolint:nonamedreturns // named results tell reply, kind and user apart
+func (h *Handler) route(ctx context.Context, in Incoming, progress func()) (reply, kind string, uid uuid.UUID) { //nolint:nonamedreturns // named results tell reply, kind and user apart
 	if !in.Private {
 		return "", kindIgnored, uuid.Nil
 	}
@@ -106,7 +119,7 @@ func (h *Handler) route(ctx context.Context, in Incoming, _ func()) (reply, kind
 
 	uid, err := h.userForChat(ctx, in.ChatID)
 	if err != nil {
-		h.tr.CaptureError(ctx, err, map[string]string{"step": "user_for_chat"})
+		h.tr.CaptureError(ctx, err, map[string]string{tagStep: "user_for_chat"})
 		h.logger.Warn("telegram_lookup_failed", zap.Error(err))
 
 		return failedText, kindUnlinked, uuid.Nil
@@ -116,18 +129,101 @@ func (h *Handler) route(ctx context.Context, in Incoming, _ func()) (reply, kind
 		return h.linkText(), kindUnlinked, uuid.Nil
 	}
 
-	if !isCmd {
-		return helpText, kindHelp, uid
+	reply, kind = h.routeLinked(ctx, uid, in, progress)
+
+	return reply, kind, uid
+}
+
+func (h *Handler) routeLinked(ctx context.Context, uid uuid.UUID, in Incoming, progress func()) (reply, kind string) { //nolint:nonamedreturns // the recover sets both results
+	defer func() {
+		if p := recover(); p != nil {
+			h.logger.Error("telegram_update_failed", zap.String("user_id", uid.String()), zap.Any("panic", p))
+			h.tr.CaptureError(ctx, errHandlerPanic, map[string]string{"component": "telegram_handler"})
+
+			reply, kind = panicText, kindPanic
+		}
+	}()
+
+	cmd, arg, isCmd := parseCommand(in.Text)
+	text := strings.TrimSpace(in.Text)
+
+	switch {
+	case isCmd && cmd == "/find":
+		return h.find(ctx, uid, arg), kindFind
+	case isCmd && cmd == "/remind":
+		return h.remind(ctx, uid, arg), kindRemind
+	case isCmd || text == "":
+		return helpText, kindHelp
 	}
 
-	switch cmd {
-	case "/find":
-		return h.find(ctx, uid, arg), kindFind, uid
-	case "/remind":
-		return h.remind(ctx, uid, arg), kindRemind, uid
+	if urls := extractURLs(text); len(urls) > 0 {
+		progress()
+
+		return h.saveLinks(ctx, uid, urls), kindSave
 	}
 
-	return helpText, kindHelp, uid
+	return h.addNote(ctx, uid, text), kindNote
+}
+
+func (h *Handler) saveLinks(ctx context.Context, uid uuid.UUID, urls []string) string {
+	return strings.Join(lo.Map(urls, func(u string, _ int) string {
+		if _, err := h.reg.Parse(u); err != nil {
+			return "Can't save that link: " + u
+		}
+
+		res, err := h.saver.SaveURL(ctx, uid, ports.SaveRequest{Post: sources.SavedPost{URL: u}, Source: sourceTG})
+		if err != nil {
+			h.logger.Warn("telegram_save_failed", zap.String("user_id", uid.String()), zap.Error(err))
+
+			return "Something went wrong saving " + u + ", try again"
+		}
+
+		switch {
+		case res.Requeued:
+			return "Trying again: " + u
+		case res.Duplicate:
+			return "Already saved: " + lo.CoalesceOrEmpty(res.Title, u)
+		}
+
+		return "Saved: " + u
+	}), "\n\n")
+}
+
+func (h *Handler) addNote(ctx context.Context, uid uuid.UUID, note string) string {
+	reply := noSavesText
+
+	err := db.WithUser(ctx, h.pool, uid, func(tx pgx.Tx) error {
+		q := dbgen.New(tx)
+
+		last, err := q.LastItem(ctx)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil
+		}
+
+		if err != nil {
+			return fmt.Errorf("last item: %w", err)
+		}
+
+		if err := q.AppendNote(ctx, dbgen.AppendNoteParams{Note: note, ID: last.ID}); err != nil {
+			return fmt.Errorf("append note: %w", err)
+		}
+
+		if _, err := h.rc.InsertTx(ctx, tx, jobs.Reembed{UserID: uid, ItemIDs: []string{last.ID}}, nil); err != nil {
+			return fmt.Errorf("insert reembed: %w", err)
+		}
+
+		reply = "Note added to: " + last.Title
+
+		return nil
+	})
+	if err != nil {
+		h.tr.CaptureError(ctx, err, map[string]string{tagStep: "add_note"})
+		h.logger.Warn("telegram_note_failed", zap.String("user_id", uid.String()), zap.Error(err))
+
+		return failedText
+	}
+
+	return reply
 }
 
 func (h *Handler) redeem(ctx context.Context, chatID int64, code string) (string, uuid.UUID) {
@@ -139,7 +235,7 @@ func (h *Handler) redeem(ctx context.Context, chatID int64, code string) (string
 		return err
 	})
 	if err != nil {
-		h.tr.CaptureError(ctx, err, map[string]string{"step": "redeem_link_code"})
+		h.tr.CaptureError(ctx, err, map[string]string{tagStep: "redeem_link_code"})
 		h.logger.Warn("telegram_redeem_failed", zap.Error(err))
 
 		return failedText, uuid.Nil

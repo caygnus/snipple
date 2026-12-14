@@ -23,6 +23,7 @@ type Querier interface {
 	ListImports(ctx context.Context, id pgtype.Text) ([]ListImportsRow, error)
 	LoadImportForWork(ctx context.Context, id string) (LoadImportForWorkRow, error)
 	MarkImportRunning(ctx context.Context, arg MarkImportRunningParams) error
+	PausedFetchKeys(ctx context.Context) ([]string, error)
 	Ping(ctx context.Context) (int32, error)
 	SetImportStatus(ctx context.Context, arg SetImportStatusParams) error
 }

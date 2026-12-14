@@ -52,10 +52,6 @@ type ImportFileWorker struct {
 	s *Service
 }
 
-func RegisterFile(s *Service) func(*river.Workers) {
-	return func(ws *river.Workers) { river.AddWorker(ws, &ImportFileWorker{s: s}) }
-}
-
 func (*ImportFileWorker) Timeout(*river.Job[jobs.ImportFile]) time.Duration { return fileTimeout }
 
 func (w *ImportFileWorker) Work(ctx context.Context, job *river.Job[jobs.ImportFile]) error {

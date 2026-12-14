@@ -122,7 +122,7 @@ func (s *Server) addPage(ctx context.Context, resp *FetchResponse) {
 }
 
 func (s *Server) itemDir(id string) string {
-	return filepath.Join(s.cfg.MediaDir, "items", id)
+	return filepath.Join(s.cfg.MediaDir, "items", filepath.Base(id))
 }
 
 func (s *Server) rel(path string) string {

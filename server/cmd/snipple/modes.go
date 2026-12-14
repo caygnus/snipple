@@ -8,7 +8,6 @@ import (
 	"github.com/omkar273/snipple/server/internal/service/fetcher"
 	aiblock "github.com/omkar273/snipple/server/pkg/ai"
 	"github.com/omkar273/snipple/server/pkg/authjwt"
-	fetchblock "github.com/omkar273/snipple/server/pkg/fetch"
 	"github.com/omkar273/snipple/server/pkg/hybridsearch"
 	"github.com/omkar273/snipple/server/pkg/mcpgw"
 	"github.com/omkar273/snipple/server/pkg/media"
@@ -20,7 +19,7 @@ import (
 
 func blockModules() []fx.Option {
 	return []fx.Option{
-		authjwt.Module(), builtin.Module(), media.Module(), aiblock.Module(), hybridsearch.Module(), fetchblock.Module(),
+		authjwt.Module(), builtin.Module(), media.Module(), aiblock.Module(), hybridsearch.Module(), fetcher.Module(),
 		mcpgw.Module(), fcm.Module(), telegramblock.Module(), payments.Module(),
 	}
 }

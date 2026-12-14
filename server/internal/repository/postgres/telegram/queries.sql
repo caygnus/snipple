@@ -21,3 +21,16 @@ select id, url, coalesce(title, '')::text as title, coalesce(summary, '')::text 
        coalesce(error, '')::text as error, (processed_at is not null)::boolean as processed
 from app.items
 where id = @id and record_status = 'active';
+
+-- name: LastItem :one
+select id, coalesce(title, url)::text as title
+from app.items
+where record_status = 'active'
+order by saved_at desc, id desc
+limit 1;
+
+-- name: AppendNote :exec
+update app.items
+set note = left(case when coalesce(note, '') = '' then @note::text else note || E'\n' || @note::text end, 5000),
+    updated_at = now()
+where id = @id and record_status = 'active';

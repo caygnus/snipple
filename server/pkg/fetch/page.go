@@ -28,7 +28,7 @@ type codeError string
 func (e codeError) Error() string { return string(e) }
 
 func fetchPage(ctx context.Context, hc *http.Client, rawURL string) (page Page, text, finalURL string, err error) { //nolint:nonamedreturns // the results are documented by name
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, rawURL, http.NoBody)
+	req, err := guardedGet(ctx, rawURL)
 	if err != nil {
 		return Page{}, "", "", fmt.Errorf("fetch page: %w", err)
 	}
