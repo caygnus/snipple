@@ -12,6 +12,9 @@ import com.caygnus.snipple.auth.AuthRepository
 import com.caygnus.snipple.cleanup.CleanupOffer
 import com.caygnus.snipple.collection.CollectionsApi
 import com.caygnus.snipple.find.RecentFinds
+import com.caygnus.snipple.imports.ImportReminderWorker
+import com.caygnus.snipple.imports.ImportWaiting
+import com.caygnus.snipple.imports.ImportsApi
 import com.caygnus.snipple.item.ItemsApi
 import com.caygnus.snipple.link.PendingLinks
 import com.caygnus.snipple.platform.PlatformsApi
@@ -85,6 +88,12 @@ class AppServices(private val context: Context) {
     val pushTray: PushTray by lazy { PushTray(context) }
 
     val push: PushRegistration by lazy { PushRegistration(context, { PushApi(api) }, preferences, connection.config, scope) }
+
+    val imports: ImportsApi by lazy { ImportsApi(api) }
+
+    val importWaiting: ImportWaiting by lazy {
+        ImportWaiting(preferences, schedule = { ImportReminderWorker.schedule(context) }, cancel = { ImportReminderWorker.cancel(context) })
+    }
 
     val recentFinds: RecentFinds by lazy { RecentFinds(preferences) }
 

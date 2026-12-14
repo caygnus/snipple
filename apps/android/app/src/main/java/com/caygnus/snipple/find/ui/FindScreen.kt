@@ -77,16 +77,19 @@ fun FindScreen(
     cleanupOffer: Boolean,
     onCleanup: () -> Unit,
     onDismissCleanup: () -> Unit,
+    importWaiting: Boolean,
+    onImport: () -> Unit,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val askState by ask.state.collectAsStateWithLifecycle()
     LaunchedEffect(state.query, state.filters) { ask.clear() }
     FindContent(
-        state, askState, platforms, cleanupOffer, onOpen, onUpgrade,
+        state, askState, platforms, cleanupOffer, importWaiting, onOpen, onUpgrade,
         viewModel::setQuery, viewModel::setMode, viewModel::setFilters, viewModel::retry,
         onAsk = { ask.ask(state.query, state.filters) },
         onCleanup = onCleanup,
         onDismissCleanup = onDismissCleanup,
+        onImport = onImport,
     )
 }
 
@@ -96,6 +99,7 @@ private fun FindContent(
     askState: AskState,
     platforms: List<PlatformInfo>,
     cleanupOffer: Boolean,
+    importWaiting: Boolean,
     onOpen: (String) -> Unit,
     onUpgrade: () -> Unit,
     onQuery: (String) -> Unit,
@@ -105,6 +109,7 @@ private fun FindContent(
     onAsk: () -> Unit,
     onCleanup: () -> Unit,
     onDismissCleanup: () -> Unit,
+    onImport: () -> Unit,
 ) {
     var sheet by rememberSaveable { mutableStateOf(false) }
     val searching = state.query.isNotBlank()
@@ -126,7 +131,7 @@ private fun FindContent(
         Box(Modifier.weight(1f).fillMaxWidth()) {
             when {
                 !searching && state.noSaves -> Message(R.string.find_empty_title, R.string.find_empty_body, Modifier.align(Alignment.Center))
-                !searching -> FindHome(state.recent, cleanupOffer, onQuery, onCleanup, onDismissCleanup)
+                !searching -> FindHome(state.recent, cleanupOffer, importWaiting, onQuery, onCleanup, onDismissCleanup, onImport)
                 state.results.isEmpty() && state.loading -> LoadingDots(Modifier.align(Alignment.Center))
                 state.failed -> LoadFailed(stringResource(R.string.find_failed), onRetry, Modifier.align(Alignment.Center), retrying = state.loading)
                 state.noResults -> Message(R.string.find_no_results_title, R.string.find_no_results_body, Modifier.align(Alignment.Center))
@@ -211,10 +216,19 @@ private fun modeLabel(mode: SearchMode?): Int = when (mode) {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun FindHome(recent: List<String>, cleanupOffer: Boolean, onQuery: (String) -> Unit, onCleanup: () -> Unit, onDismissCleanup: () -> Unit) {
+private fun FindHome(
+    recent: List<String>,
+    cleanupOffer: Boolean,
+    importWaiting: Boolean,
+    onQuery: (String) -> Unit,
+    onCleanup: () -> Unit,
+    onDismissCleanup: () -> Unit,
+    onImport: () -> Unit,
+) {
     val colors = SnippleTheme.colors
     val examples = listOf(R.string.find_example_pasta, R.string.find_example_cafe, R.string.find_example_recipe).map { stringResource(it) }
     LazyColumn(contentPadding = PaddingValues(horizontal = 24.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (importWaiting) item(key = "import-waiting") { ImportWaitingCard(onImport) }
         if (cleanupOffer) item(key = "cleanup-offer") { CleanupOfferCard(onCleanup, onDismissCleanup) }
         item {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -241,6 +255,19 @@ private fun FindHome(recent: List<String>, cleanupOffer: Boolean, onQuery: (Stri
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun ImportWaitingCard(onImport: () -> Unit) {
+    val colors = SnippleTheme.colors
+    val shape = RoundedCornerShape(16.dp)
+    Column(
+        Modifier.fillMaxWidth().background(colors.surfaceRaised, shape).border(1.dp, colors.line, shape).clickable(onClick = onImport).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Text(stringResource(R.string.import_waiting_card), style = SnippleTypography.heading, color = colors.textPrimary)
+        Text(stringResource(R.string.import_waiting_body), style = SnippleTypography.body, color = colors.textSecondary)
     }
 }
 
