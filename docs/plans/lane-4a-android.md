@@ -74,8 +74,7 @@ Every server operation the app calls exists. View-model tests run against MockWe
 
 ```mermaid
 graph LR
-  L14[L4A-14 PostHog analytics + errors] --> L16[L4A-16 checkpoint verification]
-  C01[C-01 day-1 merge] --> L16
+  C01[C-01 day-1 merge] --> L16[L4A-16 checkpoint verification]
   L15[L4A-15 release workflow] --> L17[L4A-17 lane done check]
   L16 --> L17
   L4C03[L4C-03 Lane 4c done check] --> L17
@@ -83,7 +82,7 @@ graph LR
 
 | Track | Tickets in order |
 |---|---|
-| Session 1 (plumbing) | L4A-14 → L4A-15 |
+| Session 1 (plumbing) | L4A-15 |
 | Both, day 2 | L4A-16 → L4A-17 |
 
 Lane 4c owns Find and Library, Ask, Folders, Reminders and digest, and the You screen (D47, D48; [lane-4c-android-features.md](lane-4c-android-features.md)). Lane 4a keeps the skeleton, ApiClient, first run and sign-in, share sheet (with offline queue and chips), item view, push, import, analytics and release.
@@ -94,9 +93,8 @@ Each ticket is its own folder under [docs/tickets/](../tickets/README.md): `spec
 
 | Ticket | Title | Size | Waits for |
 |---|---|---|---|
-| [L4A-14](../tickets/L4A-14-posthog-analytics-errors-and-the/spec.md) | PostHog analytics, errors and the 'Share usage data' switch | 0.75 h | nothing |
 | [L4A-15](../tickets/L4A-15-signing-and-the-android-release/spec.md) | Signing and the `android-release` workflow | 1.0 h | nothing |
-| [L4A-16](../tickets/L4A-16-day-2-checkpoint-verification-against/spec.md) | Day-2 checkpoint verification against staging | 0.75 h | C-01, L4A-14 |
+| [L4A-16](../tickets/L4A-16-day-2-checkpoint-verification-against/spec.md) | Day-2 checkpoint verification against staging | 0.75 h | C-01 |
 | [L4A-17](../tickets/L4A-17-lane-done-check/spec.md) | Lane done check | 0.75 h | L4A-15, L4A-16, L4C-03 |
 
 ## Contract changes requested
