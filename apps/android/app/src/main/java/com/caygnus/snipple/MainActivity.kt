@@ -15,7 +15,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
@@ -34,6 +37,10 @@ import com.caygnus.snipple.auth.WelcomeRoute
 import com.caygnus.snipple.auth.ui.ServerScreen
 import com.caygnus.snipple.auth.ui.SignInScreen
 import com.caygnus.snipple.auth.ui.WelcomeScreen
+import com.caygnus.snipple.cleanup.CleanupOfferViewModel
+import com.caygnus.snipple.cleanup.CleanupRoute
+import com.caygnus.snipple.cleanup.CleanupViewModel
+import com.caygnus.snipple.cleanup.ui.CleanupScreen
 import com.caygnus.snipple.collection.CollectionRoute
 import com.caygnus.snipple.collection.CollectionsRoute
 import com.caygnus.snipple.collection.CollectionsViewModel
@@ -60,6 +67,7 @@ import com.caygnus.snipple.resurface.RemindersViewModel
 import com.caygnus.snipple.resurface.ui.DigestScreen
 import com.caygnus.snipple.resurface.ui.RemindersScreen
 import com.caygnus.snipple.ui.theme.SnippleTheme
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     private val services get() = (application as SnippleApplication).services
@@ -74,6 +82,11 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         services.pendingLinks.restore()
         if (savedInstanceState == null) handle(intent)
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                services.auth.signedIn.collect { if (it) services.push.signedIn() }
+            }
+        }
         setContent {
             SnippleTheme {
                 Surface(color = SnippleTheme.colors.surfacePage) {
@@ -101,17 +114,30 @@ private fun SnippleNavHost(auth: AuthViewModel, services: AppServices) {
     val phase by auth.phase.collectAsStateWithLifecycle()
     val start = remember { if (phase == AuthPhase.SignedIn) HomeRoute() else if (auth.config.value != null) SignInRoute else WelcomeRoute }
     LaunchedEffect(phase) { navController.reachSession(phase == AuthPhase.SignedIn) }
+    LaunchedEffect(phase) {
+        if (phase == AuthPhase.SignedIn) {
+            services.pendingLinks.next.collect { link ->
+                when (val target = link.target) {
+                    is LinkTarget.Item -> navController.navigate(ItemRoute(target.id))
+                    is LinkTarget.Digest -> navController.navigate(DigestRoute(target.id))
+                    LinkTarget.Home, LinkTarget.Auth -> Unit
+                }
+                services.pendingLinks.taken(link)
+            }
+        }
+    }
     NavHost(navController, startDestination = start) {
         composable<HomeRoute> { entry ->
-            LaunchedEffect(Unit) { services.pendingLinks.next.collect(services.pendingLinks::taken) }
             val find = viewModel { FindViewModel(services.search, services.items, services.recentFinds) }
             val ask = viewModel { AskViewModel(services.ask, services.connection.config) }
             val library = viewModel { LibraryViewModel(services.items) }
             val folders = viewModel { CollectionsViewModel(services.collections) }
+            val cleanupOffer = viewModel { CleanupOfferViewModel(services.cleanupOffer) }
             HomeScreen(
-                entry.toRoute<HomeRoute>().tab, find, ask, library, folders, services.platforms.platforms,
+                entry.toRoute<HomeRoute>().tab, find, ask, library, folders, cleanupOffer, services.platforms.platforms,
                 onOpen = { navController.navigate(ItemRoute(it)) },
                 onFolders = { navController.navigate(CollectionsRoute) },
+                onCleanup = { navController.navigate(CleanupRoute) },
                 onUpgrade = { navController.navigate(HomeRoute(tab = HomeTab.YOU)) },
             )
         }
@@ -120,6 +146,12 @@ private fun SnippleNavHost(auth: AuthViewModel, services: AppServices) {
             val platforms by services.platforms.platforms.collectAsStateWithLifecycle()
             val folders = viewModel { CollectionsViewModel(services.collections) }
             ItemScreen(item, folders, platforms, onBack = navController::popBackStack, onOpen = { navController.navigate(ItemRoute(it)) })
+        }
+        composable<CleanupRoute> {
+            val cleanup = viewModel { CleanupViewModel(services.items, services.collections, services.resurface, services.preferences) }
+            val folders = viewModel { CollectionsViewModel(services.collections) }
+            val platforms by services.platforms.platforms.collectAsStateWithLifecycle()
+            CleanupScreen(cleanup, folders, platforms, onBack = navController::popBackStack)
         }
         composable<CollectionsRoute> {
             val folders = viewModel { CollectionsViewModel(services.collections) }
@@ -170,7 +202,7 @@ private fun SnippleNavHost(auth: AuthViewModel, services: AppServices) {
 
 private fun NavHostController.reachSession(signedIn: Boolean) {
     val onHome = currentDestination?.run {
-        hasRoute<HomeRoute>() || hasRoute<ItemRoute>() || hasRoute<CollectionsRoute>() || hasRoute<CollectionRoute>() || hasRoute<OutcomeRoute>() ||
+        hasRoute<HomeRoute>() || hasRoute<ItemRoute>() || hasRoute<CleanupRoute>() || hasRoute<CollectionsRoute>() || hasRoute<CollectionRoute>() || hasRoute<OutcomeRoute>() ||
             hasRoute<RemindersRoute>() || hasRoute<DigestRoute>()
     } == true
     when {

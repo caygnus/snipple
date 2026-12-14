@@ -9,12 +9,16 @@ import androidx.datastore.preferences.preferencesDataStore
 import com.caygnus.snipple.api.ApiClient
 import com.caygnus.snipple.ask.AskApi
 import com.caygnus.snipple.auth.AuthRepository
+import com.caygnus.snipple.cleanup.CleanupOffer
 import com.caygnus.snipple.collection.CollectionsApi
 import com.caygnus.snipple.find.RecentFinds
 import com.caygnus.snipple.item.ItemsApi
 import com.caygnus.snipple.link.PendingLinks
 import com.caygnus.snipple.platform.PlatformsApi
 import com.caygnus.snipple.platform.PlatformsRepository
+import com.caygnus.snipple.push.PushApi
+import com.caygnus.snipple.push.PushRegistration
+import com.caygnus.snipple.push.PushTray
 import com.caygnus.snipple.resurface.ResurfaceApi
 import com.caygnus.snipple.search.SearchApi
 import com.caygnus.snipple.server.ServerConnection
@@ -50,7 +54,7 @@ class AppServices(private val context: Context) {
 
     val connection: ServerConnection by lazy { ServerConnection(serverSettings, lazy { http }, scope) }
 
-    val auth: AuthRepository by lazy { AuthRepository(connection, scope) }
+    val auth: AuthRepository by lazy { AuthRepository(connection, scope, beforeSignOut = { push.unregister() }) }
 
     val pendingLinks: PendingLinks by lazy { PendingLinks(preferences, scope) }
 
@@ -68,6 +72,8 @@ class AppServices(private val context: Context) {
 
     val items: ItemsApi by lazy { ItemsApi(api) }
 
+    val cleanupOffer: CleanupOffer by lazy { CleanupOffer(items, preferences) }
+
     val collections: CollectionsApi by lazy { CollectionsApi(api) }
 
     val resurface: ResurfaceApi by lazy { ResurfaceApi(api) }
@@ -75,6 +81,10 @@ class AppServices(private val context: Context) {
     val search: SearchApi by lazy { SearchApi(api) }
 
     val ask: AskApi by lazy { AskApi(api) }
+
+    val pushTray: PushTray by lazy { PushTray(context) }
+
+    val push: PushRegistration by lazy { PushRegistration(context, { PushApi(api) }, preferences, connection.config, scope) }
 
     val recentFinds: RecentFinds by lazy { RecentFinds(preferences) }
 

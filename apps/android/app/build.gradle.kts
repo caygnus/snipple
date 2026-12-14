@@ -98,7 +98,7 @@ dependencies {
     implementation(libs.posthog.android)
     implementation(libs.firebase.messaging)
     debugImplementation(libs.compose.ui.tooling)
-    testImplementation(kotlin("test"))
+    testImplementation(kotlin("test-junit"))
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.okhttp.mockwebserver)
 }

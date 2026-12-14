@@ -11,6 +11,8 @@ data class Filters(
     val from: Instant? = null,
     val to: Instant? = null,
     val statuses: Set<ItemStatus> = emptySet(),
+    val opened: Boolean? = null,
+    val oldestFirst: Boolean = false,
 ) {
     fun toQuery(): List<Pair<String, String>> = buildList {
         platforms.forEach { add("platform" to it) }
@@ -19,6 +21,8 @@ data class Filters(
         from?.let { add("from" to it.toString()) }
         to?.let { add("to" to it.toString()) }
         statuses.forEach { add("status" to it.wireName()) }
+        opened?.let { add("opened" to it.toString()) }
+        if (oldestFirst) add("sort" to "oldest")
     }
 
     fun withDates(first: LocalDate?, last: LocalDate?, zone: ZoneId): Filters = copy(

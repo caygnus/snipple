@@ -48,6 +48,27 @@
     <string name="library_delete_title">Delete %1$d saves?</string>
     <string name="library_delete_body">They\u2019ll be removed from your Library and search.</string>
     <string name="cancel">Cancel</string>
+    <string name="cleanup_menu">Clean up</string>
+    <string name="cleanup_more">More options</string>
+    <string name="cleanup_title">Clean up</string>
+    <string name="cleanup_progress">%1$d reviewed \u00b7 %2$d archived</string>
+    <string name="cleanup_saved">Saved %1$s</string>
+    <string name="cleanup_archive">Archive</string>
+    <string name="cleanup_keep">Keep</string>
+    <string name="cleanup_remind">Remind me in a week</string>
+    <string name="cleanup_move">Move to folder</string>
+    <string name="cleanup_undo">Undo</string>
+    <string name="cleanup_archived">Archived</string>
+    <string name="cleanup_kept">Kept</string>
+    <string name="cleanup_reminded">We\u2019ll remind you in a week</string>
+    <string name="cleanup_moved">Moved to %1$s</string>
+    <string name="cleanup_done">You\u2019re all caught up</string>
+    <string name="cleanup_failed">Couldn\u2019t do that. Try again in a minute.</string>
+    <string name="cleanup_load_failed">Couldn\u2019t load your saves. Try again in a minute.</string>
+    <string name="cleanup_offer_title">50+ old saves you never opened</string>
+    <string name="cleanup_offer_body">Go through them one at a time: archive, keep or file each.</string>
+    <string name="cleanup_offer_start">Clean up</string>
+    <string name="cleanup_offer_later">Not now</string>
     <string name="folders_title">Folders</string>
     <string name="folders_empty_title">No folders yet</string>
     <string name="folders_empty_body">Make a folder to keep saves together, like a Goa list.</string>
@@ -190,4 +211,11 @@
     <string name="outcome_failed">Couldn\u2019t build that. Try again in a minute.</string>
     <string name="outcome_sources_title">From these saves</string>
     <string name="outcome_sources_failed">Couldn\u2019t load those saves. Try again in a minute.</string>
+
+    <string name="channel_digest">Weekly 5</string>
+    <string name="channel_reminders">Reminders</string>
+    <string name="notifications_ask_title">Notifications</string>
+    <string name="notifications_ask_body">Get your weekly 5 and the reminders you set.</string>
+    <string name="notifications_ask_allow">Turn on</string>
+    <string name="notifications_ask_decline">Not now</string>
 </resources>

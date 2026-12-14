@@ -1,5 +1,7 @@
 package com.caygnus.snipple.find.ui
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -28,6 +30,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -65,14 +68,25 @@ import com.caygnus.snipple.ui.theme.SnippleTheme
 import com.caygnus.snipple.ui.theme.SnippleTypography
 
 @Composable
-fun FindScreen(viewModel: FindViewModel, ask: AskViewModel, platforms: List<PlatformInfo>, onOpen: (String) -> Unit, onUpgrade: () -> Unit) {
+fun FindScreen(
+    viewModel: FindViewModel,
+    ask: AskViewModel,
+    platforms: List<PlatformInfo>,
+    onOpen: (String) -> Unit,
+    onUpgrade: () -> Unit,
+    cleanupOffer: Boolean,
+    onCleanup: () -> Unit,
+    onDismissCleanup: () -> Unit,
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val askState by ask.state.collectAsStateWithLifecycle()
     LaunchedEffect(state.query, state.filters) { ask.clear() }
     FindContent(
-        state, askState, platforms, onOpen, onUpgrade,
+        state, askState, platforms, cleanupOffer, onOpen, onUpgrade,
         viewModel::setQuery, viewModel::setMode, viewModel::setFilters, viewModel::retry,
         onAsk = { ask.ask(state.query, state.filters) },
+        onCleanup = onCleanup,
+        onDismissCleanup = onDismissCleanup,
     )
 }
 
@@ -81,6 +95,7 @@ private fun FindContent(
     state: FindState,
     askState: AskState,
     platforms: List<PlatformInfo>,
+    cleanupOffer: Boolean,
     onOpen: (String) -> Unit,
     onUpgrade: () -> Unit,
     onQuery: (String) -> Unit,
@@ -88,6 +103,8 @@ private fun FindContent(
     onFilters: (Filters) -> Unit,
     onRetry: () -> Unit,
     onAsk: () -> Unit,
+    onCleanup: () -> Unit,
+    onDismissCleanup: () -> Unit,
 ) {
     var sheet by rememberSaveable { mutableStateOf(false) }
     val searching = state.query.isNotBlank()
@@ -109,7 +126,7 @@ private fun FindContent(
         Box(Modifier.weight(1f).fillMaxWidth()) {
             when {
                 !searching && state.noSaves -> Message(R.string.find_empty_title, R.string.find_empty_body, Modifier.align(Alignment.Center))
-                !searching -> FindHome(state.recent, onQuery)
+                !searching -> FindHome(state.recent, cleanupOffer, onQuery, onCleanup, onDismissCleanup)
                 state.results.isEmpty() && state.loading -> LoadingDots(Modifier.align(Alignment.Center))
                 state.failed -> LoadFailed(stringResource(R.string.find_failed), onRetry, Modifier.align(Alignment.Center), retrying = state.loading)
                 state.noResults -> Message(R.string.find_no_results_title, R.string.find_no_results_body, Modifier.align(Alignment.Center))
@@ -194,10 +211,11 @@ private fun modeLabel(mode: SearchMode?): Int = when (mode) {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun FindHome(recent: List<String>, onQuery: (String) -> Unit) {
+private fun FindHome(recent: List<String>, cleanupOffer: Boolean, onQuery: (String) -> Unit, onCleanup: () -> Unit, onDismissCleanup: () -> Unit) {
     val colors = SnippleTheme.colors
     val examples = listOf(R.string.find_example_pasta, R.string.find_example_cafe, R.string.find_example_recipe).map { stringResource(it) }
     LazyColumn(contentPadding = PaddingValues(horizontal = 24.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (cleanupOffer) item(key = "cleanup-offer") { CleanupOfferCard(onCleanup, onDismissCleanup) }
         item {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 examples.forEach { example -> HistoryChip(example) { onQuery(example) } }
@@ -222,6 +240,23 @@ private fun FindHome(recent: List<String>, onQuery: (String) -> Unit) {
                     Text(query, style = SnippleTypography.body, color = colors.textPrimary)
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun CleanupOfferCard(onCleanup: () -> Unit, onDismiss: () -> Unit) {
+    val colors = SnippleTheme.colors
+    val shape = RoundedCornerShape(16.dp)
+    Column(
+        Modifier.fillMaxWidth().background(colors.surfaceRaised, shape).border(1.dp, colors.line, shape).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Text(stringResource(R.string.cleanup_offer_title), style = SnippleTypography.heading, color = colors.textPrimary)
+        Text(stringResource(R.string.cleanup_offer_body), style = SnippleTypography.body, color = colors.textSecondary)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            TextButton(onClick = onCleanup) { Text(stringResource(R.string.cleanup_offer_start), color = colors.textPrimary) }
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.cleanup_offer_later), color = colors.textSecondary) }
         }
     }
 }

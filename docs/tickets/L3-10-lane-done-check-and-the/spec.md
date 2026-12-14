@@ -25,7 +25,7 @@ The lane is done when the current bot's behaviour works against the Go server. T
   - `/find <word>`, a plain note and `/remind 1` each reply as specified.
   - The "ready" reply once Lane 1 is merged (the fake covers it before).
   - `grep -c '<test token>'` over the worker logs gives `0`.
-- Keep the C-07 cutover runbook as written in the plan. It uses Kamal 2 commands only (`kamal deploy`, `kamal app details`, `kamal app logs`, `kamal app boot`; decision 39) and the `SNIPPLE_*` env names, and it is laid out as C-07 Step 1 (pre-flight, stop the Python bot) and Step 2 (deploy, link the owner, smoke, rollback), so C-07 follows it without a second set of steps.
+- Keep the C-07 cutover runbook as written in the plan. It uses Kamal 2 commands only (`kamal deploy`, `kamal app details`, `kamal app logs`, `kamal app exec`; decision 39) and the `SNIPPLE_*` env names, and it is laid out as C-07 Step 1 (pre-flight, stop the Python bot) and Step 2 (deploy, link the owner, smoke, rollback), so C-07 follows it without a second set of steps.
 
 ## Gives
 

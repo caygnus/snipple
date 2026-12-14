@@ -1,0 +1,37 @@
+<!-- url: https://x.com/home -->
+<!-- signed-in home timeline; structure from yt-dlp and public docs, NOT observed in a browser (see docs/research/s2-extension-capture.md); text and ids invented -->
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Home / X</title>
+  </head>
+  <body>
+    <main>
+      <div data-testid="primaryColumn">
+        <article data-testid="tweet">
+          <div data-testid="User-Name">
+            <a href="/fixture_author"><span>Fixture Author</span></a>
+          </div>
+          <div data-testid="tweetText">
+            <span>Fixture timeline post one.</span>
+          </div>
+          <a href="/fixture_author/status/1790000000000000000"
+            ><time datetime="2026-12-11T10:00:00.000Z">Dec 11</time></a
+          >
+        </article>
+        <article data-testid="tweet">
+          <div data-testid="User-Name">
+            <a href="/fixture_author"><span>Fixture Author</span></a>
+          </div>
+          <div data-testid="tweetText">
+            <span>Fixture timeline post two.</span>
+          </div>
+          <a href="/fixture_author/status/1790000000000000002"
+            ><time datetime="2026-12-11T11:00:00.000Z">Dec 11</time></a
+          >
+        </article>
+      </div>
+    </main>
+  </body>
+</html>
