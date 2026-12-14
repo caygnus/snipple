@@ -34,11 +34,17 @@ import com.caygnus.snipple.auth.WelcomeRoute
 import com.caygnus.snipple.auth.ui.ServerScreen
 import com.caygnus.snipple.auth.ui.SignInScreen
 import com.caygnus.snipple.auth.ui.WelcomeScreen
+import com.caygnus.snipple.collection.CollectionRoute
+import com.caygnus.snipple.collection.CollectionsRoute
+import com.caygnus.snipple.collection.CollectionsViewModel
+import com.caygnus.snipple.collection.ui.CollectionScreen
+import com.caygnus.snipple.collection.ui.CollectionsScreen
 import com.caygnus.snipple.find.FindViewModel
 import com.caygnus.snipple.home.HomeRoute
 import com.caygnus.snipple.home.HomeTab
 import com.caygnus.snipple.home.ui.HomeScreen
 import com.caygnus.snipple.item.ItemRoute
+import com.caygnus.snipple.item.Filters
 import com.caygnus.snipple.item.ItemViewModel
 import com.caygnus.snipple.item.LibraryViewModel
 import com.caygnus.snipple.item.ui.ItemScreen
@@ -92,16 +98,30 @@ private fun SnippleNavHost(auth: AuthViewModel, services: AppServices) {
             val find = viewModel { FindViewModel(services.search, services.items, services.recentFinds) }
             val ask = viewModel { AskViewModel(services.ask, services.connection.config) }
             val library = viewModel { LibraryViewModel(services.items) }
+            val folders = viewModel { CollectionsViewModel(services.collections) }
             HomeScreen(
-                entry.toRoute<HomeRoute>().tab, find, ask, library, services.platforms.platforms,
+                entry.toRoute<HomeRoute>().tab, find, ask, library, folders, services.platforms.platforms,
                 onOpen = { navController.navigate(ItemRoute(it)) },
+                onFolders = { navController.navigate(CollectionsRoute) },
                 onUpgrade = { navController.navigate(HomeRoute(tab = HomeTab.YOU)) },
             )
         }
         composable<ItemRoute> { entry ->
             val item = viewModel { ItemViewModel(entry.toRoute<ItemRoute>().id, services.items, services.resurface, services.connection.config) }
             val platforms by services.platforms.platforms.collectAsStateWithLifecycle()
-            ItemScreen(item, platforms, onBack = navController::popBackStack, onOpen = { navController.navigate(ItemRoute(it)) })
+            val folders = viewModel { CollectionsViewModel(services.collections) }
+            ItemScreen(item, folders, platforms, onBack = navController::popBackStack, onOpen = { navController.navigate(ItemRoute(it)) })
+        }
+        composable<CollectionsRoute> {
+            val folders = viewModel { CollectionsViewModel(services.collections) }
+            CollectionsScreen(folders, onBack = navController::popBackStack, onOpen = { navController.navigate(CollectionRoute(it)) })
+        }
+        composable<CollectionRoute> { entry ->
+            val id = entry.toRoute<CollectionRoute>().id
+            val folders = viewModel { CollectionsViewModel(services.collections) }
+            val items = viewModel { LibraryViewModel(services.items, Filters(collectionId = id)) }
+            val platforms by services.platforms.platforms.collectAsStateWithLifecycle()
+            CollectionScreen(id, folders, items, platforms, onBack = navController::popBackStack, onOpen = { navController.navigate(ItemRoute(it)) })
         }
         composable<WelcomeRoute> { WelcomeScreen(onContinue = { navController.navigate(SignInRoute) }) }
         composable<SignInRoute> { SignInScreen(auth, onOwnServer = { navController.navigate(ServerRoute) }) }
@@ -112,7 +132,9 @@ private fun SnippleNavHost(auth: AuthViewModel, services: AppServices) {
 }
 
 private fun NavHostController.reachSession(signedIn: Boolean) {
-    val onHome = currentDestination?.hasRoute<HomeRoute>() == true || currentDestination?.hasRoute<ItemRoute>() == true
+    val onHome = currentDestination?.run {
+        hasRoute<HomeRoute>() || hasRoute<ItemRoute>() || hasRoute<CollectionsRoute>() || hasRoute<CollectionRoute>()
+    } == true
     when {
         signedIn && !onHome -> navigate(HomeRoute()) { popUpTo(graph.id) { inclusive = true } }
         !signedIn && onHome -> navigate(SignInRoute) { popUpTo(graph.id) { inclusive = true } }

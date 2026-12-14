@@ -1,0 +1,18 @@
+---
+interface Props {
+  size?: number;
+  inv?: boolean;
+}
+const { size = 30, inv = false } = Astro.props;
+---
+
+<a class="logo" href="/" aria-label="Snipple home" style={`gap:${Math.round(size * 0.3)}px`}>
+  <svg aria-hidden="true" width={size} height={size} viewBox="0 0 100 100">
+    {!inv && <rect width="100" height="100" rx="22" fill="#1C1B18" />}
+    <g transform="rotate(8 50 50)">
+      <path d="M34 16H66A6 6 0 0 1 72 22V51.68L28 54.32V22A6 6 0 0 1 34 16Z" fill="#FFFFFF" />
+      <path d="M28 57.82L72 55.18V85L50 73L28 85Z" fill="#FFE14D" />
+    </g>
+  </svg>
+  <span style={`font-size:${Math.round(size * 0.87)}px;line-height:${size}px`}>snipple</span>
+</a>

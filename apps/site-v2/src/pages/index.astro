@@ -1,0 +1,329 @@
+---
+import Base from "../layouts/Base.astro";
+import Ctas from "../components/Ctas.astro";
+import Found from "../components/Found.astro";
+import Icon from "../components/Icon.astro";
+import Plans from "../components/Plans.astro";
+import Quote from "../components/Quote.astro";
+import Search from "../components/Search.astro";
+import SectionHead from "../components/SectionHead.astro";
+import SignOff from "../components/SignOff.astro";
+import Trow from "../components/Trow.astro";
+import { apps, faq, formats, headline, second, trust, trustNote } from "../copy";
+import { links } from "../links";
+import { pricingNote } from "../pricing";
+
+const steps = [
+  { icon: "share", title: "Save in one tap", body: "Share any reel, video, thread or post to Snipple from your share menu, on any app." },
+  { icon: "listen", title: "Snipple listens", body: "It listens to the video when you save it, not just the caption, and keeps what was said." },
+  { icon: "find", title: "Type what you remember", body: "A place, a dish, a line someone said, roughly when you saved it. Snipple shows the moment." },
+] as const;
+
+const features = [
+  { key: "ccard", title: "See the moment they said it.", body: "Open a save at the line that matched, with what came before and after. On YouTube, tap the time to open the video right there." },
+  { key: "imp", title: "Bring in your old saves.", body: "Instagram, TikTok, YouTube and LinkedIn each let you export your data. Hand that file to Snipple and years of saves are searchable in minutes." },
+  { key: "digest", title: "It comes back when it matters.", body: "Once a week, five things you saved and forgot. And a reminder on anything you want to come back to." },
+  { key: "ask", title: "Ask your saves.", body: "Ask a question and get an answer from what you saved, with a link back to each one." },
+  { key: "folders", title: "Folders that fill themselves.", body: "Snipple files every new save into a folder for you. Make your own too, and share one as a public page." },
+  { key: "clients", title: "Wherever you save.", body: "On your phone, in your browser, and in the chat apps and assistants you already use." },
+] as const;
+
+const wave = [10, 18, 12, 24, 16, 28, 14, 20, 26, 12, 22, 30, 16, 24, 10, 20, 28, 14, 18, 26, 12, 22, 16, 24, 10, 18, 28, 14];
+const clients = [
+  ["Android app", "Share to Snipple from any app."],
+  ["Chrome and Firefox", "Save the page you're on."],
+  ["Web app", "Find on a big screen, and upload export files."],
+  ["Telegram", "Forward a link to the bot."],
+  ["Claude and ChatGPT", "Search your saves from a chat."],
+];
+const folders = [
+  ["Recipes", "Auto", "48 saves"],
+  ["Places to eat", "Auto", "31 saves"],
+  ["Workouts", "Auto", "12 saves"],
+  ["Weekend trip", "Public", "9 saves"],
+];
+const digest = [
+  ["t1", "Garlic oil noodles", "TikTok · saved in March"],
+  ["t4", "Five pasta places worth the queue", "Instagram · saved in June"],
+  ["t3", "A 12-minute stretch for desk days", "YouTube · saved in August"],
+];
+const tiles = {
+  left: [
+    { title: "Garlic oil noodles", app: "TikTok", tone: "t1", delay: 0, drop: true, dur: "0:42" },
+    { title: "A 12-minute stretch for desk days", app: "YouTube", tone: "t5", delay: -2.3, drop: false, dur: "12:04" },
+  ],
+  right: [
+    { title: "Five pasta places worth the queue", app: "Instagram", tone: "t4", delay: -4.1, drop: false, dur: "0:58" },
+    { title: "How do I fix a squeaky door?", app: "Reddit", tone: "t6", delay: -1.2, drop: true, dur: "Thread" },
+  ],
+};
+const [headA, headB] = headline.split("said?");
+const bits = [
+  ["the guy explaining index funds", "f1"],
+  ["that pasta place near the station", "f2"],
+  ["burning the garlic on purpose", "f3"],
+];
+---
+
+<Base>
+  <section class="hero">
+    <div class="hero-slab">
+    <div class="hero-top">
+      <div class="badge">
+        <svg aria-hidden="true" width="18" height="18" viewBox="0 0 100 100"><rect width="100" height="100" rx="22" fill="#1C1B18" /><g transform="rotate(8 50 50)"><path d="M34 16H66A6 6 0 0 1 72 22V51.68L28 54.32V22A6 6 0 0 1 34 16Z" fill="#FFFFFF" /><path d="M28 57.82L72 55.18V85L50 73L28 85Z" fill="#FFE14D" /></g></svg>
+        <span>Open source · Free to start</span>
+      </div>
+      <h1 class="d">{headA}<span class="bub">said?</span><small>{headB.trim()}</small></h1>
+      <p class="lead">{second} {formats}</p>
+      <Ctas center />
+      <a class="tl" href={links.appUrl}>Or open Snipple on the web</a>
+    </div>
+    <div class="stage">
+      <div class="tiles tiles-l">
+        {tiles.left.map((t) => (
+          <div class:list={["tile", { drop: t.drop }]} style={`animation-delay:${t.delay}s`}>
+            <div class={`thumb-lg ${t.tone}`} aria-hidden="true"><span class="dur">{t.dur}</span></div>
+            <div class="ft">{t.title}</div>
+            <div class="cap">{t.app}</div>
+          </div>
+        ))}
+      </div>
+      <div class="demo" role="img" aria-label="Animated example: a half-remembered phrase typed into Snipple returns the saved video at the line where it was said, with the matched words highlighted.">
+        <div class="phone" aria-hidden="true">
+          <div class="loop" style="--d:15s">
+            <div class="lay l1"><Found k="funds" big pad="lg" phone /></div>
+            <div class="lay l2"><Found k="pasta" big pad="lg" phone /></div>
+            <div class="lay l3"><Found k="garlic" big pad="lg" phone /></div>
+          </div>
+        </div>
+        <div class="cap demo-cap">Typed in Snipple. The marked words are what they said.</div>
+      </div>
+      <div class="bits" aria-hidden="true">
+        {bits.map(([t, c]) => <span class={`fb ${c}`}>{t}</span>)}
+      </div>
+      <div class="tiles tiles-r">
+        {tiles.right.map((t) => (
+          <div class:list={["tile", { drop: t.drop }]} style={`animation-delay:${t.delay}s`}>
+            <div class={`thumb-lg ${t.tone}`} aria-hidden="true"><span class="dur">{t.dur}</span></div>
+            <div class="ft">{t.title}</div>
+            <div class="cap">{t.app}</div>
+          </div>
+        ))}
+      </div>
+    </div>
+    </div>
+  </section>
+
+  <section class="sec s88 works">
+    <div class="cap center">Works with anything you can share a link from</div>
+    <div class="strip">
+      <div class="strip-track">
+        <ul>{apps.map((a) => <li>{a}</li>)}</ul>
+        <ul class="strip-dup" aria-hidden="true">{apps.map((a) => <li>{a}</li>)}</ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec">
+    <div class="in">
+      <div class="rise problem">
+        <h2>Your saves are spread across a dozen Saved tabs. None of them can search what someone said.</h2>
+        <p class="lead">You rarely remember the title or who posted it. You remember the dish, the street, one thing someone said halfway through. Snipple starts from that.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" id="how">
+    <div class="in">
+      <SectionHead title="Save all you want. Finding it is our job." />
+      <div class="steps" style="--d:12s">
+        <div>
+          {steps.map((s, i) => (
+            <div class={`step l${i + 1}`}>
+              <div class="step-h"><Icon name={s.icon} /><h3>{s.title}</h3></div>
+              <p>{s.body}</p>
+              <div class="bar"><div class="fill"></div></div>
+            </div>
+          ))}
+        </div>
+        <div class="panel" aria-hidden="true">
+          <div class="lay l1">
+            <div class="col16">
+              <div class="lrow post">
+                <div class="thumb t1" aria-hidden="true"></div>
+                <div><div class="ft">Garlic oil noodles</div><div class="cap">TikTok · 0:42</div></div>
+              </div>
+              <div class="ft">Share to</div>
+              <div class="apps" aria-hidden="true">
+                <div class="app on"><span class="app-i"><svg width="26" height="26" viewBox="0 0 100 100"><g transform="rotate(8 50 50)"><path d="M34 16H66A6 6 0 0 1 72 22V51.68L28 54.32V22A6 6 0 0 1 34 16Z" fill="#FFFFFF" /><path d="M28 57.82L72 55.18V85L50 73L28 85Z" fill="#FFE14D" /></g></svg></span><span>Snipple</span></div>
+                <div class="app"><span class="app-i"><Icon name="ask" tile={false} /></span><span>Messages</span></div>
+                <div class="app"><span class="app-i"><Icon name="note" tile={false} /></span><span>Notes</span></div>
+                <div class="app"><span class="app-i"><Icon name="link" tile={false} /></span><span>Copy link</span></div>
+              </div>
+              <div class="pp toast-w">
+                <div class="toast"><div class="thumb t1" style="width:28px;height:36px;border-radius:5px" aria-hidden="true"></div><span>Saved to Snipple · <u>Add a note</u></span></div>
+              </div>
+            </div>
+          </div>
+          <div class="lay l2">
+            <div class="col12">
+              <div class="lrow">
+                <div class="thumb t2" aria-hidden="true"></div>
+                <div>
+                  <div class="ft">Compound interest in 60 seconds</div>
+                  <div class="listen">
+                    <span class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+                    <span class="cap">Listening</span>
+                  </div>
+                </div>
+              </div>
+              <div class="wave" aria-hidden="true">{wave.map((h, i) => <i style={`height:${h}px;animation-delay:${(i % 9) * 0.11}s`}></i>)}</div>
+              <Trow t="0:11" cls="pp">So you put in a thousand, right?</Trow>
+              <Trow t="0:14" cls="pp2">That's compound interest: your money starts making its own money.</Trow>
+              <Trow t="0:17" cls="pp3">And the earlier you start, the bigger it gets.</Trow>
+            </div>
+          </div>
+          <div class="lay l3"><Found k="garlic" pad="sm" /></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec feats">
+    <div class="in">
+      <div class="feat-head">
+        <div class="col16">
+          <h2>{second}</h2>
+          <p class="lead">Everything you saved, on every app, answers to the same search. The rest is there when you want it.</p>
+        </div>
+        <div class="stack" aria-hidden="true">
+          <Search text="that garlic trick" />
+          <div class="cap stack-cap">3 saves, from 3 apps</div>
+          <Quote scroll tone="t1" pad="md" pre="Yes, I'm " hit="burning the garlic" post=" on purpose. Trust me." title="Garlic oil noodles" where="TikTok · said at 0:31" />
+          <Quote scroll tone="t3" pad="md" pre="Add the " hit="garlic" post=" last, or it turns bitter before the onions are done." title="Weeknight tomato pasta, properly" where="YouTube · said at 2:07" />
+          <Quote scroll tone="t4" pad="md" pre="…roast the whole head of " hit="garlic" post=" first, then squeeze it into the butter." title="What's your best garlic bread trick?" where="Reddit · in a comment" />
+        </div>
+      </div>
+      <div class="card rise fc-lead">
+        <div class="fl-text">
+          <Icon name="ccard" />
+          <h3>{features[0].title}</h3>
+          <p class="lead">{features[0].body}</p>
+          <div class="fl-chip"><span class="chip on">0:14</span><span class="cap">Tap the time to open the video right there</span></div>
+        </div>
+        <figure class="card qc cp-lg big fl-card" aria-hidden="true">
+          <div class="lrow"><div class="thumb t2" aria-hidden="true"></div><div><div class="ft">Compound interest in 60 seconds</div><div class="cap">YouTube · Money in Minutes</div></div></div>
+          <Trow t="0:08">Say you put a thousand into a plain savings account.</Trow>
+          <Trow t="0:11">So you put in a thousand, right?</Trow>
+          <Trow t="0:14" on>“That's <span class="mk">compound interest</span>: your money starts making its own money.”</Trow>
+          <Trow t="0:17">And the earlier you start, the bigger it gets.</Trow>
+          <Trow t="0:21">Ten years in, the gap is already hard to ignore.</Trow>
+        </figure>
+      </div>
+      <div class="feat-grid">
+        {features.slice(1).map((f) => (
+          <div class="card rise fc">
+            <Icon name={f.key} />
+            <h3>{f.title}</h3>
+            <p>{f.body}</p>
+            <div class="fc-vis" aria-hidden="true">
+              {f.key === "imp" && (
+                <div class="well col12">
+                  <div class="kv"><b>Instagram</b><span>1,240 of 2,000</span></div>
+                  <div class="meter"><div class="grow"></div></div>
+                  <div class="kv"><b>YouTube</b><span>312 saves, done</span></div>
+                  <div class="kv"><b>TikTok</b><span>Waiting for your file</span></div>
+                  <div class="cap">Searchable by caption now. Transcripts as you open them.</div>
+                </div>
+              )}
+              {f.key === "digest" && (
+                <div class="well col12">
+                  <div class="ft b">5 things you saved and forgot</div>
+                  {digest.map(([tone, t, w]) => (
+                    <div class="lrow"><div class={`thumb ${tone}`} aria-hidden="true"></div><div><div class="ft">{t}</div><div class="cap">{w}</div></div></div>
+                  ))}
+                  <div class="cap">and two more</div>
+                </div>
+              )}
+              {f.key === "ask" && (
+                <div class="well col14">
+                  <Search text="Which of my saved cafés are open late?" on={false} small />
+                  <div class="col12">
+                    <div class="ans">Two of them. The courtyard café closes at 1 am, and the bakery by the park is open till midnight.</div>
+                    <div class="lrow"><div class="thumb t3" aria-hidden="true"></div><div><div class="ft">The courtyard café everyone queues for</div><div class="cap">Instagram · saved in May</div></div></div>
+                    <div class="lrow"><div class="thumb t1" aria-hidden="true"></div><div><div class="ft">A bakery that does dinner</div><div class="cap">TikTok · saved in October</div></div></div>
+                  </div>
+                </div>
+              )}
+              {f.key === "folders" && (
+                <div class="well col10">
+                  {folders.map(([a, b, c]) => (
+                    <div class="frow"><b>{a}</b><span class="chip">{b}</span><span class="n">{c}</span></div>
+                  ))}
+                </div>
+              )}
+              {f.key === "clients" && (
+                <div class="well col14">
+                  <div class="browser" aria-hidden="true">
+                    <div class="bbar"><i></i><i></i><i></i><span>snipple.caygnus.com/app</span></div>
+                    <div class="bbody">
+                      <Search text="burning the garlic" small />
+                      <div class="lrow"><div class="thumb t1" aria-hidden="true"></div><div><div class="ft">Garlic oil noodles</div><div class="cap">TikTok · said at 0:31</div></div></div>
+                    </div>
+                    <div class="popup">
+                      <div class="ft">Saved to Snipple</div>
+                      <div class="cap">Garlic oil noodles</div>
+                      <span class="chip on">Add a note</span>
+                    </div>
+                  </div>
+                  <div class="chips">
+                    {clients.map(([a]) => <span class="chip">{a}</span>)}
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <section class="sec">
+    <div class="in">
+      <SectionHead title="We never ask for your password, and we can't lock you in." />
+      <div class="g3 trust4">
+        {trust.map(([t, b]) => (
+          <div class="card rise"><h3>{t}</h3><p>{b}</p></div>
+        ))}
+      </div>
+      <div class="trust-foot">
+        <p>{trustNote}</p>
+        <div class="tls">
+          <a class="tl" href={links.github}>Read the source code</a>
+          <a class="tl" href="/docs/self-host">Run it on your own server</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec">
+    <div class="in">
+      <SectionHead title="Free to start." sub={pricingNote} />
+      <Plans />
+      <div class="center plans-link"><a class="tl" href="/pricing">See what each plan includes</a></div>
+    </div>
+  </section>
+
+  <section class="sec">
+    <div class="in narrow">
+      <SectionHead title="Questions" />
+      <div class="faq">
+        {faq.map(([q, a]) => (
+          <div class="rise"><h3>{q}</h3><p>{a}</p></div>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <SignOff />
+</Base>

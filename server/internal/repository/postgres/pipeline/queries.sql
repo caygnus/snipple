@@ -56,3 +56,13 @@ update app.items set
   processed_at = coalesce(processed_at, now()),
   updated_at = now()
 where id = @id and user_id = @user_id;
+
+-- name: ReembedItems :many
+select id, title, summary, summary_original, tags, note, caption, ocr_text, transcript, page_text
+from app.items
+where user_id = @user_id
+  and record_status = 'active'
+  and id > @after_id
+  and (cardinality(@ids::text[]) = 0 and understood_depth is not null or id = any(@ids::text[]))
+order by id
+limit @batch;

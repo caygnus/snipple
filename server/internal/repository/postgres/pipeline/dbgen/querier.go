@@ -13,6 +13,7 @@ type Querier interface {
 	LoadItem(ctx context.Context, arg LoadItemParams) (LoadItemRow, error)
 	MarkAudioCharged(ctx context.Context, arg MarkAudioChargedParams) error
 	MarkSavesCharged(ctx context.Context, arg MarkSavesChargedParams) error
+	ReembedItems(ctx context.Context, arg ReembedItemsParams) ([]ReembedItemsRow, error)
 	RequeueProcessing(ctx context.Context, arg RequeueProcessingParams) error
 	SaveTranscript(ctx context.Context, arg SaveTranscriptParams) error
 	SaveUnderstood(ctx context.Context, arg SaveUnderstoodParams) (SaveUnderstoodRow, error)

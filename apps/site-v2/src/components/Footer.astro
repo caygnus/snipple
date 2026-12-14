@@ -1,0 +1,33 @@
+---
+import { footerColumns } from "../copy";
+import { links } from "../links";
+import Logo from "./Logo.astro";
+---
+
+<footer class="foot">
+  <div class="in">
+    <div class="foot-top">
+      <div class="foot-brand">
+        <Logo size={28} />
+        <p>Find the reels, videos and posts you saved, from whatever you remember.</p>
+      </div>
+      <div class="foot-cols">
+        {
+          footerColumns.map(([title, items]) => (
+            <div>
+              <div class="ft">{title}</div>
+              {items.map(([t, h]) => h && <a href={h}>{t}</a>)}
+            </div>
+          ))
+        }
+      </div>
+    </div>
+    <div class="foot-bottom">
+      <span>Open source under <a href={links.license}>AGPL-3.0</a></span>
+      <button class="motion-toggle" type="button" aria-pressed="false">
+        <span class="mt-on">Pause motion</span><span class="mt-off">Play motion</span>
+      </button>
+      <span>Snipple is made by <a href={links.studio}>Caygnus</a>, an independent studio in Bengaluru.</span>
+    </div>
+  </div>
+</footer>

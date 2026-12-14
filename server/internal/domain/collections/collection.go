@@ -17,6 +17,16 @@ type Collection struct {
 	CreatedAt  time.Time
 }
 
+type Place struct {
+	Name, Address, City, Country string
+}
+
+type OutcomeRow struct {
+	ItemID      string
+	Ingredients []string
+	Places      []Place
+}
+
 type Repository interface {
 	List(ctx context.Context, userID uuid.UUID) ([]Collection, error)
 	Create(ctx context.Context, userID uuid.UUID, id, name string) (Collection, error)
@@ -26,4 +36,5 @@ type Repository interface {
 	RemoveItem(ctx context.Context, userID uuid.UUID, id, itemID string) error
 	Publish(ctx context.Context, userID uuid.UUID, id, slug string) (Collection, error)
 	Unpublish(ctx context.Context, userID uuid.UUID, id string) (Collection, error)
+	OutcomeRows(ctx context.Context, userID uuid.UUID, id string) ([]OutcomeRow, error)
 }
