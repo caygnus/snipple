@@ -126,8 +126,22 @@ func (w *FetchWorker) Work(ctx context.Context, job *river.Job[jobs.FetchItem]) 
 
 	pending := lo.Filter(loaded, func(i domain.Item, _ int) bool { return i.Status == statusQueued || i.Status == "fetching" })
 
-	for i := range pending {
-		if err := w.fetchOne(ctx, job, pending[i]); err != nil {
+	meta, rest := lo.FilterReject(pending, func(i domain.Item, _ int) bool {
+		_, ok := w.metaSource(i.Platform)
+
+		return ok && job.Args.Want == fetch.WantMetadata
+	})
+
+	for i := range rest {
+		if err := w.fetchOne(ctx, job, rest[i]); err != nil {
+			return err
+		}
+	}
+
+	for slug, group := range lo.GroupBy(meta, func(i domain.Item) string { return i.Platform }) {
+		src, _ := w.metaSource(slug)
+
+		if err := w.fetchMeta(ctx, job, slug, src, group); err != nil {
 			return err
 		}
 	}

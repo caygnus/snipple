@@ -20,6 +20,7 @@ type Querier interface {
 	PausedFetchKeys(ctx context.Context) ([]string, error)
 	Ping(ctx context.Context) (int32, error)
 	RequeueFailedItem(ctx context.Context, arg RequeueFailedItemParams) (string, error)
+	RequeueFetchItems(ctx context.Context, arg RequeueFetchItemsParams) error
 	SaveFetchPacing(ctx context.Context, arg SaveFetchPacingParams) error
 	SaveFetched(ctx context.Context, arg SaveFetchedParams) error
 	SetFetchOutcome(ctx context.Context, arg SetFetchOutcomeParams) error
