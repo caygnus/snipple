@@ -19,6 +19,7 @@ import (
 	itemsapi "github.com/omkar273/snipple/server/internal/api/v1/items"
 	resurfaceapi "github.com/omkar273/snipple/server/internal/api/v1/resurface"
 	searchapi "github.com/omkar273/snipple/server/internal/api/v1/search"
+	telegramapi "github.com/omkar273/snipple/server/internal/api/v1/telegram"
 	"github.com/omkar273/snipple/server/internal/config"
 	domainaccount "github.com/omkar273/snipple/server/internal/domain/account"
 	domaincollections "github.com/omkar273/snipple/server/internal/domain/collections"
@@ -78,6 +79,7 @@ func ServiceModule() fx.Option { //nolint:ireturn // fx modules are only availab
 		fx.Annotate(postgresexport.New, fx.As(new(domainexport.Repository))),
 		exportsvc.New,
 		resurfacesvc.New,
+		telegram.NewLinker,
 
 		provideHandlers,
 		provideRoutes,
@@ -90,11 +92,12 @@ func ServiceModule() fx.Option { //nolint:ireturn // fx modules are only availab
 func provideHandlers(
 	searcher ports.Searcher, saver *items.Saver, svc *items.Service, accounts *account.Service, cfg *config.Configuration,
 	asker *asksvc.Service, exporter *exportsvc.Service, folders *collectionssvc.Service, bill *billing.Service, rc *river.Client[pgx.Tx],
-	resurface *resurfacesvc.Service,
+	resurface *resurfacesvc.Service, linker *telegram.Linker,
 ) []api.Handlers {
 	return []api.Handlers{
 		searchapi.Handlers(searcher), itemsapi.Handlers(saver, svc), accountapi.Handlers(accounts, cfg), askapi.Handlers(asker), exportapi.Handlers(exporter),
 		collectionsapi.Handlers(folders), billingapi.Handlers(bill, rc), resurfaceapi.Handlers(resurface),
+		telegramapi.Handlers(linker),
 	}
 }
 
