@@ -1,0 +1,130 @@
+<script>
+  import "lenis/dist/lenis.css";
+  import Lenis from "lenis";
+  import { gsap } from "gsap";
+  import { ScrollTrigger } from "gsap/ScrollTrigger";
+
+  const root = document.documentElement;
+  const still = matchMedia("(prefers-reduced-motion: reduce)").matches || root.dataset.motion === "off";
+  const finePointer = matchMedia("(hover: hover) and (pointer: fine)").matches;
+
+  if (!still) {
+    gsap.registerPlugin(ScrollTrigger);
+
+    const lenis = new Lenis({ lerp: 0.12, anchors: { offset: -72 } });
+    lenis.on("scroll", ScrollTrigger.update);
+    gsap.ticker.add((time) => lenis.raf(time * 1000));
+    gsap.ticker.lagSmoothing(0);
+
+    const mm = gsap.matchMedia();
+    mm.add("(min-width: 900px)", () => {
+      const section = document.querySelector<HTMLElement>("#how");
+      const wrap = section?.querySelector<HTMLElement>(".steps");
+      if (!section || !wrap) return;
+      const steps = [...wrap.querySelectorAll<HTMLElement>(".step")];
+      const layers = [...wrap.querySelectorAll<HTMLElement>(".lay")];
+      const fills = steps.map((step) => step.querySelector<HTMLElement>(".fill"));
+      const count = steps.length;
+
+      const show = (progress: number) => {
+        const active = Math.min(count - 1, Math.floor(progress * count));
+        steps.forEach((step, i) => step.classList.toggle("on", i === active));
+        layers.forEach((layer, i) => layer.classList.toggle("on", i === active));
+        fills.forEach((fill, i) => {
+          if (fill) fill.style.transform = `scaleX(${gsap.utils.clamp(0, 1, progress * count - i)})`;
+        });
+      };
+
+      wrap.classList.add("scrolly");
+      show(0);
+      ScrollTrigger.create({
+        trigger: section,
+        start: "center center",
+        end: () => `+=${window.innerHeight * 1.5}`,
+        pin: true,
+        scrub: true,
+        onUpdate: (self) => show(self.progress),
+      });
+
+      return () => {
+        wrap.classList.remove("scrolly");
+        [...steps, ...layers].forEach((el) => el.classList.remove("on"));
+        fills.forEach((fill) => fill?.style.removeProperty("transform"));
+      };
+    });
+
+    if (finePointer) {
+      const hero = document.querySelector<HTMLElement>(".hero");
+      const phone = hero?.querySelector<HTMLElement>(".hero-demo .phone");
+      if (hero && phone && matchMedia("(min-width: 1100px)").matches) {
+        gsap.set(phone, { transformPerspective: 1200 });
+        const tilt = [
+          gsap.quickTo(phone, "rotationY", { duration: 0.9, ease: "power3.out" }),
+          gsap.quickTo(phone, "rotationX", { duration: 0.9, ease: "power3.out" }),
+        ];
+        const layers = [...hero.querySelectorAll<HTMLElement>(".save-card")].map((card, i) => ({
+          depth: [28, -22, 34][i] ?? 24,
+          x: gsap.quickTo(card, "x", { duration: 1.1, ease: "power3.out" }),
+          y: gsap.quickTo(card, "y", { duration: 1.1, ease: "power3.out" }),
+        }));
+        const lean = (nx: number, ny: number) => {
+          tilt[0](nx * 9);
+          tilt[1](-ny * 7);
+          for (const layer of layers) {
+            layer.x(nx * layer.depth);
+            layer.y(ny * layer.depth * 0.7);
+          }
+        };
+        hero.addEventListener("pointermove", (event) => {
+          const box = hero.getBoundingClientRect();
+          lean(((event.clientX - box.left) / box.width) * 2 - 1, ((event.clientY - box.top) / box.height) * 2 - 1);
+        });
+        hero.addEventListener("pointerleave", () => lean(0, 0));
+      }
+
+      const dot = document.createElement("div");
+      const ring = document.createElement("div");
+      dot.className = "cur-dot";
+      ring.className = "cur-ring";
+      dot.setAttribute("aria-hidden", "true");
+      ring.setAttribute("aria-hidden", "true");
+      document.body.append(ring, dot);
+      root.classList.add("has-cursor", "cur-away");
+
+      const dotX = gsap.quickTo(dot, "x", { duration: 0.08, ease: "power3.out" });
+      const dotY = gsap.quickTo(dot, "y", { duration: 0.08, ease: "power3.out" });
+      const ringX = gsap.quickTo(ring, "x", { duration: 0.45, ease: "power3.out" });
+      const ringY = gsap.quickTo(ring, "y", { duration: 0.45, ease: "power3.out" });
+      const interactive = "a, button, [role='button'], [role='switch'], label, summary, select";
+      const typing = "input, textarea, [contenteditable='true']";
+
+      document.addEventListener("pointermove", (event) => {
+        dotX(event.clientX);
+        dotY(event.clientY);
+        ringX(event.clientX);
+        ringY(event.clientY);
+        const target = event.target instanceof Element ? event.target : null;
+        root.classList.toggle("cur-hover", Boolean(target?.closest(interactive)));
+        root.classList.toggle("cur-text", Boolean(target?.closest(typing)));
+        root.classList.remove("cur-away");
+      });
+      document.addEventListener("pointerdown", () => root.classList.add("cur-press"));
+      document.addEventListener("pointerup", () => root.classList.remove("cur-press"));
+      document.documentElement.addEventListener("pointerleave", () => root.classList.add("cur-away"));
+
+      for (const button of document.querySelectorAll<HTMLElement>(".hero-ctas .btn, .magnet")) {
+        const toX = gsap.quickTo(button, "x", { duration: 0.4, ease: "power3.out" });
+        const toY = gsap.quickTo(button, "y", { duration: 0.4, ease: "power3.out" });
+        button.addEventListener("pointermove", (event) => {
+          const box = button.getBoundingClientRect();
+          toX((event.clientX - box.left - box.width / 2) * 0.18);
+          toY((event.clientY - box.top - box.height / 2) * 0.28);
+        });
+        button.addEventListener("pointerleave", () => {
+          toX(0);
+          toY(0);
+        });
+      }
+    }
+  }
+</script>

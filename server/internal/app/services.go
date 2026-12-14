@@ -13,6 +13,7 @@ import (
 	exportapi "github.com/omkar273/snipple/server/internal/api/v1/export"
 	itemsapi "github.com/omkar273/snipple/server/internal/api/v1/items"
 	searchapi "github.com/omkar273/snipple/server/internal/api/v1/search"
+	waitlistapi "github.com/omkar273/snipple/server/internal/api/v1/waitlist"
 	"github.com/omkar273/snipple/server/internal/config"
 	domainaccount "github.com/omkar273/snipple/server/internal/domain/account"
 	domainexport "github.com/omkar273/snipple/server/internal/domain/export"
@@ -31,17 +32,21 @@ import (
 	"github.com/omkar273/snipple/server/internal/service/quota"
 	"github.com/omkar273/snipple/server/internal/service/search"
 	"github.com/omkar273/snipple/server/internal/service/telegram"
+	"github.com/omkar273/snipple/server/internal/service/waitlist"
 	"github.com/omkar273/snipple/server/pkg/authjwt"
 	"github.com/omkar273/snipple/server/pkg/mcpgw"
 	tgnotify "github.com/omkar273/snipple/server/pkg/notifications/telegram"
+	"github.com/omkar273/snipple/server/pkg/resend"
 	"github.com/omkar273/snipple/server/pkg/sources"
 )
 
 func ServiceModule() fx.Option { //nolint:ireturn // fx modules are only available as fx.Option
-	return fx.Module("services", ai.Module(), fx.Provide(
+	return fx.Module("services", ai.Module(), resend.Module(), fx.Provide(
 		service.NewParams,
 
 		func(cfg *config.Configuration) tgnotify.Config { return tgnotify.Config{Token: cfg.Telegram.BotToken} },
+		func(cfg *config.Configuration) resend.Config { return resend.Config{APIKey: cfg.Waitlist.ResendAPIKey} },
+		waitlist.New,
 
 		fx.Annotate(quota.New, fx.As(new(ports.Quota))),
 		fx.Annotate(search.NewSearcher, fx.As(new(ports.Searcher))),
@@ -72,10 +77,11 @@ func ServiceModule() fx.Option { //nolint:ireturn // fx modules are only availab
 
 func provideHandlers(
 	searcher ports.Searcher, saver *items.Saver, svc *items.Service, accounts *account.Service, cfg *config.Configuration,
-	asker *asksvc.Service, exporter *exportsvc.Service,
+	asker *asksvc.Service, exporter *exportsvc.Service, joins *waitlist.Service,
 ) []api.Handlers {
 	return []api.Handlers{
 		searchapi.Handlers(searcher), itemsapi.Handlers(saver, svc), accountapi.Handlers(accounts, cfg), askapi.Handlers(asker), exportapi.Handlers(exporter),
+		waitlistapi.Handlers(joins),
 	}
 }
 

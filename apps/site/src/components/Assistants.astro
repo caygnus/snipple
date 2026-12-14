@@ -1,0 +1,180 @@
+---
+import { siClaude, siModelcontextprotocol } from "simple-icons";
+import { assistant } from "../copy";
+import { connectorGuide } from "../links";
+import Icon from "./Icon.astro";
+
+const apiUrl = import.meta.env.PUBLIC_API_URL as string | undefined;
+const connectorUrl = apiUrl ? `${apiUrl.replace(/\/$/, "")}/mcp` : "https://…/mcp";
+const [flowSaves, flowConnector, flowAssistant] = assistant.flow;
+---
+
+<section class="sec" id="assistants">
+  <div class="in">
+    <div class="ai-head">
+      <h2>{assistant.title}</h2>
+      <p class="lead">{assistant.body}</p>
+    </div>
+
+    <div class="ai-diagram rise" aria-hidden="true">
+      <div class="ai-node">
+        <span class="ai-tile mark">
+          <svg width="30" height="30" viewBox="0 0 100 100"><g transform="rotate(8 50 50)"><path d="M34 16H66A6 6 0 0 1 72 22V51.68L28 54.32V22A6 6 0 0 1 34 16Z" fill="#FFFFFF"></path><path d="M28 57.82L72 55.18V85L50 73L28 85Z" fill="#FFE14D"></path></g></svg>
+        </span>
+        <span class="cap">{flowSaves}</span>
+      </div>
+      <span class="ai-wire"><i></i></span>
+      <div class="ai-node">
+        <span class="ai-tile">
+          <svg width="28" height="28" viewBox="0 0 24 24"><path d={siModelcontextprotocol.path} fill="currentColor"></path></svg>
+        </span>
+        <span class="cap">{flowConnector} · MCP</span>
+      </div>
+      <span class="ai-wire"><i></i></span>
+      <div class="ai-node">
+        <span class="ai-pair">
+          <span class="ai-tile claude"><svg width="26" height="26" viewBox="0 0 24 24"><path d={siClaude.path} fill="currentColor"></path></svg></span>
+          <span class="ai-tile"><Icon name="ask" tile={false} /></span>
+        </span>
+        <span class="cap">{flowAssistant}: Claude or ChatGPT</span>
+      </div>
+    </div>
+
+    <div class="ai-flow" data-ai-flow>
+      <div class="ai-tabs" role="tablist" aria-label="How to connect Snipple">
+        {
+          assistant.steps.map(([title, body], i) => (
+            <button class="ai-tab" role="tab" id={`ai-tab-${i}`} aria-controls={`ai-panel-${i}`} aria-selected={i === 0 ? "true" : "false"} tabindex={i === 0 ? 0 : -1} type="button">
+              <span class="ai-n" aria-hidden="true">{i + 1}</span>
+              <span class="ai-tab-t">
+                <span class="h3">{title}</span>
+                <span class="ai-tab-b">{body}</span>
+              </span>
+              <span class="ai-tick" aria-hidden="true"><span></span></span>
+            </button>
+          ))
+        }
+        <p class="cap ai-ro">{assistant.readOnly}</p>
+        <a class="tl" href={connectorGuide}>How to add the connector</a>
+      </div>
+
+      <div class="card ai-stage">
+        <div class="ai-panel" role="tabpanel" id="ai-panel-0" aria-labelledby="ai-tab-0">
+          <div class="ai-win">
+            <div class="ai-win-bar"><span></span><span></span><span></span><b>Settings · Connectors</b></div>
+            <div class="ai-dialog">
+              <div class="ai-dialog-h">
+                <span class="ai-tile sm"><svg width="18" height="18" viewBox="0 0 24 24"><path d={siModelcontextprotocol.path} fill="currentColor"></path></svg></span>
+                <span class="h3">{assistant.dialog.title}</span>
+              </div>
+              <label class="ai-field"><span class="cap">Name</span><span class="ai-input">{assistant.dialog.name}</span></label>
+              <label class="ai-field"><span class="cap">Remote MCP server URL</span><span class="ai-input mono">{connectorUrl}<i class="ai-caret"></i></span></label>
+              <div class="ai-actions"><span class="ai-btn">Cancel</span><span class="ai-btn solid">{assistant.dialog.button}</span></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="ai-panel" role="tabpanel" id="ai-panel-1" aria-labelledby="ai-tab-1" hidden>
+          <div class="ai-consent">
+            <div class="ai-link">
+              <span class="ai-tile mark lg"><svg width="34" height="34" viewBox="0 0 100 100"><g transform="rotate(8 50 50)"><path d="M34 16H66A6 6 0 0 1 72 22V51.68L28 54.32V22A6 6 0 0 1 34 16Z" fill="#FFFFFF"></path><path d="M28 57.82L72 55.18V85L50 73L28 85Z" fill="#FFE14D"></path></g></svg></span>
+              <span class="ai-dots"><i></i><i></i><i></i></span>
+              <span class="ai-tile claude lg"><svg width="30" height="30" viewBox="0 0 24 24"><path d={siClaude.path} fill="currentColor"></path></svg></span>
+            </div>
+            <p class="h3 center">{assistant.consent.title}</p>
+            <ul class="ai-perms">
+              {assistant.consent.can.map((c) => <li class="yes">{c}</li>)}
+              <li class="no">{assistant.consent.cannot}</li>
+            </ul>
+            <div class="ai-actions wide"><span class="ai-btn">{assistant.consent.deny}</span><span class="ai-btn solid">{assistant.consent.allow}</span></div>
+          </div>
+        </div>
+
+        <div class="ai-panel" role="tabpanel" id="ai-panel-2" aria-labelledby="ai-tab-2" hidden>
+          <div class="chat">
+            <div class="bubble">{assistant.ask}</div>
+            <div class="col12 reply">
+              <div class="reply-h"><span class="tool"><Icon name="find" tile={false} />Searched your Snipple saves</span></div>
+              <p class="ans">{assistant.answer}</p>
+              <ul class="shop">{assistant.list.map((i) => <li>{i}</li>)}</ul>
+              <div class="col10 srcs">
+                {
+                  assistant.sources.map(([tone, t, w]) => (
+                    <div class="lrow">
+                      <div class={`thumb ${tone}`} aria-hidden="true"></div>
+                      <div>
+                        <div class="ft">{t}</div>
+                        <div class="cap">{w}</div>
+                      </div>
+                    </div>
+                  ))
+                }
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+  const flow = document.querySelector<HTMLElement>("[data-ai-flow]");
+  if (flow) {
+    const tabs = [...flow.querySelectorAll<HTMLButtonElement>(".ai-tab")];
+    const panels = [...flow.querySelectorAll<HTMLElement>(".ai-panel")];
+    const still =
+      matchMedia("(prefers-reduced-motion: reduce)").matches || document.documentElement.dataset.motion === "off";
+    const stepMs = 6000;
+    let active = 0;
+    let timer = 0;
+    let visible = false;
+    let userPicked = false;
+
+    const select = (next: number, focus = false) => {
+      active = (next + tabs.length) % tabs.length;
+      tabs.forEach((tab, i) => {
+        const on = i === active;
+        tab.setAttribute("aria-selected", String(on));
+        tab.tabIndex = on ? 0 : -1;
+        tab.classList.remove("run");
+      });
+      panels.forEach((panel, i) => (panel.hidden = i !== active));
+      if (focus) tabs[active]?.focus();
+      schedule();
+    };
+
+    const schedule = () => {
+      window.clearTimeout(timer);
+      if (still || userPicked || !visible) return;
+      const tab = tabs[active];
+      if (!tab) return;
+      void tab.offsetWidth;
+      tab.classList.add("run");
+      timer = window.setTimeout(() => select(active + 1), stepMs);
+    };
+
+    tabs.forEach((tab, i) => {
+      tab.addEventListener("click", () => {
+        userPicked = true;
+        select(i);
+      });
+      tab.addEventListener("keydown", (event) => {
+        const move = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[event.key];
+        if (move === undefined) return;
+        event.preventDefault();
+        userPicked = true;
+        select(active + move, true);
+      });
+    });
+
+    new IntersectionObserver(
+      ([entry]) => {
+        visible = Boolean(entry?.isIntersecting);
+        if (visible) schedule();
+        else window.clearTimeout(timer);
+      },
+      { threshold: 0.4 },
+    ).observe(flow);
+  }
+</script>

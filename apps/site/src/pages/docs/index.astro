@@ -1,59 +1,93 @@
 ---
 import { getCollection } from "astro:content";
 import Base from "../../layouts/Base.astro";
+import Icon from "../../components/Icon.astro";
+import { docGroups } from "../../docs-nav";
 import { links } from "../../links";
 
 const docs = new Map((await getCollection("docs")).map((d) => [d.id, d]));
-const groups: [string, [string | undefined, string, string][]][] = [
-  ["Start here", [
-    ["faq", "Questions", "Which apps it works with, what it costs, and what it never asks for."],
-    [undefined, "Save from any app", "Share to Snipple, pin it in your share menu, and add a note."],
-    [undefined, "Bring in your old saves", "Ask Instagram, TikTok, YouTube or LinkedIn for your data, then hand the file over."],
-  ]],
-  ["Apps", [
-    [undefined, "Android", "Find, folders, reminders and the weekly roundup."],
-    [undefined, "Browser extension", "Save the page you're on from Chrome or Firefox."],
-    [undefined, "Telegram", "Forward a link to the bot to save it, and find from the chat."],
-    [undefined, "Claude and ChatGPT", "Add Snipple as a connector and search your saves from a chat."],
-  ]],
-  ["Run it yourself", [
-    ["self-host", "Self-host Snipple", "Run the whole stack on your own server with Docker Compose."],
-    [undefined, "Settings", "Every setting, what it does and its default."],
-    [undefined, "Updating", "Move to a new release without losing a save."],
-  ]],
-];
+const live = (slug?: string) => (slug && docs.has(slug) ? slug : undefined);
 ---
 
 <Base title="Docs" active="Docs">
   <section class="page-hero">
-    <h1 class="d">Docs</h1>
+    <span class="eyebrow"><Icon name="note" tile={false} />Docs</span>
+    <h1 class="d">How Snipple works</h1>
     <p class="lead">How to save, find and bring in your old saves, and how to run Snipple yourself.</p>
+    <label class="doc-search">
+      <Icon name="find" tile={false} />
+      <span class="sr">Search the docs</span>
+      <input type="search" placeholder="Search the docs" autocomplete="off" data-doc-search />
+      <kbd>/</kbd>
+    </label>
   </section>
   <section class="in-pad tight">
-    <div class="g3 top">
-      {groups.map(([title, items]) => (
-        <div class="card rise">
-          <h2 class="h2s">{title}</h2>
-          <div>
-            {items.filter(([slug]) => slug && docs.has(slug)).map(([slug, t, b]) => {
-              const d = docs.get(slug!)!;
-              return <a class="drow" href={`/docs/${d.id}`}><span class="dt">{d.data.title}</span><span class="dd">{d.data.description}</span></a>;
-            })}
-          </div>
-          {items.some(([slug]) => !slug || !docs.has(slug)) && (
-            <div class="soon-list">
-              <div class="cap">On the way</div>
-              <ul>
-                {items.filter(([slug]) => !slug || !docs.has(slug)).map(([, t]) => <li>{t}</li>)}
-              </ul>
+    <div class="g3 top doc-groups">
+      {
+        docGroups.map((group) => (
+          <div class="card rise doc-group" data-doc-group>
+            <div class="doc-group-h">
+              <span class="num-i" aria-hidden="true"><Icon name={group.icon} tile={false} /></span>
+              <h2 class="h2s">{group.title}</h2>
             </div>
-          )}
-        </div>
-      ))}
+            <ul class="doc-list">
+              {group.items.map((item) => {
+                const slug = live(item.slug);
+                return (
+                  <li data-doc-item data-text={`${item.title} ${item.body}`.toLowerCase()}>
+                    {slug ? (
+                      <a class="doc-link" href={`/docs/${slug}`}>
+                        <span class="dt">{item.title}</span>
+                        <span class="dd">{item.body}</span>
+                        <svg class="doc-arrow" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+                      </a>
+                    ) : (
+                      <div class="doc-link soon">
+                        <span class="dt">{item.title}<span class="soon-tag">Soon</span></span>
+                        <span class="dd">{item.body}</span>
+                      </div>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        ))
+      }
     </div>
+    <p class="doc-empty cap" hidden data-doc-empty>Nothing matches that yet. Try another word, or read the source.</p>
   </section>
   <section class="sec s88"><div class="in more">
     <p class="lead">Something missing? The source is open.</p>
     <a class="tl" href={links.github}>Read the source code</a>
   </div></section>
 </Base>
+
+<script>
+  const input = document.querySelector<HTMLInputElement>("[data-doc-search]");
+  const empty = document.querySelector<HTMLElement>("[data-doc-empty]");
+  if (input) {
+    const filter = () => {
+      const words = input.value.toLowerCase().trim().split(/\s+/).filter(Boolean);
+      let shown = 0;
+      for (const group of document.querySelectorAll<HTMLElement>("[data-doc-group]")) {
+        let inGroup = 0;
+        for (const item of group.querySelectorAll<HTMLElement>("[data-doc-item]")) {
+          const hit = words.every((w) => item.dataset.text?.includes(w));
+          item.hidden = !hit;
+          if (hit) inGroup += 1;
+        }
+        group.hidden = inGroup === 0;
+        shown += inGroup;
+      }
+      if (empty) empty.hidden = shown > 0;
+    };
+    input.addEventListener("input", filter);
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "/" && document.activeElement !== input) {
+        event.preventDefault();
+        input.focus();
+      }
+    });
+  }
+</script>
