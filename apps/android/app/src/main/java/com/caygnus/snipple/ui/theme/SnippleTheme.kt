@@ -16,8 +16,8 @@ object SnippleTheme {
 }
 
 @Composable
-fun SnippleTheme(dark: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {
-    val colors = if (dark) MarkerDark else MarkerLight
+fun SnippleTheme(choice: ThemeChoice = ThemeChoice.MARKER, dark: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {
+    val colors = if (dark) choice.dark else choice.light
     CompositionLocalProvider(LocalSnippleColors provides colors) {
         MaterialTheme(colorScheme = colors.toColorScheme(dark), typography = SnippleMaterialTypography, content = content)
     }

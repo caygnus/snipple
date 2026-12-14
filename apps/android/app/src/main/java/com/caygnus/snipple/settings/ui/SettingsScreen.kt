@@ -63,6 +63,7 @@ class SettingsActions(
     val copyPushToken: () -> Unit,
     val openImport: () -> Unit,
     val setAutoFile: (Boolean) -> Unit,
+    val openAppearance: () -> Unit,
     val changeServer: () -> Unit,
     val signOut: () -> Unit,
 )
@@ -113,6 +114,9 @@ private fun Content(me: Me, state: SettingsState, notificationsOn: Boolean, serv
         Group(R.string.you_data) {
             LinkRow(stringResource(R.string.you_import), actions.openImport)
             SwitchRow(R.string.you_auto_file, me.autoFile, actions.setAutoFile)
+        }
+        Group(R.string.you_appearance) {
+            LinkRow(stringResource(R.string.you_appearance), actions.openAppearance)
         }
         Group(R.string.you_about) {
             Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
