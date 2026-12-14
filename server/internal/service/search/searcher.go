@@ -20,8 +20,8 @@ import (
 	domain "github.com/omkar273/snipple/server/internal/domain/search"
 	repo "github.com/omkar273/snipple/server/internal/repository/postgres/search"
 	itemsvc "github.com/omkar273/snipple/server/internal/service/items"
+	"github.com/omkar273/snipple/server/internal/types"
 	"github.com/omkar273/snipple/server/pkg/hybridsearch"
-	"github.com/omkar273/snipple/server/pkg/textclean"
 )
 
 const (
@@ -52,7 +52,7 @@ func NewSearcher(pool *pgxpool.Pool, ai ports.AI, cfg *config.Configuration, an 
 
 func (s *Searcher) Search(ctx context.Context, userID uuid.UUID, p ports.SearchParams) (ports.SearchResult, error) {
 	start := time.Now()
-	text := textclean.Clean(p.Query)
+	text := types.CleanText(p.Query)
 	requested := s.mode(ctx, userID, p.Mode)
 	mode := resolve(requested)
 	limit := lo.Clamp(lo.Ternary(p.Limit > 0, p.Limit, defaultLimit), 1, maxLimit)

@@ -28,7 +28,6 @@ import (
 	"github.com/omkar273/snipple/server/pkg/authjwt"
 	"github.com/omkar273/snipple/server/pkg/mcpgw"
 	"github.com/omkar273/snipple/server/pkg/sources"
-	"github.com/omkar273/snipple/server/pkg/textclean"
 )
 
 const (
@@ -176,7 +175,7 @@ func labeled(out any) (*sdk.CallToolResult, error) {
 }
 
 func (t *tools) search(ctx context.Context, userID uuid.UUID, in SearchSavesIn) (SearchSavesOut, error) {
-	q := strings.TrimSpace(textclean.Clean(in.Query))
+	q := strings.TrimSpace(types.CleanText(in.Query))
 	if q == "" {
 		return SearchSavesOut{Results: []Hit{}}, nil
 	}
