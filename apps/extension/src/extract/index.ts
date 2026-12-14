@@ -1,8 +1,11 @@
 import type { Capture } from "../lib/messages";
 import { generic } from "./generic";
+import { instagram } from "./instagram";
 import { linkedin } from "./linkedin";
 import { reddit } from "./reddit";
+import { tiktok } from "./tiktok";
 import { x } from "./x";
+import { youtube } from "./youtube";
 
 export type Platform =
   | "instagram"
@@ -65,17 +68,24 @@ export const isPostUrl = (loc: URL): boolean => {
   return p === "web" || POST[p](loc, bare(loc.hostname));
 };
 
-const READERS: Partial<Record<Platform, (doc: Document, loc: URL) => Capture>> =
-  { linkedin, x, reddit };
+const EXTRACTORS: Partial<
+  Record<Platform, (doc: Document, loc: URL) => Capture>
+> = {
+  instagram,
+  tiktok,
+  youtube,
+  linkedin,
+  x,
+  reddit,
+};
 
 export const extract = (doc: Document, loc: URL): Capture => {
   const url = loc.href;
   try {
-    if (platformOf(loc.hostname) === "web") return generic(doc, loc);
+    const platform = platformOf(loc.hostname);
+    if (platform === "web") return generic(doc, loc);
     if (!isPostUrl(loc)) return { url, isPost: false };
-    return (
-      READERS[platformOf(loc.hostname)]?.(doc, loc) ?? { url, isPost: true }
-    );
+    return EXTRACTORS[platform]?.(doc, loc) ?? { url, isPost: true };
   } catch {
     return { url, isPost: true };
   }
