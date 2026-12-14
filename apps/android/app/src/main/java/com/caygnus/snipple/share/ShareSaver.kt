@@ -4,11 +4,14 @@ import com.caygnus.snipple.api.ApiError
 import com.caygnus.snipple.item.CreateItemRequest
 import com.caygnus.snipple.item.ItemsApi
 import com.caygnus.snipple.log.Logger
+import com.caygnus.snipple.resurface.ResurfaceApi
 import kotlinx.coroutines.CancellationException
 import java.io.IOException
+import java.time.Instant
 
 class ShareSaver(
     private val items: ItemsApi,
+    private val resurface: ResurfaceApi,
     private val token: suspend () -> String?,
     private val pending: PendingShare,
     private val queue: ShareQueue,
@@ -35,6 +38,17 @@ class ShareSaver(
             throw cancelled
         } catch (failed: Exception) {
             failed(failed)
+        }
+    }
+
+    suspend fun addWhy(state: ShareState, chip: WhyChip, remindAt: Instant?) {
+        when (state) {
+            is ShareState.Saved -> {
+                items.updateNote(state.itemId, chip.words)
+                remindAt?.let { resurface.createReminder(state.itemId, dueAt = it) }
+            }
+            is ShareState.Queued -> queue.annotate(state.entryId, chip.words, remindAt)
+            else -> Unit
         }
     }
 

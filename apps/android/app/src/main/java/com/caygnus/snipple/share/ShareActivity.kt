@@ -7,6 +7,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.viewModels
 import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.caygnus.snipple.MainActivity
@@ -14,6 +15,7 @@ import com.caygnus.snipple.SnippleApplication
 import com.caygnus.snipple.link.LinkTarget
 import com.caygnus.snipple.share.ui.ShareSheet
 import com.caygnus.snipple.ui.theme.SnippleTheme
+import kotlinx.coroutines.launch
 
 class ShareActivity : ComponentActivity() {
     private val services get() = (application as SnippleApplication).services
@@ -36,6 +38,7 @@ class ShareActivity : ComponentActivity() {
                     onUpgrade = { openApp(LinkTarget.Plan) },
                     onRetry = viewModel::retry,
                     onSignIn = { openApp(LinkTarget.Home) },
+                    onChip = { chip -> lifecycleScope.launch { viewModel.chip(chip); finish() } },
                     onClose = ::finish,
                 )
             }
