@@ -66,7 +66,7 @@ Once, from the owner's machine:
 1. A VPS with enough RAM for both environments, in the Supabase projects' region. Allow inbound SSH, HTTP and HTTPS only. Keep the provider, region and address in private notes, not in this repo.
 2. DNS: A/AAAA for each environment's API host, DNS-only. The web hosts are the Worker's.
 3. Two Supabase projects, `snipple-staging` and `snipple`, and two Infisical environments, `staging` and `prod`, each holding every variable in `deploy/.env.example` for its own project.
-4. Set `DEPLOY_HOST`, `DEPLOY_USER`, `INFISICAL_PROJECT_ID` and `KAMAL_REGISTRY_PASSWORD` in your shell, plus `SITE_DOMAIN`, which Kamal reads as the API host until C-04a moves it into the destination files.
+4. Set `DEPLOY_HOST`, `DEPLOY_USER` and `INFISICAL_PROJECT_ID` in your shell, plus `SITE_DOMAIN`, which Kamal reads as the API host until C-04a moves it into the destination files. `KAMAL_REGISTRY_PASSWORD` is read from Infisical (`/deploy`), not your shell; `.kamal/secrets` exports each folder of `docs/secrets.md`.
 5. Boot the accessories, then deploy: `kamal accessory boot egress-proxy`, `kamal accessory boot fetcher`, then `kamal setup`. The pre-deploy hook fails with that hint while the proxy is missing.
 6. Images are published to `ghcr.io/omkar273/`. They are meant to be public: after the first push, set each of the three packages to public once (profile → Packages → package → Change visibility). The Dockerfiles carry the repo and licence labels GHCR uses to link a package.
 
