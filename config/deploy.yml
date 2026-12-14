@@ -58,6 +58,7 @@ env:
     - SNIPPLE_ADMIN_PASSWORD
     - SNIPPLE_POSTHOG_KEY
     - SNIPPLE_POSTHOG_PERSONAL_API_KEY
+    - SNIPPLE_RESEND_API_KEY
 
 accessories:
   egress-proxy:
