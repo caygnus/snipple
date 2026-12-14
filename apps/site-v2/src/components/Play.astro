@@ -1,0 +1,14 @@
+---
+import { links } from "../links";
+---
+
+{
+  links.playStore && (
+    <a href={links.playStore} class="btn solid play">
+      <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24">
+        <path d="M6 3.5v17a1 1 0 0 0 1.5.86l14-8.5a1 1 0 0 0 0-1.72l-14-8.5A1 1 0 0 0 6 3.5Z" fill="currentColor" />
+      </svg>
+      <span><span>Get it on</span><b>Google Play</b></span>
+    </a>
+  )
+}
