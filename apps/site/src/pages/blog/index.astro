@@ -1,34 +1,46 @@
 ---
 import { getCollection } from "astro:content";
 import Base from "../../layouts/Base.astro";
+import Icon from "../../components/Icon.astro";
 
 const posts = (await getCollection("blog")).sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf());
 const [latest, ...rest] = posts;
 const day = (d: Date) => d.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+const mins = (body?: string) => Math.max(1, Math.round((body ?? "").split(/\s+/).length / 220));
 ---
 
 <Base title="Blog" active="Blog">
   <section class="page-hero">
-    <h1 class="d">Blog</h1>
-    <p class="lead">Notes from the people building Snipple.</p>
+    <span class="eyebrow"><Icon name="note" tile={false} />Blog</span>
+    <h1 class="d">Notes from the people building Snipple</h1>
+    <p class="lead">Why we make the choices we make, and what changed.</p>
   </section>
-  <section class="in-pad tight narrow">
+  <section class="in-pad tight">
     {latest && (
-      <div class="card rise featured">
-        <div class="cap">{day(latest.data.date)}</div>
-        <h2>{latest.data.title}</h2>
-        <p class="lead">{latest.data.description}</p>
-        <div><a class="tl" href={`/blog/${latest.id}`}>Read the post</a></div>
+      <a class="card rise post-feat" href={`/blog/${latest.id}`}>
+        <div class="post-cover" aria-hidden="true">
+          <span class="post-q">Saved <span class="mk">isn't</span> the same as found</span>
+          <span class="post-dots"></span>
+        </div>
+        <div class="post-body">
+          <span class="post-tag">Latest</span>
+          <h2>{latest.data.title}</h2>
+          <p class="lead">{latest.data.description}</p>
+          <p class="cap">{day(latest.data.date)} · {mins(latest.body)} min read</p>
+          <span class="tl">Read the post</span>
+        </div>
+      </a>
+    )}
+    {rest.length > 0 && (
+      <div class="g3 post-grid">
+        {rest.map((p) => (
+          <a class="card rise post-card" href={`/blog/${p.id}`}>
+            <span class="cap">{day(p.data.date)} · {mins(p.body)} min read</span>
+            <span class="bt">{p.data.title}</span>
+            <span class="bd">{p.data.description}</span>
+          </a>
+        ))}
       </div>
     )}
-    <div class="rows">
-      {rest.map((p) => (
-        <a class="brow" href={`/blog/${p.id}`}>
-          <span class="cap">{day(p.data.date)}</span>
-          <span class="bt">{p.data.title}</span>
-          <span class="bd">{p.data.description}</span>
-        </a>
-      ))}
-    </div>
   </section>
 </Base>

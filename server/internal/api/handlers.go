@@ -52,6 +52,7 @@ type Handlers struct {
 	UpdateMe               func(context.Context, *dto.UpdateMeInput) (*dto.UpdateMeOutput, error)
 	DeleteMe               func(context.Context, *dto.DeleteMeInput) (*dto.DeleteMeOutput, error)
 	ExportData             func(context.Context, *dto.ExportDataInput) (*huma.StreamResponse, error)
+	JoinWaitlist           func(context.Context, *dto.JoinWaitlistInput) (*dto.JoinWaitlistOutput, error)
 }
 
 func OperationIDs() []string {
@@ -97,6 +98,7 @@ func OperationIDs() []string {
 		"updateMe",
 		"deleteMe",
 		"exportData",
+		"joinWaitlist",
 	}
 }
 
@@ -156,6 +158,7 @@ func (m *Handlers) absorb(p *Handlers) []error {
 		pick(&m.UpdateMe, p.UpdateMe, "updateMe"),
 		pick(&m.DeleteMe, p.DeleteMe, "deleteMe"),
 		pick(&m.ExportData, p.ExportData, "exportData"),
+		pick(&m.JoinWaitlist, p.JoinWaitlist, "joinWaitlist"),
 	}
 }
 
@@ -184,4 +187,5 @@ func Register(api huma.API, h Handlers) {
 	registerTelegram(api, h)
 	registerBilling(api, h)
 	registerAccount(api, h)
+	registerWaitlist(api, h)
 }

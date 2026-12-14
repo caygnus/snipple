@@ -2,6 +2,7 @@
 import "../styles/site.css";
 import Footer from "../components/Footer.astro";
 import Header from "../components/Header.astro";
+import Motion from "../components/Motion.astro";
 import { links } from "../links";
 
 interface Props {
@@ -108,5 +109,6 @@ const fullTitle = title ? `${title} · Snipple` : "Snipple: find what you saved"
         syncMotion();
       }
     </script>
+    <Motion />
   </body>
 </html>
