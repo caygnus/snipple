@@ -8,24 +8,32 @@ Labels: **VERIFIED** (vendor docs), **OBSERVED** (independent source or somethin
 
 PostHog is already the product-analytics, error and feature-flag tool for the app and server (`docs/architecture.md`, "Product analytics, errors and flags"), in the EU cloud region, with session replay off in the app because screens show private saved content. For the marketing site it gives, on the free tier: web analytics with a built-in **AI channel**, heatmaps and scroll maps (free to ingest), funnels into the app, web vitals, and a Search Console source. It beats the alternatives for us: Cloudflare Web Analytics has no UTMs, custom events or heatmaps (and injects a beacon, so it is not zero-script); Microsoft Clarity gives free heatmaps but uses cookies and needs consent in the EEA, UK and Switzerland; Plausible CE has no heatmaps or funnels; Umami's free cloud caps at 100,000 events; Matomo's heatmaps are a paid add-on. VERIFIED on each vendor's page (sources in the evidence file).
 
-**The decision (D-2 in [the roadmap](06-implementation-roadmap.md)): the marketing site currently ships no cookies and no third-party scripts, and the site README says so.** Adding PostHog changes that. Options:
+**The decision (D-2, answered 2026-12-14): full PostHog with cookies on the marketing site, behind consent.** The site README used to promise no cookies and no third-party scripts; that stance is retired (the README is updated in the code PR). The options that were weighed:
 
 | Option | What it does | Trade-off |
 | --- | --- | --- |
-| **A. Cookieless (recommended)** | `cookieless_mode: "always"`: nothing stored in the browser; a daily-salted server hash counts visitors | Keeps the "no cookies" stance. Loses accurate multi-day unique visitors, location, bot tagging, session replay, surveys and `identify()`. PostHog's own tutorial says this mode lets you drop the cookie banner; that is **the vendor's position, not legal advice**, and some third-party commentary disputes it, so get counsel before relying on it. VERIFIED [PostHog tutorial](https://posthog.com/tutorials/cookieless-tracking) |
-| B. Banner plus `on_reject` | Full tracking for people who consent; cookieless counting for those who refuse | Keeps person stitching; adds a banner, against today's stance |
-| C. Cloudflare Web Analytics only | Page views and referrers, no script of ours | No UTMs, no events, no funnel, no heatmaps |
+| A. Cookieless | `cookieless_mode: "always"`: nothing stored; a daily-salted server hash counts visitors | Keeps the old stance but loses multi-day unique visitors, replay, surveys and `identify()`. Not chosen. |
+| **B. Cookies behind consent (chosen)** | Nothing loads or is stored until the visitor accepts; after that, normal persistence, so one ID spans visits and `identify()` at signup merges the blog visit into the account | Needs a consent control, a privacy-policy update and counsel's review; those who decline are invisible except through the `?src=&from=` signup link |
+| C. Cloudflare Web Analytics only | Page views and referrers, no script of ours | No UTMs, no events, no funnel, no heatmaps. Not chosen. |
 
-If A is chosen, update the site README ("no cookies, no third-party scripts") and the privacy policy together (the privacy page must already name PostHog for the app). Note that the script is first-party only if events go through our own host; a subdomain pointing at PostHog's managed proxy counts as ours for ad-blocker purposes but is still a processor to list.
+**What a cookie-using setup needs** (also listed in the [README](README.md#what-cookie-analytics-needs)):
+
+1. Consent before any cookie or event, required for visitors in the EEA, UK and Switzerland. A static site cannot see the visitor's country, so show the control to everyone: default off, Accept and Decline equal in weight, and a footer link to change the choice. Use `opt_out_capturing_by_default: true` and `opt_in_capturing()` on accept; keep `cookieless_mode` off.
+2. The privacy policy updated in `apps/web` (`/privacy`; the site links to it at `/app/privacy`): name PostHog (EU cloud) for the marketing site, the storage key, the data collected and not collected, retention and how to withdraw.
+3. The site README's no-cookies sentence replaced by a description of the consent gate.
+4. Counsel reads the wording and the control before launch. PostHog's "cookieless needs no banner" position is the vendor's view and is no longer relied on.
+5. The tag never loads under `/app`; the app has its own init.
+
+Note that the script is first-party only if events go through our own host; a subdomain pointing at PostHog's managed proxy counts as ours for ad-blocker purposes but is still a processor to list.
 
 ## 2. Project settings (once)
 
 1. Use the existing EU project. A separate project for the marketing site is **not** needed, and one project keeps the person graph shared with the app (PostHog's EU cloud hosts in Frankfurt).
-2. Settings, Web analytics: turn on **cookieless tracking** (option A), and add a custom channel rule for any AI referrer missing from the defaults. The built-in AI channel matches referrers `chatgpt.com`, `claude.ai`, `perplexity.ai`, `gemini.google.com` and `utm_source` values `chatgpt`, `claude`, `gemini`, `perplexity`, `copilot`; whether `copilot.microsoft.com` is a default referrer is unverified, so test it. Custom rules take priority over the defaults. VERIFIED [PostHog channel types](https://posthog.com/docs/data/channel-type).
+2. Settings, Web analytics: leave cookieless tracking **off** (option B, owner decision), and add a custom channel rule for any AI referrer missing from the defaults. The built-in AI channel matches referrers `chatgpt.com`, `claude.ai`, `perplexity.ai`, `gemini.google.com` and `utm_source` values `chatgpt`, `claude`, `gemini`, `perplexity`, `copilot`; whether `copilot.microsoft.com` is a default referrer is unverified, so test it. Custom rules take priority over the defaults. VERIFIED [PostHog channel types](https://posthog.com/docs/data/channel-type).
 3. IP handling: EU projects default to IP capture disabled; confirm "Discard IP data" is on. GeoIP runs before the IP is dropped unless disabled.
 4. Billing: add a card (pay-as-you-go) and set every product's billing limit to $0 or a small cap. Pay-as-you-go keeps the same free quotas and, with "Allow all URLs" for heatmaps, unlocks heatmaps on every page and the toolbar view at no cost, because heatmap data is free to ingest. On the free plan without a card, heatmaps cover only 3 chosen URLs and the toolbar view is off. A $0 limit stops ingestion for the rest of the month when the free quota is hit, so a small cap (for example $25) avoids losing month-end data. VERIFIED [PostHog pricing](https://posthog.com/pricing), [heatmaps](https://posthog.com/docs/toolbar/heatmaps).
 5. Heatmaps: enable in project settings; capture URLs accept `*` wildcards (for example `/blog/*`); the scroll map needs `$pageleave` events and the click map needs autocapture. Heatmaps work without session replay. VERIFIED [PostHog heatmaps](https://posthog.com/docs/toolbar/heatmaps).
-6. Keep session replay **off** on the marketing site at first (heatmaps and scroll maps answer most marketing-page questions), and off in the app. If replay is wanted later: URL triggers on `/`, `/pricing`, `/blog/*`, 10 to 20% sampling, minimum duration 5 to 10 seconds, within the 5,000 free recordings a month. Cookieless mode disables replay anyway. VERIFIED [PostHog session replay](https://posthog.com/docs/session-replay/how-to-control-which-sessions-you-record).
+6. Keep session replay **off** on the marketing site at first (heatmaps and scroll maps answer most marketing-page questions), and off in the app. If replay is wanted later: URL triggers on `/`, `/pricing`, `/blog/*`, 10 to 20% sampling, minimum duration 5 to 10 seconds, within the 5,000 free recordings a month. VERIFIED [PostHog session replay](https://posthog.com/docs/session-replay/how-to-control-which-sessions-you-record).
 
 ## 3. The snippet (marketing site only)
 
@@ -40,8 +48,8 @@ requestIdleCallback(() =>
     api_host: "https://<ingest-host>",
     ui_host: "https://eu.posthog.com",
     defaults: "2026-08-30",
-    cookieless_mode: "always",
-    person_profiles: "never",
+    person_profiles: "identified_only",
+    opt_out_capturing_by_default: true,
     capture_pageview: true,
     capture_pageleave: true,
     capture_heatmaps: true,
@@ -65,15 +73,15 @@ Notes: `capture_performance: { web_vitals: true }` and the slim bundle's extensi
 - **Same-origin path through our Worker:** PostHog documents its Cloudflare Worker only for a subdomain. A path such as `/_r/*` would work in principle (HYPOTHESIS), but it must be added to `assets.run_worker_first`, so each proxied request is a billed Worker invocation: roughly 3 to 5 per pageview (HYPOTHESIS), against the Free plan's 100,000 a day, with the app's own Worker traffic on top. Over the limit, requests return 429. Only choose this if the first-party path matters more than the quota.
 - **CSP:** only `/app/*` carries a CSP today (`apps/edge/build.ts`), so the marketing site needs no CSP change. If one is added later it must allow the ingest host in `connect-src`, and the heatmap viewer needs `frame-ancestors` to allow `https://eu.posthog.com`. VERIFIED [PostHog CSP guide](https://posthog.com/docs/advanced/content-security-policy).
 
-## 4. Attribution without cookies: carry the source on the signup link
+## 4. Attribution: carry the source on the signup link, and identify after consent
 
-Cookieless mode cannot reliably link a blog visitor to the account they create later, and PostHog tells you to avoid `identify()` there. VERIFIED [PostHog tutorial](https://posthog.com/tutorials/cookieless-tracking). The workable pattern (SPECULATION, untested):
+Visitors who accept are stitched by the persistent ID and `identify()` at signup. Visitors who decline send nothing, so the signup link still carries the source (SPECULATION, untested):
 
 1. Every call to action to `/app` signup carries `?src=<channel>&from=<pathname>` (for example `from=/blog/find-a-saved-reel`). Compute `<channel>` client-side from the referrer and UTMs.
 2. The app saves `signup_from_path` and `signup_src` once as person properties at signup (`$set_once`), and the **server** sends `signed_up` and `item_saved` (the repo already sends core events server-side, so every client counts the same way).
 3. Report: blog pageview to `cta_clicked` on the site (same-day hash), and signup to first save in the app keyed by `signup_from_path`. Page-level and channel-level attribution without storing anything on the marketing site.
 
-With normal persistence (option B) the anonymous ID is shared across paths on one origin, `identify()` at signup merges it, and first-touch properties (`$initial_referring_domain`, `$initial_utm_*`, `$initial_pathname`) carry over (VERIFIED [PostHog identify](https://posthog.com/docs/product-analytics/identify); the same-origin sharing is standard browser behaviour but untested here).
+With consent the anonymous ID is shared across paths on one origin, `identify()` at signup merges it, and first-touch properties (`$initial_referring_domain`, `$initial_utm_*`, `$initial_pathname`) carry over (VERIFIED [PostHog identify](https://posthog.com/docs/product-analytics/identify); the same-origin sharing is standard browser behaviour but untested here).
 
 ## 5. Events and properties
 
