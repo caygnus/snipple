@@ -8,12 +8,12 @@ claimed while the branch `ticket/<id>` exists on `origin`.
 
 ```sh
 bun tooling/tickets/claim.ts                  # tickets ready now, and the claimed ones
-bun tooling/tickets/claim.ts L1-01            # claim one
-bun tooling/tickets/claim.ts --release L1-01  # give it back
+bun tooling/tickets/claim.ts L1-10            # claim one
+bun tooling/tickets/claim.ts --release L1-10  # give it back
 ```
 
 - **Ready:** the issue is open, no `ticket/<id>` branch exists, and every
-  ticket in the spec's `waits_for` has a closed issue (`A-GATE` is A-14).
+  ticket in the spec's `waits_for` has a closed issue (`A-GATE` stands for the closed contract-freeze ticket).
 - **Claim:** creates `ticket/<id>` at `main` through the GitHub API, which
   refuses (HTTP 422) when the ref already exists, so of two agents racing only
   one wins. It then comments on the issue.

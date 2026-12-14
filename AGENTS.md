@@ -10,7 +10,7 @@ Snipple (a Caygnus product, `github.com/omkar273/snipple`, AGPL-3.0) lets people
 Read these in order before changing anything:
 
 1. `docs/architecture.md` is the source of truth for v1. Its numbered decision log is binding. When a later decision corrects an earlier one, the later one wins.
-2. `docs/tickets/` holds every ticket as a folder with `spec.md` and `plan.md`; its `README.md` is the board. `docs/plans/README.md` maps every feature to a lane and a ticket. It also lists the planning decisions (`D<n>`) and the open questions. Each ticket names its dependencies, the tests to write first, and a "done when" command.
+2. `docs/tickets/` holds every open ticket as a folder with `spec.md` and `plan.md`; its `README.md` is the board. `docs/plans/README.md` maps every feature to a lane and to the tickets still open. It also lists the planning decisions (`D<n>`) and the open questions. Each ticket names its dependencies, the tests to write first, and a "done when" command.
 3. `docs/roadmap.md` gives the build order: Phase A foundation, then parallel lanes, then Phase C integration and ship.
 4. `docs/product.md` explains what we build and why: features, clients, positioning, the name.
 5. `docs/brand/README.md` is the brand book, with colour, voice and design language. Any UI work follows it.
@@ -23,7 +23,7 @@ Links to `claude.ai/artifact/...` pages are views for the owner and may not open
 
 ## Picking up work
 
-Every ticket is a folder in `docs/tickets/` and a GitHub issue titled `<ID>: <title>`; it is done when its issue is closed. Run this loop on your own. Stop and ask the repo owner, the person running your session, only for a product decision the docs don't make: batch the questions, put your recommended answer first, then record the answers in the decision log.
+Every open ticket is a folder in `docs/tickets/` and a GitHub issue titled `<ID>: <title>`; it is done when its issue is closed. Run this loop on your own. Stop and ask the repo owner, the person running your session, only for a product decision the docs don't make: batch the questions, put your recommended answer first, then record the answers in the decision log.
 
 1. **Pick.** `bun tooling/tickets/claim.ts` lists the tickets you can start: issue open, not claimed, and every ticket in its `waits_for` closed. Read its `spec.md`, then its `plan.md`.
 2. **Claim.** `bun tooling/tickets/claim.ts <ID>` creates the branch `ticket/<id>` on GitHub. GitHub refuses a second claim, so if it says the ticket is taken, go back to 1. Never build a ticket you didn't claim. If you stop, free it with `bun tooling/tickets/claim.ts --release <ID>`.

@@ -122,7 +122,7 @@ Pick the line that sounds like you.
 
 - **I want to use it.** [FAQ](docs/faq.md): what Snipple does, what it does with your data, and what it costs. [What we build and why](docs/product.md) is the longer story.
 - **I want to run my own.** [Self-hosting guide](docs/self-host.md): Docker Compose, your own Supabase project and AI key. No quotas.
-- **I want to help build it.** Read in this order: [CONTRIBUTING](CONTRIBUTING.md) (how we work, 2 minutes), the [ticket board](docs/tickets/README.md) (every piece of work, with its spec and "done when" check), then the [architecture](docs/architecture.md), whose numbered decision log says why things are the way they are. Coding agents start at [AGENTS.md](AGENTS.md).
+- **I want to help build it.** Read in this order: [CONTRIBUTING](CONTRIBUTING.md) (how we work, 2 minutes), the [ticket board](docs/tickets/README.md) (every open piece of work, with its spec and "done when" check), then the [architecture](docs/architecture.md), whose numbered decision log says why things are the way they are. Coding agents start at [AGENTS.md](AGENTS.md).
 - **I run the hosted service.** [Operator guide](deploy/README.md): how it deploys, who approves production, how to roll back, where secrets live.
 - **I design or write for it.** [Brand book](docs/brand/README.md): voice, colour, type and every component.
 - **I want proof it works.** [Search benchmark](bench/README.md) and its [protocol](bench/PROTOCOL.md); the [research](docs/research/) behind each decision.

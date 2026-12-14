@@ -5,7 +5,7 @@ By taking part you agree to the [code of conduct](CODE_OF_CONDUCT.md).
 | Where | Best for |
 |---|---|
 | [Issues](https://github.com/omkar273/snipple/issues) | Bugs, ideas, and telling us which app you save from most |
-| [docs/tickets/](docs/tickets/README.md) | The board: every piece of work, what it waits for, and when it's done |
+| [docs/tickets/](docs/tickets/README.md) | The board: every open ticket and what it waits for |
 | [docs/brand/](docs/brand/README.md) | Voice, palette, type, logo and components; every screen follows it |
 | [deploy/README.md](deploy/README.md) | How the hosted service is deployed, rolled back and run, and how to self-host |
 
@@ -22,7 +22,7 @@ docs/product.md        what we build and why
 docs/architecture.md   the source of truth, with a numbered decision log
 docs/roadmap.md        the build order
 docs/plans/            lane overviews the tickets link to
-docs/tickets/          one folder per ticket: spec.md, plan.md
+docs/tickets/          one folder per open ticket: spec.md, plan.md
 docs/brand/            the brand book
 docs/research/         the evidence behind the decisions
 savebench/             the research prototype (Python Telegram bot), see its README

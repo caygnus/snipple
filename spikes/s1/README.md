@@ -1,4 +1,4 @@
-Throwaway S1 spike (A-12); deleted in C-02. Results go in `docs/research/s1-results.md`.
+Throwaway S1 spike; deleted in C-02. Results go in `docs/research/s1-results.md`.
 
 Env: `AI_GATEWAY_API_KEY`; for `serve`: `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `PUBLIC_URL`.
 

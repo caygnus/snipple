@@ -25,6 +25,6 @@ Copy and design follow `docs/brand/` (voice, colour, type).
 
 ## Deploy
 
-This package has no deploy workflow. It builds with `base: "/"` into `dist`; L4B-17's `apps/edge` build copies `dist` into the one Cloudflare deployment, with the web app under `/app` (architecture decision 63). `/privacy` and `/delete-account` stay in the web app; the site only links to them.
+This package has no deploy workflow. It builds with `base: "/"` into `dist`; the `apps/edge` build copies `dist` into the one Cloudflare deployment, with the web app under `/app` (architecture decision 63). `/privacy` and `/delete-account` stay in the web app; the site only links to them.
 
 Pages are written as `name.html` files; the host must serve `/docs` for `docs.html` (`bunx serve` and Cloudflare static assets both do).
