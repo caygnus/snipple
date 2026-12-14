@@ -3747,13 +3747,13 @@ html[data-js] .motion-toggle {
   cursor: text;
 }
 
-.cur-hover .cur-ring {
+.cur-ring.cur-hover {
   scale: 1.7;
   background-color: #fff;
   border-color: transparent;
 }
 
-.cur-hover .cur-dot {
+.cur-dot.cur-hover {
   scale: 0;
 }
 
@@ -3761,12 +3761,12 @@ html[data-js] .motion-toggle {
   scale: 0.8;
 }
 
-.cur-hover.cur-press .cur-ring {
+.cur-press .cur-ring.cur-hover {
   scale: 1.4;
 }
 
-.cur-text .cur-dot,
-.cur-text .cur-ring,
+.cur-dot.cur-text,
+.cur-ring.cur-text,
 .cur-away .cur-dot,
 .cur-away .cur-ring {
   opacity: 0;
