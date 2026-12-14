@@ -3,7 +3,6 @@ package config
 import (
 	"errors"
 	"fmt"
-	"strings"
 )
 
 const (
@@ -36,7 +35,7 @@ func (c *Configuration) Check(mode string) error {
 	var errs []error
 
 	for _, key := range keys {
-		if strings.TrimSpace(c.v.GetString(key)) == "" {
+		if isUnset(c.v.GetString(key)) {
 			errs = append(errs, fmt.Errorf("%w: %s", ErrMissingEnv, c.envs[key]))
 		}
 	}
