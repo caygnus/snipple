@@ -9,6 +9,7 @@ import androidx.datastore.preferences.preferencesDataStore
 import com.caygnus.snipple.api.ApiClient
 import com.caygnus.snipple.ask.AskApi
 import com.caygnus.snipple.auth.AuthRepository
+import com.caygnus.snipple.cleanup.CleanupOffer
 import com.caygnus.snipple.collection.CollectionsApi
 import com.caygnus.snipple.find.RecentFinds
 import com.caygnus.snipple.item.ItemsApi
@@ -67,6 +68,8 @@ class AppServices(private val context: Context) {
     }
 
     val items: ItemsApi by lazy { ItemsApi(api) }
+
+    val cleanupOffer: CleanupOffer by lazy { CleanupOffer(items, preferences) }
 
     val collections: CollectionsApi by lazy { CollectionsApi(api) }
 

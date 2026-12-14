@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.caygnus.snipple.R
 import com.caygnus.snipple.ask.AskViewModel
+import com.caygnus.snipple.cleanup.CleanupOfferViewModel
 import com.caygnus.snipple.collection.CollectionsViewModel
 import com.caygnus.snipple.find.FindViewModel
 import com.caygnus.snipple.find.ui.FindScreen
@@ -53,18 +54,21 @@ fun HomeScreen(
     ask: AskViewModel,
     library: LibraryViewModel,
     folders: CollectionsViewModel,
+    cleanupOffer: CleanupOfferViewModel,
     platforms: StateFlow<List<PlatformInfo>>,
     onOpen: (String) -> Unit,
     onFolders: () -> Unit,
+    onCleanup: () -> Unit,
     onUpgrade: () -> Unit,
 ) {
     var selected by rememberSaveable(tab) { mutableStateOf(tab) }
     val platformList by platforms.collectAsStateWithLifecycle()
+    val offerCleanup by cleanupOffer.show.collectAsStateWithLifecycle()
     Column(Modifier.fillMaxSize()) {
         Box(Modifier.weight(1f).fillMaxWidth().consumeWindowInsets(WindowInsets.navigationBars)) {
             when (selected) {
-                HomeTab.FIND -> FindScreen(find, ask, platformList, onOpen, onUpgrade)
-                HomeTab.LIBRARY -> LibraryScreen(library, platformList, folders, onOpen, onFolders)
+                HomeTab.FIND -> FindScreen(find, ask, platformList, onOpen, onUpgrade, offerCleanup, onCleanup, cleanupOffer::dismiss)
+                HomeTab.LIBRARY -> LibraryScreen(library, platformList, folders, onOpen, onFolders, onCleanup)
                 HomeTab.YOU -> Box(Modifier.fillMaxSize())
             }
         }

@@ -34,6 +34,10 @@ import com.caygnus.snipple.auth.WelcomeRoute
 import com.caygnus.snipple.auth.ui.ServerScreen
 import com.caygnus.snipple.auth.ui.SignInScreen
 import com.caygnus.snipple.auth.ui.WelcomeScreen
+import com.caygnus.snipple.cleanup.CleanupOfferViewModel
+import com.caygnus.snipple.cleanup.CleanupRoute
+import com.caygnus.snipple.cleanup.CleanupViewModel
+import com.caygnus.snipple.cleanup.ui.CleanupScreen
 import com.caygnus.snipple.collection.CollectionRoute
 import com.caygnus.snipple.collection.CollectionsRoute
 import com.caygnus.snipple.collection.CollectionsViewModel
@@ -108,10 +112,12 @@ private fun SnippleNavHost(auth: AuthViewModel, services: AppServices) {
             val ask = viewModel { AskViewModel(services.ask, services.connection.config) }
             val library = viewModel { LibraryViewModel(services.items) }
             val folders = viewModel { CollectionsViewModel(services.collections) }
+            val cleanupOffer = viewModel { CleanupOfferViewModel(services.cleanupOffer) }
             HomeScreen(
-                entry.toRoute<HomeRoute>().tab, find, ask, library, folders, services.platforms.platforms,
+                entry.toRoute<HomeRoute>().tab, find, ask, library, folders, cleanupOffer, services.platforms.platforms,
                 onOpen = { navController.navigate(ItemRoute(it)) },
                 onFolders = { navController.navigate(CollectionsRoute) },
+                onCleanup = { navController.navigate(CleanupRoute) },
                 onUpgrade = { navController.navigate(HomeRoute(tab = HomeTab.YOU)) },
             )
         }
@@ -120,6 +126,12 @@ private fun SnippleNavHost(auth: AuthViewModel, services: AppServices) {
             val platforms by services.platforms.platforms.collectAsStateWithLifecycle()
             val folders = viewModel { CollectionsViewModel(services.collections) }
             ItemScreen(item, folders, platforms, onBack = navController::popBackStack, onOpen = { navController.navigate(ItemRoute(it)) })
+        }
+        composable<CleanupRoute> {
+            val cleanup = viewModel { CleanupViewModel(services.items, services.collections, services.resurface, services.preferences) }
+            val folders = viewModel { CollectionsViewModel(services.collections) }
+            val platforms by services.platforms.platforms.collectAsStateWithLifecycle()
+            CleanupScreen(cleanup, folders, platforms, onBack = navController::popBackStack)
         }
         composable<CollectionsRoute> {
             val folders = viewModel { CollectionsViewModel(services.collections) }
@@ -170,7 +182,7 @@ private fun SnippleNavHost(auth: AuthViewModel, services: AppServices) {
 
 private fun NavHostController.reachSession(signedIn: Boolean) {
     val onHome = currentDestination?.run {
-        hasRoute<HomeRoute>() || hasRoute<ItemRoute>() || hasRoute<CollectionsRoute>() || hasRoute<CollectionRoute>() || hasRoute<OutcomeRoute>() ||
+        hasRoute<HomeRoute>() || hasRoute<ItemRoute>() || hasRoute<CleanupRoute>() || hasRoute<CollectionsRoute>() || hasRoute<CollectionRoute>() || hasRoute<OutcomeRoute>() ||
             hasRoute<RemindersRoute>() || hasRoute<DigestRoute>()
     } == true
     when {
