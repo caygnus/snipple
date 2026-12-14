@@ -20,12 +20,23 @@ import (
 
 var errCustomerMismatch = errors.New("subscription belongs to another customer")
 
+func isStaleSubscription(u dbgen.GetBillingUserForUpdateRow, sub payments.Subscription) bool {
+	return u.DodoSubscriptionID.Valid && u.DodoSubscriptionID.String != sub.ID &&
+		u.SubscriptionStatus.String == statusActive && sub.Status != payments.StatusActive
+}
+
 func (s *Service) applySubscription(ctx context.Context, tx pgx.Tx, rc *river.Client[pgx.Tx], userID uuid.UUID, u dbgen.GetBillingUserForUpdateRow, sub payments.Subscription) (*[2]string, error) {
 	if u.DodoCustomerID.Valid && u.DodoCustomerID.String != sub.CustomerID {
 		s.log.Error("billing_customer_mismatch", zap.String("user_id", userID.String()), zap.String("subscription_id", sub.ID))
 		s.an.CaptureError(ctx, errCustomerMismatch, map[string]string{"op": "apply_subscription", "subscription_id": sub.ID})
 
 		return nil, nil //nolint:nilnil // a mismatched subscription is skipped, not an error
+	}
+
+	if isStaleSubscription(u, sub) {
+		s.log.Info("billing_stale_subscription_ignored", zap.String("user_id", userID.String()), zap.String("subscription_id", sub.ID))
+
+		return nil, nil //nolint:nilnil // a lapsed older subscription must not downgrade the active one
 	}
 
 	var stored *time.Time
