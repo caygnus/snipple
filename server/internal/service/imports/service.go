@@ -104,7 +104,7 @@ func (s *Service) Create(ctx context.Context, userID uuid.UUID, file Upload, siz
 		return domain.Import{}, err
 	}
 
-	s.an.Track(ctx, userID, "import_started", map[string]any{"platform": slug, "format": format})
+	s.an.Track(ctx, userID, "import_started", map[string]any{keyPlatform: slug, "format": format})
 
 	return s.Get(ctx, userID, id)
 }

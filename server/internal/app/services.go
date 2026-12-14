@@ -140,11 +140,11 @@ func provideRoutes(cfg *config.Configuration, gw *mcpgw.Gateway, pool *pgxpool.P
 	}
 }
 
-func provideWorkers(p service.Params, n *tgnotify.Sender, reg *sources.Registry, aiClient ports.AI, q *quota.Service, store *media.Store, bill *billing.Service, reminders *resurfacesvc.SendReminderWorker) []WorkerReg {
+func provideWorkers(p service.Params, n *tgnotify.Sender, reg *sources.Registry, aiClient ports.AI, q *quota.Service, store *media.Store, bill *billing.Service, reminders *resurfacesvc.SendReminderWorker, imports *importssvc.Service) []WorkerReg {
 	return []WorkerReg{
 		ops.Register(p, n), items.RegisterDeepen(p.Pool, reg), pipeline.Register(p, aiClient, q, store, reg),
 		pipeline.RegisterReembed(p.Pool, aiClient, p.Config.AI.Models.Embed), billing.RegisterRequeue(bill), billing.RegisterMonthlyReset(bill),
-		resurfacesvc.RegisterReminder(reminders),
+		resurfacesvc.RegisterReminder(reminders), importssvc.RegisterFile(imports),
 	}
 }
 
