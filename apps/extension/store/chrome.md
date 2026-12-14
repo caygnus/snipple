@@ -82,7 +82,7 @@ and not read by people except to fix a problem the user reported.
 
 Certify all three limited-use statements.
 
-Privacy policy URL: `https://<web-host>/app/privacy` (L4B-10's page; the owner
+Privacy policy URL: `https://<web-host>/app/privacy` (the web app's page; the owner
 fills the host at C-08a).
 
 What is sent, in full: [privacy.md](privacy.md).
