@@ -616,56 +616,64 @@ html[data-js] .theme-toggle .tt-thumb {
   border-radius: 12px;
 }
 
-/* thumbnails: stock photos from Unsplash (free licence), with the tone colour behind while they load */
+/* thumbnails: stock photos from Unsplash (free licence), with the tone colour behind them from the first frame.
+   --s is the 36x48 row image, --l the hero card image (only t1, t4, t7 are used there). Hero ones load with the page;
+   the rest get .seen from Thumbs.astro as they near the viewport, and load at once without JS. */
 .t1 {
-  background:
-    url("../assets/thumbs/noodles.webp") center / cover no-repeat,
-    var(--t1);
+  --tone: var(--t1);
+  --s: url("../assets/thumbs/noodles.s.webp");
+  --l: url("../assets/thumbs/noodles.l.webp");
 }
 .t2 {
-  background:
-    url("../assets/thumbs/finance.webp") center / cover no-repeat,
-    var(--t2);
+  --tone: var(--t2);
+  --s: url("../assets/thumbs/finance.s.webp");
 }
 .t3 {
-  background:
-    url("../assets/thumbs/tomato.webp") center / cover no-repeat,
-    var(--t3);
+  --tone: var(--t3);
+  --s: url("../assets/thumbs/tomato.s.webp");
 }
 .t4 {
-  background:
-    url("../assets/thumbs/pastaplace.webp") center / cover no-repeat,
-    var(--t4);
+  --tone: var(--t4);
+  --s: url("../assets/thumbs/pastaplace.s.webp");
+  --l: url("../assets/thumbs/pastaplace.l.webp");
 }
 .t5 {
-  background:
-    url("../assets/thumbs/cafe.webp") center / cover no-repeat,
-    var(--t5);
-}
-.t6 {
-  background:
-    url("../assets/thumbs/bakery.webp") center / cover no-repeat,
-    var(--t6);
+  --tone: var(--t5);
+  --s: url("../assets/thumbs/cafe.s.webp");
 }
 .t7 {
-  background:
-    url("../assets/thumbs/stretch.webp") center / cover no-repeat,
-    var(--t3);
+  --tone: var(--t3);
+  --s: url("../assets/thumbs/stretch.s.webp");
+  --l: url("../assets/thumbs/stretch.l.webp");
 }
 .t8 {
-  background:
-    url("../assets/thumbs/stocks.webp") center / cover no-repeat,
-    var(--t2);
+  --tone: var(--t2);
+  --s: url("../assets/thumbs/stocks.s.webp");
 }
 .t9 {
-  background:
-    url("../assets/thumbs/cacio.webp") center / cover no-repeat,
-    var(--t4);
+  --tone: var(--t4);
+  --s: url("../assets/thumbs/cacio.s.webp");
 }
 .t10 {
-  background:
-    url("../assets/thumbs/bakery.webp") center / cover no-repeat,
-    var(--t1);
+  --tone: var(--t1);
+  --s: url("../assets/thumbs/bakery.s.webp");
+}
+
+.thumb,
+.thumb-lg {
+  background: var(--tone) center / cover no-repeat;
+}
+.thumb {
+  --img: var(--s);
+}
+.thumb-lg {
+  --img: var(--l);
+}
+.hero :is(.thumb, .thumb-lg),
+html:not([data-js]) :is(.thumb, .thumb-lg),
+.thumb.seen,
+.thumb-lg.seen {
+  background-image: var(--img);
 }
 
 .mk {
