@@ -118,7 +118,7 @@ Anything else a workflow reads from `secrets.` is a bug: move the value into Inf
 ## CI audit (2026-12-14)
 
 - `ci.yml`, `security.yml`, `api-breaking.yml`, `pr-rules.yml` read no secret at all. `pr-title.yml` reads `github.token`, which is `GITHUB_TOKEN`.
-- `web.yml` reads `secrets.CLOUDFLARE_API_TOKEN` and `secrets.CLOUDFLARE_ACCOUNT_ID` and several `vars.*`; PR "ci: read the web deploy secrets from infisical" moves them to `/web` over OIDC. Until it merges the lint guardrail cannot be on.
+- `web.yml` reads its Cloudflare values and hosts from `/web` over OIDC (decision 65), so the lint guardrail is on: only `GITHUB_TOKEN` may appear as `secrets.<name>`.
 - No script under `tooling/`, `deploy/` or `.github/actions` reads a token or key from the environment; `tooling/tickets/claim.ts` uses the developer's `gh` login.
 - The ticket specs still described GitHub-held credentials in two places, now corrected: L4A-15 (stored `INFISICAL_CLIENT_ID` and `INFISICAL_CLIENT_SECRET`, six `ANDROID_*` GitHub secrets) and C-04a (SSH deploy key as an environment secret). The deploy workflow (C-04a, C-04d) and the rollback workflow do not exist yet.
 
