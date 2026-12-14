@@ -12,11 +12,13 @@ import (
 )
 
 type Querier interface {
+	AppendNote(ctx context.Context, arg AppendNoteParams) error
 	ChatForUser(ctx context.Context, id uuid.UUID) (pgtype.Int8, error)
 	ClearChat(ctx context.Context, id uuid.UUID) error
 	DeleteMyLinkCodes(ctx context.Context, userID uuid.UUID) error
 	InsertLinkCode(ctx context.Context, arg InsertLinkCodeParams) error
 	ItemForReply(ctx context.Context, id string) (ItemForReplyRow, error)
+	LastItem(ctx context.Context) (LastItemRow, error)
 	RedeemLinkCode(ctx context.Context, arg RedeemLinkCodeParams) (uuid.UUID, error)
 	UserForChat(ctx context.Context, chatID int64) (uuid.UUID, error)
 }
