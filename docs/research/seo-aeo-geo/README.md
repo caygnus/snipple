@@ -37,7 +37,7 @@ Labels used throughout: **VERIFIED** (the operator's own docs), **OBSERVED** (an
 | [07-experiment-backlog.md](07-experiment-backlog.md) | 16 experiments with hypothesis, steps, success metric and validation |
 | [08-measurement-dashboard-spec.md](08-measurement-dashboard-spec.md) | What is measurable and what is a proxy; the per-article score; the dashboard; prompt-panel design |
 | [09-analytics-and-free-tracking-setup.md](09-analytics-and-free-tracking-setup.md) | PostHog setup for analytics, heatmaps and attribution, and the free pipeline for crawlers, Search Console, citations and mentions |
-| [evidence/](evidence/) | The raw research notes with the full source registers, one per track (a engines, b crawlers, c machine-readable formats, d content and policy, e tools and measurement, f PostHog, g free tracking) |
+| [evidence/](evidence/) | The raw research notes with the full source registers, one per track (a engines, b crawlers, c machine-readable formats, d content and policy, e tools and measurement, f PostHog, g free tracking, h OpenSEO) |
 
 ## Last verified, by claim group
 
@@ -52,7 +52,7 @@ Everything below was checked on **2026-12-14** (the date of this research). A "l
 | `llms.txt`, Markdown twins, JSON-LD and AI citation | 2026-12-14 | No controlled before-and-after test of `.md` or `llms.txt` exists; schema evidence is one matched-control study and one live test |
 | GEO research and citation studies | 2026-12-14 | Mostly vendor studies; correlational; samples and months differ |
 | Google spam, scaled-content and helpful-content policy; update timeline; case studies | 2026-12-14 | The raters' guidelines PDF could not be opened (press quotes); a December 2026 core update was pre-announced and unconfirmed |
-| Tool prices | 2026-12-14 | Screaming Frog, Sitebulb, Mangools, Ubersuggest from third-party listings; Cloudflare paid-plan prices not checked |
+| Tool prices | 2026-12-14 | OpenSEO read from its repo, not run; Screaming Frog, Sitebulb, Mangools, Ubersuggest from third-party listings; Cloudflare paid-plan prices not checked |
 | AI visibility tracker reliability; AI referral traffic; click effects | 2026-12-14 | SparkToro, Adobe and Seer reports read through coverage |
 | PostHog pricing, heatmaps, cookieless mode, AI channel | 2026-12-14 | Full AI domain list, heatmap retention and Lighthouse impact unverified; "no banner" is the vendor's view, not legal advice |
 | Free tracking methods, quotas, open-source trackers | 2026-12-14 | Several GitHub archivers have 0 stars; Logpush on Free may need a card; YouTube API quotas not checked |
