@@ -154,3 +154,44 @@ func (s *Service) UnregisterDevice(ctx context.Context, userID uuid.UUID, token 
 		return repo.ArchiveDevice(ctx, tx, token)
 	})
 }
+
+func (s *Service) GetLatestDigest(ctx context.Context, userID uuid.UUID) (domain.Digest, error) {
+	var d domain.Digest
+
+	err := db.WithUser(ctx, s.pool, userID, func(tx pgx.Tx) error {
+		var err error
+
+		if d, err = repo.LatestDigest(ctx, tx); err != nil {
+			return err //nolint:wrapcheck // repository errors are already classified
+		}
+
+		d.Cards, err = itemsvc.Cards(ctx, tx, d.ItemIDs)
+
+		return err //nolint:wrapcheck // service errors are already classified
+	})
+
+	return d, err
+}
+
+func (s *Service) MarkDigestOpened(ctx context.Context, userID uuid.UUID, id string) error {
+	var (
+		first  bool
+		sentAt time.Time
+	)
+
+	err := db.WithUser(ctx, s.pool, userID, func(tx pgx.Tx) error {
+		var err error
+
+		first, sentAt, err = repo.MarkDigestOpened(ctx, tx, id)
+
+		return err //nolint:wrapcheck // repository errors are already classified
+	})
+	if err != nil || !first {
+		return err
+	}
+
+	s.logger.Info("digest_opened", zap.String("digest_id", id), zap.Int("hours_after_send", int(time.Since(sentAt)/time.Hour)))
+	s.an.Track(ctx, userID, "digest_opened", map[string]any{})
+
+	return nil
+}

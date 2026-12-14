@@ -2,6 +2,7 @@ package fetcher
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 
 	"github.com/google/uuid"
@@ -12,6 +13,7 @@ import (
 
 	domain "github.com/omkar273/snipple/server/internal/domain/fetcher"
 	"github.com/omkar273/snipple/server/internal/repository/postgres/fetcher/dbgen"
+	"github.com/omkar273/snipple/server/pkg/sources"
 )
 
 const uniqueViolation = "23505"
@@ -23,8 +25,13 @@ func LoadItems(ctx context.Context, tx pgx.Tx, userID uuid.UUID, ids []string) (
 	}
 
 	return lo.Map(rows, func(r dbgen.LoadFetchItemsRow, _ int) domain.Item {
+		var hints []sources.CaptionTrack
+
+		_ = json.Unmarshal(r.CaptionHints, &hints)
+
 		return domain.Item{
-			ID: r.ID, URL: r.Url, CanonicalURL: r.CanonicalUrl, Platform: r.Platform, ExternalID: r.ExternalID.String,
+			CaptionHints: hints,
+			ID:           r.ID, URL: r.Url, CanonicalURL: r.CanonicalUrl, Platform: r.Platform, ExternalID: r.ExternalID.String,
 			Source: r.Source, Status: r.Status, Caption: r.Caption.String, PageText: r.PageText.String,
 			Transcript: r.Transcript.String, Processed: r.Processed,
 		}
@@ -42,7 +49,7 @@ func StartAttempt(ctx context.Context, tx pgx.Tx, userID uuid.UUID, id string) (
 
 func SaveFetched(ctx context.Context, tx pgx.Tx, userID uuid.UUID, id string, f domain.Fetched) error {
 	return dbgen.New(tx).SaveFetched(ctx, dbgen.SaveFetchedParams{ //nolint:wrapcheck // the job logger records the failure
-		ID: id, UserID: userID, PageText: f.PageText, TextPartial: f.TextPartial, ThumbnailUrl: f.ThumbnailURL,
+		ID: id, UserID: userID, PageText: f.PageText, Transcript: f.Transcript, Language: f.Language, TextPartial: f.TextPartial, ThumbnailUrl: f.ThumbnailURL,
 		AudioSeconds: lo.Ternary(f.AudioSeconds == nil, pgtype.Int4{}, pgtype.Int4{Int32: int32(lo.FromPtr(f.AudioSeconds)), Valid: true}), //nolint:gosec // capped at 600
 	})
 }
@@ -91,4 +98,8 @@ func MergeDuplicate(ctx context.Context, tx pgx.Tx, userID uuid.UUID, fromID, ca
 	}
 
 	return into.ID, err == nil, err //nolint:wrapcheck // see above
+}
+
+func RequeueForFetcher(ctx context.Context, tx pgx.Tx, userID uuid.UUID, ids []string) error {
+	return dbgen.New(tx).RequeueFetchItems(ctx, dbgen.RequeueFetchItemsParams{Ids: ids, UserID: userID}) //nolint:wrapcheck // the job logger records the failure
 }

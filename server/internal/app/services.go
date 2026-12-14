@@ -16,10 +16,12 @@ import (
 	billingapi "github.com/omkar273/snipple/server/internal/api/v1/billing"
 	collectionsapi "github.com/omkar273/snipple/server/internal/api/v1/collections"
 	exportapi "github.com/omkar273/snipple/server/internal/api/v1/export"
+	importsapi "github.com/omkar273/snipple/server/internal/api/v1/imports"
 	itemsapi "github.com/omkar273/snipple/server/internal/api/v1/items"
 	resurfaceapi "github.com/omkar273/snipple/server/internal/api/v1/resurface"
 	searchapi "github.com/omkar273/snipple/server/internal/api/v1/search"
 	telegramapi "github.com/omkar273/snipple/server/internal/api/v1/telegram"
+	waitlistapi "github.com/omkar273/snipple/server/internal/api/v1/waitlist"
 	"github.com/omkar273/snipple/server/internal/config"
 	domainaccount "github.com/omkar273/snipple/server/internal/domain/account"
 	domaincollections "github.com/omkar273/snipple/server/internal/domain/collections"
@@ -35,6 +37,7 @@ import (
 	"github.com/omkar273/snipple/server/internal/service/billing"
 	collectionssvc "github.com/omkar273/snipple/server/internal/service/collections"
 	exportsvc "github.com/omkar273/snipple/server/internal/service/export"
+	importssvc "github.com/omkar273/snipple/server/internal/service/imports"
 	"github.com/omkar273/snipple/server/internal/service/items"
 	mcptools "github.com/omkar273/snipple/server/internal/service/mcp"
 	"github.com/omkar273/snipple/server/internal/service/ops"
@@ -44,18 +47,22 @@ import (
 	resurfacesvc "github.com/omkar273/snipple/server/internal/service/resurface"
 	"github.com/omkar273/snipple/server/internal/service/search"
 	"github.com/omkar273/snipple/server/internal/service/telegram"
+	"github.com/omkar273/snipple/server/internal/service/waitlist"
 	"github.com/omkar273/snipple/server/pkg/authjwt"
 	"github.com/omkar273/snipple/server/pkg/mcpgw"
 	"github.com/omkar273/snipple/server/pkg/media"
 	tgnotify "github.com/omkar273/snipple/server/pkg/notifications/telegram"
+	"github.com/omkar273/snipple/server/pkg/resend"
 	"github.com/omkar273/snipple/server/pkg/sources"
 )
 
 func ServiceModule() fx.Option { //nolint:ireturn // fx modules are only available as fx.Option
-	return fx.Module("services", ai.Module(), fx.Provide(
+	return fx.Module("services", ai.Module(), resend.Module(), resurfacesvc.Providers(), fx.Provide(
 		service.NewParams,
 
 		func(cfg *config.Configuration) tgnotify.Config { return tgnotify.Config{Token: cfg.Telegram.BotToken} },
+		func(cfg *config.Configuration) resend.Config { return resend.Config{APIKey: cfg.Waitlist.ResendAPIKey} },
+		waitlist.New,
 
 		quota.New,
 		func(q *quota.Service) ports.Quota { return q },
@@ -64,7 +71,7 @@ func ServiceModule() fx.Option { //nolint:ireturn // fx modules are only availab
 		items.NewService,
 		asksvc.New,
 		func(s *items.Saver) ports.ItemSaver { return s },
-		fx.Annotate(telegram.NewSender, fx.As(new(ports.TelegramSender))),
+		fx.Annotate(telegram.NewSender, fx.As(fx.Self()), fx.As(new(ports.TelegramSender))),
 		provideMCPConfig,
 		mcptools.NewTools,
 		billing.NewAccount,
@@ -79,7 +86,9 @@ func ServiceModule() fx.Option { //nolint:ireturn // fx modules are only availab
 		fx.Annotate(postgresexport.New, fx.As(new(domainexport.Repository))),
 		exportsvc.New,
 		resurfacesvc.New,
+		importssvc.New,
 		telegram.NewLinker,
+		telegram.NewHandler,
 
 		provideHandlers,
 		provideRoutes,
@@ -92,12 +101,12 @@ func ServiceModule() fx.Option { //nolint:ireturn // fx modules are only availab
 func provideHandlers(
 	searcher ports.Searcher, saver *items.Saver, svc *items.Service, accounts *account.Service, cfg *config.Configuration,
 	asker *asksvc.Service, exporter *exportsvc.Service, folders *collectionssvc.Service, bill *billing.Service, rc *river.Client[pgx.Tx],
-	resurface *resurfacesvc.Service, linker *telegram.Linker,
+	resurface *resurfacesvc.Service, linker *telegram.Linker, joins *waitlist.Service, imports *importssvc.Service,
 ) []api.Handlers {
 	return []api.Handlers{
 		searchapi.Handlers(searcher), itemsapi.Handlers(saver, svc), accountapi.Handlers(accounts, cfg), askapi.Handlers(asker), exportapi.Handlers(exporter),
 		collectionsapi.Handlers(folders), billingapi.Handlers(bill, rc), resurfaceapi.Handlers(resurface),
-		telegramapi.Handlers(linker),
+		telegramapi.Handlers(linker), waitlistapi.Handlers(joins), importsapi.Handlers(imports),
 	}
 }
 
@@ -120,20 +129,22 @@ func provideMCPConfig(cfg *config.Configuration) mcpgw.Config {
 	}
 }
 
-func provideRoutes(cfg *config.Configuration, gw *mcpgw.Gateway, pool *pgxpool.Pool, logger *zap.Logger) []Route {
+func provideRoutes(cfg *config.Configuration, gw *mcpgw.Gateway, pool *pgxpool.Pool, logger *zap.Logger, imports *importssvc.Service) []Route {
 	return []Route{
 		{Pattern: "GET /.well-known/assetlinks.json", Handler: account.AssetLinks(cfg)},
 		{Pattern: "/mcp", Handler: gw.Handler()},
 		{Pattern: "GET /.well-known/oauth-protected-resource", Handler: gw.MetadataHandler()},
 		{Pattern: "GET /.well-known/oauth-protected-resource/mcp", Handler: gw.MetadataHandler()},
 		{Pattern: "GET /c/{slug}", Handler: public.NewHandler(pool, logger)},
+		{Pattern: "GET /platform-icons/{slug}", Handler: imports.IconHandler()},
 	}
 }
 
-func provideWorkers(p service.Params, n *tgnotify.Sender, reg *sources.Registry, aiClient ports.AI, q *quota.Service, store *media.Store, bill *billing.Service) []WorkerReg {
+func provideWorkers(p service.Params, n *tgnotify.Sender, reg *sources.Registry, aiClient ports.AI, q *quota.Service, store *media.Store, bill *billing.Service, reminders *resurfacesvc.SendReminderWorker, imports *importssvc.Service, sender *telegram.Sender, searcher ports.Searcher) []WorkerReg {
 	return []WorkerReg{
 		ops.Register(p, n), items.RegisterDeepen(p.Pool, reg), pipeline.Register(p, aiClient, q, store, reg),
 		pipeline.RegisterReembed(p.Pool, aiClient, p.Config.AI.Models.Embed), billing.RegisterRequeue(bill), billing.RegisterMonthlyReset(bill),
+		resurfacesvc.RegisterReminder(reminders), importssvc.RegisterFile(imports), telegram.RegisterReady(p.Pool, sender, searcher, p.Logger),
 	}
 }
 

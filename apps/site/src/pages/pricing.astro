@@ -3,6 +3,7 @@ import Base from "../layouts/Base.astro";
 import Plans from "../components/Plans.astro";
 import SectionHead from "../components/SectionHead.astro";
 import SignOff from "../components/SignOff.astro";
+import Icon from "../components/Icon.astro";
 import { faq } from "../copy";
 import { compare, plans, pricingNote } from "../pricing";
 
@@ -15,29 +16,37 @@ const every = [
   "Export and delete, any time",
 ];
 const nums = [
-  ["A save", "Anything you share to Snipple: a reel, a video, a thread, a post or a page."],
-  ["Listening", "The minutes of video Snipple listens to, so it can find what was said."],
-  ["A question", "Each time you ask your saves something and get an answer back."],
-];
+  ["imp", "A save", "Anything you share to Snipple: a reel, a video, a thread, a post or a page."],
+  ["listen", "Listening", "The minutes of video Snipple listens to, so it can find what was said."],
+  ["ask", "A question", "Each time you ask your saves something and get an answer back."],
+] as const;
 const fair = [
   ["Priced where you live", "Snipple Plus is charged in your local currency, with UPI where it's available."],
   ["Over the limit, nothing is lost", "Your save is still saved. Only the full transcript waits until your plan resets, or you can move to Snipple Plus."],
 ];
 const qs = [
   faq[2],
+  faq[1],
   ["Is self-hosting really free?", "Yes. The code is open source under AGPL-3.0. You bring your own server and your own AI key, and there are no quotas."],
   faq[5],
+  faq[3],
 ];
 ---
 
 <Base title="Pricing" description="Free to start. Snipple Plus gives you more, priced where you live." active="Pricing">
   <section class="page-hero">
+    <span class="eyebrow"><Icon name="ccard" tile={false} />Pricing</span>
     <h1 class="d">Free to start.</h1>
     <p class="lead">{pricingNote}</p>
+    <ul class="hero-pills">
+      <li>Your saves are never lost</li>
+      <li>Export and delete any time</li>
+      <li>Open source</li>
+    </ul>
   </section>
   <section class="in-pad tight"><Plans /></section>
   <section class="in-pad gapt compare">
-    <div class="card cmp">
+    <div class="card cmp rise">
       <h2 class="h3">Side by side</h2>
       <table>
         <thead>
@@ -58,12 +67,12 @@ const qs = [
     </div>
   </section>
   <section class="in-pad gapt">
-    <div class="card incl">
+    <div class="card incl rise">
       <h2 class="h3">Every plan includes</h2>
       <div class="g3 flat">
         {every.map((e) => (
           <div class="chk">
-            <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
+            <span class="chk-i"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg></span>
             <span>{e}</span>
           </div>
         ))}
@@ -73,7 +82,13 @@ const qs = [
   <section class="sec"><div class="in">
     <SectionHead title="What the numbers mean" />
     <div class="g3 wide">
-      {nums.map(([t, b]) => <div class="num rise"><h3>{t}</h3><p>{b}</p></div>)}
+      {nums.map(([icon, t, b]) => (
+        <div class="card num-card rise">
+          <span class="num-i" aria-hidden="true"><Icon name={icon} tile={false} /></span>
+          <h3>{t}</h3>
+          <p>{b}</p>
+        </div>
+      ))}
     </div>
   </div></section>
   <section class="sec"><div class="in">
@@ -81,10 +96,15 @@ const qs = [
       {fair.map(([t, b]) => <div class="card rise fairc"><h2>{t}</h2><p class="lead">{b}</p></div>)}
     </div>
   </div></section>
-  <section class="sec"><div class="in">
+  <section class="sec"><div class="in narrow">
     <SectionHead title="Questions" />
-    <div class="g3 faq3">
-      {qs.map(([q, a]) => <div class="rise"><h3>{q}</h3><p>{a}</p></div>)}
+    <div class="acc">
+      {qs.map(([q, a], i) => (
+        <details class="acc-i rise" open={i === 0}>
+          <summary><span>{q}</span><span class="acc-x" aria-hidden="true"></span></summary>
+          <p>{a}</p>
+        </details>
+      ))}
     </div>
   </div></section>
   <SignOff />

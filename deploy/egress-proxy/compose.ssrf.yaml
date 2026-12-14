@@ -1,0 +1,61 @@
+x-ssrf-host: &ssrf-host
+  image: snipple-ssrf-gate
+  build:
+    context: ..
+    dockerfile: deploy/fetcher.Dockerfile
+    target: ssrf-gate
+  read_only: true
+  volumes:
+    - ssrf-hits:/hits
+
+services:
+  egress-proxy:
+    networks: [ssrf-public, ssrf-private]
+    extra_hosts:
+      - public.test:198.51.100.10
+      - rebind.test:172.30.99.20
+      - meta.test:169.254.169.254
+    command: ["--allow-range=198.51.100.0/24"]
+
+  ssrf-public:
+    <<: *ssrf-host
+    profiles: [ssrf]
+    entrypoint: ["/ssrfhost", "-mode=public"]
+    networks:
+      ssrf-public:
+        ipv4_address: 198.51.100.10
+
+  ssrf-canary:
+    <<: *ssrf-host
+    profiles: [ssrf]
+    entrypoint: ["/ssrfhost", "-mode=canary"]
+    networks:
+      ssrf-private:
+        ipv4_address: 172.30.99.20
+
+  ssrf-gate:
+    <<: *ssrf-host
+    profiles: [ssrf]
+    entrypoint: ["/ssrf.test", "-test.v", "-test.count=1"]
+    network_mode: "service:fetcher"
+    tmpfs:
+      - /tmp:size=64m
+    volumes:
+      - media:/media
+      - ssrf-hits:/hits
+    depends_on: [fetcher, egress-proxy, ssrf-public, ssrf-canary]
+
+networks:
+  ssrf-public:
+    internal: true
+    ipam:
+      config:
+        - subnet: 198.51.100.0/24
+  ssrf-private:
+    internal: true
+    ipam:
+      config:
+        - subnet: 172.30.99.0/24
+
+volumes:
+  ssrf-hits:

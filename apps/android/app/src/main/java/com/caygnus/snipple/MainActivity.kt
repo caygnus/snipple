@@ -37,8 +37,11 @@ import com.caygnus.snipple.auth.ui.WelcomeScreen
 import com.caygnus.snipple.collection.CollectionRoute
 import com.caygnus.snipple.collection.CollectionsRoute
 import com.caygnus.snipple.collection.CollectionsViewModel
+import com.caygnus.snipple.collection.OutcomeRoute
+import com.caygnus.snipple.collection.OutcomeViewModel
 import com.caygnus.snipple.collection.ui.CollectionScreen
 import com.caygnus.snipple.collection.ui.CollectionsScreen
+import com.caygnus.snipple.collection.ui.OutcomeScreen
 import com.caygnus.snipple.find.FindViewModel
 import com.caygnus.snipple.home.HomeRoute
 import com.caygnus.snipple.home.HomeTab
@@ -127,7 +130,25 @@ private fun SnippleNavHost(auth: AuthViewModel, services: AppServices) {
             val folders = viewModel { CollectionsViewModel(services.collections) }
             val items = viewModel { LibraryViewModel(services.items, Filters(collectionId = id)) }
             val platforms by services.platforms.platforms.collectAsStateWithLifecycle()
-            CollectionScreen(id, folders, items, platforms, onBack = navController::popBackStack, onOpen = { navController.navigate(ItemRoute(it)) })
+            CollectionScreen(
+                id, folders, items, platforms,
+                onBack = navController::popBackStack,
+                onOpen = { navController.navigate(ItemRoute(it)) },
+                onOutcome = { navController.navigate(OutcomeRoute(id, it)) },
+            )
+        }
+        composable<OutcomeRoute> { entry ->
+            val route = entry.toRoute<OutcomeRoute>()
+            val outcome = viewModel {
+                OutcomeViewModel(route.collectionId, route.kind, services.collections, services.items, services.connection.config, services.preferences)
+            }
+            val platforms by services.platforms.platforms.collectAsStateWithLifecycle()
+            OutcomeScreen(
+                outcome, route.kind, platforms,
+                onBack = navController::popBackStack,
+                onOpen = { navController.navigate(ItemRoute(it)) },
+                onUpgrade = { navController.navigate(HomeRoute(tab = HomeTab.YOU)) },
+            )
         }
         composable<RemindersRoute> {
             val reminders = viewModel { RemindersViewModel(services.resurface) }
@@ -149,7 +170,7 @@ private fun SnippleNavHost(auth: AuthViewModel, services: AppServices) {
 
 private fun NavHostController.reachSession(signedIn: Boolean) {
     val onHome = currentDestination?.run {
-        hasRoute<HomeRoute>() || hasRoute<ItemRoute>() || hasRoute<CollectionsRoute>() || hasRoute<CollectionRoute>() ||
+        hasRoute<HomeRoute>() || hasRoute<ItemRoute>() || hasRoute<CollectionsRoute>() || hasRoute<CollectionRoute>() || hasRoute<OutcomeRoute>() ||
             hasRoute<RemindersRoute>() || hasRoute<DigestRoute>()
     } == true
     when {

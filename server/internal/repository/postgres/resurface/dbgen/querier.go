@@ -6,14 +6,24 @@ package dbgen
 
 import (
 	"context"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 type Querier interface {
 	ArchiveDevice(ctx context.Context, fcmToken string) error
+	ArchiveDeviceByID(ctx context.Context, id uuid.UUID) error
 	ArchiveReminder(ctx context.Context, id string) (int64, error)
 	ClaimDevice(ctx context.Context, fcmToken string) error
+	DigestCandidates(ctx context.Context, now pgtype.Timestamptz) ([]DigestCandidatesRow, error)
+	GetUnsentReminder(ctx context.Context, id string) (GetUnsentReminderRow, error)
 	InsertReminder(ctx context.Context, arg InsertReminderParams) error
+	LatestDigest(ctx context.Context) (LatestDigestRow, error)
+	ListActiveDevices(ctx context.Context) ([]ListActiveDevicesRow, error)
 	ListReminders(ctx context.Context) ([]ListRemindersRow, error)
+	MarkDigestOpened(ctx context.Context, id string) (MarkDigestOpenedRow, error)
+	MarkReminderSent(ctx context.Context, id string) error
 }
 
 var _ Querier = (*Queries)(nil)

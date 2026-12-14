@@ -8,13 +8,11 @@ import (
 	"github.com/samber/lo"
 )
 
-//nolint:unused // used by the message handler in L3-05a/b
 const helpText = "Forward me a post or send a link and I will save it.\nPlain text adds a note to the last save.\n/find <query> searches your saves.\n/remind <days> reminds you about the last save."
 
-//nolint:unused // used by the message handler in L3-05a/b
 var urlRE = regexp.MustCompile(`https?://\S+`)
 
-//nolint:unused // used by the message handler in L3-05a/b
+//nolint:unused // used by the message handler in L3-05b
 func messageText(m *models.Message) string {
 	text, entities := m.Text, m.Entities
 	if text == "" {
@@ -33,14 +31,13 @@ func messageText(m *models.Message) string {
 	return strings.TrimSpace(strings.Join(parts, " "))
 }
 
-//nolint:unused // used by the message handler in L3-05a/b
 func extractURLs(text string) []string {
 	return lo.Uniq(lo.Map(urlRE.FindAllString(text, -1), func(u string, _ int) string {
 		return strings.TrimRight(u, ".,);]>'\"")
 	}))
 }
 
-//nolint:unused,nonamedreturns // used by the message handler in L3-05a/b; named results tell cmd from arg
+//nolint:nonamedreturns // named results tell cmd from arg
 func parseCommand(text string) (cmd, arg string, ok bool) {
 	if !strings.HasPrefix(text, "/") {
 		return "", "", false

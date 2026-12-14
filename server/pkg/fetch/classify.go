@@ -25,7 +25,7 @@ func classify(exit error, stderr string, t Target) (blocked bool, reason, code s
 		return false, "", ErrPrivate
 	case has("Video unavailable", "has been removed", "HTTP Error 404", "does not exist", "content isn't available"):
 		return false, "", ErrGone
-	case has("Unsupported URL"):
+	case has("Unsupported URL", "No suitable extractor"):
 		return false, "", ErrUnsupported
 	case has("larger than max-filesize"):
 		return false, "", ErrTooLarge

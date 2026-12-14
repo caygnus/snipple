@@ -2,13 +2,16 @@ package resurface
 
 import (
 	"context"
+	"errors"
 	"time"
 
+	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/samber/lo"
 
 	domain "github.com/omkar273/snipple/server/internal/domain/resurface"
+	ierr "github.com/omkar273/snipple/server/internal/errors"
 	"github.com/omkar273/snipple/server/internal/repository/postgres/resurface/dbgen"
 )
 
@@ -48,4 +51,65 @@ func ClaimDevice(ctx context.Context, tx pgx.Tx, token string) error {
 
 func ArchiveDevice(ctx context.Context, tx pgx.Tx, token string) error {
 	return dbgen.New(tx).ArchiveDevice(ctx, token) //nolint:wrapcheck // an unclassified database error is a generic 500
+}
+
+func GetUnsentReminder(ctx context.Context, tx pgx.Tx, id string) (domain.DueReminder, bool, error) {
+	row, err := dbgen.New(tx).GetUnsentReminder(ctx, id)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return domain.DueReminder{}, false, nil
+	}
+
+	if err != nil {
+		return domain.DueReminder{}, false, err //nolint:wrapcheck // an unclassified database error is a generic 500
+	}
+
+	return domain.DueReminder{ItemID: row.ItemID, Title: row.Title.String, URL: row.Url}, true, nil
+}
+
+func MarkReminderSent(ctx context.Context, tx pgx.Tx, id string) error {
+	return dbgen.New(tx).MarkReminderSent(ctx, id) //nolint:wrapcheck // an unclassified database error is a generic 500
+}
+
+func ListActiveDevices(ctx context.Context, tx pgx.Tx) ([]domain.Device, error) {
+	rows, err := dbgen.New(tx).ListActiveDevices(ctx)
+	if err != nil {
+		return nil, err //nolint:wrapcheck // an unclassified database error is a generic 500
+	}
+
+	return lo.Map(rows, func(r dbgen.ListActiveDevicesRow, _ int) domain.Device {
+		return domain.Device{ID: r.ID, Token: r.FcmToken}
+	}), nil
+}
+
+func ArchiveDeviceByID(ctx context.Context, tx pgx.Tx, id uuid.UUID) error {
+	return dbgen.New(tx).ArchiveDeviceByID(ctx, id) //nolint:wrapcheck // an unclassified database error is a generic 500
+}
+
+func DigestCandidates(ctx context.Context, tx pgx.Tx, now time.Time) ([]domain.DigestCandidate, error) {
+	rows, err := dbgen.New(tx).DigestCandidates(ctx, pgtype.Timestamptz{Time: now, Valid: true})
+	if err != nil {
+		return nil, err //nolint:wrapcheck // an unclassified database error is a generic 500
+	}
+
+	return lo.Map(rows, func(r dbgen.DigestCandidatesRow, _ int) domain.DigestCandidate {
+		return domain.DigestCandidate{ID: r.ID, SavedAt: r.SavedAt.Time, Opened: r.Opened, Related: r.Related}
+	}), nil
+}
+
+func LatestDigest(ctx context.Context, tx pgx.Tx) (domain.Digest, error) {
+	r, err := dbgen.New(tx).LatestDigest(ctx)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return domain.Digest{}, ierr.New(ierr.CodeNotFound, "no digest yet")
+	}
+
+	return domain.Digest{ID: r.ID, SentAt: r.SentAt.Time, ItemIDs: r.ItemIds}, err //nolint:wrapcheck // an unclassified database error is a generic 500
+}
+
+func MarkDigestOpened(ctx context.Context, tx pgx.Tx, id string) (bool, time.Time, error) {
+	r, err := dbgen.New(tx).MarkDigestOpened(ctx, id)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return false, time.Time{}, ierr.New(ierr.CodeNotFound, "digest not found")
+	}
+
+	return r.FirstOpen, r.SentAt.Time, err //nolint:wrapcheck // an unclassified database error is a generic 500
 }

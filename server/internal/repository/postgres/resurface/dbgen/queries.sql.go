@@ -8,6 +8,7 @@ package dbgen
 import (
 	"context"
 
+	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
@@ -17,6 +18,15 @@ update app.devices set record_status = 'archived' where fcm_token = $1 and recor
 
 func (q *Queries) ArchiveDevice(ctx context.Context, fcmToken string) error {
 	_, err := q.db.Exec(ctx, archiveDevice, fcmToken)
+	return err
+}
+
+const archiveDeviceByID = `-- name: ArchiveDeviceByID :exec
+update app.devices set record_status = 'archived' where id = $1 and record_status = 'active'
+`
+
+func (q *Queries) ArchiveDeviceByID(ctx context.Context, id uuid.UUID) error {
+	_, err := q.db.Exec(ctx, archiveDeviceByID, id)
 	return err
 }
 
@@ -41,6 +51,71 @@ func (q *Queries) ClaimDevice(ctx context.Context, fcmToken string) error {
 	return err
 }
 
+const digestCandidates = `-- name: DigestCandidates :many
+with recent as (
+  select i.id, e.embedding from app.items i join app.item_embeddings e on e.item_id = i.id
+  where i.record_status = 'active' and i.saved_at > $1::timestamptz - interval '14 days' order by i.saved_at desc limit 20),
+shown as (select unnest(item_ids) as id from app.digest_events where sent_at > $1::timestamptz - interval '56 days')
+select i.id, i.saved_at, (i.opened_at is not null)::bool as opened,
+  coalesce((select max(1 - (e.embedding <=> r.embedding)) from recent r where r.id <> i.id), 0)::float8 as related
+from app.items i left join app.item_embeddings e on e.item_id = i.id
+where i.record_status = 'active' and i.processed_at is not null and i.saved_at <= $1::timestamptz - interval '7 days'
+  and i.id not in (select id from shown)
+order by i.id
+`
+
+type DigestCandidatesRow struct {
+	ID      string             `json:"id"`
+	SavedAt pgtype.Timestamptz `json:"saved_at"`
+	Opened  bool               `json:"opened"`
+	Related float64            `json:"related"`
+}
+
+func (q *Queries) DigestCandidates(ctx context.Context, now pgtype.Timestamptz) ([]DigestCandidatesRow, error) {
+	rows, err := q.db.Query(ctx, digestCandidates, now)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []DigestCandidatesRow{}
+	for rows.Next() {
+		var i DigestCandidatesRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.SavedAt,
+			&i.Opened,
+			&i.Related,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const getUnsentReminder = `-- name: GetUnsentReminder :one
+select r.item_id, i.title, i.url
+from app.reminders r
+join app.items i on i.id = r.item_id and i.user_id = r.user_id
+where r.id = $1 and r.sent_at is null and r.record_status = 'active' and i.record_status = 'active'
+`
+
+type GetUnsentReminderRow struct {
+	ItemID string      `json:"item_id"`
+	Title  pgtype.Text `json:"title"`
+	Url    string      `json:"url"`
+}
+
+func (q *Queries) GetUnsentReminder(ctx context.Context, id string) (GetUnsentReminderRow, error) {
+	row := q.db.QueryRow(ctx, getUnsentReminder, id)
+	var i GetUnsentReminderRow
+	err := row.Scan(&i.ItemID, &i.Title, &i.Url)
+	return i, err
+}
+
 const insertReminder = `-- name: InsertReminder :exec
 insert into app.reminders (id, user_id, item_id, due_at) values ($1, app.current_user_id(), $2, $3)
 `
@@ -54,6 +129,52 @@ type InsertReminderParams struct {
 func (q *Queries) InsertReminder(ctx context.Context, arg InsertReminderParams) error {
 	_, err := q.db.Exec(ctx, insertReminder, arg.ID, arg.ItemID, arg.DueAt)
 	return err
+}
+
+const latestDigest = `-- name: LatestDigest :one
+select id, sent_at, item_ids from app.digest_events order by sent_at desc limit 1
+`
+
+type LatestDigestRow struct {
+	ID      string             `json:"id"`
+	SentAt  pgtype.Timestamptz `json:"sent_at"`
+	ItemIds []string           `json:"item_ids"`
+}
+
+func (q *Queries) LatestDigest(ctx context.Context) (LatestDigestRow, error) {
+	row := q.db.QueryRow(ctx, latestDigest)
+	var i LatestDigestRow
+	err := row.Scan(&i.ID, &i.SentAt, &i.ItemIds)
+	return i, err
+}
+
+const listActiveDevices = `-- name: ListActiveDevices :many
+select id, fcm_token from app.devices where record_status = 'active' order by created_at, id
+`
+
+type ListActiveDevicesRow struct {
+	ID       uuid.UUID `json:"id"`
+	FcmToken string    `json:"fcm_token"`
+}
+
+func (q *Queries) ListActiveDevices(ctx context.Context) ([]ListActiveDevicesRow, error) {
+	rows, err := q.db.Query(ctx, listActiveDevices)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListActiveDevicesRow{}
+	for rows.Next() {
+		var i ListActiveDevicesRow
+		if err := rows.Scan(&i.ID, &i.FcmToken); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const listReminders = `-- name: ListReminders :many
@@ -94,4 +215,32 @@ func (q *Queries) ListReminders(ctx context.Context) ([]ListRemindersRow, error)
 		return nil, err
 	}
 	return items, nil
+}
+
+const markDigestOpened = `-- name: MarkDigestOpened :one
+with prev as (select e.id, e.opened_at from app.digest_events e where e.id = $1 for update)
+update app.digest_events d set opened_at = coalesce(prev.opened_at, now())
+from prev where d.id = prev.id
+returning (prev.opened_at is null)::bool as first_open, d.sent_at
+`
+
+type MarkDigestOpenedRow struct {
+	FirstOpen bool               `json:"first_open"`
+	SentAt    pgtype.Timestamptz `json:"sent_at"`
+}
+
+func (q *Queries) MarkDigestOpened(ctx context.Context, id string) (MarkDigestOpenedRow, error) {
+	row := q.db.QueryRow(ctx, markDigestOpened, id)
+	var i MarkDigestOpenedRow
+	err := row.Scan(&i.FirstOpen, &i.SentAt)
+	return i, err
+}
+
+const markReminderSent = `-- name: MarkReminderSent :exec
+update app.reminders set sent_at = now() where id = $1 and sent_at is null
+`
+
+func (q *Queries) MarkReminderSent(ctx context.Context, id string) error {
+	_, err := q.db.Exec(ctx, markReminderSent, id)
+	return err
 }

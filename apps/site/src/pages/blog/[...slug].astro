@@ -1,17 +1,57 @@
 ---
 import { getCollection, render } from "astro:content";
 import Base from "../../layouts/Base.astro";
+import SignOff from "../../components/SignOff.astro";
 
 export const getStaticPaths = async () => (await getCollection("blog")).map((entry) => ({ params: { slug: entry.id }, props: { entry } }));
 
 const { entry } = Astro.props;
 const { Content } = await render(entry);
+const posts = (await getCollection("blog")).sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf());
+const others = posts.filter((p) => p.id !== entry.id).slice(0, 2);
+const day = (d: Date) => d.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+const minutes = Math.max(1, Math.round((entry.body ?? "").split(/\s+/).length / 220));
 ---
 
-<Base title={entry.data.title} description={entry.data.description} active={Astro.url.pathname.startsWith("/blog") ? "Blog" : "Docs"}>
-  <article class="page prose">
-    <h1>{entry.data.title}</h1>
-    <p class="caption">{entry.data.date.toISOString().slice(0, 10)}</p>
-    <Content />
+<Base title={entry.data.title} description={entry.data.description} active="Blog">
+  <div class="read-bar" aria-hidden="true"></div>
+  <article class="post">
+    <header class="post-head">
+      <a class="doc-back" href="/blog">All posts</a>
+      <h1 class="doc-title">{entry.data.title}</h1>
+      <p class="lead">{entry.data.description}</p>
+      <div class="post-by">
+        <span class="post-av" aria-hidden="true">S</span>
+        <span><b>The Snipple team</b><span class="cap">{day(entry.data.date)} · {minutes} min read</span></span>
+        <button class="btn post-share" type="button" data-copy-link>Copy link</button>
+      </div>
+    </header>
+    <div class="prose post-prose"><Content /></div>
   </article>
+  {
+    others.length > 0 && (
+      <section class="sec s88"><div class="in narrow">
+        <h2 class="h3">Keep reading</h2>
+        <div class="g2 post-more">
+          {others.map((p) => (
+            <a class="card post-card" href={`/blog/${p.id}`}>
+              <span class="cap">{day(p.data.date)}</span>
+              <span class="bt">{p.data.title}</span>
+              <span class="bd">{p.data.description}</span>
+            </a>
+          ))}
+        </div>
+      </div></section>
+    )
+  }
+  <SignOff />
 </Base>
+
+<script>
+  const button = document.querySelector<HTMLButtonElement>("[data-copy-link]");
+  button?.addEventListener("click", async () => {
+    await navigator.clipboard.writeText(location.href);
+    button.textContent = "Link copied";
+    window.setTimeout(() => (button.textContent = "Copy link"), 1600);
+  });
+</script>

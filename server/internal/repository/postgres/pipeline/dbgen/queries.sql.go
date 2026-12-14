@@ -13,6 +13,66 @@ import (
 	pgvector_go "github.com/pgvector/pgvector-go"
 )
 
+const activeFolderNames = `-- name: ActiveFolderNames :many
+select name
+from app.collections
+where user_id = $1::uuid and record_status = 'active'
+order by created_at desc, id desc
+limit 200
+`
+
+func (q *Queries) ActiveFolderNames(ctx context.Context, userID uuid.UUID) ([]string, error) {
+	rows, err := q.db.Query(ctx, activeFolderNames, userID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []string{}
+	for rows.Next() {
+		var name string
+		if err := rows.Scan(&name); err != nil {
+			return nil, err
+		}
+		items = append(items, name)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const autoFileEligible = `-- name: AutoFileEligible :one
+select (u.auto_file and not exists (select 1 from app.collection_items ci where ci.item_id = $1::text))::boolean
+from app.users u
+where u.id = $2::uuid
+`
+
+type AutoFileEligibleParams struct {
+	ItemID string    `json:"item_id"`
+	UserID uuid.UUID `json:"user_id"`
+}
+
+// reads-archived: an item the owner removed from a folder is never auto-filed again
+func (q *Queries) AutoFileEligible(ctx context.Context, arg AutoFileEligibleParams) (bool, error) {
+	row := q.db.QueryRow(ctx, autoFileEligible, arg.ItemID, arg.UserID)
+	var column_1 bool
+	err := row.Scan(&column_1)
+	return column_1, err
+}
+
+const countAutoFolders = `-- name: CountAutoFolders :one
+select count(*)::int
+from app.collections
+where user_id = $1::uuid and origin = 'auto' and record_status = 'active'
+`
+
+func (q *Queries) CountAutoFolders(ctx context.Context, userID uuid.UUID) (int32, error) {
+	row := q.db.QueryRow(ctx, countAutoFolders, userID)
+	var column_1 int32
+	err := row.Scan(&column_1)
+	return column_1, err
+}
+
 const finaliseItem = `-- name: FinaliseItem :exec
 update app.items set
   status = $1,
@@ -40,6 +100,45 @@ func (q *Queries) FinaliseItem(ctx context.Context, arg FinaliseItemParams) erro
 		arg.UserID,
 	)
 	return err
+}
+
+const insertAutoFolder = `-- name: InsertAutoFolder :exec
+insert into app.collections (id, user_id, name, origin)
+values ($1::text, $2::uuid, $3::text, 'auto')
+on conflict (user_id, lower(name)) where record_status = 'active' do nothing
+`
+
+type InsertAutoFolderParams struct {
+	ID     string    `json:"id"`
+	UserID uuid.UUID `json:"user_id"`
+	Name   string    `json:"name"`
+}
+
+func (q *Queries) InsertAutoFolder(ctx context.Context, arg InsertAutoFolderParams) error {
+	_, err := q.db.Exec(ctx, insertAutoFolder, arg.ID, arg.UserID, arg.Name)
+	return err
+}
+
+const linkAutoFolder = `-- name: LinkAutoFolder :execrows
+insert into app.collection_items (collection_id, item_id, user_id, added_by)
+select c.id, $1::text, $2::uuid, 'auto'
+from app.collections c
+where c.user_id = $2::uuid and c.record_status = 'active' and lower(c.name) = lower($3::text)
+on conflict do nothing
+`
+
+type LinkAutoFolderParams struct {
+	ItemID string    `json:"item_id"`
+	UserID uuid.UUID `json:"user_id"`
+	Name   string    `json:"name"`
+}
+
+func (q *Queries) LinkAutoFolder(ctx context.Context, arg LinkAutoFolderParams) (int64, error) {
+	result, err := q.db.Exec(ctx, linkAutoFolder, arg.ItemID, arg.UserID, arg.Name)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }
 
 const loadItem = `-- name: LoadItem :one

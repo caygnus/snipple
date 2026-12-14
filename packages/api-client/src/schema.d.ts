@@ -294,7 +294,7 @@ export interface paths {
         put?: never;
         /**
          * Upload an export
-         * @description Errors: 413, 415 `unsupported_file`, 422 `unrecognised_export`, 429 `too_many_imports`.
+         * @description Errors: 413 `file_too_large`, 415 `unsupported_file`, 422 `unrecognised_export`, 429 `too_many_imports`.
          */
         post: operations["createImport"];
         delete?: never;
@@ -622,6 +622,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/waitlist/ios": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Join the iPhone waitlist
+         * @description Errors: 404 `waitlist_disabled`, 429 `rate_limited`, 502 `upstream_failed`.
+         */
+        post: operations["joinWaitlist"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -935,6 +955,15 @@ export interface components {
             title?: string;
             transcript?: string;
             url: string;
+        };
+        JoinWaitlistInputBody: {
+            /**
+             * Format: email
+             * @description Where to send word when the iPhone app is ready.
+             */
+            email: string;
+            /** @description Leave empty. A filled value marks a bot and is dropped. */
+            website?: string;
         };
         LinkCard: {
             description?: string;
@@ -2967,6 +2996,73 @@ export interface operations {
             };
             /** @description Internal Server Error */
             500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["APIError"];
+                };
+            };
+        };
+    };
+    joinWaitlist: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["JoinWaitlistInputBody"];
+            };
+        };
+        responses: {
+            /** @description Accepted */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["APIError"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["APIError"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["APIError"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["APIError"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
                 headers: {
                     [name: string]: unknown;
                 };

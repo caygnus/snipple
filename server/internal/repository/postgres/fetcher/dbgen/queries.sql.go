@@ -36,7 +36,7 @@ func (q *Queries) EnsureFetchPacing(ctx context.Context, platform string) error 
 }
 
 const loadFetchItems = `-- name: LoadFetchItems :many
-select id, url, canonical_url, platform, external_id, source, status, caption, page_text, transcript, (processed_at is not null)::boolean as processed
+select id, url, canonical_url, platform, external_id, source, status, caption, page_text, transcript, caption_hints, (processed_at is not null)::boolean as processed
 from app.items
 where id = any($1::text[]) and user_id = $2 and record_status = 'active'
 `
@@ -57,6 +57,7 @@ type LoadFetchItemsRow struct {
 	Caption      pgtype.Text `json:"caption"`
 	PageText     pgtype.Text `json:"page_text"`
 	Transcript   pgtype.Text `json:"transcript"`
+	CaptionHints []byte      `json:"caption_hints"`
 	Processed    bool        `json:"processed"`
 }
 
@@ -80,6 +81,7 @@ func (q *Queries) LoadFetchItems(ctx context.Context, arg LoadFetchItemsParams) 
 			&i.Caption,
 			&i.PageText,
 			&i.Transcript,
+			&i.CaptionHints,
 			&i.Processed,
 		); err != nil {
 			return nil, err
@@ -223,6 +225,21 @@ func (q *Queries) RequeueFailedItem(ctx context.Context, arg RequeueFailedItemPa
 	return id, err
 }
 
+const requeueFetchItems = `-- name: RequeueFetchItems :exec
+update app.items set status = 'queued', fetch_attempts = 0, updated_at = now()
+where id = any($1::text[]) and user_id = $2 and status = 'fetching' and record_status = 'active'
+`
+
+type RequeueFetchItemsParams struct {
+	Ids    []string  `json:"ids"`
+	UserID uuid.UUID `json:"user_id"`
+}
+
+func (q *Queries) RequeueFetchItems(ctx context.Context, arg RequeueFetchItemsParams) error {
+	_, err := q.db.Exec(ctx, requeueFetchItems, arg.Ids, arg.UserID)
+	return err
+}
+
 const saveFetchPacing = `-- name: SaveFetchPacing :exec
 update app.fetch_pacing set next_allowed_at = $2, paused_until = $3, backoff_seconds = $4 where platform = $1
 `
@@ -250,8 +267,10 @@ update app.items set
   text_partial = text_partial or ($2::boolean and nullif($1::text, '') is not null),
   thumbnail_url = coalesce(nullif(thumbnail_url, ''), nullif($3::text, '')),
   audio_seconds = coalesce($4::int, audio_seconds),
+  transcript = coalesce(transcript, nullif($5::text, '')),
+  language = coalesce(nullif(language, ''), nullif($6::text, '')),
   updated_at = now()
-where id = $5 and user_id = $6
+where id = $7 and user_id = $8
 `
 
 type SaveFetchedParams struct {
@@ -259,6 +278,8 @@ type SaveFetchedParams struct {
 	TextPartial  bool        `json:"text_partial"`
 	ThumbnailUrl string      `json:"thumbnail_url"`
 	AudioSeconds pgtype.Int4 `json:"audio_seconds"`
+	Transcript   string      `json:"transcript"`
+	Language     string      `json:"language"`
 	ID           string      `json:"id"`
 	UserID       uuid.UUID   `json:"user_id"`
 }
@@ -269,6 +290,8 @@ func (q *Queries) SaveFetched(ctx context.Context, arg SaveFetchedParams) error 
 		arg.TextPartial,
 		arg.ThumbnailUrl,
 		arg.AudioSeconds,
+		arg.Transcript,
+		arg.Language,
 		arg.ID,
 		arg.UserID,
 	)

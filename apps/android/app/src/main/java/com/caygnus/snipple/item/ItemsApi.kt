@@ -156,6 +156,12 @@ data class ItemDetail(
     val depth: Depth,
 ) : Item
 
+fun ItemDetail.toCard() = ItemCard(
+    id = id, url = url, platform = platform, kind = kind, title = title, summary = summary, note = note, author = author,
+    thumbnailUrl = thumbnailUrl, savedAt = savedAt, openedAt = openedAt, sourceGoneAt = sourceGoneAt, tags = tags,
+    sensitive = sensitive, status = status, depth = depth,
+)
+
 @Serializable
 data class CreateItemRequest(
     val url: String,

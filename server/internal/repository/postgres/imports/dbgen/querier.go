@@ -6,10 +6,25 @@ package dbgen
 
 import (
 	"context"
+
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 type Querier interface {
+	ActiveItemIDsByURL(ctx context.Context, urls []string) ([]ActiveItemIDsByURLRow, error)
+	ClearImportUpload(ctx context.Context, id string) error
+	CountActiveImports(ctx context.Context) (int32, error)
+	ImportCounts(ctx context.Context, ids []string) ([]ImportCountsRow, error)
+	ImportFolderIDs(ctx context.Context, names []string) ([]ImportFolderIDsRow, error)
+	InsertImport(ctx context.Context, arg InsertImportParams) error
+	InsertImportFolders(ctx context.Context, arg InsertImportFoldersParams) error
+	InsertImportItems(ctx context.Context, arg InsertImportItemsParams) ([]InsertImportItemsRow, error)
+	LinkImportItems(ctx context.Context, arg LinkImportItemsParams) error
+	ListImports(ctx context.Context, id pgtype.Text) ([]ListImportsRow, error)
+	LoadImportForWork(ctx context.Context, id string) (LoadImportForWorkRow, error)
+	MarkImportRunning(ctx context.Context, arg MarkImportRunningParams) error
 	Ping(ctx context.Context) (int32, error)
+	SetImportStatus(ctx context.Context, arg SetImportStatusParams) error
 }
 
 var _ Querier = (*Queries)(nil)
