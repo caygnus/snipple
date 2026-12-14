@@ -2,7 +2,7 @@
 
 Approved 2026-12-13. Positioning: "Saving is easy. Finding is Snipple." ([strategy.md](strategy.md)). This sits between positioning and the design language: the language has to serve every page listed here.
 
-Sources for what is already planned: `docs/architecture.md`, `docs/plans/lane-4a-android.md` (L4A-03 to L4A-13), `lane-4b-web.md`, `lane-5-extension.md`, `lane-6-find-resurface.md`, `lane-7-billing.md`. Settled there: sign-in is Google or an email magic link (Supabase); sharing uses a translucent `ShareActivity`; import uses official export files; payments go through Dodo's hosted checkout; push has two channels, `digest` and `reminders`; deep links `snipple://item/<id>`, `snipple://digest/<id>`, `snipple://auth`.
+Sources for what is already planned: `docs/architecture.md`, `docs/plans/lane-4a-android.md`, `lane-4b-web.md`, `lane-5-extension.md` and `lane-6-find-resurface.md`. Settled there: sign-in is Google or an email magic link (Supabase); sharing uses a translucent `ShareActivity`; import uses official export files; payments go through Dodo's hosted checkout; push has two channels, `digest` and `reminders`; deep links `snipple://item/<id>`, `snipple://digest/<id>`, `snipple://auth`.
 
 Each review gives the head-of-design view (does it serve the positioning, is it clear, is it distinct) and the user view (Asha, 24, saves recipes, cafés and workouts on Instagram and YouTube, Android, India).
 
@@ -22,7 +22,7 @@ Each review gives the head-of-design view (does it serve the positioning, is it 
 | J10 | **Save and find on desktop** | Extension popup → Save this page; web app → Find, Import | The web app is where export zips are easiest to upload. | "My Instagram file downloaded on my laptop." | Web import upload is first-class; the extension popup shows "Saved" and the last 3 saves. |
 | J11 | **Search from Claude or ChatGPT** | claude.ai → add Snipple connector → consent page (web) → search in chat | A trust moment: the consent page is ours. | "What can Claude see?" | Consent page in plain words: "Claude can search your saves and read them. It can't change or delete anything." |
 | J12 | **Telegram** | You → Connect Telegram → code → bot | Legacy and power use. | — | Lives under You → Connect, with the AI assistants. |
-| J13 | **Leave or take your data** | You → Export (JSON/CSV) → Delete account (also a public `/delete-account` page, a Play requirement) | Required, and a trust signal for an open-source app. | "Can I take my stuff with me?" | Export before delete in the same section; delete cancels the subscription (L7-08) and says so. |
+| J13 | **Leave or take your data** | You → Export (JSON/CSV) → Delete account (also a public `/delete-account` page, a Play requirement) | Required, and a trust signal for an open-source app. | "Can I take my stuff with me?" | Export before delete in the same section; delete cancels the subscription and says so. |
 | J14 | **Arrive on the website** | Ad, video or link → `snipple.caygnus.com` → Get it on Google Play | Missing from the plans: the domain root serves the web app's sign-in, so a curious visitor from a video sees a login wall. | "What is this?" | A one-page landing at the root for signed-out visitors: line, quote card, the three steps, Play badge, "Open source" footer. Signed-in visitors go to Find. |
 
 ## Page map
@@ -90,13 +90,13 @@ Compared with Instagram's Saved, Albo (the leader, 100K+ Play installs), Sparkst
 
 The thread through all of it: every other app makes saving the product and adds organising. Snipple makes **finding** the product: the home screen asks, the result proves, and nothing needs sorting.
 
-## What this changes in the plans
+## What this means for the build
 
-Approved by the owner on 2026-12-13 and sent to the session that owns `docs/plans/` (not edited here):
+Approved by the owner on 2026-12-13:
 
-1. Home is Find, not Library (L4A-06a/b).
-2. Add Welcome, Start and Pin Snipple to Android first run (L4A-03, L4A-04a–c).
-3. Ask becomes a mode of Find, not its own screen (L4A-08).
-4. Import gets a waiting state and a 24-hour local reminder (L4A-12).
-5. Notification permission is asked after the first save, with the reason (L4A-11).
+1. Home is Find, not Library.
+2. Add Welcome, Start and Pin Snipple to Android first run.
+3. Ask becomes a mode of Find, not its own screen.
+4. Import gets a waiting state and a 24-hour local reminder.
+5. Notification permission is asked after the first save, with the reason.
 6. The web root gets a signed-out landing page (Lane 4b).

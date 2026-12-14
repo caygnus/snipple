@@ -1,12 +1,12 @@
 # S2: what each app's share intent delivers (Android)
 
-Ticket L4A-05, issue #118. **Status: provisional.** No phone or emulator was attached when this was written, so nothing below was captured on a device. Every row is "from docs / reports, not captured on device". Public documentation of these payloads barely exists, so many cells say "unverified" and give only the shape that sources imply. The owner confirms the real values with the probe (see "Capture on a phone"), then replaces the cells and the fixture files.
+Spike S2 for the Android share sheet. **Status: provisional.** No phone or emulator was attached when this was written, so nothing below was captured on a device. Every row is "from docs / reports, not captured on device". Public documentation of these payloads barely exists, so many cells say "unverified" and give only the shape that sources imply. The owner confirms the real values with the probe (see "Capture on a phone"), then replaces the cells and the fixture files.
 
 Searched 2026-12-14: Android developer docs, Chromium source, GitHub issues and PRs of apps that receive or rewrite shared links. Nothing was fetched from the apps themselves and no login or cookie was used.
 
 ## What each app sends
 
-All seven are expected to arrive as `ACTION_SEND` with `type = text/plain` (the filter L4A-04a registers). "Confirmed in source" means read in published code or an issue; "unverified" means no source showed it.
+All seven are expected to arrive as `ACTION_SEND` with `type = text/plain` (the filter the share activity registers). "Confirmed in source" means read in published code or an issue; "unverified" means no source showed it.
 
 | App | Version | Action / type | `EXTRA_TEXT` shape (anonymised) | `EXTRA_SUBJECT` | URL host | Tracking params | Post text included? | Evidence |
 |---|---|---|---|---|---|---|---|---|
@@ -29,7 +29,7 @@ Rule from the spec: adopt it only if it holds for both YouTube and Chrome.
 - Chrome: the title is in `EXTRA_SUBJECT`, confirmed in source.
 - YouTube: not confirmed by any source found.
 
-**Provisional: do not adopt.** L4A-04a parses `EXTRA_TEXT` only, as written. Revisit only if the capture shows a title in `EXTRA_SUBJECT` for a YouTube video and a Short as well as for Chrome. If it does, the change is one line in `SharedText` (L4A-04a). Also check whether Reddit, X or LinkedIn put anything other than a title in the subject, since adopting would apply to them too.
+**Provisional: do not adopt.** The share parser reads `EXTRA_TEXT` only. Revisit only if the capture shows a title in `EXTRA_SUBJECT` for a YouTube video and a Short as well as for Chrome. If it does, the change is one line in `SharedText`. Also check whether Reddit, X or LinkedIn put anything other than a title in the subject, since adopting would apply to them too.
 
 ### (b) Hosts no built-in adapter matches (for the Lane 2 owner, not fixed here)
 
@@ -42,14 +42,14 @@ Both go to the Lane 2 owner with the PR.
 
 ## Recommendation (provisional until captured on a device)
 
-**Go on L4A-04a with the parse rule as specified** (first `https?://` match, trailing punctuation stripped, the rest as `text`, `EXTRA_SUBJECT` ignored). Reasons:
+**Keep the parse rule as specified** (first `https?://` match, trailing punctuation stripped, the rest as `text`, `EXTRA_SUBJECT` ignored). Reasons:
 
 - Every source, and the Chromium code, puts the link in `EXTRA_TEXT`, so the parser reads the right field.
 - At least TikTok may wrap the link in text, so the "rest as `text`" half of the rule matters and is already in it.
-- The X app may send `EXTRA_TEXT` as a `CharSequence`. L4A-04a should read it with `getCharSequenceExtra(...)?.toString()`, not `getStringExtra`, or an X share could read as empty. The probe logs it that way.
+- The X app may send `EXTRA_TEXT` as a `CharSequence`. The parser reads it with `getCharSequenceExtra(...)?.toString()`, not `getStringExtra`, or an X share could read as empty. The probe logs it that way.
 - Nothing found argues for the `EXTRA_SUBJECT` change or against the `text/plain`-only filter.
 
-The seven fixture files under `apps/android/app/src/test/resources/share/` hold the shapes in the table, anonymised, not captured strings. L4A-04a's `SharedTextTest.s2Fixtures` passing on them proves the parser handles these shapes, not that the apps send them. Replace each with the captured string.
+The seven fixture files under `apps/android/app/src/test/resources/share/` hold the shapes in the table, anonymised, not captured strings. `SharedTextTest.s2Fixtures` passing on them proves the parser handles these shapes, not that the apps send them. Replace each with the captured string.
 
 ## Capture on a phone
 
@@ -70,6 +70,6 @@ Logging the raw share is a deliberate exception to "logs carry no user content":
    - Chrome: any web page
 5. Note each app's version (Settings, Apps, the app, App info).
 6. Fill in the table above: version, `EXTRA_TEXT` shape with names, ids and tokens replaced by placeholders, `EXTRA_SUBJECT`, host, tracking params, whether the post's text is there. Replace the matching `s2_<app>.json` fixture with the anonymised `extra_text`, the `extra_subject` (or `null`), and the `url` and `text` the parser must return.
-7. Remove "provisional" from the status line and the recommendation. Then close #118 and unblock L4A-04a.
+7. Remove "provisional" from the status line and the recommendation.
 
 Keep post links, usernames and tokens out of the commit: the `igsh`, `si`, `share_id` and `t` values identify the sharer.

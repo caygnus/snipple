@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Throwaway S3 spike (A-13), deleted in C-02. Run inside the yt-dlp container on the internal network.
+# Throwaway S3 spike, deleted in C-02. Run inside the yt-dlp container on the internal network.
 # Input: docs/research/s3-urls.txt, one "<label> <url>" per line, label one of
 # instagram-reel instagram-photo tiktok youtube linkedin x reddit. Lines starting with # are skipped.
 # Output: TSV on stdout and $OUT: label, url, step, exit, seconds, first error line.

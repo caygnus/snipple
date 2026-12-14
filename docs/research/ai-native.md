@@ -59,7 +59,6 @@ From the owner's `~/.claude/CLAUDE.md` and memory (`~/.claude/projects/-Users-om
 - `CONTRIBUTING.md` contradicted `AGENTS.md`: "Write its tests first" and "open your pull request as a draft". Fixed in this PR.
 - The "docs and ticket changes ship in their own PR" rule (PR #200) was lost in a merge, as described in the TL;DR. Restored in this PR.
 - "Merge only after CodeRabbit" (PR #207), "ready for review, not draft", and "no attribution" have no check, and at the start of this audit `main` had no protection (`GET /branches/main/protection` returned 404, and there were no rulesets). The owner added ruleset 29425664 the same day.
-- The issues for A-12 and A-13 stayed open after their PRs (#117, #132) merged, because the PRs didn't carry `Closes #n`. Closed on 2026-12-14 at the owner's request; A-14 (A-GATE) was already closed, so 29 lane tickets are ready.
 - Every agent uses the owner's GitHub account, so assignees, review approvals and "who claimed it" can't tell sessions apart.
 - The repo allows merge commits and squash; history uses merge commits, so every commit on a branch lands in `main` and needs a conventional message, not just the PR title.
 
@@ -191,7 +190,6 @@ Ranked by how much each item cuts wasted or duplicated agent work, per unit of e
 | 8 | Fix `CONTRIBUTING.md` (tests first, drafts) | Prose | Agent | Done (this PR) |
 | 9 | PR template asks for `Closes #<issue>` | Template | Agent | Done |
 | 10 | Repo settings: delete branch on merge (frees claims), auto-merge, the update-branch button. Keep merge commits, since item 4 checks every commit; switch to squash-only only if commit hygiene stops mattering | GitHub | **Owner** | Done |
-| 11 | Close issues whose tickets merged (A-12 #36, A-13 #37); A-14 (A-GATE) was already closed | Issues | Agent, on the owner's request | Done |
 | 12 | Rewrite the 161 issue bodies: drop "Open the PR as a draft"; point at `claim.ts` | `gh issue edit` loop | Agent, with the owner's OK (bulk edit) | Proposed |
 | 13 | CodeRabbit: set `finishing_touches.unit_tests.enabled: false`. Add a `path_instructions` entry for `docs/tickets/**` ("check `waits_for` ids exist"). Curate learnings | `.coderabbit.yaml` (PR #207) | Agent; **owner** curates learnings | Proposed |
 | 14 | Move the board generator into `tooling/tickets/` and check the board in `bun run lint`. The board is hand-edited today, so this first needs the generator to keep the hand-written "Conventions" section | lint | Agent | Proposed |
@@ -207,10 +205,9 @@ Ranked by how much each item cuts wasted or duplicated agent work, per unit of e
    - Both jobs skip bot PRs. A skipped required check counts as passing.
    - CODEOWNERS (PR #204) has no effect unless "require review from code owners" is on, and it should stay off with one maintainer.
 2. Done by the owner on 2026-12-14: the ruleset, delete-branch-on-merge, auto-merge, update-branch, secret scanning push protection, Dependabot security updates and CodeQL.
-3. Done on 2026-12-14: A-12 (#36) and A-13 (#37) closed; A-14 was already closed.
-4. Approve the bulk rewrite of the issue bodies (item 12).
-5. Decide whether CodeRabbit's free review limit is enough for parallel lanes, or whether to pay for a plan; with the ruleset's required `CodeRabbit` status, the limit sets merge throughput.
-6. Optional: install the Claude GitHub App and add `CLAUDE_CODE_OAUTH_TOKEN` (item 16); decide on Copilot's cloud agent (item 17).
+3. Approve the bulk rewrite of the issue bodies (item 12).
+4. Decide whether CodeRabbit's free review limit is enough for parallel lanes, or whether to pay for a plan; with the ruleset's required `CodeRabbit` status, the limit sets merge throughput.
+5. Optional: install the Claude GitHub App and add `CLAUDE_CODE_OAUTH_TOKEN` (item 16); decide on Copilot's cloud agent (item 17).
 
 ## 9. The loop, end to end
 
