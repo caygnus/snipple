@@ -335,6 +335,30 @@ func (q *Queries) MarkImportRunning(ctx context.Context, arg MarkImportRunningPa
 	return err
 }
 
+const pausedFetchKeys = `-- name: PausedFetchKeys :many
+select platform from app.fetch_pacing where paused_until > now()
+`
+
+func (q *Queries) PausedFetchKeys(ctx context.Context) ([]string, error) {
+	rows, err := q.db.Query(ctx, pausedFetchKeys)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []string{}
+	for rows.Next() {
+		var platform string
+		if err := rows.Scan(&platform); err != nil {
+			return nil, err
+		}
+		items = append(items, platform)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const ping = `-- name: Ping :one
 select 1
 `

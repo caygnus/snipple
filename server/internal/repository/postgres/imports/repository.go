@@ -141,3 +141,42 @@ func ClearUpload(ctx context.Context, tx pgx.Tx, id string) error {
 }
 
 func text(s string) pgtype.Text { return pgtype.Text{String: s, Valid: s != ""} }
+
+const (
+	nextItemsSQL = "select item_id, user_id, platform from app.next_import_items($1, $2, $3, $4, $5)"
+	finishSQL    = "select import_id, user_id, platform, item_count, failed_count from app.finish_imports()"
+)
+
+func NextItems(ctx context.Context, tx pgx.Tx, perUser, maxTotal int, include, exclude []string, withCaption bool) ([]domain.Picked, error) {
+	rows, err := tx.Query(ctx, nextItemsSQL, perUser, maxTotal, include, exclude, withCaption)
+	if err != nil {
+		return nil, err //nolint:wrapcheck // the job logger records the failure
+	}
+
+	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (domain.Picked, error) {
+		var p domain.Picked
+
+		err := row.Scan(&p.ItemID, &p.UserID, &p.Platform)
+
+		return p, err //nolint:wrapcheck // the job logger records the failure
+	})
+}
+
+func FinishImports(ctx context.Context, tx pgx.Tx) ([]domain.Finished, error) {
+	rows, err := tx.Query(ctx, finishSQL)
+	if err != nil {
+		return nil, err //nolint:wrapcheck // the job logger records the failure
+	}
+
+	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (domain.Finished, error) {
+		var f domain.Finished
+
+		err := row.Scan(&f.ImportID, &f.UserID, &f.Platform, &f.Count, &f.Failed)
+
+		return f, err //nolint:wrapcheck // the job logger records the failure
+	})
+}
+
+func PausedKeys(ctx context.Context, tx pgx.Tx) ([]string, error) {
+	return dbgen.New(tx).PausedFetchKeys(ctx) //nolint:wrapcheck // the job logger records the failure
+}
