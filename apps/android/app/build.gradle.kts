@@ -35,6 +35,17 @@ android {
         manifestPlaceholders["appLinkHost"] = appLinkHost
     }
 
+    signingConfigs {
+        if (setting("signing.storeFile").isNotEmpty()) {
+            create("upload") {
+                storeFile = file(setting("signing.storeFile"))
+                storePassword = setting("signing.storePassword")
+                keyAlias = setting("signing.keyAlias")
+                keyPassword = setting("signing.keyPassword")
+            }
+        }
+    }
+
     buildTypes {
         debug {
             buildConfigField("String", "DEBUG_SUPABASE_URL", quoted(setting("debugSupabaseUrl")))
@@ -45,6 +56,7 @@ android {
             buildConfigField("String", "DEBUG_SUPABASE_URL", quoted(""))
             buildConfigField("String", "DEBUG_SUPABASE_ANON_KEY", quoted(""))
             manifestPlaceholders["usesCleartextTraffic"] = "false"
+            signingConfig = signingConfigs.findByName("upload")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
@@ -59,6 +71,20 @@ android {
     buildFeatures {
         compose = true
         buildConfig = true
+    }
+}
+
+if (setting("requireSigning") == "true") {
+    val signingStoreFile = setting("signing.storeFile")
+    val requireSigning by tasks.registering {
+        doLast {
+            check(signingStoreFile.isNotEmpty()) {
+                "snipple.signing.storeFile is not set; a release build must not be debug-signed"
+            }
+        }
+    }
+    tasks.configureEach {
+        if (name == "assembleRelease" || name == "bundleRelease") dependsOn(requireSigning)
     }
 }
 
