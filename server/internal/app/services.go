@@ -57,7 +57,7 @@ import (
 )
 
 func ServiceModule() fx.Option { //nolint:ireturn // fx modules are only available as fx.Option
-	return fx.Module("services", ai.Module(), resend.Module(), fx.Provide(
+	return fx.Module("services", ai.Module(), resend.Module(), resurfacesvc.Providers(), fx.Provide(
 		service.NewParams,
 
 		func(cfg *config.Configuration) tgnotify.Config { return tgnotify.Config{Token: cfg.Telegram.BotToken} },
@@ -88,6 +88,7 @@ func ServiceModule() fx.Option { //nolint:ireturn // fx modules are only availab
 		resurfacesvc.New,
 		importssvc.New,
 		telegram.NewLinker,
+		telegram.NewHandler,
 
 		provideHandlers,
 		provideRoutes,
@@ -139,10 +140,11 @@ func provideRoutes(cfg *config.Configuration, gw *mcpgw.Gateway, pool *pgxpool.P
 	}
 }
 
-func provideWorkers(p service.Params, n *tgnotify.Sender, reg *sources.Registry, aiClient ports.AI, q *quota.Service, store *media.Store, bill *billing.Service) []WorkerReg {
+func provideWorkers(p service.Params, n *tgnotify.Sender, reg *sources.Registry, aiClient ports.AI, q *quota.Service, store *media.Store, bill *billing.Service, reminders *resurfacesvc.SendReminderWorker) []WorkerReg {
 	return []WorkerReg{
 		ops.Register(p, n), items.RegisterDeepen(p.Pool, reg), pipeline.Register(p, aiClient, q, store, reg),
 		pipeline.RegisterReembed(p.Pool, aiClient, p.Config.AI.Models.Embed), billing.RegisterRequeue(bill), billing.RegisterMonthlyReset(bill),
+		resurfacesvc.RegisterReminder(reminders),
 	}
 }
 

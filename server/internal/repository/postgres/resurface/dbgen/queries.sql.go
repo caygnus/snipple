@@ -8,6 +8,7 @@ package dbgen
 import (
 	"context"
 
+	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
@@ -17,6 +18,15 @@ update app.devices set record_status = 'archived' where fcm_token = $1 and recor
 
 func (q *Queries) ArchiveDevice(ctx context.Context, fcmToken string) error {
 	_, err := q.db.Exec(ctx, archiveDevice, fcmToken)
+	return err
+}
+
+const archiveDeviceByID = `-- name: ArchiveDeviceByID :exec
+update app.devices set record_status = 'archived' where id = $1 and record_status = 'active'
+`
+
+func (q *Queries) ArchiveDeviceByID(ctx context.Context, id uuid.UUID) error {
+	_, err := q.db.Exec(ctx, archiveDeviceByID, id)
 	return err
 }
 
@@ -86,6 +96,26 @@ func (q *Queries) DigestCandidates(ctx context.Context, now pgtype.Timestamptz) 
 	return items, nil
 }
 
+const getUnsentReminder = `-- name: GetUnsentReminder :one
+select r.item_id, i.title, i.url
+from app.reminders r
+join app.items i on i.id = r.item_id and i.user_id = r.user_id
+where r.id = $1 and r.sent_at is null and r.record_status = 'active' and i.record_status = 'active'
+`
+
+type GetUnsentReminderRow struct {
+	ItemID string      `json:"item_id"`
+	Title  pgtype.Text `json:"title"`
+	Url    string      `json:"url"`
+}
+
+func (q *Queries) GetUnsentReminder(ctx context.Context, id string) (GetUnsentReminderRow, error) {
+	row := q.db.QueryRow(ctx, getUnsentReminder, id)
+	var i GetUnsentReminderRow
+	err := row.Scan(&i.ItemID, &i.Title, &i.Url)
+	return i, err
+}
+
 const insertReminder = `-- name: InsertReminder :exec
 insert into app.reminders (id, user_id, item_id, due_at) values ($1, app.current_user_id(), $2, $3)
 `
@@ -116,6 +146,35 @@ func (q *Queries) LatestDigest(ctx context.Context) (LatestDigestRow, error) {
 	var i LatestDigestRow
 	err := row.Scan(&i.ID, &i.SentAt, &i.ItemIds)
 	return i, err
+}
+
+const listActiveDevices = `-- name: ListActiveDevices :many
+select id, fcm_token from app.devices where record_status = 'active' order by created_at, id
+`
+
+type ListActiveDevicesRow struct {
+	ID       uuid.UUID `json:"id"`
+	FcmToken string    `json:"fcm_token"`
+}
+
+func (q *Queries) ListActiveDevices(ctx context.Context) ([]ListActiveDevicesRow, error) {
+	rows, err := q.db.Query(ctx, listActiveDevices)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListActiveDevicesRow{}
+	for rows.Next() {
+		var i ListActiveDevicesRow
+		if err := rows.Scan(&i.ID, &i.FcmToken); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const listReminders = `-- name: ListReminders :many
@@ -175,4 +234,13 @@ func (q *Queries) MarkDigestOpened(ctx context.Context, id string) (MarkDigestOp
 	var i MarkDigestOpenedRow
 	err := row.Scan(&i.FirstOpen, &i.SentAt)
 	return i, err
+}
+
+const markReminderSent = `-- name: MarkReminderSent :exec
+update app.reminders set sent_at = now() where id = $1 and sent_at is null
+`
+
+func (q *Queries) MarkReminderSent(ctx context.Context, id string) error {
+	_, err := q.db.Exec(ctx, markReminderSent, id)
+	return err
 }
