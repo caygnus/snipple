@@ -30,12 +30,22 @@ type SpendStore interface {
 	Add(ctx context.Context, day time.Time, usdMicros int64) error
 }
 
+type Effort string
+
+const (
+	EffortLow    Effort = "low"
+	EffortMedium Effort = "medium"
+	EffortHigh   Effort = "high"
+	EffortXHigh  Effort = "xhigh"
+	EffortMax    Effort = "max"
+)
+
 type Request struct {
 	Model, System, Prompt string
 	Images                [][]byte
 	JSONSchema            map[string]any
 	MaxTokens             int
-	Effort                string
+	Effort                Effort
 }
 
 type Usage struct {

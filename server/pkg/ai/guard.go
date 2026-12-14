@@ -21,7 +21,7 @@ func (c *Client) admit(ctx context.Context) error {
 	openUntil := c.openUntil
 	c.mu.Unlock()
 	if c.cfg.Now().Before(openUntil) {
-		return &UnavailableError{RetryAt: openUntil, Reason: "circuit_open"}
+		return &UnavailableError{RetryAt: openUntil, Reason: ReasonCircuitOpen}
 	}
 	day := c.today()
 	spent, err := c.spend.SpentOn(ctx, day)
@@ -29,7 +29,7 @@ func (c *Client) admit(ctx context.Context) error {
 		return fmt.Errorf("ai: read spend: %w", err)
 	}
 	if decimal.NewFromInt(spent).GreaterThanOrEqual(c.cfg.DailyBudgetUSD.Mul(decimal.NewFromInt(microsPerUSD))) {
-		return &UnavailableError{RetryAt: day.Add(24 * time.Hour), Reason: "spend_cap"}
+		return &UnavailableError{RetryAt: day.Add(24 * time.Hour), Reason: ReasonSpendCap}
 	}
 
 	return nil

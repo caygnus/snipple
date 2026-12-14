@@ -15,9 +15,16 @@ var (
 	errNoSpend    = errors.New("ai: spend store is required")
 )
 
+type Reason string
+
+const (
+	ReasonCircuitOpen Reason = "circuit_open"
+	ReasonSpendCap    Reason = "spend_cap"
+)
+
 type UnavailableError struct {
 	RetryAt time.Time
-	Reason  string
+	Reason  Reason
 }
 
 func (e *UnavailableError) Error() string {
