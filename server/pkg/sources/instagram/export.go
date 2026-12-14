@@ -10,6 +10,7 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"unicode"
 
 	"github.com/samber/lo"
 
@@ -19,7 +20,6 @@ import (
 var (
 	_ sources.ExportParser = Adapter{}
 
-	postURL = regexp.MustCompile(`https://(www\.)?instagram\.com/(p|reel|reels|tv)/[A-Za-z0-9_-]+/?`)
 	hashtag = regexp.MustCompile(`#([\p{L}\p{M}\p{N}_]+)`)
 )
 
@@ -336,10 +336,29 @@ func canonicalKey(raw string) string {
 
 func scanForURLs(ctx context.Context, files fs.FS, m *merger) error {
 	return sources.ReadFiles(ctx, files, func(string) bool { return true }, func(_ string, data []byte) error {
-		for _, raw := range postURL.FindAllString(string(bytes.ReplaceAll(data, []byte(`\/`), []byte("/"))), -1) {
-			m.add(basePost(raw))
+		text := string(bytes.ReplaceAll(data, []byte(`\/`), []byte("/")))
+
+		for _, token := range strings.FieldsFunc(text, isURLBreak) {
+			if p, ok := postFromToken(token); ok {
+				m.add(p)
+			}
 		}
 
 		return nil
 	})
+}
+
+func isURLBreak(r rune) bool { return unicode.IsSpace(r) || strings.ContainsRune(`"'<>()\,;=`, r) }
+
+func postFromToken(token string) (sources.SavedPost, bool) {
+	u, err := url.Parse(token)
+	if err != nil || u.Scheme != "https" || !(Adapter{}).Match(u) {
+		return sources.SavedPost{}, false
+	}
+
+	if id, _, _, err := (Adapter{}).Canonical(u); err != nil || id == "" {
+		return sources.SavedPost{}, false
+	}
+
+	return basePost("https://" + u.Host + u.Path), true
 }
