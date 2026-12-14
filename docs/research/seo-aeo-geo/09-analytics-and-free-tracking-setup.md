@@ -16,7 +16,7 @@ PostHog is already the product-analytics, error and feature-flag tool for the ap
 | B. Banner plus `on_reject` | Full tracking for people who consent; cookieless counting for those who refuse | Keeps person stitching; adds a banner, against today's stance |
 | C. Cloudflare Web Analytics only | Page views and referrers, no script of ours | No UTMs, no events, no funnel, no heatmaps |
 
-If A is chosen, update the site README ("no cookies, no third-party scripts") and the privacy policy together (the privacy page must already name PostHog for the app: ticket L4B-10). Note that the script is first-party only if events go through our own host; a subdomain pointing at PostHog's managed proxy counts as ours for ad-blocker purposes but is still a processor to list.
+If A is chosen, update the site README ("no cookies, no third-party scripts") and the privacy policy together (the privacy page must already name PostHog for the app). Note that the script is first-party only if events go through our own host; a subdomain pointing at PostHog's managed proxy counts as ours for ad-blocker purposes but is still a processor to list.
 
 ## 2. Project settings (once)
 

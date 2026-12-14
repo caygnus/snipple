@@ -1,6 +1,6 @@
 # SavedPost (`snipple.post.v1`) shape: evaluation and decision (2026-12-13)
 
-This combines three research notes: [post-shapes-instagram-tiktok-x.md](post-shapes-instagram-tiktok-x.md), [post-shapes-youtube-reddit-linkedin-web.md](post-shapes-youtube-reddit-linkedin-web.md) and [post-format-standards.md](post-format-standards.md). They call the format `savebench.post.v1`; its name is now `snipple.post.v1`. The user approved every addition below on 2026-12-13 (README D43). The plans' A-03 and A-08 tickets carry the resulting contract.
+This combines three research notes: [post-shapes-instagram-tiktok-x.md](post-shapes-instagram-tiktok-x.md), [post-shapes-youtube-reddit-linkedin-web.md](post-shapes-youtube-reddit-linkedin-web.md) and [post-format-standards.md](post-format-standards.md). They call the format `savebench.post.v1`; its name is now `snipple.post.v1`. The user approved every addition below on 2026-12-13 (README D43). `pkg/sources` and the OpenAPI contract carry the resulting format.
 
 ## 1. The v1 draft, tested
 

@@ -57,14 +57,14 @@ production:  migrate ─▶ deploy ─▶ smoke                      (waits for 
 - Images are built once, so production runs the exact bytes staging tested.
 - Production waits for the owner's approval on the GitHub `production` environment. Without it nothing in production changes; the images are already built and signed.
 - Each environment's jobs run one at a time (`concurrency` per environment).
-- The web deploy (`web.yml`, L4B-17) is separate from this one and follows the same rule: staging automatically, production after approval.
+- The web deploy (`web.yml`) is separate from this one and follows the same rule: staging automatically, production after approval.
 
 ## First setup (C-01)
 
 Once, from the owner's machine:
 
 1. A VPS with enough RAM for both environments, in the Supabase projects' region. Allow inbound SSH, HTTP and HTTPS only. Keep the provider, region and address in private notes, not in this repo.
-2. DNS: A/AAAA for each environment's API host, DNS-only. The web hosts are the Worker's (L4B-17).
+2. DNS: A/AAAA for each environment's API host, DNS-only. The web hosts are the Worker's.
 3. Two Supabase projects, `snipple-staging` and `snipple`, and two Infisical environments, `staging` and `prod`, each holding every variable in `deploy/.env.example` for its own project.
 4. Set `DEPLOY_HOST`, `DEPLOY_USER`, `INFISICAL_PROJECT_ID` and `KAMAL_REGISTRY_PASSWORD` in your shell, plus `SITE_DOMAIN`, which Kamal reads as the API host until C-04a moves it into the destination files.
 5. Boot the accessories, then deploy: `kamal accessory boot egress-proxy`, `kamal accessory boot fetcher`, then `kamal setup`. The pre-deploy hook fails with that hint while the proxy is missing.
@@ -143,5 +143,5 @@ Caddy gets the HTTPS certificate for `SITE_DOMAIN` and forwards to the API. Comp
 | Staging and production pipeline, OIDC, `rollback.yml`, destination files, production settings | C-04a |
 | Deploy under load, then a rollback, drop nothing | C-04b |
 | Uptime monitor, River dashboard, nightly backups, restore test | C-04c |
-| Edge Worker, one Cloudflare deploy for the site and web app | L4B-17 |
+| Edge Worker, one Cloudflare deploy for the site and web app | Built |
 | Self-host guide, tested by someone who did not build the server | C-05 |

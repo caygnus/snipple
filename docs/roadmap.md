@@ -3,7 +3,7 @@
 Target (user's decision, 2026-12-13): code for the entire product, all 13 features and all 5 clients, written in **2 days** by the user's team working in parallel lanes, with build sessions. The hosted instance (web, Telegram, MCP) goes live at the end of day 2. Store releases follow review, which takes longer than 2 days. Architecture: `docs/architecture.md`. Why this replaced the sequential plan: decision 4 in its decision log.
 
 
-Tickets: one folder per ticket in [docs/tickets/](tickets/README.md) (161 tickets, D56); lane overviews in [docs/plans/](plans/README.md).
+Tickets: one folder per open ticket in [docs/tickets/](tickets/README.md); lane overviews in [docs/plans/](plans/README.md).
 ## Before hour 0: accounts only the user can create
 
 Supabase project (same region as the VPS), Vercel AI Gateway key with transcription enabled, Dodo Payments account (test mode is enough to build), Infisical project, Google Play developer account, Chrome Web Store and Firefox Add-ons developer accounts, Firebase project with an Android app and a service-account key for FCM, Telegram bot token, PostHog project (EU region), YouTube Data API key, off-site bucket for backups, a domain (hosted: `api.` subdomain pointed at the VPS; root and `www` on one Cloudflare Worker, decision 63), a Cloudflare account for Workers.
@@ -31,7 +31,7 @@ One owner per lane (a team member with build sessions), each in its own worktree
 | 3 Telegram | `server/internal/service/telegram` | The current bot's behaviour works against the Go server (linking, every-link capture, `/find`, notes, `/remind`, digest) |
 | 4a Android app | `apps/android` (Kotlin + Compose, as Runable v3) | Every v1 screen against the API contract, including account deletion; share sheet and FCM push work on a real phone; signed APK and AAB produced |
 | 4c Android features | `apps/android` packages `ui/{find,library,folders,cleanup,digest,settings}` (second Android developer, from about hour 3 of Phase B) | Find, Library, Ask, Folders with outcomes, Clean-up mode, digest, settings and the theme picker work on a real phone against the checkpoint |
-| 4b Web app | `apps/web` (SvelteKit, as kip), `packages/api-client` | Import upload, search, settings, the MCP consent page, export, account deletion and billing work against the generated client; static build hosted separately from the Go `api`, under `/app` of the one Cloudflare Worker that also serves the marketing site `apps/site` (L4B-16, L4B-17), decisions 58, 60 and 63 |
+| 4b Web app | `apps/web` (SvelteKit, as kip), `packages/api-client` | Import upload, search, settings, the MCP consent page, export, account deletion and billing work against the generated client; static build hosted separately from the Go `api`, under `/app` of the one Cloudflare Worker that also serves the marketing site `apps/site` decisions 58, 60 and 63 |
 | 5 Extension | `apps/extension`, `packages/ui` (shared components, first ticket) | Chrome and Firefox builds save with captions (and audio where the page allows) |
 | 6 Find+ and resurfacing | `server/internal/{mcp,ask,resurface,public}` | claude.ai and ChatGPT search saves over MCP; Ask cites items; digest and reminders fire; a public collection shows title, summary, note and link only |
 | 7 Billing, account, export | `server/internal/{billing,account,export}`, `server/pkg/payments`, the YouTube/TikTok/Reddit metadata lookups in `server/pkg/sources` | A free user hits the limit and items wait as `over_quota`; a Dodo test-mode upgrade lifts it; webhook signature, replay and reordering tests pass |
