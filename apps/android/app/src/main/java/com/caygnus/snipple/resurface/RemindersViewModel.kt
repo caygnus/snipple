@@ -22,11 +22,16 @@ class RemindersViewModel(private val api: ResurfaceApi) : ViewModel() {
     val state: StateFlow<RemindersState> = _state.asStateFlow()
 
     private var active = 0
+    private val deletedIds = mutableSetOf<String>()
 
-    fun load() = act(clearFailed = false) { _state.update { it.copy(reminders = api.listReminders(), failed = false) } }
+    fun load() = act(clearFailed = false) {
+        val fetched = api.listReminders()
+        _state.update { it.copy(reminders = fetched.filterNot { reminder -> reminder.id in deletedIds }, failed = false) }
+    }
 
     fun delete(id: String) = act(clearFailed = true) {
         api.deleteReminder(id)
+        deletedIds += id
         _state.update { it.copy(reminders = it.reminders.filterNot { reminder -> reminder.id == id }, deleted = true) }
     }
 

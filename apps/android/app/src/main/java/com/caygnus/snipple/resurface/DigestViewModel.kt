@@ -41,7 +41,7 @@ class DigestViewModel(private val linkId: String?, private val api: ResurfaceApi
                 throw cancelled
             } catch (error: Exception) {
                 Logger.w(error, tag = TAG) { "digest load failed" }
-                _state.update { it.copy(failed = true) }
+                _state.update { it.copy(failed = true, empty = false) }
             } finally {
                 _state.update { it.copy(loading = false) }
             }
