@@ -59,7 +59,7 @@ fun ShareSheet(
 ) {
     var touched by remember { mutableStateOf(false) }
     LaunchedEffect(state, touched) {
-        if (state is ShareState.Saved && !touched) {
+        if ((state is ShareState.Saved || state is ShareState.Queued) && !touched) {
             delay(CLOSE_AFTER_MS)
             onClose()
         }
@@ -114,6 +114,7 @@ private fun lineFor(
     ShareState.TooLong -> Line(R.string.share_bad_link)
     ShareState.SignedOut -> Line(R.string.share_sign_in_message, action = R.string.share_sign_in_action, run = onSignIn)
     ShareState.RateLimited -> Line(R.string.share_failed, action = R.string.share_retry, run = onRetry)
+    is ShareState.Queued -> Line(R.string.share_queued)
     is ShareState.Failed ->
         if (state.retrying) Line(R.string.share_failed, action = R.string.share_retry, run = onRetry) else Line(R.string.share_bad_link)
     is ShareState.Saved -> when {

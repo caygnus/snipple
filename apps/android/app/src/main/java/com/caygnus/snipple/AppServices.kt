@@ -30,7 +30,9 @@ import com.caygnus.snipple.server.ServerConnection
 import com.caygnus.snipple.server.ServerSettings
 import com.caygnus.snipple.share.FirstRun
 import com.caygnus.snipple.share.PendingShare
+import com.caygnus.snipple.share.ShareQueue
 import com.caygnus.snipple.share.ShareSaver
+import com.caygnus.snipple.share.ShareSyncWorker
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -84,7 +86,9 @@ class AppServices(private val context: Context) {
 
     val firstRun: FirstRun by lazy { FirstRun(preferences) }
 
-    val shareSaver: ShareSaver by lazy { ShareSaver(items, auth::accessToken, pendingShare, firstRun::saved) }
+    val shareQueue: ShareQueue by lazy { ShareQueue(preferences, items, schedule = { ShareSyncWorker.schedule(context) }) }
+
+    val shareSaver: ShareSaver by lazy { ShareSaver(items, auth::accessToken, pendingShare, shareQueue, firstRun::saved) }
 
     val cleanupOffer: CleanupOffer by lazy { CleanupOffer(items, preferences) }
 
