@@ -1,6 +1,6 @@
 # Tickets
 
-Each open ticket has its own folder: `spec.md` says what and why, `plan.md` gives the build steps and proposed tests. A ticket is done when its GitHub issue is closed, and its folder is then removed; this board lists what is left. Edit the specs, not this table.
+Each open ticket has its own folder: `spec.md` says what and why, `plan.md` gives the build steps and proposed tests. A ticket is done when its GitHub issue is closed, and its folder is then removed (the spec and plan stay in git history); this board lists what is left, and [done.md](done.md) lists what is done. Edit the specs, not this table.
 
 **Picking a ticket:** run `bun tooling/tickets/claim.ts`, read the ticket's `spec.md`, then check every ticket in "Waits for" is merged into `main`. Write tests only when the human asks (AGENTS.md, Rules), and finish when the spec's "Done when" passes. Lane rules (global constraints) live in the lane overview the spec links to; `docs/architecture.md` wins any disagreement.
 
@@ -78,6 +78,10 @@ Overview: [docs/plans/phase-c-integrate-ship.md](../plans/phase-c-integrate-ship
 | [C-08c](C-08c-chrome-firefox-submissions/spec.md) | Chrome and Firefox submissions | 0.5 h | C-08a |
 | [C-08d](C-08d-dodo-live/spec.md) | Dodo live | 0.75 h | C-03 |
 | [C-09](C-09-go-live/spec.md) | Go-live | 0.5 h | C-03, C-04b, C-04c, C-05, C-06b, C-07 |
+
+## Done
+
+138 tickets are done: see [done.md](done.md) for each one's issue, closing PR and the old folder name, and how to read its spec from git history. Folders are not archived in the tree: restoring them would bring back every stale link and ticket reference that PR 392 removed, and the claim tooling needs nothing from them.
 
 ## Split tickets
 
