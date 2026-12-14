@@ -112,6 +112,22 @@ Secrets live in Infisical, one environment per destination, and never in git. **
 
 `snipple-server`, `snipple-fetcher` and `snipple-egress-proxy` are built for `linux/amd64` and `linux/arm64` under one tag (plans D58), so the VPS and ARM self-hosters pull the right one. They are tagged with the commit SHA, pushed by digest, signed with keyless cosign and carry build provenance _(C-04d)_. Verify one with `cosign verify` against the repo's workflow identity (the exact command is in C-04d). Until C-04a, `config/deploy.yml` builds `amd64` only.
 
+Every green push to `main` runs the `build` job of `.github/workflows/deploy.yml`: three legs in parallel, one per image, each pushing only `ghcr.io/omkar273/snipple-<name>:<commit sha>`, then signing the digest and attaching build provenance. The `digests` job collects the three `image@sha256:…` references as its outputs (`server`, `fetcher`, `egress_proxy`) for the deploy jobs. Verify an image by its digest:
+
+```bash
+cosign verify ghcr.io/omkar273/snipple-server@<digest> --certificate-identity-regexp 'https://github.com/omkar273/snipple/.*' --certificate-oidc-issuer https://token.actions.githubusercontent.com
+```
+
+```bash
+gh attestation verify oci://ghcr.io/omkar273/snipple-server@<digest> -R omkar273/snipple
+```
+
+```bash
+docker buildx imagetools inspect ghcr.io/omkar273/snipple-server:<sha>
+```
+
+The first run creates the three packages as private: set each to public once (see First setup). The `:buildcache` tag in each package is the layer cache, not an image to deploy.
+
 ## The fetcher is isolated
 
 The fetcher downloads from arbitrary URLs, so it runs on its own Docker network (`fetchnet`, internal) whose only exit is the smokescreen egress proxy. The proxy refuses private addresses, so a hostile link cannot reach the database, the other containers or cloud metadata (decision 7). The pre-deploy hook creates the network and connects the proxy to it.
