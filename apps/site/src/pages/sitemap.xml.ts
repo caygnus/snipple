@@ -1,26 +1,17 @@
-import { readdirSync, readFileSync } from "node:fs";
-import { join } from "node:path";
 import type { APIRoute } from "astro";
+import { docIds, posts } from "../lib/posts";
 
-const content = join(process.cwd(), "src", "content");
 const pages = ["", "pricing", "docs", "blog"];
-
-const entries = (collection: string) =>
-  readdirSync(join(content, collection))
-    .filter((file) => file.endsWith(".md"))
-    .map((file) => {
-      const text = readFileSync(join(content, collection, file), "utf8");
-      return {
-        path: `${collection}/${file.slice(0, -3)}`,
-        date: /^date:\s*(\d{4}-\d{2}-\d{2})/m.exec(text)?.[1],
-      };
-    });
+const day = (date: Date) => date.toISOString().slice(0, 10);
 
 export const GET: APIRoute = ({ site }) => {
   const urls = [
     ...pages.map((path) => ({ path, date: undefined })),
-    ...entries("docs"),
-    ...entries("blog"),
+    ...docIds.map((id) => ({ path: `docs/${id}`, date: undefined })),
+    ...posts.map(({ id, date, updated }) => ({
+      path: `blog/${id}`,
+      date: day(updated ?? date),
+    })),
   ];
   const body = urls
     .map(
