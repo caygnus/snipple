@@ -82,9 +82,9 @@ matching a half-remembered line can work once the words are kept, see
 Snipple does the second step when you share a link to it: it listens to the
 video and keeps what was said, and later you type what you remember and it shows
 the line and when it was said. If the original post is deleted afterwards, the
-text and transcript stay, and when Instagram hides a post it still keeps the
-link, any caption from your export and your own note, as [the FAQ](/docs/faq)
-explains.
+text and transcript stay. Snipple is also being built to keep the link, any
+caption from your export and your own note when Instagram hides a post;
+[the FAQ](/docs/faq) has the details.
 
 ## What this is based on
 
