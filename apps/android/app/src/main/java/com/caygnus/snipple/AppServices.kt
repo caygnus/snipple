@@ -15,6 +15,9 @@ import com.caygnus.snipple.item.ItemsApi
 import com.caygnus.snipple.link.PendingLinks
 import com.caygnus.snipple.platform.PlatformsApi
 import com.caygnus.snipple.platform.PlatformsRepository
+import com.caygnus.snipple.push.PushApi
+import com.caygnus.snipple.push.PushRegistration
+import com.caygnus.snipple.push.PushTray
 import com.caygnus.snipple.resurface.ResurfaceApi
 import com.caygnus.snipple.search.SearchApi
 import com.caygnus.snipple.server.ServerConnection
@@ -50,7 +53,7 @@ class AppServices(private val context: Context) {
 
     val connection: ServerConnection by lazy { ServerConnection(serverSettings, lazy { http }, scope) }
 
-    val auth: AuthRepository by lazy { AuthRepository(connection, scope) }
+    val auth: AuthRepository by lazy { AuthRepository(connection, scope, beforeSignOut = { push.unregister() }) }
 
     val pendingLinks: PendingLinks by lazy { PendingLinks(preferences, scope) }
 
@@ -75,6 +78,10 @@ class AppServices(private val context: Context) {
     val search: SearchApi by lazy { SearchApi(api) }
 
     val ask: AskApi by lazy { AskApi(api) }
+
+    val pushTray: PushTray by lazy { PushTray(context) }
+
+    val push: PushRegistration by lazy { PushRegistration(context, { PushApi(api) }, preferences, connection.config, scope) }
 
     val recentFinds: RecentFinds by lazy { RecentFinds(preferences) }
 

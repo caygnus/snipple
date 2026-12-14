@@ -190,4 +190,11 @@
     <string name="outcome_failed">Couldn\u2019t build that. Try again in a minute.</string>
     <string name="outcome_sources_title">From these saves</string>
     <string name="outcome_sources_failed">Couldn\u2019t load those saves. Try again in a minute.</string>
+
+    <string name="channel_digest">Weekly 5</string>
+    <string name="channel_reminders">Reminders</string>
+    <string name="notifications_ask_title">Notifications</string>
+    <string name="notifications_ask_body">Get your weekly 5 and the reminders you set.</string>
+    <string name="notifications_ask_allow">Turn on</string>
+    <string name="notifications_ask_decline">Not now</string>
 </resources>
