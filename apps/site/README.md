@@ -1,6 +1,6 @@
 # @snipple/site
 
-The marketing site: landing, pricing, docs and blog. Static [Astro](https://astro.build), no API calls, no cookies, no third-party scripts (fonts are bundled from npm). The only script is a few lines inline that remember the light or dark choice in `localStorage`; the page is light by default and works without it.
+The marketing site: landing, pricing, docs and blog. Static [Astro](https://astro.build), no cookies, no third-party scripts (fonts are bundled from npm). Two small scripts run: a few lines inline that remember the light or dark choice in `localStorage` (the page is light by default and works without it), and the iPhone waitlist form (`src/components/Waitlist.astro`), which posts the email to the API's `POST /v1/waitlist/ios`. That is the site's only API call. The API origin comes from `PUBLIC_API_URL` at build time (`http://localhost:8080` when unset), which `apps/edge/build.ts` already sets.
 
 ```sh
 bun run --cwd apps/site dev          # http://localhost:4321

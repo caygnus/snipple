@@ -21,6 +21,7 @@ import (
 	resurfaceapi "github.com/omkar273/snipple/server/internal/api/v1/resurface"
 	searchapi "github.com/omkar273/snipple/server/internal/api/v1/search"
 	telegramapi "github.com/omkar273/snipple/server/internal/api/v1/telegram"
+	waitlistapi "github.com/omkar273/snipple/server/internal/api/v1/waitlist"
 	"github.com/omkar273/snipple/server/internal/config"
 	domainaccount "github.com/omkar273/snipple/server/internal/domain/account"
 	domaincollections "github.com/omkar273/snipple/server/internal/domain/collections"
@@ -46,18 +47,22 @@ import (
 	resurfacesvc "github.com/omkar273/snipple/server/internal/service/resurface"
 	"github.com/omkar273/snipple/server/internal/service/search"
 	"github.com/omkar273/snipple/server/internal/service/telegram"
+	"github.com/omkar273/snipple/server/internal/service/waitlist"
 	"github.com/omkar273/snipple/server/pkg/authjwt"
 	"github.com/omkar273/snipple/server/pkg/mcpgw"
 	"github.com/omkar273/snipple/server/pkg/media"
 	tgnotify "github.com/omkar273/snipple/server/pkg/notifications/telegram"
+	"github.com/omkar273/snipple/server/pkg/resend"
 	"github.com/omkar273/snipple/server/pkg/sources"
 )
 
 func ServiceModule() fx.Option { //nolint:ireturn // fx modules are only available as fx.Option
-	return fx.Module("services", ai.Module(), fx.Provide(
+	return fx.Module("services", ai.Module(), resend.Module(), fx.Provide(
 		service.NewParams,
 
 		func(cfg *config.Configuration) tgnotify.Config { return tgnotify.Config{Token: cfg.Telegram.BotToken} },
+		func(cfg *config.Configuration) resend.Config { return resend.Config{APIKey: cfg.Waitlist.ResendAPIKey} },
+		waitlist.New,
 
 		quota.New,
 		func(q *quota.Service) ports.Quota { return q },
@@ -95,12 +100,12 @@ func ServiceModule() fx.Option { //nolint:ireturn // fx modules are only availab
 func provideHandlers(
 	searcher ports.Searcher, saver *items.Saver, svc *items.Service, accounts *account.Service, cfg *config.Configuration,
 	asker *asksvc.Service, exporter *exportsvc.Service, folders *collectionssvc.Service, bill *billing.Service, rc *river.Client[pgx.Tx],
-	resurface *resurfacesvc.Service, linker *telegram.Linker, imports *importssvc.Service,
+	resurface *resurfacesvc.Service, linker *telegram.Linker, joins *waitlist.Service, imports *importssvc.Service,
 ) []api.Handlers {
 	return []api.Handlers{
 		searchapi.Handlers(searcher), itemsapi.Handlers(saver, svc), accountapi.Handlers(accounts, cfg), askapi.Handlers(asker), exportapi.Handlers(exporter),
 		collectionsapi.Handlers(folders), billingapi.Handlers(bill, rc), resurfaceapi.Handlers(resurface),
-		telegramapi.Handlers(linker), importsapi.Handlers(imports),
+		telegramapi.Handlers(linker), waitlistapi.Handlers(joins), importsapi.Handlers(imports),
 	}
 }
 

@@ -10,3 +10,5 @@ export const links = {
   license: "https://www.gnu.org/licenses/agpl-3.0.html",
   studio: "https://caygnus.com",
 };
+export const benchProtocol = `${links.github}/blob/main/bench/PROTOCOL.md`;
+export const connectorGuide = `${links.github}#bring-your-saves-to-claude-and-chatgpt`;
