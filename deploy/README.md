@@ -1,45 +1,45 @@
 # Deploy
 
 
-The operator guide: how Snipple is deployed, and how to run, change and recover it. The decisions behind it are in [`docs/architecture.md`](../docs/architecture.md) ("Deployment", decisions 7, 15, 24, 39, 58 to 63); this file is the how.
+The operator guide: how Snipple is deployed, and how to run, change and recover it. The decisions behind it are in [`docs/architecture.md`](../docs/architecture.md) ("Deployment", decisions 7, 15, 24, 39, 58 to 67); this file is the how.
 
 **Status:** pieces marked _(C-04a)_ and the like are tickets, not built yet. Today the repo has one environment's Kamal config, the Dockerfiles, the Compose file and the parity check. Nothing is deployed.
+
+**Lean start (decision 67):** the first deploy is one production environment on one dedicated VPS. One Kamal destination, one Supabase project, Infisical `prod` as the only hosted environment, no staging. Until the pipeline exists you deploy by hand with `kamal deploy`. Staging is added later behind a switch (see "Environments"). Things the owner has not decided are marked **OPEN OWNER CHOICE** and collected in "Open owner choices" below.
 
 ## How it works
 
 ```text
  Cloudflare (static, deploys on its own)            Your VPS (Docker, Kamal 2)                 Supabase
  ┌───────────────────────────────────┐   ┌────────────────────────────────────────────┐   ┌──────────┐
- │ web host                          │   │ kamal-proxy: TLS, routes by hostname       │   │ staging  │
+ │ web host                          │   │ kamal-proxy: TLS, routes by hostname       │   │ prod     │
  │   /      marketing site           │   │   <api-host>           → production api    │──▶│ project  │
- │   /app   web app                  │──▶│   <staging-api-host>   → staging api       │   ├──────────┤
- │   /c/*   forwarded to the API     │   │ worker  (River jobs, Telegram poller)      │──▶│ prod     │
- └───────────────────────────────────┘   │ fetcher ──▶ egress proxy ──▶ the internet  │   │ project  │
-   stays up when the VPS is down         │ media volume (a cache, not backed up)      │   └──────────┘
-                                         └────────────────────────────────────────────┘
+ │   /app   web app                  │──▶│ worker  (River jobs, Telegram poller)      │   └──────────┘
+ │   /c/*   forwarded to the API     │   │ fetcher ──▶ egress proxy ──▶ the internet  │
+ └───────────────────────────────────┘   │ media volume (a cache, not backed up)      │
+   stays up when the VPS is down         └────────────────────────────────────────────┘
 ```
 
 - **Cloudflare** serves the marketing site and the web app as static files behind one small Worker (decision 63). It has its own deploy and no secrets.
-- **The VPS** runs the Go server as three roles from two images: `api` (behind kamal-proxy), `worker` and `fetcher`, plus the `egress-proxy` accessory (decision 39).
-- **Supabase** holds Postgres and Auth, one project per environment, in the VPS's region.
+- **The VPS** runs the Go server as three roles from two images: `api` (behind kamal-proxy), `worker` and `fetcher`, plus the `egress-proxy` accessory (decision 39). **OPEN OWNER CHOICE:** whether the `fetcher` role runs at launch (see "VPS size").
+- **Supabase** holds Postgres and Auth, in the VPS's region.
 - **AI** calls go to your Vercel AI Gateway key.
 
 ## Environments
 
-Staging and production share the VPS as two Kamal destinations (decision 62). `config/deploy.yml` holds what is shared; `config/deploy.staging.yml` and `config/deploy.production.yml` set the host, service name and limits _(C-04a)_.
+One at first: production (decision 67). Staging is the second Kamal destination of decision 62 and comes back behind a switch, as decision 64 did for the web: the repository variable `API_STAGING=on` turns on the staging destination and its deploy jobs _(C-04a writes both; it stays off until set)_. With it on, decision 62 applies unchanged: staging deploys automatically and production waits for the owner's approval on its smoke checks. Turn it on before real users depend on the service; it needs a second Supabase project, an Infisical `staging` environment, a GitHub `staging` environment and a second API host.
 
-| | Staging | Production |
+| | Production (now) | Staging (later, behind `API_STAGING`) |
 |---|---|---|
-| Web | its own host | `<web-host>` |
-| API | its own host | `<api-host>` |
-| Kamal service | `snipple-staging` | `snipple` |
-| Supabase project | `snipple-staging` | `snipple` |
-| Infisical environment | `staging` | `prod` |
-| Telegram bot, Dodo | test bot, `test_mode` | production bot, live later |
-| Resource limits | low, so it can't starve production | full |
-| Deploys | automatically on every green `main` | after the owner approves |
+| API | `<api-host>` | its own host |
+| Kamal service | `snipple` | `snipple-staging` |
+| Supabase project | `snipple` | `snipple-staging` |
+| Infisical environment | `prod` | `staging` |
+| Telegram bot, Dodo | test bot and `test_mode` until go-live (C-07, C-08d) | test bot, `test_mode` |
+| Resource limits | full | low, so it can't starve production |
+| Deploys | by hand, then after the owner approves | automatically on every green `main` |
 
-Each environment has its own containers, `media` volume, fetcher network and egress proxy. Real hostnames are not written in this repo: they are config values kept in Infisical and the owner's private notes. The API hosts are DNS-only records to the VPS, so kamal-proxy gets its own Let's Encrypt certificates.
+Until go-live nobody but the owner uses the production instance, so the lane checks that name "staging" in their tickets (L4A-16, L4B-13, L5-10) run against it. Real hostnames are not written in this repo: they are config values kept in Infisical and the owner's private notes. The API host is a DNS-only record to the VPS, so kamal-proxy gets its own Let's Encrypt certificate.
 
 ## The pipeline
 
@@ -49,41 +49,75 @@ green CI on main
 build ×3 in parallel: server, fetcher, egress-proxy          (C-04d)
   multi-arch, pushed by digest, cosign-signed, provenance attached
   ▼  the same digests go down; nothing is rebuilt
-staging:     migrate ─▶ deploy ─▶ smoke                      (automatic)       (C-04a)
+[staging:  migrate ─▶ deploy ─▶ smoke]   only with API_STAGING=on         (C-04a)
   ▼
 production:  migrate ─▶ deploy ─▶ smoke                      (waits for you)   (C-04a)
 ```
 
-- Images are built once, so production runs the exact bytes staging tested.
+- Images are built once, so production runs the exact bytes that were built and signed (and, with staging on, the bytes staging tested).
 - Production waits for the owner's approval on the GitHub `production` environment. Without it nothing in production changes; the images are already built and signed.
 - Each environment's jobs run one at a time (`concurrency` per environment).
-- The web deploy (`web.yml`) is separate from this one. It starts production-only, with the owner's approval on the `production` environment; the repository variable `WEB_STAGING=on` adds staging first, as above (decision 64; `apps/edge/README.md`).
+- Until this pipeline is built, you deploy by hand (next sections).
+- The web deploy (`web.yml`) is separate from this one. It starts production-only, with the owner's approval on the `production` environment; the repository variable `WEB_STAGING=on` adds staging first (decision 64; `apps/edge/README.md`).
 
-## First setup (C-01)
+## First deploy checklist (C-01)
 
-Once, from the owner's machine:
+The owner does these once, in this order, from their own machine. The secret names and folders are in [docs/secrets.md](../docs/secrets.md); the web side is in [apps/edge/README.md](../apps/edge/README.md). Keep the provider, region and address in private notes, not in this repo.
 
-1. A VPS with enough RAM for both environments, in the Supabase projects' region. Allow inbound SSH, HTTP and HTTPS only. Keep the provider, region and address in private notes, not in this repo.
-2. DNS: A/AAAA for each environment's API host, DNS-only. The web hosts are the Worker's.
-3. Two Supabase projects, `snipple-staging` and `snipple`, and two Infisical environments, `staging` and `prod`, each holding every variable in `deploy/.env.example` for its own project.
-4. Set `DEPLOY_HOST`, `DEPLOY_USER` and `INFISICAL_PROJECT_ID` in your shell, plus `SITE_DOMAIN`, which Kamal reads as the API host until C-04a moves it into the destination files. `KAMAL_REGISTRY_PASSWORD` is read from Infisical (`/deploy`), not your shell; `.kamal/secrets` exports each folder of `docs/secrets.md`.
-5. Boot the accessories, then deploy: `kamal accessory boot egress-proxy`, `kamal accessory boot fetcher`, then `kamal setup`. The pre-deploy hook fails with that hint while the proxy is missing.
-6. Images are published to `ghcr.io/omkar273/`. They are meant to be public: after the first push, set each of the three packages to public once (profile → Packages → package → Change visibility). The Dockerfiles carry the repo and licence labels GHCR uses to link a package.
+1. **VPS and a `deploy` user.** One dedicated VPS, month to month, sized as in "VPS size", in the Supabase project's region. Ubuntu 24.04. Create a `deploy` user, SSH key access only, no password login. Allow inbound SSH, HTTP and HTTPS only. Add 2 GB of swap as a cushion.
+2. **Docker.** Install Docker Engine on the VPS and add `deploy` to the `docker` group. (`kamal setup` can install it itself only when the user may `sudo`; installing it first is the sure path.)
+3. **DNS.** An A record (and AAAA if the VPS has IPv6) for `<api-host>` to the VPS, DNS-only, not proxied. The web host is the Worker's, not the VPS's.
+4. **Supabase project.** One project, `snipple`, in the VPS's region. Note the session pooler connection (port 5432, never the transaction pooler), the owner database login, the URL and the keys.
+5. **Infisical folders.** In Infisical `prod`, every folder and key `docs/secrets.md` lists for the server and for `/deploy`, with the hosted values from `deploy/.env.example`. Until go-live: `BILLING=on` with Dodo `DODO_PAYMENTS_ENVIRONMENT=test_mode` keys, and the test Telegram bot's token and username. Set `pool_max_conns` on `DATABASE_URL` (see "Database pool").
+6. **Your shell.** `DEPLOY_HOST`, `DEPLOY_USER` (`deploy`), `INFISICAL_PROJECT_ID`, and `SITE_DOMAIN` (the API host, which Kamal reads until C-04a moves it into the destination file). `KAMAL_REGISTRY_PASSWORD` is read from Infisical `/deploy`, not your shell; `.kamal/secrets` exports each folder of `docs/secrets.md`. Log in with `infisical login`.
+7. **Images.** Until C-04d publishes them: `SHA=$(git rev-parse HEAD)`, log in to GHCR with a token that has `write:packages`, then build and push the server and fetcher images tagged `$SHA` (`docker buildx build --platform linux/amd64 -f deploy/server.Dockerfile -t ghcr.io/omkar273/snipple-server:$SHA --push .`, and the same with `deploy/fetcher.Dockerfile --target final` for `snipple-fetcher`). After the first push, set each of the three packages to public once (profile → Packages → package → Change visibility); the Dockerfiles carry the repo and licence labels GHCR uses to link a package.
+8. **`kamal setup`.** `kamal accessory boot egress-proxy`, `kamal accessory boot fetcher` (skip the fetcher if the owner keeps it off at launch), then `kamal setup --skip-push --version=$SHA`. The pre-deploy hook runs the migration and fails with a hint while the proxy is missing.
+9. **Health check.** `curl -s https://<api-host>/healthz` prints `{"ok":true}`, and `curl -s https://<api-host>/v1/config` names the hosted Supabase URL. Then sign in once from a client and save one link.
 
 ## Deploying
 
-- **Normally you do nothing.** Merge to `main`; once CI is green the pipeline deploys staging. When staging's smoke checks pass, approve production (next section).
-- **By hand** (first setup, or when the pipeline is down): `kamal deploy -d staging` or `kamal deploy -d production`. The pre-deploy hook runs the migration first, as in the pipeline.
-- **Change an env value:** edit it in the right Infisical environment, then redeploy that destination.
+- **Normally you do nothing, once the pipeline is built _(C-04a)_.** Merge to `main`; when CI is green the pipeline builds and, after your approval (next section), deploys production.
+- **By hand** (the first deploys, or when the pipeline is down): `kamal deploy --skip-push --version=$SHA` after pushing images as in step 7 above (once C-04a splits the destination files, add `-d production`). The pre-deploy hook runs the migration first, as in the pipeline.
+- **Change an env value:** edit it in Infisical `prod`, then redeploy. Kamal re-reads `.kamal/secrets` on every deploy.
 - **Zero downtime:** kamal-proxy starts the new `api`, waits for `/healthz`, drains the old one, then switches. The `worker` gets a grace period (`stop-timeout`) to finish running jobs on SIGTERM; River's stuck-job rescue picks up anything cut off. C-04b proves a deploy under load drops nothing.
+
+## VPS size
+
+From a load test on 2026-12-14: a laptop, the repo's own images, a stubbed AI Gateway and a stubbed fetcher, 50 to 200 users. The full report is in the owner's notes, not in the repo. It is not a VPS measurement: a VPS core is slower (about a third of that laptop, an estimate), and a real Gateway, a real Supabase round trip and real platform blocking were not tested.
+
+- **CPU is not the limit.** At the realistic peak for 200 users the api used about 1% of a core and under 30 MB; at 30 times that peak (about 265 requests a second) 13% of a core. More cores gave the same results.
+- **RAM and the fetcher decide.** The fetcher runs yt-dlp and ffmpeg, up to 4 at once (60 to 75 MB per yt-dlp, 40 to 60 MB per ffmpeg; a worst case of 0.6 to 1 GB), and a deploy briefly doubles the api and worker.
+
+| Plan | Fetcher off | Fetcher on |
+|---|---|---|
+| 2 vCPU / 2 GB | fits (about 0.7 GB with the OS) | not recommended: 1.5 to 1.8 GB worst case, no room for page cache, the OOM killer becomes a risk |
+| 4 vCPU / 4 GB | fits | fits with headroom |
+| 2 vCPU / 8 GB | fits | fits easily; matches this RAM-heavy, CPU-light workload best |
+
+**OPEN OWNER CHOICE:** whether the fetcher is on at launch, and so which plan. Fetcher off means saves that arrive as a bare link (no page text) stay `queued` until it is on; uploads with page text still process. If unsure, 2 vCPU / 2 GB with the fetcher off is the cheapest start and can be resized when the fetcher is turned on. Hosting is month to month so the plan can change.
+
+Signs to upgrade: memory used above about 75% for more than a few minutes or any `OOMKilled` container; the api above 60% of a core; API read p95 above 500 ms; River `process_item` waits above a minute outside imports; database connections above about 70% of the Supabase plan's limit.
+
+### Follow-ups before go-live (not built)
+
+- **Database pool.** pgx sizes the pool as `max(4, CPUs)` per process unless the URL says otherwise. Set it explicitly with `pool_max_conns` on `DATABASE_URL` (the load test suggests about 10 for the api and 6 for the worker). Plan for about 14 connections during a deploy overlap (two api and two worker containers), and check that against the Supabase plan's limit (not yet verified).
+- **Per-container limits.** `config/deploy.yml` has none yet (`deploy/compose.yaml` does). Add them to the destination files _(C-04a)_: api 256 to 512 MB, worker 512 MB, fetcher 1 GB with its CPU cap, egress proxy 64 to 128 MB.
+
+### Instagram pacing and imports
+
+The fetcher fetches one Instagram link at a time, 20 to 45 seconds apart: about 2 a minute, or 2,000 to 2,700 a day, by design. Faster means more risk of the platform blocking the VPS, not more hardware. What it means:
+
+- A live save of an Instagram link waits (status `queued`) behind that pace; a burst of saves queues for minutes.
+- A 300-link import of bare Instagram links takes about 2.7 hours to fetch in full. The import itself, and searching the saves from the metadata the export carries, do not wait for that.
+- Datacenter addresses are often blocked by Instagram, YouTube and TikTok. Not tested yet; the first live fetches from the VPS (C-03) show what is blocked.
 
 ## Approving production
 
-GitHub → Actions → the run → "Review deployments" → select `production` → Approve. Only the owner is a required reviewer, and only `main` can deploy there. Check that staging's smoke job is green first.
+GitHub → Actions → the run → "Review deployments" → select `production` → Approve. Only the owner is a required reviewer, and only `main` can deploy there. With `API_STAGING=on`, check that staging's smoke job is green first; without it, check the build and the dry run output.
 
 ## Rollback
 
-Run the `rollback.yml` workflow (Actions → Run workflow) with an `environment` and a `version` (a full commit SHA whose images exist) _(C-04a)_. It redeploys that version without building or migrating, and a production rollback needs the same approval. By hand: `kamal rollback -d <environment> <sha>`.
+Run the `rollback.yml` workflow (Actions → Run workflow) with an `environment` and a `version` (a full commit SHA whose images exist) _(C-04a)_. It redeploys that version without building or migrating, and a production rollback needs the same approval. By hand: `kamal rollback <sha>` (add `-d production` once C-04a has split the destination files).
 
 Migrations are additive, so an older version runs on the newer schema (C-02). Roll back code, not the database.
 
@@ -93,16 +127,16 @@ Each environment's pipeline runs `snipple migrate` as its own job, from the new 
 
 ## Logs
 
-`kamal app logs -d <environment> --roles=api` (or `worker`); `kamal accessory logs fetcher -d <environment>`; `kamal app details -d <environment>` shows what is running. Monitoring and uptime checks arrive with C-04c; their details stay in private notes.
+`kamal app logs --roles=api` (or `worker`); `kamal accessory logs fetcher`; `kamal app details` shows what is running (add `-d production` once C-04a has split the destination files). Monitoring and uptime checks arrive with C-04c; their details stay in private notes.
 
 ## Secrets
 
 The map of every secret, its Infisical environment and folder, who reads it and the exceptions is [docs/secrets.md](../docs/secrets.md).
 
-Secrets live in Infisical, one environment per destination, and never in git. **The repository is public**: a secret committed once is public even after it is deleted. `bun tooling/secrets/check.ts` (part of `bun run lint`) catches the common formats, and GitHub secret scanning with push protection is on. If one leaks, rotate it first, then clean up.
+Secrets live in Infisical, one environment per destination (`prod` only at first), and never in git. **The repository is public**: a secret committed once is public even after it is deleted. `bun tooling/secrets/check.ts` (part of `bun run lint`) catches the common formats, and GitHub secret scanning with push protection is on. If one leaks, rotate it first, then clean up.
 
 - **Kamal** reads them through `.kamal/secrets`, which holds only `infisical export` references, never values.
-- **CI** logs in to Infisical with GitHub OIDC, a separate machine identity per environment, each allowed only its own environment. A staging job cannot read production secrets, and no Infisical client secret is stored _(C-04a)_.
+- **CI** logs in to Infisical with GitHub OIDC, a separate machine identity per environment, each allowed only its own environment. With staging on, a staging job cannot read production secrets. No Infisical client secret is stored _(C-04a)_.
 - **The web deploy** (`web.yml`, `apps/edge/README.md`) keeps nothing secret in GitHub: its Cloudflare credentials, hosts and URLs live in Infisical under the `/web` folder of each environment, and the job reads them through the same OIDC login. GitHub holds the switches `WEB_DEPLOY` and `WEB_STAGING` and, on each GitHub environment, two non-secret pointers, `INFISICAL_PROJECT_ID` and `INFISICAL_IDENTITY_ID` (decision 65).
 - **Actions secrets:** none. The SSH deploy key is `DEPLOY_SSH_PRIVATE_KEY` in Infisical `/deploy`, read through the same OIDC login (decision 66, _C-04a_).
 - **Self-host** uses `deploy/.env` (git-ignored). Lines marked `#secret` in `deploy/.env.example` are secrets; the example holds placeholders only.
@@ -141,10 +175,18 @@ Caddy gets the HTTPS certificate for `SITE_DOMAIN` and forwards to the API. Comp
 | | State |
 |---|---|
 | `config/deploy.yml`, `.kamal/`, Dockerfiles, egress proxy, `deploy/compose.yaml`, parity check, CI image build | Built, one environment |
-| First VPS, DNS, two Supabase projects, two Infisical environments, first staging deploy | C-01 |
+| First VPS, DNS, one Supabase project, Infisical `prod`, first deploy by hand | C-01 |
 | Parallel build, signing, provenance | C-04d |
-| Staging and production pipeline, OIDC, `rollback.yml`, destination files, production settings | C-04a |
+| Production pipeline (and the staging one, off until `API_STAGING=on`), OIDC, `rollback.yml`, destination files, production settings | C-04a |
 | Deploy under load, then a rollback, drop nothing | C-04b |
 | Uptime monitor, River dashboard, nightly backups, restore test | C-04c |
 | Edge Worker, one Cloudflare deploy for the site and web app | Built |
 | Self-host guide, tested by someone who did not build the server | C-05 |
+
+## Open owner choices
+
+Not decided; nothing in the repo assumes an answer.
+
+- **OPEN OWNER CHOICE: the fetcher at launch.** On or off, and with it the VPS plan (2 vCPU / 2 GB off; 4 vCPU / 4 GB or 2 vCPU / 8 GB on). See "VPS size".
+- **OPEN OWNER CHOICE: when staging comes back.** The switch is `API_STAGING=on`; the cost is a second Supabase project, a second API host and a second Infisical environment.
+- **OPEN OWNER CHOICE: the hosting provider and region.** Month to month, one dedicated VPS; kept in private notes, never in the repo.

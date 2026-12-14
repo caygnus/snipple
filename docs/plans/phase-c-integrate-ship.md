@@ -6,7 +6,7 @@
 
 **After D57:** there are no lane branches; every ticket merges to `main` through its own PR, so C-01 and C-02 merge nothing and work on `main` directly.
 
-**After decision 62:** staging and production share the VPS as two Kamal destinations. Every green `main` builds signed images once (C-04d) and deploys them to staging; production gets the same digests only after the owner approves (C-04a).
+**After decision 67:** the first deploy is one production environment on one VPS, with no staging; staging comes back behind `API_STAGING=on`. **After decision 62:** staging and production share the VPS as two Kamal destinations. Every green `main` builds signed images once (C-04d) and deploys them to staging; production gets the same digests only after the owner approves (C-04a).
 
 **Architecture:** One integration owner merges lane branches into `main` twice: a checkpoint at the end of day 1 (C-01, user decision D2), which also sets up the VPS and Kamal once and deploys by hand, and the final merge on day 2 (C-02). Lanes never touch wiring (every package is pre-wired), so merges are mostly lane directories plus migration files in separate number blocks. Hosted deploy is CI → signed images built once (C-04d) → migrate, `kamal deploy` and smoke per environment (C-04a), with production behind the owner's approval; kamal-proxy switches traffic after `/healthz` passes and drains requests. C-04b proves it under load and C-04c adds monitoring and backups. The operator guide, `deploy/README.md`, is the one place that describes the flow. Self-host stays on Docker Compose.
 

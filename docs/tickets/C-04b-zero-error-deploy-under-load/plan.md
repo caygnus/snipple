@@ -10,6 +10,8 @@
 
 ### C-04b: Zero-error deploy under load
 
+**Lean start (decision 67):** the first deploy is one production environment, so this check runs on that instance before go-live, when nobody else uses it. With `API_STAGING=on`, run it on staging first.
+
 Split from C-04 · Depends on: C-04a · Blocks: C-09 · Size: 0.75 h · Owner: integration owner
 
 **Files:** Create: `server/cmd/loadcheck/main.go`, `server/cmd/loadcheck/main_test.go`. Modify: `deploy/README.md` (section "Load check"). It lives in the one Go module, `server/`; v1 has no `go.work`. Stdlib only.

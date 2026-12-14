@@ -13,17 +13,19 @@ split_from: C-04
 
 ## Why
 
-C-01 set up the VPS and deployed staging by hand. From now on, every green merge to `main` deploys itself to staging, and production gets the same images only when the owner approves (decision 62). Production must carry production settings before users and the end-to-end paths touch it. Owner: the integration owner.
+**Lean start (decision 67):** the first hosted deploy is one production environment, so the staging half of this ticket is built but stays off until the repository variable `API_STAGING=on` is set. With it off the pipeline is `build` → `migrate-production` → `deploy-production` → `smoke-production`, the last three waiting for the owner's approval; with it on, decision 62's chain applies as written below.
+
+C-01 set up the VPS and deployed by hand (production only, decision 67). From now on, every green merge to `main` builds signed images and production gets them only when the owner approves; with `API_STAGING=on`, staging deploys first and automatically (decision 62). Production must carry production settings before users and the end-to-end paths touch it. Owner: the integration owner.
 
 ## What it must do
 
-- `.github/workflows/deploy.yml` continues from C-04d's `build` and `digests` jobs with two environment chains, each `migrate` → `deploy` → `smoke`:
+- `.github/workflows/deploy.yml` continues from C-04d's `build` and `digests` jobs with two environment chains, each `migrate` → `deploy` → `smoke`; the staging chain's jobs run only when the repository variable `API_STAGING` is `on`:
   - **Staging** (GitHub environment `staging`, runs automatically): `migrate-staging` runs `snipple migrate` from the new server digest with Infisical `staging` owner credentials; `deploy-staging` runs `kamal deploy -d staging --skip-push --version=<sha>` (and `kamal accessory reboot` for `fetcher`/`egress-proxy` only when their digest changed); `smoke-staging` runs the smoke list below against the staging host.
-  - **Production** (GitHub environment `production`, required reviewer: the owner, `main` only): `migrate-production` `needs: smoke-staging` and waits for the owner's approval before it starts; then `deploy-production` with `-d production`, then `smoke-production`. Without approval nothing in production changes; the images are already pushed and signed.
+  - **Production** (GitHub environment `production`, required reviewer: the owner, `main` only): `migrate-production` `needs: smoke-staging` when `API_STAGING=on` (otherwise it needs only `digests`) and waits for the owner's approval before it starts; then `deploy-production` with `-d production`, then `smoke-production`. Without approval nothing in production changes; the images are already pushed and signed.
 - One deploy per environment at a time: `concurrency: {group: deploy-<env>, cancel-in-progress: false}`.
 - Infisical login uses GitHub OIDC (`infisical login --method=oidc-auth`), a separate machine identity per environment, each allowed only its own environment; no Infisical client secret is stored. Each GitHub environment holds the identity id and the project id as non-secret variables, `INFISICAL_IDENTITY_ID` and `INFISICAL_PROJECT_ID` (decision 65). The SSH deploy key is `DEPLOY_SSH_PRIVATE_KEY` in Infisical `/deploy`, one per environment; no deploy secret lives in GitHub (decision 66, `docs/secrets.md`).
 - Kamal 2.12.0 is installed on the runner with `gem install kamal -v 2.12.0`, next to the Infisical CLI.
-- `config/deploy.yml` keeps what is shared; `config/deploy.staging.yml` and `config/deploy.production.yml` set the host, the service name (`snipple-staging`, `snipple`), the `fetchnet` network name, the `media` volume name and the resource limits. Staging's limits are low enough that production keeps its full budget.
+- `config/deploy.yml` keeps what is shared (and, from the load test, per-container resource limits: api 256 to 512 MB, worker 512 MB, fetcher 1 GB with its CPU cap, egress proxy 64 to 128 MB, none exist yet; and an explicit `pool_max_conns` on `DATABASE_URL`, see `deploy/README.md` "VPS size"); `config/deploy.staging.yml` and `config/deploy.production.yml` set the host, the service name (`snipple-staging`, `snipple`), the `fetchnet` network name, the `media` volume name and the resource limits. Staging's limits are low enough that production keeps its full budget.
 - `.github/workflows/rollback.yml` (`workflow_dispatch`): inputs `environment` (`staging` or `production`) and `version` (a commit SHA whose images exist, checked against `^[0-9a-f]{40}$`); runs in that GitHub environment (so production rollback also needs approval); `kamal rollback -d <env> <version>`; no build, no migration. Migrations are additive (C-02), so an older version runs on the newer schema.
 - Production values in Infisical `prod` (C-01 filled the rest):
   - `POSTHOG_ENVIRONMENT=production`;
@@ -70,8 +72,8 @@ C-01 set up the VPS and deployed staging by hand. From now on, every green merge
 
 ## Done when
 
-- Merging this ticket's PR deploys to staging with no manual step (`kamal app version -d staging` prints the merge SHA), then waits on the `production` environment; after the owner approves, `kamal app version -d production` prints the same SHA and both run the same image digest.
-- `rollback.yml` with `environment: staging` and the previous SHA rolls staging back.
+- Merging this ticket's PR builds the images and waits on the `production` environment; after the owner approves, `kamal app version -d production` prints the merge SHA. With `API_STAGING=on`, staging deploys first with no manual step (`kamal app version -d staging` prints the same SHA and both run the same image digest).
+- `rollback.yml` with `environment: production` and the previous SHA rolls production back (after approval; with `API_STAGING=on`, `environment: staging` does the same for staging).
 - `docker buildx imagetools inspect ghcr.io/omkar273/snipple-server:<sha>` and the same for `snipple-fetcher` list both `linux/amd64` and `linux/arm64`.
 - All smoke checks pass.
 - The anon test passes against the hosted project.
