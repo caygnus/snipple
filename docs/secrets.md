@@ -58,7 +58,7 @@ Read by the `api` and `worker` containers. Delivered by Kamal: `.kamal/secrets` 
 | `SNIPPLE_POSTHOG_PERSONAL_API_KEY` | `/analytics` | |
 | `SNIPPLE_RESEND_API_KEY` | `/mail` | |
 
-Config values that are not secret sit in the same folder as the key they belong with: `SNIPPLE_SUPABASE_URL` in `/supabase`, `SNIPPLE_DODO_PRODUCT_ID` in `/billing`, `SNIPPLE_TELEGRAM_BOT_USERNAME` and `SNIPPLE_OPERATOR_TELEGRAM_CHAT_ID` in `/telegram`, `SNIPPLE_FIREBASE_PROJECT_ID` in `/push`, `SNIPPLE_WAITLIST_IOS_SEGMENT_ID` in `/mail`, `SNIPPLE_PUBLIC_URL`, `SNIPPLE_WEB_APP_URL` and `SNIPPLE_ANDROID_CERT_SHA256` (prod: the upload and Play signing fingerprints) in `/app`, and the rest of `deploy/.env.example` by the same rule. Real hostnames live here, not in git.
+Config values that are not secret sit in the same folder as the key they belong with: `SNIPPLE_SUPABASE_URL` in `/supabase`, `SNIPPLE_DODO_PRODUCT_ID` and `SNIPPLE_DODO_PAYMENTS_ENVIRONMENT` in `/billing`, `SNIPPLE_TELEGRAM_BOT_USERNAME` and `SNIPPLE_OPERATOR_TELEGRAM_CHAT_ID` in `/telegram`, `SNIPPLE_FIREBASE_PROJECT_ID` in `/push`, `SNIPPLE_WAITLIST_IOS_SEGMENT_ID` in `/mail`, `SNIPPLE_PUBLIC_URL`, `SNIPPLE_WEB_APP_URL` and `SNIPPLE_ANDROID_CERT_SHA256` (prod: the upload and Play signing fingerprints) in `/app`, and the rest of `deploy/.env.example` by the same rule. Real hostnames live here, not in git.
 
 ## Deploy and CI (`staging` and `prod`)
 
@@ -151,19 +151,37 @@ infisical run --env=dev --path=/prototype -- uv run python -m savebench.bot
 
 Set `INFISICAL_PROJECT_ID` in your shell, or run `infisical init` once (it writes a git-ignored `.infisical.json`). `.env.example` files stay as placeholder documentation. `deploy/.env` stays for people who self-host without Infisical.
 
-## Owner: one-time move of the local `.env`
+## Required and optional
 
-1. `mise install`, then `infisical login`.
-2. In the Infisical project create the `dev` environment if it is missing, and the folders from the table under "Layout" as they are needed.
-3. Import the current file without printing it. For the prototype keys in the repo root `.env`:
-   `infisical secrets set --env=dev --path=/prototype --file .env`
-   (or Secrets → Add → Import `.env` in the dashboard). If the file also holds `SNIPPLE_*` keys, put each in its folder from the Layout table (the dashboard import lets you pick the folder). Move any other service's keys the same way.
-4. Check the names arrived: `infisical secrets --env=dev --path=/prototype` (values are masked).
-5. Check it works: `infisical run --env=dev --path=/prototype -- uv run python -m savebench.bot` starts the bot with no `.env` present.
-6. Delete the plaintext: `rm .env deploy/.env`, and empty your shell history of any `export KEY=...` lines. Check `git status` shows no env file.
-7. Rotate every credential that was ever pasted into a chat, an issue, a commit or a shared doc, or shown on a screen share, starting with the Telegram bot token (BotFather `/revokesecret`) and `ANTHROPIC_API_KEY`. Put the new values straight into Infisical. Treat anything that sat in a plaintext file on a synced or backed-up disk as shared.
-8. Move `KAMAL_REGISTRY_PASSWORD` from your shell profile into `prod` `/deploy` (and `staging`), then remove it from the profile.
+Every key in the tables above is either required or optional, per environment, in one manifest (`tooling/secrets/manifest.ts`).
+
+- **Required:** the server, a deploy or a release cannot work without a real value. `SNIPPLE_ADMIN_PASSWORD` is required even though the server boots without it: a placeholder there would be a password everyone can guess.
+- **Optional:** a feature that is off until you switch it on. A placeholder is acceptable and never fails a check. These are billing (`SNIPPLE_DODO_*`), push (`SNIPPLE_FIREBASE_*`), analytics (`SNIPPLE_POSTHOG_*`), mail (`SNIPPLE_RESEND_API_KEY`, `SNIPPLE_WAITLIST_IOS_SEGMENT_ID`), `SNIPPLE_YOUTUBE_API_KEY`, the Telegram bot token and username, `DEPLOY_SSH_PRIVATE_KEY` (a developer deploying by hand uses their own agent key), the store keys, the benchmark account and the prototype keys.
+- **Set by hand:** a value with a default, or one the code parses (a URL, a number, a fingerprint). `secrets:init` does not create these, because a placeholder would fail the server's validation or switch a feature on with a bogus value: `SNIPPLE_WEB_APP_URL`, `SNIPPLE_ANDROID_CERT_SHA256`, `SNIPPLE_DODO_PAYMENTS_ENVIRONMENT`, `SNIPPLE_OPERATOR_TELEGRAM_CHAT_ID`, and in `/web` `POSTHOG_HOST`, `SITE_POSTHOG_KEY` and `ANDROID_CERT_SHA256`. `secrets:check` lists the ones not set, as optional. `secrets:import` still files them by name.
+- **Per environment:** live values exist only in `prod`; `dev` and `staging` hold test-mode and sandbox values. `/deploy` and the Cloudflare keys in `/web` exist in `staging` and `prod`; `/android` signing, `/stores` and `/ops` exist in `prod` only (plus the two `/android` values a debug build reads in `dev`); `/prototype` exists in `dev` only.
+
+The placeholder is `__FILL_ME__`. It is not a real value of any kind, passes the secret scanner, and `secrets:check` treats it as unset. A key that `config/deploy.yml` lists reaches the container with whatever value it holds, so an optional key left at the placeholder arrives as that literal text. Today the server reads a non-empty `SNIPPLE_POSTHOG_KEY` as configured (it returns it to clients and sends events with it) and starts the Telegram poller on a non-empty `SNIPPLE_TELEGRAM_BOT_TOKEN`; the Resend and YouTube keys fail their calls. Kamal's `secrets extract` needs the names to exist, so fill these before a production deploy, or have the server treat the placeholder as unset (a follow-up).
+
+## Owner: one-time setup
+
+Run these once, in order. Nothing prints a value.
+
+1. `mise install`, then `infisical login`, and set `INFISICAL_PROJECT_ID` in your shell (or run `infisical init`).
+2. In the Infisical dashboard make sure the three environments `dev`, `staging` and `prod` exist. The commands create folders and keys, not environments.
+3. See what would be created, for one environment or all:
+   `bun run secrets:init --env=prod --dry-run`
+4. Create it: `bun run secrets:init --env=prod` (then `--env=dev` and `--env=staging`, or `--env=all`). Every folder from the Layout table and every key listed for it is created as `__FILL_ME__`. It never overwrites a value, so running it again is safe.
+5. Move values you already have out of a local file without printing them:
+   `bun run secrets:import --env=dev --from .env --default-folder=/prototype`
+   (the prototype keys in the repo root `.env` go to `/prototype`; a `SNIPPLE_*` key goes to its own folder; any name the manifest does not know is only reported unless `--default-folder` is given). Fill the rest in the Infisical dashboard, or one at a time: `infisical secrets set --env=prod --path=/billing SNIPPLE_DODO_PRODUCT_ID=...`.
+6. Check what is still empty: `bun run secrets:check --env=prod`. It lists, per folder, the required keys that are missing or still `__FILL_ME__`, and exits non-zero while any remain; optional keys are listed separately and never fail it. Repeat 5 and 6 until it passes.
+7. Check the prototype works: `infisical run --env=dev --path=/prototype -- uv run python -m savebench.bot` starts the bot with no `.env` present.
+8. Delete the plaintext: `rm .env deploy/.env`, and empty your shell history of any `export KEY=...` lines. Check `git status` shows no env file.
+9. Rotate every credential that was ever pasted into a chat, an issue, a commit or a shared doc, or shown on a screen share, starting with the Telegram bot token (BotFather `/revokesecret`) and `ANTHROPIC_API_KEY`. Put the new values straight into Infisical. Treat anything that sat in a plaintext file on a synced or backed-up disk as shared.
+10. Move `KAMAL_REGISTRY_PASSWORD` from your shell profile into `prod` `/deploy` (and `staging`), then remove it from the profile.
+
+The `pre-deploy` hook runs `secrets:check` for the deploy folders and stops a deploy while a required key there is missing or still the placeholder.
 
 ## Adding a secret
 
-Add the key to the right table here, to `.env.example` (placeholder) and, if a container reads it, to `config/deploy.yml`, `.kamal/secrets` and `deploy/compose.yaml`. Create it in each environment that needs it before merging the code that reads it.
+Add the key to the right table here, to `tooling/secrets/manifest.ts` (folder, environments, required or optional), to `.env.example` (placeholder) and, if a container reads it, to `config/deploy.yml`, `.kamal/secrets` and `deploy/compose.yaml`. `bun tooling/secrets/check.ts` fails when the manifest and these files disagree. Run `bun run secrets:init` for each environment that needs it before merging the code that reads it, then fill the value.
