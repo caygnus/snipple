@@ -184,4 +184,4 @@ The `pre-deploy` hook runs `secrets:check` for the deploy folders and stops a de
 
 ## Adding a secret
 
-Add the key to the right table here, to `tooling/secrets/manifest.ts` (folder, environments, required or optional), to `.env.example` (placeholder) and, if a container reads it, to `config/deploy.yml`, `.kamal/secrets` and `deploy/compose.yaml`. `bun tooling/secrets/check.ts` fails when the manifest and these files disagree. Run `bun run secrets:init` for each environment that needs it before merging the code that reads it, then fill the value.
+Add the key to the right table here, to `tooling/secrets/manifest.ts` (folder, environments, required or optional), to `.env.example` (placeholder) and, if a container reads it, to `config/deploy.yml`, `.kamal/secrets` and `deploy/compose.yaml`. Run `bun run secrets:init` for each environment that needs it before merging the code that reads it, then fill the value.
