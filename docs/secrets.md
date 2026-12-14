@@ -1,6 +1,6 @@
 # Secrets map
 
-Infisical is the single source of truth for every secret and every deploy config value (architecture decision 65). Git holds names and placeholders only. This page says which key lives where, who reads it and how it gets there. It holds no values.
+Infisical is the single source of truth for every secret and every deploy config value (architecture decisions 65 and 66). Git holds names and placeholders only. This page says which key lives where, who reads it and how it gets there. It holds no values.
 
 If a secret is not in the tables below it does not exist yet: add the row in the same PR that first uses it. `bun tooling/secrets/check.ts` (part of `bun run lint`) fails a workflow that reads `secrets.` for anything outside the exceptions listed at the end.
 
@@ -28,7 +28,7 @@ Folders group keys by provider or consumer, as in kip: every environment has the
 | `/youtube` | YouTube Data API key | server |
 | `/app` | Public URLs, admin password, Android certificate fingerprints, limits and other server settings | server |
 | `/deploy` | Kamal registry password, SSH deploy key, host, user, site domain | Kamal, deploy jobs |
-| `/web` | Cloudflare token and account id, public build-time values | web deploy job |
+| `/web` | Cloudflare token and account id, hosts and URLs, public build-time values (the names in `apps/edge/README.md`) | web deploy job |
 | `/android` | Release signing and `google-services.json` | Android release job |
 | `/stores` | Chrome Web Store, Firefox Add-ons and Play Console credentials | store submissions |
 | `/ops` | The benchmark account and operator-only values | the owner |
@@ -67,10 +67,10 @@ Config values that are not secret sit in the same folder as the key they belong 
 | `KAMAL_REGISTRY_PASSWORD` | `/deploy` | Kamal (`.kamal/secrets`) | GHCR token for pulling images on the VPS; never passed to a container. In CI the job's `GITHUB_TOKEN` replaces it once C-04d pushes images |
 | `DEPLOY_SSH_PRIVATE_KEY` | `/deploy` | The deploy and rollback jobs (C-04a) | OIDC login, then `infisical secrets get --path=/deploy` into an ssh-agent; one key per environment. A developer deploying by hand uses their own key in their ssh-agent |
 | `DEPLOY_HOST`, `DEPLOY_USER`, `SITE_DOMAIN` | `/deploy` | Kamal, the deploy jobs | Config, not secret |
-| `CLOUDFLARE_API_TOKEN` | `/web` | The web deploy job | OIDC login, `infisical run`. Set by the web-deploy PR |
+| `CLOUDFLARE_API_TOKEN` | `/web` | The web deploy job (`web.yml`) | `Infisical/secrets-action` over OIDC |
 | `CLOUDFLARE_ACCOUNT_ID` | `/web` | The web deploy job | Same |
 
-A CI job logs in with GitHub OIDC (`infisical login --method=oidc-auth`) as a machine identity, one per environment, each allowed only its environment and, for release work, only the folders it needs. No Infisical client id, client secret or token is stored anywhere.
+A CI job logs in with GitHub OIDC (`Infisical/secrets-action` with `method: oidc`, or `infisical login --method=oidc-auth` where a CLI is needed) as a machine identity, one per environment, each allowed only its environment and, for release work, only the folders it needs. No Infisical client id, client secret or token is stored anywhere.
 
 ## Android release (`prod` `/android`; L4A-15, C-08b)
 
@@ -99,14 +99,14 @@ The reviewer test account in the Chrome and AMO forms is entered by the owner an
 
 ## Public build-time values
 
-`PUBLIC_POSTHOG_KEY`, `PUBLIC_POSTHOG_HOST`, `PUBLIC_API_URL`, `PUBLIC_BASE_PATH`, `WXT_DEFAULT_SERVER_URL` and the Supabase URL and anon key baked into clients end up in public bundles, so they are not secret. They still come from Infisical (`/web`, or `dev` locally) so there is one place to change them; the CI jobs read them in the same OIDC step as the Cloudflare token.
+`PUBLIC_POSTHOG_KEY`, `PUBLIC_POSTHOG_HOST`, `PUBLIC_API_URL`, `PUBLIC_BASE_PATH`, `WXT_DEFAULT_SERVER_URL` and the Supabase URL and anon key baked into clients end up in public bundles, so they are not secret. They still come from Infisical so there is one place to change them: the web build reads `WEB_HOST`, `API_ORIGIN`, `SUPABASE_URL`, `POSTHOG_HOST`, `SITE_POSTHOG_KEY` and `ANDROID_CERT_SHA256` from `/web` in the same OIDC step as the Cloudflare token (decision 65); a developer build takes them from `dev`.
 
 ## Exceptions: not in Infisical
 
 | Item | Where | Why |
 |---|---|---|
 | `GITHUB_TOKEN` | Minted per job by GitHub | It expires with the job, holds only the permissions the workflow block grants, and no human holds it. Used for the GitHub API, GHCR pushes and PR checks |
-| `INFISICAL_PROJECT_ID`, the identity id per environment | GitHub variables | Identifiers, not credentials: OIDC needs them before it can reach Infisical. A leaked id alone grants nothing |
+| `INFISICAL_PROJECT_ID`, `INFISICAL_IDENTITY_ID` (one per GitHub environment), and the switches `WEB_DEPLOY` and `WEB_STAGING` | GitHub variables | Identifiers and on/off flags, not credentials: OIDC needs the ids before it can reach Infisical. A leaked id alone grants nothing |
 | The OIDC trust itself | Infisical's identity settings | Configuration of who may log in, not a value |
 | A developer's Infisical login | `infisical login`, in the OS keychain | It is the key to everything else; protect it with SSO and 2FA |
 | A developer's SSH key and ssh-agent | The developer's machine | A personal credential; the CI key is separate |
