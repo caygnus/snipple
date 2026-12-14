@@ -133,7 +133,7 @@ func (w *FetchWorker) Work(ctx context.Context, job *river.Job[jobs.FetchItem]) 
 	meta, rest := lo.FilterReject(pending, func(i domain.Item, _ int) bool {
 		_, ok := w.metaSource(i.Platform)
 
-		return ok && job.Args.Want == fetch.WantMetadata
+		return ok && fetch.Want(job.Args.Want) == fetch.WantMetadata
 	})
 
 	for i := range rest {
@@ -240,17 +240,17 @@ func (r *run) unavailable(ctx context.Context, err error) error {
 	return err
 }
 
-func failed(code string) result { return result{code: code, status: statusFailed} }
+func failed(code fetch.ErrorCode) result { return result{code: string(code), status: statusFailed} }
 
-func (r *run) retry(code string) result {
+func (r *run) retry(code fetch.ErrorCode) result {
 	if r.attempts < maxAttempts {
-		return result{code: code, snooze: time.Duration(1<<r.attempts) * time.Minute}
+		return result{code: string(code), snooze: time.Duration(1<<r.attempts) * time.Minute}
 	}
 
-	return result{code: code, status: statusFailed, capture: true}
+	return result{code: string(code), status: statusFailed, capture: true}
 }
 
-func (r *run) coded(code string) result {
+func (r *run) coded(code fetch.ErrorCode) result {
 	switch code {
 	case fetch.ErrGone:
 		return r.gone()
@@ -348,12 +348,12 @@ func done(depth string, save func(ctx context.Context, tx pgx.Tx) error) result 
 	return result{code: outcomeOK, status: statusQueued, depth: depth, save: save}
 }
 
-func (r *run) wantFor() string {
-	if r.job.Args.Want == fetch.WantMedia && !r.w.hasMedia(r.item.Platform) {
+func (r *run) wantFor() fetch.Want {
+	if fetch.Want(r.job.Args.Want) == fetch.WantMedia && !r.w.hasMedia(r.item.Platform) {
 		return fetch.WantMetadata
 	}
 
-	return r.job.Args.Want
+	return fetch.Want(r.job.Args.Want)
 }
 
 func (r *run) fetch(ctx context.Context) (result, error) {
@@ -376,7 +376,7 @@ func (r *run) fetch(ctx context.Context) (result, error) {
 
 	f := fetched(resp, post)
 
-	res := done(lo.Ternary(r.job.Args.Want == fetch.WantMetadata, depthText, depthFull), nil)
+	res := done(lo.Ternary(fetch.Want(r.job.Args.Want) == fetch.WantMetadata, depthText, depthFull), nil)
 	if resp.Error != "" {
 		res = r.coded(resp.Error)
 	}
@@ -460,19 +460,19 @@ func thumbnail(p sources.SavedPost, page *fetch.Page) string {
 	return ""
 }
 
-func (r *run) blocked(ctx context.Context, reason string) (result, error) {
+func (r *run) blocked(ctx context.Context, reason fetch.BlockReason) (result, error) {
 	until, _, err := r.w.pacing.Block(ctx, r.item.Platform)
 	if err != nil {
 		return result{}, err
 	}
 
-	r.w.logger.Info("fetch_paused", zap.String("platform", r.item.Platform), zap.String("reason", reason), zap.Time("until", until))
+	r.w.logger.Info("fetch_paused", zap.String("platform", r.item.Platform), zap.String("reason", string(reason)), zap.Time("until", until))
 
 	if r.attempts < maxAttempts {
 		return result{code: outcomeBlocked, snooze: max(time.Until(until), minSnooze)}, nil
 	}
 
-	return result{code: outcomeBlocked, status: statusBlocked, depth: lo.Ternary(r.item.Caption != "" || r.item.PageText != "", depthText, ""), reason: reason}, nil
+	return result{code: outcomeBlocked, status: statusBlocked, depth: lo.Ternary(r.item.Caption != "" || r.item.PageText != "", depthText, ""), reason: string(reason)}, nil
 }
 
 func (r *run) conclude(ctx context.Context, res result) error {

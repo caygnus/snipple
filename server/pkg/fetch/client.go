@@ -30,7 +30,7 @@ func NewClient(c Config) *Client {
 	return &Client{base: strings.TrimRight(c.ServiceURL, "/"), http: &http.Client{}}
 }
 
-func callTimeout(path, want string) time.Duration {
+func callTimeout(path string, want Want) time.Duration {
 	switch {
 	case path == pathFetch && want == WantMedia:
 		return 200 * time.Second
@@ -43,7 +43,7 @@ func callTimeout(path, want string) time.Duration {
 	}
 }
 
-func post[B, R any](ctx context.Context, c *Client, path, want string, body B, onUnprocessable func(*R)) (R, error) {
+func post[B, R any](ctx context.Context, c *Client, path string, want Want, body B, onUnprocessable func(*R)) (R, error) {
 	var out R
 
 	ctx, cancel := context.WithTimeout(ctx, callTimeout(path, want))

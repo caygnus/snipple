@@ -24,7 +24,6 @@ const (
 	kindAITokens      ports.QuotaKind = "ai_tokens"
 	audioMediaType                    = "audio/mp4"
 	unpricedPrefix                    = "unpriced:"
-	reasonSpendCap                    = "spend_cap"
 )
 
 func Module() fx.Option { //nolint:ireturn // fx modules are only available as fx.Option
@@ -51,11 +50,11 @@ type Client struct {
 	logger *zap.Logger
 
 	mu     sync.Mutex
-	logged map[string]time.Time
+	logged map[aigw.Reason]time.Time
 }
 
 func NewClient(c *aigw.Client, cfg *config.Configuration, q ports.Quota, logger *zap.Logger) *Client {
-	return &Client{gw: c, cfg: cfg, quota: q, logger: logger, logged: map[string]time.Time{}}
+	return &Client{gw: c, cfg: cfg, quota: q, logger: logger, logged: map[aigw.Reason]time.Time{}}
 }
 
 func (c *Client) Complete(ctx context.Context, r ports.CompleteRequest) (ports.CompleteResponse, error) {
@@ -63,7 +62,7 @@ func (c *Client) Complete(ctx context.Context, r ports.CompleteRequest) (ports.C
 		Model: r.Model, System: r.System, Prompt: r.Prompt, Images: r.Images, JSONSchema: r.JSONSchema, MaxTokens: r.MaxTokens,
 	}
 	if r.Purpose == purposeUnderstand || r.Purpose == purposeRerank {
-		req.Effort = "low"
+		req.Effort = aigw.EffortLow
 	}
 
 	start := time.Now()
@@ -157,7 +156,7 @@ func (c *Client) mapErr(err error) error {
 	case errors.As(err, &unavailable):
 		c.logUnavailable(unavailable)
 
-		return &ports.AIUnavailableError{RetryAt: unavailable.RetryAt, Reason: unavailable.Reason}
+		return &ports.AIUnavailableError{RetryAt: unavailable.RetryAt, Reason: string(unavailable.Reason)}
 	case errors.Is(err, aigw.ErrPermanent):
 		return fmt.Errorf("%w: %w", ports.ErrAIPermanent, err)
 	}
@@ -175,7 +174,7 @@ func (c *Client) logUnavailable(e *aigw.UnavailableError) {
 		return
 	}
 
-	if e.Reason == reasonSpendCap {
+	if e.Reason == aigw.ReasonSpendCap {
 		c.logger.Error("ai_spend_cap_reached", zap.Time("retry_at", e.RetryAt))
 	} else {
 		c.logger.Warn("ai_circuit_open", zap.Time("retry_at", e.RetryAt))

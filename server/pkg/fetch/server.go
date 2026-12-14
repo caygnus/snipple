@@ -224,7 +224,7 @@ func decode[T any](w http.ResponseWriter, r *http.Request, v *T) bool {
 	return true
 }
 
-func writeError(w http.ResponseWriter, status int, code string) {
+func writeError[C ~string](w http.ResponseWriter, status int, code C) {
 	writeJSON(w, status, fmt.Sprintf(`{"error":%q}`, code))
 }
 

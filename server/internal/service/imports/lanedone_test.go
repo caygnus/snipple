@@ -494,7 +494,7 @@ func (l *laneStack) saveLive(ctx context.Context, t *testing.T, env *testdb.Env,
 		id, userID)
 	require.NoError(t, err)
 
-	_, err = l.rc.Insert(ctx, jobs.FetchItem{UserID: userID, ItemIDs: []string{id}, Want: fetch.WantMedia, Live: true}, nil)
+	_, err = l.rc.Insert(ctx, jobs.FetchItem{UserID: userID, ItemIDs: []string{id}, Want: string(fetch.WantMedia), Live: true}, nil)
 	require.NoError(t, err)
 
 	return id
@@ -561,7 +561,7 @@ func assertFailures(t *testing.T, rows []itemRow) {
 	for i := 1; i <= laneGone; i++ {
 		row := byURL[fmt.Sprintf("https://instagram.com/p/GONE%02d", i)]
 		assert.Equal(t, "failed", row.Status, "GONE%02d", i)
-		assert.Equal(t, fetch.ErrGone, row.Error, "GONE%02d", i)
+		assert.Equal(t, string(fetch.ErrGone), row.Error, "GONE%02d", i)
 	}
 }
 
