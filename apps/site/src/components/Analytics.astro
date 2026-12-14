@@ -1,0 +1,25 @@
+---
+import { links } from "../links";
+
+const enabled = Boolean(import.meta.env.PUBLIC_POSTHOG_KEY?.trim());
+---
+
+<script>
+  import { decorateAppLinks, initConsent } from "../lib/analytics";
+  decorateAppLinks();
+  initConsent();
+</script>
+{
+  enabled && (
+    <div class="consent" data-consent role="region" aria-label="Analytics cookies" hidden>
+      <p>
+        May we use cookies to count visits and see which pages help? Nothing is stored or sent until you say yes.
+        <a href={links.privacy}>Privacy</a>
+      </p>
+      <div class="consent-actions">
+        <button class="btn" type="button" data-consent-decline>Decline</button>
+        <button class="btn" type="button" data-consent-accept>Accept</button>
+      </div>
+    </div>
+  )
+}

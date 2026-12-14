@@ -16,7 +16,7 @@ const api = (import.meta.env.PUBLIC_API_URL ?? "http://localhost:8080").replace(
     </ul>
   </div>
   <div class="wl-side">
-    <form class="wl-form" data-endpoint={`${api}/v1/waitlist/ios`} novalidate>
+    <form class="wl-form ph-no-capture" data-endpoint={`${api}/v1/waitlist/ios`} novalidate>
       <label class="sr" for="wl-email">Email</label>
       <input id="wl-email" name="email" type="email" autocomplete="email" inputmode="email" required maxlength="320" placeholder="you@example.com" />
       <div class="wl-hp" aria-hidden="true">

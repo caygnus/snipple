@@ -29,6 +29,7 @@ bunx wrangler dev --cwd apps/edge --var API_ORIGIN:http://localhost:9000   # ano
 | `PUBLIC_API_URL` | the API origin baked into the web app, and the CSP's `connect-src` | `http://localhost:8080` |
 | `SNIPPLE_SUPABASE_URL` | the CSP's `connect-src` | `http://localhost:54321` |
 | `SNIPPLE_POSTHOG_HOST` | the CSP's `connect-src` | `https://eu.i.posthog.com` |
+| `PUBLIC_POSTHOG_KEY`, `PUBLIC_POSTHOG_HOST` | the marketing site's PostHog project key (public) and ingest host; with no key the site ships no analytics code and no consent banner | unset, `https://eu.i.posthog.com` |
 | `SNIPPLE_ANDROID_PACKAGE_NAME`, `SNIPPLE_ANDROID_CERT_SHA256` | `/.well-known/assetlinks.json`, the same values the API serves (the certificate value may hold several fingerprints separated by commas); no file when it is unset | `com.caygnus.snipple`, unset |
 
 `_headers` sets HSTS, `nosniff` and `Referrer-Policy: strict-origin-when-cross-origin` everywhere, and a CSP for `/app/*` that allows the app's inline start-up script by hash.

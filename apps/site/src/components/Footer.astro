@@ -24,6 +24,7 @@ import Logo from "./Logo.astro";
     </div>
     <div class="foot-bottom">
       <span>Open source under <a href={links.license}>AGPL-3.0</a></span>
+      {import.meta.env.PUBLIC_POSTHOG_KEY?.trim() && <button class="consent-open" type="button" data-consent-open>Cookie settings</button>}
       <button class="motion-toggle" type="button" aria-pressed="false">
         <span class="mt-on">Pause motion</span><span class="mt-off">Play motion</span>
       </button>
