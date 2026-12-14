@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
@@ -33,14 +34,20 @@ import androidx.compose.ui.unit.dp
 import com.caygnus.snipple.BuildConfig
 import com.caygnus.snipple.R
 import com.caygnus.snipple.settings.DigestDay
+import com.caygnus.snipple.settings.ExportFormat
 import com.caygnus.snipple.settings.Me
+import com.caygnus.snipple.settings.MeApi
+import com.caygnus.snipple.settings.PlanAction
 import com.caygnus.snipple.settings.Plan
 import com.caygnus.snipple.settings.SettingsState
+import com.caygnus.snipple.settings.TelegramState
 import com.caygnus.snipple.settings.UsageView
 import com.caygnus.snipple.snackbar.SnackbarKind
 import com.caygnus.snipple.snackbar.Snackbars
 import com.caygnus.snipple.ui.LoadFailed
 import com.caygnus.snipple.ui.LoadingDots
+import com.caygnus.snipple.ui.PrimaryButton
+import com.caygnus.snipple.ui.SecondaryButton
 import com.caygnus.snipple.ui.theme.SnippleTheme
 import com.caygnus.snipple.ui.theme.SnippleTypography
 import java.time.DayOfWeek
@@ -66,15 +73,27 @@ class SettingsActions(
     val openAppearance: () -> Unit,
     val changeServer: () -> Unit,
     val signOut: () -> Unit,
+    val pageRefusedShown: () -> Unit,
+    val upgrade: () -> Unit,
+    val managePlan: () -> Unit,
+    val linkTelegram: () -> Unit,
+    val unlinkTelegram: () -> Unit,
+    val deleteAccount: () -> Unit,
 )
 
 @Composable
-fun SettingsScreen(state: SettingsState, notificationsOn: Boolean, serverUrl: String, actions: SettingsActions) {
-    val me = state.me
-    LaunchedEffect(state.failed) { if (state.failed && me != null) Snackbars.show(SnackbarKind.Error, R.string.library_failed) }
+fun SettingsScreen(state: SettingsState, notificationsOn: Boolean, serverUrl: String, me: MeApi, actions: SettingsActions) {
+    val user = state.me
+    LaunchedEffect(state.failed) { if (state.failed && user != null) Snackbars.show(SnackbarKind.Error, R.string.library_failed) }
+    LaunchedEffect(state.pageRefused) {
+        if (state.pageRefused) {
+            Snackbars.show(SnackbarKind.Error, R.string.page_refused)
+            actions.pageRefusedShown()
+        }
+    }
     Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
         when {
-            me != null -> Content(me, state, notificationsOn, serverUrl, actions)
+            user != null -> Content(user, state, notificationsOn, serverUrl, me, actions)
             state.failed -> LoadFailed(stringResource(R.string.you_load_failed), actions.retry, Modifier.align(Alignment.Center))
             else -> LoadingDots(Modifier.align(Alignment.Center))
         }
@@ -82,7 +101,7 @@ fun SettingsScreen(state: SettingsState, notificationsOn: Boolean, serverUrl: St
 }
 
 @Composable
-private fun Content(me: Me, state: SettingsState, notificationsOn: Boolean, serverUrl: String, actions: SettingsActions) {
+private fun Content(me: Me, state: SettingsState, notificationsOn: Boolean, serverUrl: String, meApi: MeApi, actions: SettingsActions) {
     val colors = SnippleTheme.colors
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 16.dp)) {
         Text(me.email.orEmpty(), style = SnippleTypography.title, color = colors.textPrimary)
@@ -91,7 +110,8 @@ private fun Content(me: Me, state: SettingsState, notificationsOn: Boolean, serv
             style = SnippleTypography.body,
             color = colors.textSecondary,
         )
-        state.usage?.let { Usage(it) }
+        state.usage?.let { Usage(it, state.plan, actions) }
+        state.telegram?.let { Telegram(it, actions) }
         Group(R.string.you_notifications) {
             SwitchRow(R.string.you_digest_switch, me.digest.enabled, actions.setDigestEnabled)
             if (me.digest.enabled) {
@@ -114,6 +134,9 @@ private fun Content(me: Me, state: SettingsState, notificationsOn: Boolean, serv
         Group(R.string.you_data) {
             LinkRow(stringResource(R.string.you_import), actions.openImport)
             SwitchRow(R.string.you_auto_file, me.autoFile, actions.setAutoFile)
+            ExportRow(stringResource(R.string.you_export_json), ExportFormat.JSON, meApi)
+            ExportRow(stringResource(R.string.you_export_csv), ExportFormat.CSV, meApi)
+            LinkRow(stringResource(R.string.you_delete_account), actions.deleteAccount)
         }
         Group(R.string.you_appearance) {
             LinkRow(stringResource(R.string.you_appearance), actions.openAppearance)
@@ -133,11 +156,43 @@ private fun Content(me: Me, state: SettingsState, notificationsOn: Boolean, serv
 }
 
 @Composable
-private fun Usage(usage: UsageView) {
+private fun Usage(usage: UsageView, plan: PlanAction?, actions: SettingsActions) {
     Group(R.string.you_usage) {
         ValueRow(stringResource(R.string.you_usage_saves), usage.saves)
         ValueRow(stringResource(R.string.you_usage_audio), usage.audioMinutes)
         ValueRow(stringResource(R.string.you_usage_asks), usage.asks)
+        when (plan) {
+            PlanAction.Upgrade -> PrimaryButton(stringResource(R.string.you_plan_upgrade), actions.upgrade, Modifier.padding(top = 12.dp))
+            PlanAction.Manage -> SecondaryButton(stringResource(R.string.you_plan_manage), actions.managePlan, Modifier.padding(top = 12.dp))
+            PlanAction.ComingSoon -> PrimaryButton(stringResource(R.string.you_plan_soon), {}, Modifier.padding(top = 12.dp), enabled = false)
+            null -> Unit
+        }
+    }
+}
+
+@Composable
+private fun Telegram(telegram: TelegramState, actions: SettingsActions) {
+    var asking by remember { mutableStateOf(false) }
+    Group(R.string.you_connect) {
+        if (telegram.linked) {
+            ValueRow(stringResource(R.string.you_telegram), stringResource(R.string.you_telegram_linked))
+            LinkRow(stringResource(R.string.you_telegram_unlink)) { asking = true }
+        } else {
+            LinkRow(stringResource(R.string.you_telegram_link), actions.linkTelegram)
+            telegram.code?.let {
+                Text(stringResource(R.string.you_telegram_code, it), style = SnippleTypography.caption, color = SnippleTheme.colors.textSecondary, modifier = Modifier.padding(vertical = 8.dp))
+            }
+        }
+    }
+    if (asking) {
+        val colors = SnippleTheme.colors
+        AlertDialog(
+            onDismissRequest = { asking = false },
+            containerColor = colors.surfaceRaised,
+            title = { Text(stringResource(R.string.you_telegram_unlink_title), style = SnippleTypography.heading, color = colors.textPrimary) },
+            confirmButton = { TextButton(onClick = { asking = false; actions.unlinkTelegram() }) { Text(stringResource(R.string.you_telegram_unlink), color = colors.textPrimary) } },
+            dismissButton = { TextButton(onClick = { asking = false }) { Text(stringResource(R.string.cancel), color = colors.textPrimary) } },
+        )
     }
 }
 

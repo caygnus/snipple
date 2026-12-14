@@ -3,6 +3,7 @@ package com.caygnus.snipple.settings
 import com.caygnus.snipple.api.ApiClient
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import java.io.OutputStream
 
 @Serializable
 enum class Plan {
@@ -50,8 +51,21 @@ data class MeUpdate(
     @SerialName("share_usage_data") val shareUsageData: Boolean? = null,
 )
 
+enum class ExportFormat(val query: String) { JSON("json"), CSV("csv") }
+
+@Serializable
+private data class DeleteRequest(val confirm: String)
+
 class MeApi(private val api: ApiClient) {
     suspend fun get(): Me = api.get("/v1/me")
 
     suspend fun update(body: MeUpdate): Me = api.patch("/v1/me", body)
+
+    suspend fun delete() = api.post<DeleteRequest, Unit>("/v1/me/delete", DeleteRequest("DELETE"))
+
+    suspend fun export(format: ExportFormat, sink: OutputStream) {
+        api.send("/v1/export", { url(it.newBuilder().addQueryParameter("format", format.query).build()).get() }) { response ->
+            checkNotNull(response.body) { "export has no body" }.byteStream().use { it.copyTo(sink) }
+        }
+    }
 }

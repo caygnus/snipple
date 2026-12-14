@@ -1,8 +1,10 @@
 package com.caygnus.snipple.settings
 
+import com.caygnus.snipple.billing.BillingApi
 import com.caygnus.snipple.cleanup.TestServer
 import com.caygnus.snipple.cleanup.json
 import com.caygnus.snipple.server.ServerConfig
+import com.caygnus.snipple.telegram.TelegramApi
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -34,7 +36,7 @@ class SettingsViewModelTest {
     )
 
     private fun newViewModel(server: TestServer, config: ServerConfig = config(), device: String = "UTC") =
-        SettingsViewModel(MeApi(server.api), MutableStateFlow(config), { device })
+        SettingsViewModel(MeApi(server.api), TelegramApi(server.api), BillingApi(server.api), MutableStateFlow(config), { device })
 
     private fun SettingsViewModel.loaded(): SettingsState = runBlocking { withTimeout(TIMEOUT_MS) { state.first { it.me != null } } }
 
