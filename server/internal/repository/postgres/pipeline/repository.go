@@ -115,3 +115,32 @@ func ReembedItems(ctx context.Context, tx pgx.Tx, userID uuid.UUID, ids []string
 		}
 	}), nil
 }
+
+func AutoFileEligible(ctx context.Context, tx pgx.Tx, userID uuid.UUID, itemID string) (bool, error) {
+	ok, err := dbgen.New(tx).AutoFileEligible(ctx, dbgen.AutoFileEligibleParams{UserID: userID, ItemID: itemID})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return false, nil
+	}
+
+	return ok, err //nolint:wrapcheck // the job logger records the failure
+}
+
+func ActiveFolderNames(ctx context.Context, tx pgx.Tx, userID uuid.UUID) ([]string, error) {
+	return dbgen.New(tx).ActiveFolderNames(ctx, userID) //nolint:wrapcheck // see above
+}
+
+func LinkAutoFolder(ctx context.Context, tx pgx.Tx, userID uuid.UUID, itemID, name string) (bool, error) {
+	n, err := dbgen.New(tx).LinkAutoFolder(ctx, dbgen.LinkAutoFolderParams{UserID: userID, ItemID: itemID, Name: name})
+
+	return n > 0, err //nolint:wrapcheck // see above
+}
+
+func CountAutoFolders(ctx context.Context, tx pgx.Tx, userID uuid.UUID) (int, error) {
+	n, err := dbgen.New(tx).CountAutoFolders(ctx, userID)
+
+	return int(n), err //nolint:wrapcheck // see above
+}
+
+func InsertAutoFolder(ctx context.Context, tx pgx.Tx, userID uuid.UUID, id, name string) error {
+	return dbgen.New(tx).InsertAutoFolder(ctx, dbgen.InsertAutoFolderParams{ID: id, UserID: userID, Name: name}) //nolint:wrapcheck // see above
+}

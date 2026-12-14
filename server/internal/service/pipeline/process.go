@@ -26,6 +26,7 @@ import (
 	repo "github.com/omkar273/snipple/server/internal/repository/postgres/pipeline"
 	"github.com/omkar273/snipple/server/internal/service"
 	"github.com/omkar273/snipple/server/internal/service/quota"
+	"github.com/omkar273/snipple/server/internal/types"
 	"github.com/omkar273/snipple/server/pkg/media"
 	"github.com/omkar273/snipple/server/pkg/sources"
 )
@@ -49,6 +50,7 @@ const (
 	quotaAudioSeconds ports.QuotaKind = "audio_seconds"
 	embedDocument     ports.EmbedKind = "document"
 
+	maxAutoFolders     = 50
 	maxFrames          = 3
 	frameFilePrefix    = "frame-"
 	audioFile          = "audio.m4a"
@@ -315,7 +317,13 @@ func (r *run) understand(ctx context.Context) (*outcome, error) {
 		return nil, nil //nolint:nilnil // see above
 	}
 
+	autoFile, folders, err := r.autoFileContext(ctx)
+	if err != nil {
+		return nil, err
+	}
+
 	system, user := buildUnderstandPrompt(UnderstandInput{
+		AutoFile: autoFile, Folders: folders,
 		Platform: r.item.Platform, Title: r.item.Title, AuthorName: r.item.AuthorName, AuthorHandle: r.item.AuthorHandle,
 		Community: r.item.Community, SiteName: r.item.SiteName, SourceTags: r.item.SourceTags, SourceSummary: r.item.SourceSummary,
 		Caption: r.item.Caption, PageText: r.item.PageText, Transcript: lo.FromPtr(r.item.Transcript), Images: r.frames,
@@ -338,10 +346,62 @@ func (r *run) understand(ctx context.Context) (*outcome, error) {
 		return nil, fmt.Errorf("%w: understand output: %w", ports.ErrAIPermanent, err)
 	}
 
-	return nil, r.saveUnderstood(ctx, capUnderstand(raw))
+	return nil, r.saveUnderstood(ctx, capUnderstand(raw), autoFile)
 }
 
-func (r *run) saveUnderstood(ctx context.Context, u understood) error {
+func (r *run) autoFileContext(ctx context.Context) (eligible bool, folders []string, err error) { //nolint:nonamedreturns // named results tell the two apart
+	err = r.tx(ctx, func(tx pgx.Tx) error {
+		if eligible, err = repo.AutoFileEligible(ctx, tx, r.userID, r.itemID); err != nil || !eligible {
+			return err //nolint:wrapcheck // see above
+		}
+
+		folders, err = repo.ActiveFolderNames(ctx, tx, r.userID)
+
+		return err //nolint:wrapcheck // see above
+	})
+
+	return eligible, folders, err
+}
+
+func (r *run) autoFile(ctx context.Context, tx pgx.Tx, name string) {
+	sp, err := tx.Begin(ctx)
+	if err == nil {
+		if err = r.fileInto(ctx, sp, name); err != nil {
+			_ = sp.Rollback(ctx)
+		} else {
+			err = sp.Commit(ctx)
+		}
+	}
+
+	if err != nil {
+		r.w.logger.Warn("auto_file_failed", zap.String("item_id", r.itemID), zap.Error(err))
+	}
+}
+
+func (r *run) fileInto(ctx context.Context, tx pgx.Tx, name string) error {
+	if ok, err := repo.AutoFileEligible(ctx, tx, r.userID, r.itemID); err != nil || !ok {
+		return err //nolint:wrapcheck // the caller logs it
+	}
+
+	if linked, err := repo.LinkAutoFolder(ctx, tx, r.userID, r.itemID, name); err != nil || linked {
+		return err //nolint:wrapcheck // see above
+	}
+
+	n, err := repo.CountAutoFolders(ctx, tx, r.userID)
+	if err != nil || n >= maxAutoFolders {
+		return err //nolint:wrapcheck // see above
+	}
+
+	if err := repo.InsertAutoFolder(ctx, tx, r.userID, types.GenerateUIDWithPrefix(types.PrefixFolder), name); err != nil {
+		return err //nolint:wrapcheck // see above
+	}
+
+	_, err = repo.LinkAutoFolder(ctx, tx, r.userID, r.itemID, name)
+
+	return err //nolint:wrapcheck // see above
+}
+
+func (r *run) saveUnderstood(ctx context.Context, u understood, autoFile bool) error {
 	keyPoints, err := json.Marshal(u.KeyPoints)
 	if err != nil {
 		return fmt.Errorf("pipeline: key points: %w", err)
@@ -361,6 +421,10 @@ func (r *run) saveUnderstood(ctx context.Context, u understood) error {
 			SummaryOriginal: u.SummaryOriginal, OCRText: u.OCRText, KeyPoints: keyPoints, Structured: structured, Tags: u.Tags,
 		})
 		r.saved = saved
+
+		if err == nil && autoFile && u.Folder != "" {
+			r.autoFile(ctx, tx, u.Folder)
+		}
 
 		return err //nolint:wrapcheck // see above
 	})
