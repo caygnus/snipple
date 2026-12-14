@@ -41,6 +41,51 @@ func (q *Queries) ClaimDevice(ctx context.Context, fcmToken string) error {
 	return err
 }
 
+const digestCandidates = `-- name: DigestCandidates :many
+with recent as (
+  select i.id, e.embedding from app.items i join app.item_embeddings e on e.item_id = i.id
+  where i.record_status = 'active' and i.saved_at > $1::timestamptz - interval '14 days' order by i.saved_at desc limit 20),
+shown as (select unnest(item_ids) as id from app.digest_events where sent_at > $1::timestamptz - interval '56 days')
+select i.id, i.saved_at, (i.opened_at is not null)::bool as opened,
+  coalesce((select max(1 - (e.embedding <=> r.embedding)) from recent r where r.id <> i.id), 0)::float8 as related
+from app.items i left join app.item_embeddings e on e.item_id = i.id
+where i.record_status = 'active' and i.processed_at is not null and i.saved_at <= $1::timestamptz - interval '7 days'
+  and i.id not in (select id from shown)
+order by i.id
+`
+
+type DigestCandidatesRow struct {
+	ID      string             `json:"id"`
+	SavedAt pgtype.Timestamptz `json:"saved_at"`
+	Opened  bool               `json:"opened"`
+	Related float64            `json:"related"`
+}
+
+func (q *Queries) DigestCandidates(ctx context.Context, now pgtype.Timestamptz) ([]DigestCandidatesRow, error) {
+	rows, err := q.db.Query(ctx, digestCandidates, now)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []DigestCandidatesRow{}
+	for rows.Next() {
+		var i DigestCandidatesRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.SavedAt,
+			&i.Opened,
+			&i.Related,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const insertReminder = `-- name: InsertReminder :exec
 insert into app.reminders (id, user_id, item_id, due_at) values ($1, app.current_user_id(), $2, $3)
 `

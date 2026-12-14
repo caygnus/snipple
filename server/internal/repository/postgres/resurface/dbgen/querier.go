@@ -6,12 +6,15 @@ package dbgen
 
 import (
 	"context"
+
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 type Querier interface {
 	ArchiveDevice(ctx context.Context, fcmToken string) error
 	ArchiveReminder(ctx context.Context, id string) (int64, error)
 	ClaimDevice(ctx context.Context, fcmToken string) error
+	DigestCandidates(ctx context.Context, now pgtype.Timestamptz) ([]DigestCandidatesRow, error)
 	InsertReminder(ctx context.Context, arg InsertReminderParams) error
 	ListReminders(ctx context.Context) ([]ListRemindersRow, error)
 }
