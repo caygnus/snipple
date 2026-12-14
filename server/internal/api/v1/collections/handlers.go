@@ -16,7 +16,7 @@ func Handlers(s *svc.Service) api.Handlers {
 	return api.Handlers{
 		ListCollections: list(s), CreateCollection: create(s), UpdateCollection: update(s), DeleteCollection: remove(s),
 		AddCollectionItems: addItems(s), RemoveCollectionItem: removeItem(s),
-		PublishCollection: publish(s), UnpublishCollection: unpublish(s),
+		PublishCollection: publish(s), UnpublishCollection: unpublish(s), GetFolderOutcome: outcome(s),
 	}
 }
 
@@ -92,6 +92,27 @@ func unpublish(s *svc.Service) func(context.Context, *dto.UnpublishCollectionInp
 		}
 
 		return &dto.UnpublishCollectionOutput{Body: collection(s, c)}, nil
+	}
+}
+
+func outcome(s *svc.Service) func(context.Context, *dto.GetFolderOutcomeInput) (*dto.GetFolderOutcomeOutput, error) {
+	return func(ctx context.Context, in *dto.GetFolderOutcomeInput) (*dto.GetFolderOutcomeOutput, error) {
+		o, err := s.Outcome(ctx, auth.UserID(ctx), string(in.ID), in.Kind)
+		if err != nil {
+			return nil, err //nolint:wrapcheck // service errors are already classified
+		}
+
+		return &dto.GetFolderOutcomeOutput{Body: dto.FolderOutcome{
+			Kind: o.Kind, MapsURLs: o.MapsURLs,
+			Items: lo.Map(o.Items, func(i svc.OutcomeItem, _ int) dto.OutcomeItem {
+				ids := lo.Map(i.ItemIDs, func(id string, _ int) dto.ItemID { return dto.ItemID(id) })
+				if o.Kind == svc.KindMap {
+					return dto.OutcomeItem{Name: i.Name, Address: i.Address, ItemID: ids[0]}
+				}
+
+				return dto.OutcomeItem{Name: i.Name, Quantities: i.Quantities, ItemIDs: ids}
+			}),
+		}}, nil
 	}
 }
 

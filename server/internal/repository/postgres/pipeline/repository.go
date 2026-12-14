@@ -98,3 +98,20 @@ func Finalize(ctx context.Context, tx pgx.Tx, userID uuid.UUID, itemID, status, 
 		ID: itemID, UserID: userID, Status: status, Error: pgtype.Text{String: reason, Valid: reason != ""}, Depth: depth,
 	})
 }
+
+func ReembedItems(ctx context.Context, tx pgx.Tx, userID uuid.UUID, ids []string, afterID string, batch int) ([]domain.Item, error) {
+	rows, err := dbgen.New(tx).ReembedItems(ctx, dbgen.ReembedItemsParams{
+		UserID: userID, Ids: lo.Ternary(ids == nil, []string{}, ids), AfterID: afterID, Batch: int32(batch), //nolint:gosec // batch is a small constant
+	})
+	if err != nil {
+		return nil, err //nolint:wrapcheck // the job logger records the failure
+	}
+
+	return lo.Map(rows, func(r dbgen.ReembedItemsRow, _ int) domain.Item {
+		return domain.Item{
+			ID: r.ID, Title: r.Title.String, Summary: r.Summary.String, SummaryOriginal: r.SummaryOriginal.String, Tags: r.Tags,
+			Note: r.Note.String, Caption: r.Caption.String, OCRText: r.OcrText.String,
+			Transcript: lo.Ternary(r.Transcript.Valid, &r.Transcript.String, nil), PageText: r.PageText.String,
+		}
+	}), nil
+}

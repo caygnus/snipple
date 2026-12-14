@@ -24,6 +24,7 @@ func Handlers(s *itemsvc.Saver, svc *itemsvc.Service) api.Handlers {
 	return api.Handlers{
 		CreateItem: createItem(s), UploadItem: uploadItem(s), ListItems: listItems(svc), GetItem: getItem(svc), UpdateItem: updateItem(svc),
 		DeleteItem: deleteItem(svc), OpenItem: openItem(svc), TranscribeItems: transcribeItems(svc),
+		BulkItems: bulkItems(svc),
 	}
 }
 
@@ -192,6 +193,26 @@ func transcribeItems(svc *itemsvc.Service) func(context.Context, *dto.Transcribe
 
 		out := &dto.TranscribeItemsOutput{}
 		out.Body.Queued, out.Body.Skipped = queued, skipped
+
+		return out, nil
+	}
+}
+
+func bulkItems(svc *itemsvc.Service) func(context.Context, *dto.BulkItemsInput) (*dto.BulkItemsOutput, error) {
+	return func(ctx context.Context, in *dto.BulkItemsInput) (*dto.BulkItemsOutput, error) {
+		res, err := svc.Bulk(ctx, auth.UserID(ctx), itemsvc.BulkInput{
+			Action:       in.Body.Action,
+			IDs:          lo.Map(in.Body.ItemIDs, func(id dto.ItemID, _ int) string { return string(id) }),
+			Days:         lo.FromPtr(in.Body.Days),
+			CollectionID: string(in.Body.CollectionID),
+		})
+		if err != nil {
+			return nil, err //nolint:wrapcheck // service errors are already classified
+		}
+
+		out := &dto.BulkItemsOutput{}
+		out.Body.Done = res.Done
+		out.Body.ReminderIDs = lo.Map(res.ReminderIDs, func(id string, _ int) dto.ReminderID { return dto.ReminderID(id) })
 
 		return out, nil
 	}
