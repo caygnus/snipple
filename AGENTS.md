@@ -14,7 +14,7 @@ Read these in order before changing anything:
 3. `docs/roadmap.md` gives the build order: Phase A foundation, then parallel lanes, then Phase C integration and ship.
 4. `docs/product.md` explains what we build and why: features, clients, positioning, the name.
 5. `docs/brand/README.md` is the brand book, with colour, voice and design language. Any UI work follows it.
-6. `docs/research/` holds the evidence behind the decisions. Read it when a decision's reason matters.
+6. `docs/research/` holds the evidence behind the decisions. Read it when a decision's reason matters. Before you write or edit a blog post, a docs page or page metadata on `apps/site`, read the `snipple-seo` skill (`.claude/skills/snipple-seo/SKILL.md`); it is the complete SEO, AEO and GEO rulebook, and `docs/research/seo-aeo-geo/` holds the evidence behind it.
 7. `deploy/README.md` is the operator guide: how hosted deploys, rolls back and handles secrets, and how self-host runs. Read it before touching `config/deploy.yml`, `.kamal/`, `deploy/` or a deploy workflow; the decisions behind it stay in `docs/architecture.md`.
 
 `docs/design.md` and `docs/plan.md` describe the Python prototype only. They are history, not the v1 spec.
