@@ -146,6 +146,73 @@ func (q *Queries) MarkSavesCharged(ctx context.Context, arg MarkSavesChargedPara
 	return err
 }
 
+const reembedItems = `-- name: ReembedItems :many
+select id, title, summary, summary_original, tags, note, caption, ocr_text, transcript, page_text
+from app.items
+where user_id = $1
+  and record_status = 'active'
+  and id > $2
+  and (cardinality($3::text[]) = 0 and understood_depth is not null or id = any($3::text[]))
+order by id
+limit $4
+`
+
+type ReembedItemsParams struct {
+	UserID  uuid.UUID `json:"user_id"`
+	AfterID string    `json:"after_id"`
+	Ids     []string  `json:"ids"`
+	Batch   int32     `json:"batch"`
+}
+
+type ReembedItemsRow struct {
+	ID              string      `json:"id"`
+	Title           pgtype.Text `json:"title"`
+	Summary         pgtype.Text `json:"summary"`
+	SummaryOriginal pgtype.Text `json:"summary_original"`
+	Tags            []string    `json:"tags"`
+	Note            pgtype.Text `json:"note"`
+	Caption         pgtype.Text `json:"caption"`
+	OcrText         pgtype.Text `json:"ocr_text"`
+	Transcript      pgtype.Text `json:"transcript"`
+	PageText        pgtype.Text `json:"page_text"`
+}
+
+func (q *Queries) ReembedItems(ctx context.Context, arg ReembedItemsParams) ([]ReembedItemsRow, error) {
+	rows, err := q.db.Query(ctx, reembedItems,
+		arg.UserID,
+		arg.AfterID,
+		arg.Ids,
+		arg.Batch,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ReembedItemsRow{}
+	for rows.Next() {
+		var i ReembedItemsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Title,
+			&i.Summary,
+			&i.SummaryOriginal,
+			&i.Tags,
+			&i.Note,
+			&i.Caption,
+			&i.OcrText,
+			&i.Transcript,
+			&i.PageText,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const requeueProcessing = `-- name: RequeueProcessing :exec
 update app.items set status = 'queued', updated_at = now()
 where id = $1 and user_id = $2 and status = 'processing'
