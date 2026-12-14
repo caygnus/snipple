@@ -19,10 +19,10 @@ Split from C-04 · Depends on: C-02, C-04d · Blocks: C-03, C-04b, C-04c, C-05, 
   - `migrate-staging` (`environment: staging`, `needs: digests`) → `deploy-staging` → `smoke-staging`;
   - `migrate-production` (`environment: production`, `needs: smoke-staging`) → `deploy-production` → `smoke-production`.
   - Each `migrate-*`: Infisical OIDC login for that environment, then `docker run --rm -e SNIPPLE_MIGRATE_DATABASE_URL -e SNIPPLE_APP_RW_PASSWORD <server digest> migrate`.
-  - Each `deploy-*`: `ruby/setup-ruby`, `gem install kamal -v 2.12.0`, Infisical CLI, `webfactory/ssh-agent` with the environment's SSH deploy key secret, `ssh-keyscan`, then `kamal deploy -d <env> --skip-push --version=$SHA`; `kamal accessory reboot fetcher -d <env>` / `egress-proxy` only when that digest differs from the running one.
+  - Each `deploy-*`: `ruby/setup-ruby`, `gem install kamal -v 2.12.0`, Infisical CLI, `webfactory/ssh-agent` with `DEPLOY_SSH_PRIVATE_KEY` read from Infisical `/deploy`, `ssh-keyscan`, then `kamal deploy -d <env> --skip-push --version=$SHA`; `kamal accessory reboot fetcher -d <env>` / `egress-proxy` only when that digest differs from the running one.
   - Each `smoke-*`: the Step 4 checks against that environment's host; a failure fails the run and is visible on the commit.
   - `permissions: {contents: read, id-token: write}` per job; `concurrency: {group: deploy-<env>, cancel-in-progress: false}`.
-- [ ] **Step 3: GitHub environments.** `staging`: deployment branches `main` only. `production`: required reviewer the owner, deployment branches `main` only. Environment secrets: the SSH deploy key, in both. Infisical: one machine identity per environment, with OIDC auth bound to that GitHub environment (details in the owner's private notes (`.scratch/`, never committed)).
+- [ ] **Step 3: GitHub environments.** `staging`: deployment branches `main` only. `production`: required reviewer the owner, deployment branches `main` only. No environment secrets: the SSH deploy key is in Infisical `/deploy`. Infisical: one machine identity per environment, with OIDC auth bound to that GitHub environment (details in the owner's private notes (`.scratch/`, never committed)).
 - [ ] **Step 3b: Rollback.** `.github/workflows/rollback.yml` as in the spec, plus `deploy/README.md` sections "Deploy pipeline", "Approve a production deploy", "Rollback", "Logs" (`kamal app logs -d <env> --roles=api|worker|fetcher`).
 - [ ] **Step 4a: Production values.** In Infisical `prod`, set three values:
   - `POSTHOG_ENVIRONMENT=production`.

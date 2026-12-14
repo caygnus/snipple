@@ -66,7 +66,7 @@ Once, from the owner's machine:
 1. A VPS with enough RAM for both environments, in the Supabase projects' region. Allow inbound SSH, HTTP and HTTPS only. Keep the provider, region and address in private notes, not in this repo.
 2. DNS: A/AAAA for each environment's API host, DNS-only. The web hosts are the Worker's.
 3. Two Supabase projects, `snipple-staging` and `snipple`, and two Infisical environments, `staging` and `prod`, each holding every variable in `deploy/.env.example` for its own project.
-4. Set `DEPLOY_HOST`, `DEPLOY_USER`, `INFISICAL_PROJECT_ID` and `KAMAL_REGISTRY_PASSWORD` in your shell, plus `SITE_DOMAIN`, which Kamal reads as the API host until C-04a moves it into the destination files.
+4. Set `DEPLOY_HOST`, `DEPLOY_USER` and `INFISICAL_PROJECT_ID` in your shell, plus `SITE_DOMAIN`, which Kamal reads as the API host until C-04a moves it into the destination files. `KAMAL_REGISTRY_PASSWORD` is read from Infisical (`/deploy`), not your shell; `.kamal/secrets` exports each folder of `docs/secrets.md`.
 5. Boot the accessories, then deploy: `kamal accessory boot egress-proxy`, `kamal accessory boot fetcher`, then `kamal setup`. The pre-deploy hook fails with that hint while the proxy is missing.
 6. Images are published to `ghcr.io/omkar273/`. They are meant to be public: after the first push, set each of the three packages to public once (profile → Packages → package → Change visibility). The Dockerfiles carry the repo and licence labels GHCR uses to link a package.
 
@@ -97,12 +97,14 @@ Each environment's pipeline runs `snipple migrate` as its own job, from the new 
 
 ## Secrets
 
+The map of every secret, its Infisical environment and folder, who reads it and the exceptions is [docs/secrets.md](../docs/secrets.md).
+
 Secrets live in Infisical, one environment per destination, and never in git. **The repository is public**: a secret committed once is public even after it is deleted. `bun tooling/secrets/check.ts` (part of `bun run lint`) catches the common formats, and GitHub secret scanning with push protection is on. If one leaks, rotate it first, then clean up.
 
 - **Kamal** reads them through `.kamal/secrets`, which holds only `infisical export` references, never values.
 - **CI** logs in to Infisical with GitHub OIDC, a separate machine identity per environment, each allowed only its own environment. A staging job cannot read production secrets, and no Infisical client secret is stored _(C-04a)_.
 - **The web deploy** (`web.yml`, `apps/edge/README.md`) keeps nothing secret in GitHub: its Cloudflare credentials, hosts and URLs live in Infisical under the `/web` folder of each environment, and the job reads them through the same OIDC login. GitHub holds the switches `WEB_DEPLOY` and `WEB_STAGING` and, on each GitHub environment, two non-secret pointers, `INFISICAL_PROJECT_ID` and `INFISICAL_IDENTITY_ID` (decision 65).
-- **Actions secrets** are scoped to the `staging` and `production` environments; nothing is set at repository level. The SSH deploy key is the one that stays _(C-04a)_.
+- **Actions secrets:** none. The SSH deploy key is `DEPLOY_SSH_PRIVATE_KEY` in Infisical `/deploy`, read through the same OIDC login (decision 66, _C-04a_).
 - **Self-host** uses `deploy/.env` (git-ignored). Lines marked `#secret` in `deploy/.env.example` are secrets; the example holds placeholders only.
 - New setting? Add it to `.env.example` with a placeholder, to `config/deploy.yml`, and to `deploy/compose.yaml`; the parity check below keeps them in step.
 

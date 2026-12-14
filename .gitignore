@@ -20,3 +20,4 @@ apps/site/dist/
 apps/site/.astro/
 apps/site-v2/dist/
 apps/site-v2/.astro/
+.infisical.json

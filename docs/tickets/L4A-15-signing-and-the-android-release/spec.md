@@ -34,7 +34,7 @@ People install a signed APK, and Play needs a signed AAB. Release builds are slo
 ## Uses
 
 - The Gradle project and `versionName`/`versionCode` properties from L4A-01.
-- GitHub secrets `INFISICAL_CLIENT_ID`/`INFISICAL_CLIENT_SECRET` (as A-11) and the six `ANDROID_*` secrets (user, before hour 0).
+- GitHub OIDC login to Infisical (`id-token: write`, the `INFISICAL_PROJECT_ID` and identity-id variables; no stored client secret, `docs/secrets.md`) and the six `ANDROID_*` secrets in Infisical `prod` `/android` (user, before hour 0).
 
 ## Out of scope
 
