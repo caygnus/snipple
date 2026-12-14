@@ -28,13 +28,14 @@ class DigestViewModel(private val linkId: String?, private val api: ResurfaceApi
     private val _state = MutableStateFlow(DigestState())
     val state: StateFlow<DigestState> = _state.asStateFlow()
     private var opened = false
+    private val pending = mutableSetOf<String>()
 
     fun load() {
-        _state.update { it.copy(loading = true, failed = false) }
+        _state.update { it.copy(loading = true) }
         viewModelScope.launch {
             try {
                 val digest = api.getLatestDigest()
-                _state.update { it.copy(digest = digest, empty = digest == null) }
+                _state.update { it.copy(digest = digest, empty = digest == null, failed = false) }
                 if (digest != null) markOpened(digest.id)
             } catch (cancelled: CancellationException) {
                 throw cancelled
@@ -48,6 +49,8 @@ class DigestViewModel(private val linkId: String?, private val api: ResurfaceApi
     }
 
     fun remind(itemId: String) {
+        if (itemId in pending) return
+        pending += itemId
         _state.update { it.copy(remindFailed = false) }
         viewModelScope.launch {
             try {
@@ -58,6 +61,8 @@ class DigestViewModel(private val linkId: String?, private val api: ResurfaceApi
             } catch (error: Exception) {
                 Logger.w(error, tag = TAG) { "digest remind failed" }
                 _state.update { it.copy(remindFailed = true) }
+            } finally {
+                pending -= itemId
             }
         }
     }

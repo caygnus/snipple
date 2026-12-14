@@ -14,21 +14,27 @@ data class RemindersState(
     val reminders: List<Reminder> = emptyList(),
     val loading: Boolean = false,
     val failed: Boolean = false,
+    val deleted: Boolean = false,
 )
 
 class RemindersViewModel(private val api: ResurfaceApi) : ViewModel() {
     private val _state = MutableStateFlow(RemindersState())
     val state: StateFlow<RemindersState> = _state.asStateFlow()
 
-    fun load() = act { _state.update { it.copy(reminders = api.listReminders()) } }
+    private var active = 0
 
-    fun delete(id: String) = act {
+    fun load() = act(clearFailed = false) { _state.update { it.copy(reminders = api.listReminders(), failed = false) } }
+
+    fun delete(id: String) = act(clearFailed = true) {
         api.deleteReminder(id)
-        _state.update { it.copy(reminders = it.reminders.filterNot { reminder -> reminder.id == id }) }
+        _state.update { it.copy(reminders = it.reminders.filterNot { reminder -> reminder.id == id }, deleted = true) }
     }
 
-    private fun act(block: suspend () -> Unit) {
-        _state.update { it.copy(loading = true, failed = false) }
+    fun deletedShown() = _state.update { it.copy(deleted = false) }
+
+    private fun act(clearFailed: Boolean, block: suspend () -> Unit) {
+        active++
+        _state.update { it.copy(loading = true, failed = it.failed && !clearFailed) }
         viewModelScope.launch {
             try {
                 block()
@@ -38,7 +44,8 @@ class RemindersViewModel(private val api: ResurfaceApi) : ViewModel() {
                 Logger.w(error, tag = TAG) { "reminder action failed" }
                 _state.update { it.copy(failed = true) }
             } finally {
-                _state.update { it.copy(loading = false) }
+                active--
+                _state.update { it.copy(loading = active > 0) }
             }
         }
     }

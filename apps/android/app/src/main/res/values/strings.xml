@@ -125,6 +125,7 @@
     <string name="reminders_due">Due %1$s</string>
     <string name="reminders_delete">Delete</string>
     <string name="reminders_delete_title">Delete this reminder?</string>
+    <string name="reminders_deleted">Reminder deleted</string>
     <string name="reminders_empty_title">No reminders yet</string>
     <string name="reminders_empty_body">Tap Remind on any save to bring it back later.</string>
     <string name="reminders_load_failed">Couldn\u2019t load your reminders. Try again in a minute.</string>

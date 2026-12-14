@@ -47,6 +47,12 @@ fun RemindersScreen(viewModel: RemindersViewModel, platforms: List<PlatformInfo>
     var deleting by rememberSaveable { mutableStateOf<String?>(null) }
     LaunchedEffect(viewModel) { viewModel.load() }
     LaunchedEffect(state.failed) { if (state.failed && state.reminders.isNotEmpty()) Snackbars.show(SnackbarKind.Error, R.string.library_failed) }
+    LaunchedEffect(state.deleted) {
+        if (state.deleted) {
+            Snackbars.show(SnackbarKind.Success, R.string.reminders_deleted)
+            viewModel.deletedShown()
+        }
+    }
     Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
         IconButton(onClick = onBack, modifier = Modifier.padding(start = 8.dp, top = 4.dp)) {
             Icon(painterResource(R.drawable.ic_back), contentDescription = stringResource(R.string.item_back), tint = colors.textPrimary)
@@ -59,8 +65,8 @@ fun RemindersScreen(viewModel: RemindersViewModel, platforms: List<PlatformInfo>
         )
         Box(Modifier.weight(1f).fillMaxWidth()) {
             when {
-                state.reminders.isEmpty() && state.loading -> LoadingDots(Modifier.align(Alignment.Center))
                 state.reminders.isEmpty() && state.failed -> LoadFailed(stringResource(R.string.reminders_load_failed), viewModel::load, Modifier.align(Alignment.Center), retrying = state.loading)
+                state.reminders.isEmpty() && state.loading -> LoadingDots(Modifier.align(Alignment.Center))
                 state.reminders.isEmpty() -> Column(
                     Modifier.align(Alignment.Center).padding(32.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
