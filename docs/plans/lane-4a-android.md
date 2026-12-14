@@ -46,7 +46,7 @@ Lane 4a owns F03. The other rows are screens over behaviour owned by the lane na
 
 | Feature | Open tickets |
 |---|---|
-| F03 Android share-sheet app (owner) | L4A-04c, L4A-17 |
+| F03 Android share-sheet app (owner) | L4A-17 |
 | F02 Import from exports (upload UI) | none open |
 | F05, F06, F07, F08, F15 (item text, languages, OCR, structured info shown) | none open |
 | F09 Search by vague memory (modes) | none open |
@@ -54,10 +54,10 @@ Lane 4a owns F03. The other rows are screens over behaviour owned by the lane na
 | F11 Ask your saves | none open |
 | F13 Weekly digest and reminders (screens, push) | none open |
 | F14 Related older saves | none open |
-| F16 Export | L4A-13b |
+| F16 Export | none open |
 | F17 Public folders | none open |
-| F01 Telegram (link code in settings) | L4A-13b |
-| Account deletion, billing (not features; required to ship) | L4A-13b |
+| F01 Telegram (link code in settings) | none open |
+| Account deletion, billing (not features; required to ship) | none open |
 
 ## What this lane needs from others
 
@@ -74,10 +74,7 @@ Every server operation the app calls exists. View-model tests run against MockWe
 
 ```mermaid
 graph LR
-  L13b[L4A-13b You: Telegram, billing, export, deletion] --> L14[L4A-14 PostHog analytics + errors]
-  L04c[L4A-04c why-saved chips] --> L16[L4A-16 checkpoint verification]
-  L13b --> L16
-  L14 --> L16
+  L14[L4A-14 PostHog analytics + errors] --> L16[L4A-16 checkpoint verification]
   C01[C-01 day-1 merge] --> L16
   L15[L4A-15 release workflow] --> L17[L4A-17 lane done check]
   L16 --> L17
@@ -87,10 +84,9 @@ graph LR
 | Track | Tickets in order |
 |---|---|
 | Session 1 (plumbing) | L4A-14 → L4A-15 |
-| Session 2 (screens) | L4A-04c |
 | Both, day 2 | L4A-16 → L4A-17 |
 
-Lane 4c owns Find and Library, Ask, Folders, Reminders and digest, and the You screen (D47, D48; [lane-4c-android-features.md](lane-4c-android-features.md)), and builds L4A-13b. Lane 4a keeps the skeleton, ApiClient, first run and sign-in, share sheet (with offline queue and chips), item view, push, import, analytics and release.
+Lane 4c owns Find and Library, Ask, Folders, Reminders and digest, and the You screen (D47, D48; [lane-4c-android-features.md](lane-4c-android-features.md)). Lane 4a keeps the skeleton, ApiClient, first run and sign-in, share sheet (with offline queue and chips), item view, push, import, analytics and release.
 
 ## Tickets
 
@@ -98,11 +94,9 @@ Each ticket is its own folder under [docs/tickets/](../tickets/README.md): `spec
 
 | Ticket | Title | Size | Waits for |
 |---|---|---|---|
-| [L4A-04c](../tickets/L4A-04c-why-saved-chips/spec.md) | \"Why I saved this\" chips (D48) | 0.5 h | nothing |
-| [L4A-13b](../tickets/L4A-13b-telegram-billing-export-account-deletion/spec.md) | You: Telegram, billing, export, account deletion (built by Lane 4c) | 1.25 h | nothing |
-| [L4A-14](../tickets/L4A-14-posthog-analytics-errors-and-the/spec.md) | PostHog analytics, errors and the 'Share usage data' switch | 0.75 h | L4A-13b |
+| [L4A-14](../tickets/L4A-14-posthog-analytics-errors-and-the/spec.md) | PostHog analytics, errors and the 'Share usage data' switch | 0.75 h | nothing |
 | [L4A-15](../tickets/L4A-15-signing-and-the-android-release/spec.md) | Signing and the `android-release` workflow | 1.0 h | nothing |
-| [L4A-16](../tickets/L4A-16-day-2-checkpoint-verification-against/spec.md) | Day-2 checkpoint verification against staging | 0.75 h | C-01, L4A-04c, L4A-14, L4A-13b |
+| [L4A-16](../tickets/L4A-16-day-2-checkpoint-verification-against/spec.md) | Day-2 checkpoint verification against staging | 0.75 h | C-01, L4A-14 |
 | [L4A-17](../tickets/L4A-17-lane-done-check/spec.md) | Lane done check | 0.75 h | L4A-15, L4A-16, L4C-03 |
 
 ## Contract changes requested
@@ -121,4 +115,4 @@ Answered by the user; recorded in README "Decisions taken".
 | D25 | Google sign-in on self-hosted servers is documentation only: C-05's self-host doc tells self-hosters to add the published app's web client id to their Supabase Google provider; magic link works without it. No contract change. | What this lane needs from others (C-05) |
 | D38 | No `coil-svg`: the app bundles vector drawables for the built-in platforms (instagram, tiktok, youtube, linkedin, x, reddit, web); other slugs get a generic icon; names still come from `listPlatforms`. | Global Constraints |
 
-- D34 (added after drafting): when `getConfig.upgrade_enabled` is false (and `billing_enabled` is true), L4A-13b's billing section shows the plan and usage with a disabled "Paid plan coming soon" button instead of opening checkout; add a view-model test for it.
+- D34 (added after drafting): when `getConfig.upgrade_enabled` is false (and `billing_enabled` is true), the You screen's billing section shows the plan and usage with a disabled "Paid plan coming soon" button instead of opening checkout; add a view-model test for it.
