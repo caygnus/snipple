@@ -17,13 +17,15 @@
     "test:go": "TURBO_SCM_BASE=origin/main turbo run test --affected --filter=server",
     "ci": "bun run format:check && bun run lint && bun run check:deploy && bun run gen:check && bun run test:ts && bun run test:go",
     "db:reset": "supabase db reset && bun run --cwd server migrate:local",
-    "up": "docker compose -f deploy/compose.yaml --profile tools run --rm migrate && docker compose -f deploy/compose.yaml up --build -d"
+    "up": "docker compose -f deploy/compose.yaml --profile tools run --rm migrate && docker compose -f deploy/compose.yaml up --build -d",
+    "site:perf": "bun tooling/site-perf/run.ts"
   },
   "devDependencies": {
     "@types/bun": "1.4.5",
     "oxfmt": "0.82.0",
     "oxlint": "1.97.0",
     "oxlint-tsgolint": "7.0.2009",
+    "playwright-core": "1.66.0",
     "turbo": "2.11.14",
     "typescript": "6.0.3"
   },
