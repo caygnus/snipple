@@ -18,6 +18,9 @@ fun setting(key: String, default: String = ""): String =
 
 fun quoted(value: String) = "\"$value\""
 
+val defaultServerUrlPlaceholder = "https://<api-host>"
+val appLinkHostPlaceholder = "<web-host>"
+
 android {
     namespace = "com.caygnus.snipple"
     compileSdk = 37
@@ -28,9 +31,9 @@ android {
         targetSdk = 36
         versionCode = setting("versionCode", "1").toInt()
         versionName = setting("versionName", "0.0.0-dev")
-        buildConfigField("String", "DEFAULT_SERVER_URL", quoted(setting("defaultServerUrl", "https://<api-host>")))
+        buildConfigField("String", "DEFAULT_SERVER_URL", quoted(setting("defaultServerUrl", defaultServerUrlPlaceholder)))
         buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", quoted(setting("googleWebClientId")))
-        val appLinkHost = setting("appLinkHost", "<web-host>")
+        val appLinkHost = setting("appLinkHost", appLinkHostPlaceholder)
         buildConfigField("String", "APP_LINK_HOST", quoted(appLinkHost))
         manifestPlaceholders["appLinkHost"] = appLinkHost
     }
@@ -80,6 +83,17 @@ if (setting("requireSigning") == "true") {
         doLast {
             check(signingStoreFile.isNotEmpty()) {
                 "snipple.signing.storeFile is not set; a release build must not be debug-signed"
+            }
+            mapOf(
+                "defaultServerUrl" to defaultServerUrlPlaceholder,
+                "appLinkHost" to appLinkHostPlaceholder,
+            ).forEach { (key, placeholder) ->
+                val value = setting(key)
+                check(
+                    value.isNotEmpty() && value != placeholder &&
+                        !value.contains("localhost", ignoreCase = true) &&
+                        !value.contains("example", ignoreCase = true),
+                ) { "snipple.$key is missing or a placeholder; a release build must not ship one" }
             }
         }
     }
