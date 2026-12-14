@@ -42,3 +42,11 @@ on conflict (collection_id, item_id) do update set record_status = 'active', add
 update app.collection_items ci set record_status = 'archived'
 where ci.collection_id = @collection_id and ci.item_id = @item_id and ci.record_status = 'active'
   and exists (select 1 from app.collections c where c.id = ci.collection_id and c.record_status = 'active');
+
+-- name: PublishCollection :execrows
+update app.collections
+set public_slug = coalesce(public_slug, @slug::text), published_at = coalesce(published_at, now())
+where id = @id and record_status = 'active';
+
+-- name: UnpublishCollection :execrows
+update app.collections set public_slug = null, published_at = null where id = @id and record_status = 'active';

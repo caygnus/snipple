@@ -7,6 +7,8 @@ package dbgen
 
 import (
 	"context"
+
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 const ping = `-- name: Ping :one
@@ -18,4 +20,46 @@ func (q *Queries) Ping(ctx context.Context) (int32, error) {
 	var column_1 int32
 	err := row.Scan(&column_1)
 	return column_1, err
+}
+
+const publicItems = `-- name: PublicItems :many
+select collection_name, title, summary, note, url
+from app.public_collection_items
+where slug = $1
+order by added_at desc nulls last
+limit 500
+`
+
+type PublicItemsRow struct {
+	CollectionName string      `json:"collection_name"`
+	Title          pgtype.Text `json:"title"`
+	Summary        pgtype.Text `json:"summary"`
+	Note           pgtype.Text `json:"note"`
+	Url            pgtype.Text `json:"url"`
+}
+
+func (q *Queries) PublicItems(ctx context.Context, slug pgtype.Text) ([]PublicItemsRow, error) {
+	rows, err := q.db.Query(ctx, publicItems, slug)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []PublicItemsRow{}
+	for rows.Next() {
+		var i PublicItemsRow
+		if err := rows.Scan(
+			&i.CollectionName,
+			&i.Title,
+			&i.Summary,
+			&i.Note,
+			&i.Url,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }

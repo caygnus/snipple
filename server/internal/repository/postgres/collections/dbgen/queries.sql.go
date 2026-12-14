@@ -153,6 +153,25 @@ func (q *Queries) Ping(ctx context.Context) (int32, error) {
 	return column_1, err
 }
 
+const publishCollection = `-- name: PublishCollection :execrows
+update app.collections
+set public_slug = coalesce(public_slug, $1::text), published_at = coalesce(published_at, now())
+where id = $2 and record_status = 'active'
+`
+
+type PublishCollectionParams struct {
+	Slug string `json:"slug"`
+	ID   string `json:"id"`
+}
+
+func (q *Queries) PublishCollection(ctx context.Context, arg PublishCollectionParams) (int64, error) {
+	result, err := q.db.Exec(ctx, publishCollection, arg.Slug, arg.ID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const renameCollection = `-- name: RenameCollection :execrows
 update app.collections set name = $1 where id = $2 and record_status = 'active'
 `
@@ -164,6 +183,18 @@ type RenameCollectionParams struct {
 
 func (q *Queries) RenameCollection(ctx context.Context, arg RenameCollectionParams) (int64, error) {
 	result, err := q.db.Exec(ctx, renameCollection, arg.Name, arg.ID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const unpublishCollection = `-- name: UnpublishCollection :execrows
+update app.collections set public_slug = null, published_at = null where id = $1 and record_status = 'active'
+`
+
+func (q *Queries) UnpublishCollection(ctx context.Context, id string) (int64, error) {
+	result, err := q.db.Exec(ctx, unpublishCollection, id)
 	if err != nil {
 		return 0, err
 	}
