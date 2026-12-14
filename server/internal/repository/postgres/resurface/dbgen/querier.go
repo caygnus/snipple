@@ -16,7 +16,9 @@ type Querier interface {
 	ClaimDevice(ctx context.Context, fcmToken string) error
 	DigestCandidates(ctx context.Context, now pgtype.Timestamptz) ([]DigestCandidatesRow, error)
 	InsertReminder(ctx context.Context, arg InsertReminderParams) error
+	LatestDigest(ctx context.Context) (LatestDigestRow, error)
 	ListReminders(ctx context.Context) ([]ListRemindersRow, error)
+	MarkDigestOpened(ctx context.Context, id string) (MarkDigestOpenedRow, error)
 }
 
 var _ Querier = (*Queries)(nil)

@@ -28,3 +28,12 @@ from app.items i left join app.item_embeddings e on e.item_id = i.id
 where i.record_status = 'active' and i.processed_at is not null and i.saved_at <= sqlc.arg(now)::timestamptz - interval '7 days'
   and i.id not in (select id from shown)
 order by i.id;
+
+-- name: LatestDigest :one
+select id, sent_at, item_ids from app.digest_events order by sent_at desc limit 1;
+
+-- name: MarkDigestOpened :one
+with prev as (select e.id, e.opened_at from app.digest_events e where e.id = @id for update)
+update app.digest_events d set opened_at = coalesce(prev.opened_at, now())
+from prev where d.id = prev.id
+returning (prev.opened_at is null)::bool as first_open, d.sent_at;

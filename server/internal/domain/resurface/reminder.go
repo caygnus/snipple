@@ -20,3 +20,10 @@ type DigestCandidate struct {
 	Opened  bool
 	Related float64 //nolint:forbidigo // a cosine similarity, not money
 }
+
+type Digest struct {
+	ID      string
+	SentAt  time.Time
+	ItemIDs []string
+	Cards   []items.Card
+}
