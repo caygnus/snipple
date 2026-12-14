@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"strconv"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -19,35 +20,40 @@ type target struct {
 	auth bool
 }
 
-var targets = []target{
-	{path: "/healthz"},
-	{path: "/v1/config"},
-	{path: "/v1/items?limit=1", auth: true},
+func main() {
+	os.Exit(realMain())
 }
 
-func main() {
+func realMain() int {
 	url := flag.String("url", "", "API base URL, e.g. https://api.example.com")
 	c := flag.Int("c", 20, "concurrent clients")
 	d := flag.Duration("d", 180*time.Second, "how long to run")
 	flag.Parse()
 
-	token := os.Getenv("SNIPPLE_TOKEN")
+	token := os.Getenv("SNIPPLE_TOKEN") //nolint:forbidigo // standalone tool, not the server; the token is the one input it needs
 	if *url == "" || token == "" || *c < 1 || *d <= 0 {
 		fmt.Fprintln(os.Stderr, "usage: SNIPPLE_TOKEN=<jwt> loadcheck -url <base> [-c 20] [-d 180s]")
-		os.Exit(2)
+
+		return 2
 	}
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
 	defer stop()
 
 	client := &http.Client{Timeout: 30 * time.Second}
-	_, errs := run(ctx, *url, token, *c, *d, client, os.Stdout)
-	if errs > 0 {
-		os.Exit(1)
+	if _, errs := run(ctx, *url, token, *c, *d, client, os.Stdout); errs > 0 {
+		return 1
 	}
+
+	return 0
 }
 
-func run(ctx context.Context, base, token string, c int, d time.Duration, client *http.Client, out io.Writer) (requests, errors int) {
+func run(ctx context.Context, base, token string, c int, d time.Duration, client *http.Client, out io.Writer) (requests, errors int) { //nolint:nonamedreturns // two ints read ambiguous unnamed
+	targets := []target{
+		{path: "/healthz"},
+		{path: "/v1/config"},
+		{path: "/v1/items?limit=1", auth: true},
+	}
 	base = strings.TrimRight(base, "/")
 	deadline := time.Now().Add(d)
 
@@ -57,46 +63,47 @@ func run(ctx context.Context, base, token string, c int, d time.Duration, client
 		errs.Add(1)
 		mu.Lock()
 		defer mu.Unlock()
-		fmt.Fprintf(out, "ERR %s %s\n", path, what)
+		_, _ = fmt.Fprintf(out, "ERR %s %s\n", path, what)
 	}
 
 	var wg sync.WaitGroup
 	for range c {
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
+		wg.Go(func() {
 			for i := 0; time.Now().Before(deadline) && ctx.Err() == nil; i++ {
 				t := targets[i%len(targets)]
 				reqs.Add(1)
-				if status, err := get(ctx, client, base+t.path, token, t.auth); err != nil {
-					if ctx.Err() == nil {
-						fail(t.path, err.Error())
-					}
-				} else if status < 200 || status > 299 {
-					fail(t.path, fmt.Sprint(status))
+				if what := check(ctx, client, base+t.path, token, t.auth); what != "" && ctx.Err() == nil {
+					fail(t.path, what)
 				}
 			}
-		}()
+		})
 	}
 	wg.Wait()
 
-	fmt.Fprintf(out, "requests=%d errors=%d\n", reqs.Load(), errs.Load())
+	_, _ = fmt.Fprintf(out, "requests=%d errors=%d\n", reqs.Load(), errs.Load())
+
 	return int(reqs.Load()), int(errs.Load())
 }
 
-func get(ctx context.Context, client *http.Client, url, token string, auth bool) (int, error) {
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
+func check(ctx context.Context, client *http.Client, url, token string, auth bool) string {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, http.NoBody)
 	if err != nil {
-		return 0, err
+		return err.Error()
 	}
 	if auth {
 		req.Header.Set("Authorization", "Bearer "+token)
 	}
 	resp, err := client.Do(req)
 	if err != nil {
-		return 0, err
+		return err.Error()
 	}
-	defer resp.Body.Close()
-	_, err = io.Copy(io.Discard, resp.Body)
-	return resp.StatusCode, err
+	defer func() { _ = resp.Body.Close() }()
+	if _, err := io.Copy(io.Discard, resp.Body); err != nil {
+		return err.Error()
+	}
+	if resp.StatusCode < 200 || resp.StatusCode > 299 {
+		return strconv.Itoa(resp.StatusCode)
+	}
+
+	return ""
 }
