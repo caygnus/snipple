@@ -43,7 +43,7 @@ Split from C-08 · Depends on: C-08a (privacy policy URL live; C-04a's deletion 
   - Not collected: location, contacts, photos and videos (media is processed and deleted, C-08a), audio files, health, messages, web browsing history.
 - [ ] **Step 3: Release.** Publish a GitHub release tagged `android-v1.0.0` (architecture decision 31). Lane 4a's release workflow builds the signed AAB and APK and attaches the APK to the release for sideloading:
   - versionName comes from the tag, versionCode from the run number;
-  - the signing key and `google-services.json` come from Infisical.
+  - the signing key, `google-services.json`, the API origin (`ANDROID_DEFAULT_SERVER_URL`) and the web host for App Links (`ANDROID_APP_LINK_HOST`) come from Infisical `prod` `/android`; set both before publishing, or the build fails.
   Then in Play Console:
   - Create the app "Snipple" (`com.caygnus.snipple`, free) and enter the listing, graphics, content rating, data safety, and account-deletion URL `https://<web-host>/app/delete-account`.
   - Upload the AAB to the **internal testing** track, with the team as testers.

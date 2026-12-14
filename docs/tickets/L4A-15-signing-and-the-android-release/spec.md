@@ -22,6 +22,7 @@ People install a signed APK, and Play needs a signed AAB. Release builds are slo
 - Workflow `.github/workflows/android-release.yml`: on a published release whose tag starts with `android-v`; `permissions: contents: write`.
 - Steps: checkout; mise (JDK); Infisical login with the CI machine identity; secrets from Infisical `prod` path `/android`; `VERSION` = tag minus `android-v`; `versionCode` = run number; `testReleaseUnitTest assembleRelease bundleRelease`; `apksigner verify`; upload `snipple-$VERSION.apk` to the release; AAB as an artifact `snipple-$VERSION-aab`.
 - Secrets are never echoed; the keystore file is deleted in an `if: always()` step.
+- The workflow passes `ANDROID_DEFAULT_SERVER_URL` and `ANDROID_APP_LINK_HOST` to Gradle as `snipple.defaultServerUrl` and `snipple.appLinkHost`. With `requireSigning=true` the release build fails when either is missing, empty or a placeholder (`localhost`, `example`, `<api-host>`, `<web-host>`), so a placeholder never ships. Debug builds keep the defaults.
 - R8 check: the release APK signs in, opens an item and shares a link; add `-keep` lines only for what fails.
 - A prerelease `android-v0.9.0-rc1` run is green, then the prerelease is deleted.
 - The upload key's SHA-256 is stored in Infisical prod as `SNIPPLE_ANDROID_CERT_SHA256` for `assetlinks.json` (D41).
@@ -34,7 +35,7 @@ People install a signed APK, and Play needs a signed AAB. Release builds are slo
 ## Uses
 
 - The Gradle project and `versionName`/`versionCode` properties.
-- GitHub OIDC login to Infisical (`id-token: write`, the `INFISICAL_PROJECT_ID` and identity-id variables; no stored client secret, `docs/secrets.md`) and the six `ANDROID_*` secrets in Infisical `prod` `/android` (user, before hour 0).
+- GitHub OIDC login to Infisical (`id-token: write`, the `INFISICAL_PROJECT_ID` and identity-id variables; no stored client secret, `docs/secrets.md`) and the eight `ANDROID_*` keys in Infisical `prod` `/android` (six signing and Firebase values, plus `ANDROID_DEFAULT_SERVER_URL` and `ANDROID_APP_LINK_HOST`) (user, before hour 0).
 
 ## Out of scope
 

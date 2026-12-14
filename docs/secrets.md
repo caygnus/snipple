@@ -82,6 +82,10 @@ Read by `.github/workflows/android-release.yml` on a published `android-v*` rele
 | `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD` | Its credentials |
 | `ANDROID_GOOGLE_SERVICES_JSON` | Firebase client config |
 | `ANDROID_GOOGLE_WEB_CLIENT_ID` | Google OAuth web client id (not secret; kept here so the build reads one place) |
+| `ANDROID_DEFAULT_SERVER_URL` | The API origin baked in as `DEFAULT_SERVER_URL`: `https://<api-host>`, the value of `SNIPPLE_PUBLIC_URL` (decision 63; not secret) |
+| `ANDROID_APP_LINK_HOST` | The bare web host, no scheme or path, baked in as the App Links host: `<web-host>` (decision 63; not secret) |
+
+The last two are config values, not secrets. They live here because the hosts are never written in git (decision 66), so a release build has nowhere else to read them. The release job fails when either is missing, empty or still a placeholder (`localhost`, `example`, `<api-host>`, `<web-host>`), so a build with the committed defaults can never ship. Debug builds keep the defaults, or `snipple.defaultServerUrl` and `snipple.appLinkHost` in `local.properties`.
 
 A debug build for a developer takes `ANDROID_GOOGLE_SERVICES_JSON` from `dev` `/android`. The Play App Signing key is held by Google; only its fingerprint is stored (`SNIPPLE_ANDROID_CERT_SHA256`).
 
@@ -120,14 +124,14 @@ Anything else a workflow reads from `secrets.` is a bug: move the value into Inf
 - `ci.yml`, `security.yml`, `api-breaking.yml`, `pr-rules.yml` read no secret at all. `pr-title.yml` reads `github.token`, which is `GITHUB_TOKEN`.
 - `web.yml` reads its Cloudflare values and hosts from `/web` over OIDC (decision 65), so the lint guardrail is on: only `GITHUB_TOKEN` may appear as `secrets.<name>`.
 - No script under `tooling/`, `deploy/` or `.github/actions` reads a token or key from the environment; `tooling/tickets/claim.ts` uses the developer's `gh` login.
-- The ticket specs still described GitHub-held credentials in two places, now corrected: L4A-15 (stored `INFISICAL_CLIENT_ID` and `INFISICAL_CLIENT_SECRET`, six `ANDROID_*` GitHub secrets) and C-04a (SSH deploy key as an environment secret). The deploy workflow (C-04a, C-04d) and the rollback workflow do not exist yet.
+- The ticket specs still described GitHub-held credentials in two places, now corrected: L4A-15 (stored `INFISICAL_CLIENT_ID` and `INFISICAL_CLIENT_SECRET`, six `ANDROID_*` GitHub secrets; Infisical now holds eight keys) and C-04a (SSH deploy key as an environment secret). The deploy workflow (C-04a, C-04d) and the rollback workflow do not exist yet.
 
 ## What the unbuilt tickets must follow
 
 The same pattern as the web deploy, so none of them adds a GitHub secret:
 
 - **Every job that needs a secret** sets `permissions: id-token: write` (and `contents: read`), runs in a GitHub environment, logs in to Infisical over OIDC, and reads only its own folder with a read-only identity. One identity per environment; production's login stays behind its approval.
-- **L4A-15, Android release:** `android-release.yml` reads `prod` `/android` (six `ANDROID_*` keys). `release-secrets.sh` writes the keystore and `google-services.json` to `$RUNNER_TEMP`; an `if: always()` step deletes them. It writes `SNIPPLE_ANDROID_CERT_SHA256` (`prod` `/app`) by hand, once.
+- **L4A-15, Android release:** `android-release.yml` reads `prod` `/android` (eight `ANDROID_*` keys: the signing key, `google-services.json`, the web client id, the API origin and the web host). `release-secrets.sh` writes the keystore and `google-services.json` to `$RUNNER_TEMP`; an `if: always()` step deletes them. It writes `SNIPPLE_ANDROID_CERT_SHA256` (`prod` `/app`) by hand, once.
 - **C-04a, deploy and rollback:** the migrate job reads `/supabase`; the deploy job reads `/deploy` (SSH key, host, user) and Kamal exports the server folders. `rollback.yml` uses the same identities.
 - **C-04d, images:** pushes to GHCR with `GITHUB_TOKEN` (`packages: write`), signs and attests with the job's OIDC token; no Infisical needed.
 - **C-08b, Play:** uploading the first AAB is a manual step in the Play Console; if a later workflow uploads it, it reads `PLAY_SERVICE_ACCOUNT_JSON` from `prod` `/stores`. Play App Signing fingerprints go to `SNIPPLE_ANDROID_CERT_SHA256`.

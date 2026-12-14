@@ -86,12 +86,15 @@ Rules:
 ## Build config
 
 Gradle properties or `local.properties` keys `snipple.<key>`: `defaultServerUrl`,
-`googleWebClientId` (empty hides the Google button), `debugSupabaseUrl` and
+`appLinkHost` (the web host for App Links), `googleWebClientId` (empty hides the Google button), `debugSupabaseUrl` and
 `debugSupabaseAnonKey` (debug only), `versionName`, `versionCode`. The Google Services
 plugin applies only when `app/google-services.json` exists. Release builds come only
 from the `android-v*` release workflow. It sets `signing.storeFile`, `signing.storePassword`,
 `signing.keyAlias` and `signing.keyPassword` (the `upload` signing config for `release`) and
 `requireSigning=true`, which fails `assembleRelease` and `bundleRelease` without a keystore.
+The same workflow sets `defaultServerUrl` and `appLinkHost` from Infisical `prod` `/android`
+(`ANDROID_DEFAULT_SERVER_URL`, `ANDROID_APP_LINK_HOST`); with `requireSigning=true` the build also
+fails when either is missing or a placeholder. Debug builds keep the defaults.
 
 ## Check it
 
