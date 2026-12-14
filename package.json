@@ -18,6 +18,9 @@
     "ci": "bun run format:check && bun run lint && bun run check:deploy && bun run gen:check && bun run test:ts && bun run test:go",
     "db:reset": "supabase db reset && bun run --cwd server migrate:local",
     "up": "infisical run --env=dev --recursive -- sh -c 'docker compose -f deploy/compose.yaml --profile tools run --rm migrate && docker compose -f deploy/compose.yaml up --build -d'",
+    "secrets:init": "bun tooling/secrets/cli.ts init",
+    "secrets:check": "bun tooling/secrets/cli.ts check",
+    "secrets:import": "bun tooling/secrets/cli.ts import",
     "site:perf": "bun tooling/site-perf/run.ts",
     "site:compare": "bun tooling/site-perf/compare.ts"
   },

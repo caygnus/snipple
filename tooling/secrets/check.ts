@@ -1,12 +1,13 @@
 import { $ } from "bun";
 import process from "node:process";
+import { DEPLOY_FOLDERS, KEYS, PLACEHOLDER } from "./manifest";
 
 const SKIP =
   /(^|\/)(bun\.lock|go\.sum)$|\.(png|jpe?g|webp|gif|ico|woff2?|webm|mp4|pdf)$/u;
 const ENV_FILE = /(^|\/)\.env(\.[^/]*)?$/u;
 const ENV_ALLOWED = /\.(example|sample|template)$/u;
 const ALLOW_LINE = /lint:secret-ok\s+\S/u;
-const PLACEHOLDER =
+const PLACEHOLDER_VALUE =
   /^(|changeme|change-me|placeholder|example|xxx+|\*+|<[^>]*>|\$\{?[A-Z_]+\}?|\$\(.*\))$/iu;
 
 const PATTERNS: [string, RegExp][] = [
@@ -83,7 +84,7 @@ for (const file of files) {
     const assigned = ENV_ASSIGNMENT.exec(line.replace(/\s+#.*$/u, ""));
     const value = assigned?.[2]?.trim().replace(/^["']|["']$/gu, "") ?? "";
 
-    if (assigned && !PLACEHOLDER.test(value)) {
+    if (assigned && !PLACEHOLDER_VALUE.test(value) && value !== PLACEHOLDER) {
       failures.push(
         `${file}:${index + 1}: ${assigned[1]} has a value; keep real values out of git`,
       );
@@ -102,6 +103,94 @@ for (const [, name] of exampleSecrets) {
       `deploy/.env.example: ${name} is a secret missing from docs/secrets.md`,
     );
   }
+}
+
+const names = new Set(KEYS.map((key) => key.name));
+const section = (heading: string) =>
+  documented.split(/^## /mu).find((part) => part.startsWith(heading)) ?? "";
+const tableNames = (heading: string) =>
+  [
+    ...section(heading).matchAll(
+      /^\|\s*((?:`[A-Z][A-Z0-9_]*`(?:,\s*)?)+)\s*\|/gmu,
+    ),
+  ].flatMap(([, cell]) => cell?.match(/[A-Z][A-Z0-9_]*/gu) ?? []);
+
+for (const key of KEYS) {
+  if (!documented.includes(`\`${key.name}\``)) {
+    failures.push(
+      `tooling/secrets/manifest.ts: ${key.name} is not in docs/secrets.md`,
+    );
+  }
+}
+for (const heading of [
+  "Server",
+  "Deploy and CI",
+  "Android release",
+  "Store submissions",
+]) {
+  for (const name of tableNames(heading)) {
+    if (!names.has(name)) {
+      failures.push(
+        `docs/secrets.md: ${name} (${heading}) is not in tooling/secrets/manifest.ts`,
+      );
+    }
+  }
+}
+
+const layout = new Set(
+  [...section("Layout").matchAll(/^\|\s*`\/([a-z]+)`/gmu)].map(
+    ([, name]) => name,
+  ),
+);
+for (const folder of new Set(KEYS.map((key) => key.folder))) {
+  if (!layout.has(folder)) {
+    failures.push(
+      `docs/secrets.md: folder /${folder} of the manifest is not in the Layout table`,
+    );
+  }
+}
+for (const folder of layout) {
+  if (!KEYS.some((key) => key.folder === folder)) {
+    failures.push(
+      `tooling/secrets/manifest.ts: Layout folder /${folder} has no key`,
+    );
+  }
+}
+
+const exampleNames = (await Bun.file("deploy/.env.example").text()).matchAll(
+  /^#?\s*([A-Z][A-Z0-9_]*)=.*#secret\s*$/gmu,
+);
+for (const [, name] of exampleNames) {
+  if (name && !names.has(name)) {
+    failures.push(
+      `deploy/.env.example: ${name} is a secret missing from tooling/secrets/manifest.ts`,
+    );
+  }
+}
+
+const deployYml = await Bun.file("config/deploy.yml").text();
+for (const [, name] of deployYml.matchAll(/^\s+- ([A-Z][A-Z0-9_]*)\s*$/gmu)) {
+  if (name && !names.has(name)) {
+    failures.push(
+      `config/deploy.yml: ${name} is not in tooling/secrets/manifest.ts`,
+    );
+  }
+}
+
+const kamalFolders = /for folder in ([a-z ]+);/u.exec(
+  await Bun.file(".kamal/secrets").text(),
+)?.[1];
+if (kamalFolders?.trim() !== DEPLOY_FOLDERS.join(" ")) {
+  failures.push(
+    ".kamal/secrets: the folder loop differs from DEPLOY_FOLDERS in tooling/secrets/manifest.ts",
+  );
+}
+
+const seen = new Set<string>();
+for (const { name } of KEYS) {
+  if (seen.has(name))
+    failures.push(`tooling/secrets/manifest.ts: ${name} is listed twice`);
+  seen.add(name);
 }
 
 if (failures.length > 0) {
