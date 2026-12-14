@@ -2,7 +2,11 @@
 
 Stock photos from [Unsplash](https://unsplash.com), used under the
 [Unsplash License](https://unsplash.com/license) (free to use, no attribution
-required). Each is cropped to 360×480 WebP.
+required). The `<name>.webp` files are the 360×480 WebP sources. They are not
+shipped: `bun apps/site/scripts/thumbs.mjs` writes the files the site uses from
+them, `<name>.s.webp` (108×144, three times the 36×48 row size, quality 82) for
+all nine and `<name>.l.webp` (360×480, quality 75, for three times the hero card
+size) for noodles, pastaplace and stretch. Re-run it after changing a source.
 
 | File            | Source image (images.unsplash.com)                           |
 | --------------- | ------------------------------------------------------------ |

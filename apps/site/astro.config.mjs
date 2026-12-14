@@ -6,6 +6,12 @@ export default defineConfig({
   base: "/",
   output: "static",
   trailingSlash: "never",
-  vite: { plugins: [tailwindcss()] },
+  vite: {
+    plugins: [tailwindcss()],
+    build: {
+      assetsInlineLimit: (file) =>
+        file.includes("/assets/thumbs/") ? false : undefined,
+    },
+  },
   build: { format: "file" },
 });
