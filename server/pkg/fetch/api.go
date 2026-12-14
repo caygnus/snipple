@@ -6,26 +6,32 @@ import (
 	"time"
 )
 
-const (
-	WantMetadata = "metadata"
-	WantMedia    = "media"
-)
+type Want string
 
 const (
-	ErrInvalidURL       = "invalid_url"
-	ErrUnsupported      = "unsupported"
-	ErrGone             = "gone"
-	ErrPrivate          = "private"
-	ErrTooLarge         = "too_large"
-	ErrNoText           = "no_text"
-	ErrTimeout          = "timeout"
-	ErrFetchFailed      = "fetch_failed"
-	ErrUnsupportedMedia = "unsupported_media"
+	WantMetadata Want = "metadata"
+	WantMedia    Want = "media"
 )
 
+type ErrorCode string
+
 const (
-	BlockPlatform    = "platform_block"
-	BlockRateLimited = "rate_limited"
+	ErrInvalidURL       ErrorCode = "invalid_url"
+	ErrUnsupported      ErrorCode = "unsupported"
+	ErrGone             ErrorCode = "gone"
+	ErrPrivate          ErrorCode = "private"
+	ErrTooLarge         ErrorCode = "too_large"
+	ErrNoText           ErrorCode = "no_text"
+	ErrTimeout          ErrorCode = "timeout"
+	ErrFetchFailed      ErrorCode = "fetch_failed"
+	ErrUnsupportedMedia ErrorCode = "unsupported_media"
+)
+
+type BlockReason string
+
+const (
+	BlockPlatform    BlockReason = "platform_block"
+	BlockRateLimited BlockReason = "rate_limited"
 )
 
 type RunFunc func(ctx context.Context, name string, args ...string) (stdout, stderr []byte, err error)
@@ -46,7 +52,7 @@ type Config struct {
 
 type FetchRequest struct {
 	URL    string `json:"url"`
-	Want   string `json:"want"`
+	Want   Want   `json:"want"`
 	ItemID string `json:"item_id"`
 }
 
@@ -61,8 +67,8 @@ type FetchResponse struct {
 	AudioFile       string            `json:"audio_file"`
 	FrameFiles      []string          `json:"frame_files"`
 	Blocked         bool              `json:"blocked"`
-	BlockReason     string            `json:"block_reason"`
-	Error           string            `json:"error"`
+	BlockReason     BlockReason       `json:"block_reason"`
+	Error           ErrorCode         `json:"error"`
 }
 
 type Page struct {
@@ -83,8 +89,8 @@ type CaptionRequest struct {
 }
 
 type CaptionResponse struct {
-	Text  string `json:"text"`
-	Error string `json:"error,omitempty"`
+	Text  string    `json:"text"`
+	Error ErrorCode `json:"error,omitempty"`
 }
 
 type PrepareRequest struct {
@@ -92,9 +98,9 @@ type PrepareRequest struct {
 }
 
 type PrepareResponse struct {
-	DurationSeconds int    `json:"duration_seconds"`
-	Truncated       bool   `json:"truncated"`
-	Error           string `json:"error,omitempty"`
+	DurationSeconds int       `json:"duration_seconds"`
+	Truncated       bool      `json:"truncated"`
+	Error           ErrorCode `json:"error,omitempty"`
 }
 
 type ResolveRequest struct {
@@ -102,8 +108,8 @@ type ResolveRequest struct {
 }
 
 type ResolveResponse struct {
-	FinalURL string `json:"final_url"`
-	Error    string `json:"error,omitempty"`
+	FinalURL string    `json:"final_url"`
+	Error    ErrorCode `json:"error,omitempty"`
 }
 
 type Target struct {

@@ -130,14 +130,14 @@ func (w *ImportTickWorker) enqueue(ctx context.Context, tx pgx.Tx) (int, error) 
 	for _, group := range groups {
 		for _, chunk := range lo.Chunk(group, metaBatch) {
 			params = append(params, river.InsertManyParams{Args: jobs.FetchItem{
-				UserID: chunk[0].UserID, Want: fetch.WantMetadata,
+				UserID: chunk[0].UserID, Want: string(fetch.WantMetadata),
 				ItemIDs: lo.Map(chunk, func(p domain.Picked, _ int) string { return p.ItemID }),
 			}})
 		}
 	}
 
 	params = append(params, lo.Map(singles, func(p domain.Picked, _ int) river.InsertManyParams {
-		return river.InsertManyParams{Args: jobs.FetchItem{UserID: p.UserID, ItemIDs: []string{p.ItemID}, Want: fetch.WantMetadata}}
+		return river.InsertManyParams{Args: jobs.FetchItem{UserID: p.UserID, ItemIDs: []string{p.ItemID}, Want: string(fetch.WantMetadata)}}
 	})...)
 
 	if len(params) == 0 {

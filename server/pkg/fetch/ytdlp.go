@@ -29,7 +29,7 @@ const (
 
 var errNoDownload = errors.New("fetch: yt-dlp downloaded nothing")
 
-func YtDlpArgs(t Target, want, itemDir, proxy, rawURL string) []string {
+func YtDlpArgs(t Target, want Want, itemDir, proxy, rawURL string) []string {
 	args := []string{
 		"--ignore-config", "--no-cache-dir", "--no-playlist",
 		"--use-extractors", strings.Join(t.Extractors, ","),
@@ -94,7 +94,7 @@ func (s *Server) fetchMedia(ctx context.Context, req FetchRequest, t Target, res
 	}
 }
 
-func keptAfterTimeout(want string, err error, info ytInfo) bool {
+func keptAfterTimeout(want Want, err error, info ytInfo) bool {
 	return want == WantMedia && errors.Is(err, context.DeadlineExceeded) && len(info.entries) > 0
 }
 

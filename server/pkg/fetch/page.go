@@ -120,9 +120,9 @@ func timePtr(t time.Time, err error) *time.Time {
 	return &t
 }
 
-func errorCode(err error) string {
+func errorCode(err error) ErrorCode {
 	if ce, ok := errors.AsType[codeError](err); ok {
-		return string(ce)
+		return ErrorCode(ce)
 	}
 
 	if errors.Is(err, context.DeadlineExceeded) {

@@ -8,7 +8,7 @@ import (
 	"github.com/samber/lo"
 )
 
-func classify(exit error, stderr string, t Target) (blocked bool, reason, code string) { //nolint:nonamedreturns // the results are documented by name
+func classify(exit error, stderr string, t Target) (blocked bool, reason BlockReason, code ErrorCode) { //nolint:nonamedreturns // the results are documented by name
 	if t.Blocked != nil && t.Blocked(stderr) {
 		return true, BlockPlatform, ""
 	}
