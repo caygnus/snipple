@@ -8,8 +8,23 @@ package dbgen
 import (
 	"context"
 
+	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgtype"
 )
+
+const archiveItem = `-- name: ArchiveItem :exec
+update app.items set record_status = 'archived', updated_at = now() where id = $1 and user_id = $2
+`
+
+type ArchiveItemParams struct {
+	ID     string    `json:"id"`
+	UserID uuid.UUID `json:"user_id"`
+}
+
+func (q *Queries) ArchiveItem(ctx context.Context, arg ArchiveItemParams) error {
+	_, err := q.db.Exec(ctx, archiveItem, arg.ID, arg.UserID)
+	return err
+}
 
 const ensureFetchPacing = `-- name: EnsureFetchPacing :exec
 insert into app.fetch_pacing (platform) values ($1) on conflict do nothing
@@ -18,6 +33,63 @@ insert into app.fetch_pacing (platform) values ($1) on conflict do nothing
 func (q *Queries) EnsureFetchPacing(ctx context.Context, platform string) error {
 	_, err := q.db.Exec(ctx, ensureFetchPacing, platform)
 	return err
+}
+
+const loadFetchItems = `-- name: LoadFetchItems :many
+select id, url, canonical_url, platform, external_id, source, status, caption, page_text, transcript, (processed_at is not null)::boolean as processed
+from app.items
+where id = any($1::text[]) and user_id = $2 and record_status = 'active'
+`
+
+type LoadFetchItemsParams struct {
+	Ids    []string  `json:"ids"`
+	UserID uuid.UUID `json:"user_id"`
+}
+
+type LoadFetchItemsRow struct {
+	ID           string      `json:"id"`
+	Url          string      `json:"url"`
+	CanonicalUrl string      `json:"canonical_url"`
+	Platform     string      `json:"platform"`
+	ExternalID   pgtype.Text `json:"external_id"`
+	Source       string      `json:"source"`
+	Status       string      `json:"status"`
+	Caption      pgtype.Text `json:"caption"`
+	PageText     pgtype.Text `json:"page_text"`
+	Transcript   pgtype.Text `json:"transcript"`
+	Processed    bool        `json:"processed"`
+}
+
+func (q *Queries) LoadFetchItems(ctx context.Context, arg LoadFetchItemsParams) ([]LoadFetchItemsRow, error) {
+	rows, err := q.db.Query(ctx, loadFetchItems, arg.Ids, arg.UserID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []LoadFetchItemsRow{}
+	for rows.Next() {
+		var i LoadFetchItemsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Url,
+			&i.CanonicalUrl,
+			&i.Platform,
+			&i.ExternalID,
+			&i.Source,
+			&i.Status,
+			&i.Caption,
+			&i.PageText,
+			&i.Transcript,
+			&i.Processed,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const lockFetchPacing = `-- name: LockFetchPacing :one
@@ -35,6 +107,67 @@ func (q *Queries) LockFetchPacing(ctx context.Context, platform string) (LockFet
 	var i LockFetchPacingRow
 	err := row.Scan(&i.NextAllowedAt, &i.PausedUntil, &i.BackoffSeconds)
 	return i, err
+}
+
+const lockItemByCanonical = `-- name: LockItemByCanonical :one
+select id, record_status
+from app.items
+where user_id = $1 and canonical_url = $2
+for update
+`
+
+type LockItemByCanonicalParams struct {
+	UserID       uuid.UUID `json:"user_id"`
+	CanonicalUrl string    `json:"canonical_url"`
+}
+
+type LockItemByCanonicalRow struct {
+	ID           string `json:"id"`
+	RecordStatus string `json:"record_status"`
+}
+
+// reads-archived: a resolved short link may collide with an archived item
+func (q *Queries) LockItemByCanonical(ctx context.Context, arg LockItemByCanonicalParams) (LockItemByCanonicalRow, error) {
+	row := q.db.QueryRow(ctx, lockItemByCanonical, arg.UserID, arg.CanonicalUrl)
+	var i LockItemByCanonicalRow
+	err := row.Scan(&i.ID, &i.RecordStatus)
+	return i, err
+}
+
+const moveFolderLinks = `-- name: MoveFolderLinks :exec
+insert into app.collection_items (collection_id, item_id, user_id, added_at, added_by)
+select ci.collection_id, $1, ci.user_id, ci.added_at, ci.added_by
+from app.collection_items ci
+where ci.item_id = $2 and ci.user_id = $3 and ci.record_status = 'active'
+on conflict (collection_id, item_id) do nothing
+`
+
+type MoveFolderLinksParams struct {
+	IntoID string    `json:"into_id"`
+	FromID string    `json:"from_id"`
+	UserID uuid.UUID `json:"user_id"`
+}
+
+func (q *Queries) MoveFolderLinks(ctx context.Context, arg MoveFolderLinksParams) error {
+	_, err := q.db.Exec(ctx, moveFolderLinks, arg.IntoID, arg.FromID, arg.UserID)
+	return err
+}
+
+const moveNote = `-- name: MoveNote :exec
+update app.items i set note = a.note, updated_at = now()
+from app.items a
+where a.id = $1 and a.user_id = $2 and a.record_status = 'active' and i.id = $3 and i.user_id = $2 and nullif(i.note, '') is null
+`
+
+type MoveNoteParams struct {
+	FromID string    `json:"from_id"`
+	UserID uuid.UUID `json:"user_id"`
+	IntoID string    `json:"into_id"`
+}
+
+func (q *Queries) MoveNote(ctx context.Context, arg MoveNoteParams) error {
+	_, err := q.db.Exec(ctx, moveNote, arg.FromID, arg.UserID, arg.IntoID)
+	return err
 }
 
 const pausedFetchKeys = `-- name: PausedFetchKeys :many
@@ -72,6 +205,24 @@ func (q *Queries) Ping(ctx context.Context) (int32, error) {
 	return column_1, err
 }
 
+const requeueFailedItem = `-- name: RequeueFailedItem :one
+update app.items set status = 'queued', error = null, fetch_attempts = 0, updated_at = now()
+where id = $1 and user_id = $2 and record_status = 'active' and status in ('failed', 'needs_retry', 'blocked')
+returning id
+`
+
+type RequeueFailedItemParams struct {
+	ID     string    `json:"id"`
+	UserID uuid.UUID `json:"user_id"`
+}
+
+func (q *Queries) RequeueFailedItem(ctx context.Context, arg RequeueFailedItemParams) (string, error) {
+	row := q.db.QueryRow(ctx, requeueFailedItem, arg.ID, arg.UserID)
+	var id string
+	err := row.Scan(&id)
+	return id, err
+}
+
 const saveFetchPacing = `-- name: SaveFetchPacing :exec
 update app.fetch_pacing set next_allowed_at = $2, paused_until = $3, backoff_seconds = $4 where platform = $1
 `
@@ -91,4 +242,106 @@ func (q *Queries) SaveFetchPacing(ctx context.Context, arg SaveFetchPacingParams
 		arg.BackoffSeconds,
 	)
 	return err
+}
+
+const saveFetched = `-- name: SaveFetched :exec
+update app.items set
+  page_text = coalesce(nullif($1::text, ''), page_text),
+  text_partial = text_partial or ($2::boolean and nullif($1::text, '') is not null),
+  thumbnail_url = coalesce(nullif(thumbnail_url, ''), nullif($3::text, '')),
+  audio_seconds = coalesce($4::int, audio_seconds),
+  updated_at = now()
+where id = $5 and user_id = $6
+`
+
+type SaveFetchedParams struct {
+	PageText     string      `json:"page_text"`
+	TextPartial  bool        `json:"text_partial"`
+	ThumbnailUrl string      `json:"thumbnail_url"`
+	AudioSeconds pgtype.Int4 `json:"audio_seconds"`
+	ID           string      `json:"id"`
+	UserID       uuid.UUID   `json:"user_id"`
+}
+
+func (q *Queries) SaveFetched(ctx context.Context, arg SaveFetchedParams) error {
+	_, err := q.db.Exec(ctx, saveFetched,
+		arg.PageText,
+		arg.TextPartial,
+		arg.ThumbnailUrl,
+		arg.AudioSeconds,
+		arg.ID,
+		arg.UserID,
+	)
+	return err
+}
+
+const setFetchOutcome = `-- name: SetFetchOutcome :exec
+update app.items set
+  status = $1,
+  error = nullif($2::text, ''),
+  source_gone_at = case when $3::boolean then coalesce(source_gone_at, now()) else source_gone_at end,
+  updated_at = now()
+where id = $4 and user_id = $5
+`
+
+type SetFetchOutcomeParams struct {
+	Status string    `json:"status"`
+	Error  string    `json:"error"`
+	Gone   bool      `json:"gone"`
+	ID     string    `json:"id"`
+	UserID uuid.UUID `json:"user_id"`
+}
+
+func (q *Queries) SetFetchOutcome(ctx context.Context, arg SetFetchOutcomeParams) error {
+	_, err := q.db.Exec(ctx, setFetchOutcome,
+		arg.Status,
+		arg.Error,
+		arg.Gone,
+		arg.ID,
+		arg.UserID,
+	)
+	return err
+}
+
+const setResolvedURL = `-- name: SetResolvedURL :exec
+update app.items set canonical_url = $1, external_id = $2, updated_at = now()
+where id = $3 and user_id = $4
+`
+
+type SetResolvedURLParams struct {
+	CanonicalUrl string      `json:"canonical_url"`
+	ExternalID   pgtype.Text `json:"external_id"`
+	ID           string      `json:"id"`
+	UserID       uuid.UUID   `json:"user_id"`
+}
+
+func (q *Queries) SetResolvedURL(ctx context.Context, arg SetResolvedURLParams) error {
+	_, err := q.db.Exec(ctx, setResolvedURL,
+		arg.CanonicalUrl,
+		arg.ExternalID,
+		arg.ID,
+		arg.UserID,
+	)
+	return err
+}
+
+const startFetchAttempt = `-- name: StartFetchAttempt :one
+update app.items set
+  status = 'fetching',
+  fetch_attempts = case when status = 'queued' then 1 else fetch_attempts + 1 end,
+  updated_at = now()
+where id = $1 and user_id = $2 and status in ('queued', 'fetching') and record_status = 'active'
+returning fetch_attempts
+`
+
+type StartFetchAttemptParams struct {
+	ID     string    `json:"id"`
+	UserID uuid.UUID `json:"user_id"`
+}
+
+func (q *Queries) StartFetchAttempt(ctx context.Context, arg StartFetchAttemptParams) (int16, error) {
+	row := q.db.QueryRow(ctx, startFetchAttempt, arg.ID, arg.UserID)
+	var fetch_attempts int16
+	err := row.Scan(&fetch_attempts)
+	return fetch_attempts, err
 }
