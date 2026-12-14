@@ -3,6 +3,7 @@ import { gzipSync } from "node:zlib";
 import { join } from "node:path";
 import process from "node:process";
 import { chromePath } from "./config.ts";
+import { desktop, mobile, type Profile } from "./lib.ts";
 import {
   chromium,
   type Browser,
@@ -10,13 +11,6 @@ import {
   type Page,
 } from "playwright-core";
 
-interface Profile {
-  name: "desktop" | "mobile";
-  width: number;
-  height: number;
-  scale: number;
-  touch: boolean;
-}
 interface Counters {
   layouts: number;
   recalcs: number;
@@ -37,21 +31,6 @@ const root = join(import.meta.dir, "../..");
 const siteDir = join(root, "apps/site");
 const dist = join(siteDir, "dist");
 const asJson = process.argv.includes("--json");
-
-const desktop: Profile = {
-  name: "desktop",
-  width: 1440,
-  height: 900,
-  scale: 2,
-  touch: false,
-};
-const mobile: Profile = {
-  name: "mobile",
-  width: 390,
-  height: 844,
-  scale: 3,
-  touch: true,
-};
 
 const freePort = async () => {
   const probe = Bun.serve({
