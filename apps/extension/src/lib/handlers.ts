@@ -6,6 +6,7 @@ import {
   switchServer,
 } from "./auth";
 import type { ConnectReply, Msg, SignInReply } from "./messages";
+import { captureTab, saveTab } from "./save";
 import { ensureServer, ServerError } from "./server";
 
 const connect = async (url?: string): Promise<ConnectReply> => {
@@ -53,7 +54,11 @@ export const handleMessage = async (m: Msg): Promise<unknown> => {
       await signOut();
       return { ok: true };
     case "capture":
+      return captureTab(m.tabId);
     case "save":
-      return undefined;
+      return saveTab(m.tabId, m.capture, {
+        note: m.note,
+        collectionId: m.collectionId,
+      });
   }
 };
