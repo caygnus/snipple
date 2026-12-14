@@ -142,6 +142,41 @@ func (q *Queries) ListCollections(ctx context.Context, id pgtype.Text) ([]ListCo
 	return items, nil
 }
 
+const outcomeRows = `-- name: OutcomeRows :many
+select i.id, coalesce(i.structured->'recipe'->'ingredients', '[]'::jsonb)::text as ingredients,
+  coalesce(i.structured->'places', '[]'::jsonb)::text as places
+from app.collection_items ci
+join app.items i on i.id = ci.item_id
+where ci.collection_id = $1 and ci.record_status = 'active' and i.record_status = 'active'
+order by i.saved_at, i.id
+`
+
+type OutcomeRowsRow struct {
+	ID          string `json:"id"`
+	Ingredients string `json:"ingredients"`
+	Places      string `json:"places"`
+}
+
+func (q *Queries) OutcomeRows(ctx context.Context, id string) ([]OutcomeRowsRow, error) {
+	rows, err := q.db.Query(ctx, outcomeRows, id)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []OutcomeRowsRow{}
+	for rows.Next() {
+		var i OutcomeRowsRow
+		if err := rows.Scan(&i.ID, &i.Ingredients, &i.Places); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const ping = `-- name: Ping :one
 select 1
 `
