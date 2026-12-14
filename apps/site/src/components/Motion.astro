@@ -54,16 +54,17 @@
     });
 
     if (finePointer) {
-      // pointermove only stores the latest position; one frame callback applies it, and rects are cached so no event forces layout
-      let frame = 0;
-      let heroAt: { x: number; y: number } | null = null;
-      let cursorAt: { x: number; y: number; target: Element | null } | null = null;
+      // pointermove only stores the latest position; GSAP's ticker, before it renders tweens, applies it once per frame. Rects are cached and kept in step by scroll events, so no move reads layout
       const flushers: (() => void)[] = [];
+      gsap.ticker.add(
+        () => {
+          for (const run of flushers) run();
+        },
+        false,
+        true,
+      );
       const measures: (() => void)[] = [];
-      const flush = () => {
-        frame = 0;
-        for (const run of flushers) run();
-      };
+      let scrolled = scrollY;
       let settle = 0;
       const remeasure = () => {
         for (const measure of measures) measure();
@@ -72,6 +73,7 @@
       addEventListener(
         "scroll",
         () => {
+          scrolled = scrollY;
           clearTimeout(settle);
           settle = window.setTimeout(remeasure, 120);
         },
@@ -100,28 +102,33 @@
           }
         };
         let box = hero.getBoundingClientRect();
-        measures.push(() => (box = hero.getBoundingClientRect()));
-        hero.addEventListener("pointerenter", () => (box = hero.getBoundingClientRect()), { passive: true });
+        let from = scrollY;
+        const measure = () => {
+          box = hero.getBoundingClientRect();
+          from = scrollY;
+        };
+        measures.push(measure);
+        hero.addEventListener("pointerenter", measure, { passive: true });
+        let at: PointerEvent | null = null;
         hero.addEventListener(
           "pointermove",
           (event) => {
-            heroAt = { x: event.clientX, y: event.clientY };
-            frame ||= requestAnimationFrame(flush);
+            at = event;
           },
           { passive: true },
         );
         hero.addEventListener(
           "pointerleave",
           () => {
-            heroAt = null;
+            at = null;
             lean(0, 0);
           },
           { passive: true },
         );
         flushers.push(() => {
-          if (!heroAt) return;
-          lean(((heroAt.x - box.left) / box.width) * 2 - 1, ((heroAt.y - box.top) / box.height) * 2 - 1);
-          heroAt = null;
+          if (!at) return;
+          lean(((at.clientX - box.left) / box.width) * 2 - 1, ((at.clientY - box.top + scrolled - from) / box.height) * 2 - 1);
+          at = null;
         });
       }
 
@@ -144,14 +151,16 @@
       let overHover = false;
       let overText = false;
       let lastTarget: Element | null = null;
-      flushers.push(() => {
+      let cursorAt: PointerEvent | null = null;
+      const moveCursor = () => {
         if (!cursorAt) return;
-        const { x, y, target } = cursorAt;
+        const { clientX, clientY } = cursorAt;
+        const target = cursorAt.target instanceof Element ? cursorAt.target : null;
         cursorAt = null;
-        dotX(x);
-        dotY(y);
-        ringX(x);
-        ringY(y);
+        dotX(clientX);
+        dotY(clientY);
+        ringX(clientX);
+        ringY(clientY);
         root.classList.remove("cur-away");
         if (target === lastTarget) return;
         lastTarget = target;
@@ -165,27 +174,34 @@
           overText = text;
           for (const el of [dot, ring]) el.classList.toggle("cur-text", text);
         }
-      });
+      };
+      flushers.push(moveCursor);
       document.addEventListener(
         "pointermove",
         (event) => {
-          cursorAt = { x: event.clientX, y: event.clientY, target: event.target instanceof Element ? event.target : null };
-          frame ||= requestAnimationFrame(flush);
+          cursorAt = event;
         },
         { passive: true },
       );
       document.addEventListener("pointerdown", () => root.classList.add("cur-press"));
       document.addEventListener("pointerup", () => root.classList.remove("cur-press"));
-      document.documentElement.addEventListener("pointerleave", () => root.classList.add("cur-away"));
+      document.documentElement.addEventListener("pointerleave", () => {
+        moveCursor();
+        root.classList.add("cur-away");
+      });
 
-      const magnets = [...document.querySelectorAll<HTMLElement>(".hero-ctas .btn, .magnet")].map((button) => {
+      for (const button of document.querySelectorAll<HTMLElement>(".hero-ctas .btn, .magnet")) {
         const toX = gsap.quickTo(button, "x", { duration: 0.4, ease: "power3.out" });
         const toY = gsap.quickTo(button, "y", { duration: 0.4, ease: "power3.out" });
-        const magnet = { at: null as { x: number; y: number } | null, cx: 0, cy: 0, toX, toY };
+        let cx = 0;
+        let cy = 0;
+        let from = 0;
+        let at: PointerEvent | null = null;
         const measure = () => {
           const box = button.getBoundingClientRect();
-          magnet.cx = box.left + box.width / 2 - Number(gsap.getProperty(button, "x"));
-          magnet.cy = box.top + box.height / 2 - Number(gsap.getProperty(button, "y"));
+          cx = box.left + box.width / 2 - Number(gsap.getProperty(button, "x"));
+          cy = box.top + box.height / 2 - Number(gsap.getProperty(button, "y"));
+          from = scrollY;
         };
         measure();
         measures.push(measure);
@@ -193,30 +209,26 @@
         button.addEventListener(
           "pointermove",
           (event) => {
-            magnet.at = { x: event.clientX, y: event.clientY };
-            frame ||= requestAnimationFrame(flush);
+            at = event;
           },
           { passive: true },
         );
         button.addEventListener(
           "pointerleave",
           () => {
-            magnet.at = null;
+            at = null;
             toX(0);
             toY(0);
           },
           { passive: true },
         );
-        return magnet;
-      });
-      flushers.push(() => {
-        for (const magnet of magnets) {
-          if (!magnet.at) continue;
-          magnet.toX((magnet.at.x - magnet.cx) * 0.18);
-          magnet.toY((magnet.at.y - magnet.cy) * 0.28);
-          magnet.at = null;
-        }
-      });
+        flushers.push(() => {
+          if (!at) return;
+          toX((at.clientX - cx - Number(gsap.getProperty(button, "x"))) * 0.18);
+          toY((at.clientY - cy + scrolled - from - Number(gsap.getProperty(button, "y"))) * 0.28);
+          at = null;
+        });
+      }
     }
   }
 </script>
