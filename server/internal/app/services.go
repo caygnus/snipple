@@ -63,7 +63,7 @@ func ServiceModule() fx.Option { //nolint:ireturn // fx modules are only availab
 		items.NewService,
 		asksvc.New,
 		func(s *items.Saver) ports.ItemSaver { return s },
-		fx.Annotate(telegram.NewSender, fx.As(new(ports.TelegramSender))),
+		fx.Annotate(telegram.NewSender, fx.As(fx.Self()), fx.As(new(ports.TelegramSender))),
 		provideMCPConfig,
 		mcptools.NewTools,
 		billing.NewAccount,
