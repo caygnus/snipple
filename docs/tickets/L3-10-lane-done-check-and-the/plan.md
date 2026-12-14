@@ -53,8 +53,8 @@ Roadmap "done when", adjusted for D3: **the current bot's behaviour works agains
 **C-07 cutover runbook** (Lane 3 owner, after C-04). It expands C-07 Steps 1 and 2 and keeps C-07's numbering; C-07 Steps 3 and 4 follow unchanged. Production deploys with Kamal 2 (architecture decision 39); Compose and `infisical run` are for self-host and local only. `$TOKEN` below is the production bot token, held only in the operator's shell for this session.
 
 - **C-07 Step 1: stop the Python bot.**
-  - 1a. **Pre-flight.** C-01 Step 5 passed on staging with the test token. Infisical `prod` has `SNIPPLE_TELEGRAM_BOT_TOKEN` (worker), `SNIPPLE_TELEGRAM_BOT_USERNAME` (api and worker; the api needs it for `deep_link` and `/v1/config`) and `SNIPPLE_OPERATOR_TELEGRAM_CHAT_ID`, and `config/deploy.yml` lists all three under the right roles' `env.secret` (A-10's `deploy/check-parity.ts` passes).
-  - 1b. **Stop it** wherever it runs (`pkill -f snipple.bot`, or its systemd unit or tmux pane). Then check:
+  - 1a. **Pre-flight.** C-01 Step 5 passed on staging with the test token. Only `SNIPPLE_TELEGRAM_BOT_TOKEN` is a secret: Infisical `prod` holds it and `config/deploy.yml` lists it under `env.secret` (A-10's `deploy/check-parity.ts` passes). `SNIPPLE_TELEGRAM_BOT_USERNAME` (api and worker; the api needs it for `deep_link` and `/v1/config`) and `SNIPPLE_OPERATOR_TELEGRAM_CHAT_ID` are plain values, and today `config/deploy.yml` carries neither: C-04a's `production` destination must set both under `env.clear`. Before going on, `kamal app exec -d production --roles=worker "printenv SNIPPLE_TELEGRAM_BOT_USERNAME"` prints the production bot's username (not the test bot's).
+  - 1b. **Stop it** wherever it runs (`pkill -f savebench.bot`, or its systemd unit or tmux pane). `pgrep -f savebench.bot` prints nothing on every machine that ran it. Then check:
     - `curl -s https://api.telegram.org/bot$TOKEN/getWebhookInfo` → `"url":""`.
     - `curl -s "https://api.telegram.org/bot$TOKEN/getUpdates?timeout=0&limit=1"` → `"ok":true`. A `409 Conflict` means another poller is still running; find it before going on. Omitting `offset` leaves pending updates unconfirmed.
 - **C-07 Step 2: start the Go poller.**
@@ -66,7 +66,7 @@ Roadmap "done when", adjusted for D3: **the current bot's behaviour works agains
   - 2b. **Link the owner.** In the web app go to Settings → Telegram → Link Telegram and tap the link → "Linked to your Snipple account." Messages the owner sent while the bot was switching arrive now as an unlinked chat and get linking instructions; resend them. The old bot's data stays in `data/savebench.db` and is not imported (D3).
   - 2c. **Smoke.** Send a link → "Saving...", "Saved: …", and later the ready reply; the item shows in the web app. Then `/find`, a note, and `/remind 1`. `kamal app logs --roles=worker --since 2h | grep -c "$TOKEN"` → `0`.
   - 2d. **Rollback** (only if 2c fails):
-    - Set `SNIPPLE_TELEGRAM_BOT_TOKEN` to an empty value in Infisical `prod`, then `kamal app boot --roles=worker` (boot re-reads the secrets) → `kamal app logs --roles=worker --grep telegram_bot_off` prints a line.
+    - Set `SNIPPLE_TELEGRAM_BOT_TOKEN` to an empty value in Infisical `prod`, then `kamal deploy --skip-push --version=<the sha kamal app version prints>` (`deploy/README.md`, "Change an env value": a redeploy re-reads the secrets) → `kamal app logs --roles=worker --grep telegram_bot_off` prints a line.
     - Restart the Python bot.
     - The Python bot's SQLite data was never touched.
 - Then C-07 Step 3 (move the Python code to `legacy/python/`) and Step 4 (open the follow-up issue).
