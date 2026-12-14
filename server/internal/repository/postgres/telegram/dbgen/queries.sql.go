@@ -153,3 +153,14 @@ func (q *Queries) UserForChat(ctx context.Context, chatID int64) (uuid.UUID, err
 	err := row.Scan(&user_id)
 	return user_id, err
 }
+
+const userTimezone = `-- name: UserTimezone :one
+select timezone from app.users where id = app.current_user_id()
+`
+
+func (q *Queries) UserTimezone(ctx context.Context) (string, error) {
+	row := q.db.QueryRow(ctx, userTimezone)
+	var timezone string
+	err := row.Scan(&timezone)
+	return timezone, err
+}

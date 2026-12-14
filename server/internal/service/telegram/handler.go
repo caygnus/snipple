@@ -287,7 +287,3 @@ func (h *Handler) find(ctx context.Context, uid uuid.UUID, query string) string 
 		return fmt.Sprintf("%d. %s\n%s", i+1, lo.CoalesceOrEmpty(c.Title, c.URL), c.URL)
 	}), "\n")
 }
-
-func (*Handler) remind(_ context.Context, _ uuid.UUID, _ string) string {
-	return helpText
-}

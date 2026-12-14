@@ -21,6 +21,7 @@ type Querier interface {
 	LastItem(ctx context.Context) (LastItemRow, error)
 	RedeemLinkCode(ctx context.Context, arg RedeemLinkCodeParams) (uuid.UUID, error)
 	UserForChat(ctx context.Context, chatID int64) (uuid.UUID, error)
+	UserTimezone(ctx context.Context) (string, error)
 }
 
 var _ Querier = (*Queries)(nil)
