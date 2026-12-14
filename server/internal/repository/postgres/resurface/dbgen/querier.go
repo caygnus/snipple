@@ -9,7 +9,11 @@ import (
 )
 
 type Querier interface {
-	Ping(ctx context.Context) (int32, error)
+	ArchiveDevice(ctx context.Context, fcmToken string) error
+	ArchiveReminder(ctx context.Context, id string) (int64, error)
+	ClaimDevice(ctx context.Context, fcmToken string) error
+	InsertReminder(ctx context.Context, arg InsertReminderParams) error
+	ListReminders(ctx context.Context) ([]ListRemindersRow, error)
 }
 
 var _ Querier = (*Queries)(nil)
