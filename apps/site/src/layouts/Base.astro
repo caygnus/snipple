@@ -1,6 +1,7 @@
 ---
 import "../styles/site.css";
 import Footer from "../components/Footer.astro";
+import Analytics from "../components/Analytics.astro";
 import Header from "../components/Header.astro";
 import Live from "../components/Live.astro";
 import Motion from "../components/Motion.astro";
@@ -114,6 +115,7 @@ const fullTitle = title ? `${title} · Snipple` : "Snipple: find what you saved"
         syncMotion();
       }
     </script>
+    <Analytics />
     <Live />
     <Motion />
   </body>
