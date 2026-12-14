@@ -29,7 +29,7 @@ import kotlinx.coroutines.launch
 import java.io.IOException
 
 @Composable
-fun SettingsRoute(services: AppServices, onDigest: () -> Unit, onReminders: () -> Unit, onImport: () -> Unit, onServer: () -> Unit) {
+fun SettingsRoute(services: AppServices, onDigest: () -> Unit, onReminders: () -> Unit, onImport: () -> Unit, onServer: () -> Unit, onAppearance: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val viewModel = viewModel { SettingsViewModel(services.me, services.connection.config) }
@@ -71,6 +71,7 @@ fun SettingsRoute(services: AppServices, onDigest: () -> Unit, onReminders: () -
             },
             openImport = onImport,
             setAutoFile = viewModel::setAutoFile,
+            openAppearance = onAppearance,
             changeServer = onServer,
             signOut = { scope.launch { services.auth.signOut() } },
         ),
