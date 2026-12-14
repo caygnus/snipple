@@ -20,6 +20,13 @@ var (
 	pace       = time.Second
 )
 
+func SetOEmbed(base string, gap time.Duration) func() {
+	prevBase, prevPace := oembedBase, pace
+	oembedBase, pace = base, gap
+
+	return func() { oembedBase, pace = prevBase, prevPace }
+}
+
 type oembed struct {
 	Title        string `json:"title"`
 	AuthorName   string `json:"author_name"`
