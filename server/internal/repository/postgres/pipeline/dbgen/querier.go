@@ -12,6 +12,7 @@ import (
 
 type Querier interface {
 	ActiveFolderNames(ctx context.Context, userID uuid.UUID) ([]string, error)
+	// reads-archived: an item the owner removed from a folder is never auto-filed again
 	AutoFileEligible(ctx context.Context, arg AutoFileEligibleParams) (bool, error)
 	CountAutoFolders(ctx context.Context, userID uuid.UUID) (int32, error)
 	FinaliseItem(ctx context.Context, arg FinaliseItemParams) error

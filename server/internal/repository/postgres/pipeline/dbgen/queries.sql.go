@@ -52,6 +52,7 @@ type AutoFileEligibleParams struct {
 	UserID uuid.UUID `json:"user_id"`
 }
 
+// reads-archived: an item the owner removed from a folder is never auto-filed again
 func (q *Queries) AutoFileEligible(ctx context.Context, arg AutoFileEligibleParams) (bool, error) {
 	row := q.db.QueryRow(ctx, autoFileEligible, arg.ItemID, arg.UserID)
 	var column_1 bool
