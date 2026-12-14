@@ -34,6 +34,8 @@ jobs:
       - name: Take the version from the tag
         run: echo "VERSION=${TAG#android-v}" >> "$GITHUB_ENV"
       - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
+        with:
+          cache: false
       - name: Read the signing values from Infisical
         uses: Infisical/secrets-action@d2e351f16c6ca20d17c85e6c992e04bdeb64e87d # v1.0.18
         with:
