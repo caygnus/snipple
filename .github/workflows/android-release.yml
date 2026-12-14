@@ -1,0 +1,76 @@
+name: android-release
+
+# Builds the signed APK and AAB when an android-v* GitHub release is published (decision 31); push CI runs no Android build.
+# The signing key and google-services.json come from Infisical prod /android over GitHub OIDC (decision 65, the secrets map in docs).
+# GitHub holds only the non-secret INFISICAL_PROJECT_ID and INFISICAL_IDENTITY_ID on the production environment.
+
+on:
+  release:
+    types: [published]
+
+permissions: {}
+
+jobs:
+  release:
+    if: startsWith(github.event.release.tag_name, 'android-v')
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    environment: production
+    concurrency:
+      group: android-release-${{ github.event.release.tag_name }}
+      cancel-in-progress: false
+    permissions:
+      contents: write
+      id-token: write
+    env:
+      TAG: ${{ github.event.release.tag_name }}
+    defaults:
+      run:
+        working-directory: apps/android
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Take the version from the tag
+        run: echo "VERSION=${TAG#android-v}" >> "$GITHUB_ENV"
+      - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
+        with:
+          cache: false
+      - name: Read the signing values from Infisical
+        uses: Infisical/secrets-action@d2e351f16c6ca20d17c85e6c992e04bdeb64e87d # v1.0.18
+        with:
+          method: oidc
+          identity-id: ${{ vars.INFISICAL_IDENTITY_ID }}
+          project-id: ${{ vars.INFISICAL_PROJECT_ID }}
+          env-slug: prod
+          secret-path: /android
+          include-imports: "false"
+      - name: Write the keystore and google-services.json
+        run: ./scripts/release-secrets.sh # lint:secret-ok the name of a script, not a GitHub secret
+      - name: Build, test and sign
+        env:
+          ORG_GRADLE_PROJECT_snipple.signing.storeFile: ${{ runner.temp }}/upload.jks
+          ORG_GRADLE_PROJECT_snipple.signing.storePassword: ${{ env.ANDROID_KEYSTORE_PASSWORD }}
+          ORG_GRADLE_PROJECT_snipple.signing.keyAlias: ${{ env.ANDROID_KEY_ALIAS }}
+          ORG_GRADLE_PROJECT_snipple.signing.keyPassword: ${{ env.ANDROID_KEY_PASSWORD }}
+          ORG_GRADLE_PROJECT_snipple.googleWebClientId: ${{ env.ANDROID_GOOGLE_WEB_CLIENT_ID }}
+          ORG_GRADLE_PROJECT_snipple.requireSigning: "true"
+          ORG_GRADLE_PROJECT_snipple.versionName: ${{ env.VERSION }}
+          ORG_GRADLE_PROJECT_snipple.versionCode: ${{ github.run_number }}
+        run: ./gradlew testDebugUnitTest assembleRelease bundleRelease
+      - name: Verify the signature
+        run: |
+          APKSIGNER="$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)apksigner"
+          "$APKSIGNER" verify --print-certs app/build/outputs/apk/release/app-release.apk
+      - name: Attach the APK to the release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release upload "$TAG" "app/build/outputs/apk/release/app-release.apk#snipple-$VERSION.apk" --clobber --repo "$GITHUB_REPOSITORY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: snipple-${{ env.VERSION }}-aab
+          path: apps/android/app/build/outputs/bundle/release/app-release.aab
+          if-no-files-found: error
+      - name: Delete the keystore and google-services.json
+        if: always()
+        run: rm -f "$RUNNER_TEMP/upload.jks" app/google-services.json
