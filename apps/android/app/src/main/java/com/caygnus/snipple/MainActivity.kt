@@ -71,6 +71,7 @@ import com.caygnus.snipple.resurface.RemindersRoute
 import com.caygnus.snipple.resurface.RemindersViewModel
 import com.caygnus.snipple.resurface.ui.DigestScreen
 import com.caygnus.snipple.resurface.ui.RemindersScreen
+import com.caygnus.snipple.settings.SettingsRoute
 import com.caygnus.snipple.share.DemoRoute
 import com.caygnus.snipple.share.FirstRunStep
 import com.caygnus.snipple.share.PinRoute
@@ -177,6 +178,7 @@ private fun SnippleNavHost(auth: AuthViewModel, services: AppServices) {
             val library = viewModel { LibraryViewModel(services.items) }
             val folders = viewModel { CollectionsViewModel(services.collections) }
             val cleanupOffer = viewModel { CleanupOfferViewModel(services.cleanupOffer) }
+            LaunchedEffect(Unit) { services.timezoneSync.run() }
             val askForNotifications by remember {
                 services.firstRun.canAskForNotifications.combine(services.push.shouldAsk) { first, ask -> first && ask }
             }.collectAsStateWithLifecycle(false)
@@ -193,6 +195,15 @@ private fun SnippleNavHost(auth: AuthViewModel, services: AppServices) {
                 onCleanup = { navController.navigate(CleanupRoute) },
                 onImport = { navController.navigate(ImportRoute) },
                 onUpgrade = { navController.navigate(HomeRoute(tab = HomeTab.YOU)) },
+                you = {
+                    SettingsRoute(
+                        services,
+                        onDigest = { navController.navigate(DigestRoute()) },
+                        onReminders = { navController.navigate(RemindersRoute) },
+                        onImport = { navController.navigate(ImportRoute) },
+                        onServer = { navController.navigate(ServerRoute) },
+                    )
+                },
             )
         }
         composable<ItemRoute> { entry ->
@@ -280,7 +291,9 @@ private fun SnippleNavHost(auth: AuthViewModel, services: AppServices) {
         composable<WelcomeRoute> { WelcomeScreen(onContinue = { navController.navigate(SignInRoute) }) }
         composable<SignInRoute> { SignInScreen(auth, onOwnServer = { navController.navigate(ServerRoute) }) }
         composable<ServerRoute> {
-            ServerScreen(auth, onBack = navController::popBackStack, onConnected = { navController.popBackStack(SignInRoute, inclusive = false) })
+            ServerScreen(auth, onBack = navController::popBackStack, onConnected = {
+                if (runCatching { navController.getBackStackEntry<SignInRoute>() }.isSuccess) navController.popBackStack(SignInRoute, inclusive = false) else navController.popBackStack()
+            })
         }
     }
 }
@@ -288,7 +301,7 @@ private fun SnippleNavHost(auth: AuthViewModel, services: AppServices) {
 private fun NavHostController.reachSession(signedIn: Boolean) {
     val onHome = currentDestination?.run {
         hasRoute<HomeRoute>() || hasRoute<ItemRoute>() || hasRoute<CleanupRoute>() || hasRoute<ImportRoute>() || hasRoute<CollectionsRoute>() || hasRoute<CollectionRoute>() ||
-            hasRoute<OutcomeRoute>() || hasRoute<RemindersRoute>() || hasRoute<DigestRoute>() || hasRoute<StartRoute>() || hasRoute<DemoRoute>() || hasRoute<PinRoute>()
+            hasRoute<OutcomeRoute>() || hasRoute<RemindersRoute>() || hasRoute<DigestRoute>() || hasRoute<StartRoute>() || hasRoute<DemoRoute>() || hasRoute<PinRoute>() || hasRoute<ServerRoute>()
     } == true
     when {
         signedIn && !onHome -> navigate(HomeRoute()) { popUpTo(graph.id) { inclusive = true } }
