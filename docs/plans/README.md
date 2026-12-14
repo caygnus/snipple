@@ -78,9 +78,9 @@ Every v1 row of `docs/product.md` §1, one owning lane each. "Port" rows already
 
 | # | Feature (product.md) | Kind | Owning lane | Plan and open tickets |
 |---|---|---|---|---|
-| F01 | Forward to Telegram | port | 3 | Lane 3: link-code UI L4A-13b |
+| F01 | Forward to Telegram | port | 3 | Lane 3 |
 | F02 | Import from official exports (Instagram, TikTok, YouTube, LinkedIn) | new | 2 | Lane 2: no open tickets |
-| F03 | Android share-sheet app | new | 4a | [Lane 4a](lane-4a-android.md): L4A-04c, L4A-17 |
+| F03 | Android share-sheet app | new | 4a | [Lane 4a](lane-4a-android.md): L4A-17 |
 | F04 | Browser extension | new | 5 | [Lane 5](lane-5-extension.md): L5-10 |
 | F05 | Transcripts, captions, page text, summaries, tags | port | 1 | [Lane 1](lane-1-server-core.md): no open tickets |
 | F06 | Indian languages (Hindi, Marathi, …) | new | 1 | [Lane 1](lane-1-server-core.md): no open tickets |
@@ -93,12 +93,12 @@ Every v1 row of `docs/product.md` §1, one owning lane each. "Port" rows already
 | F13 | Weekly digest and `/remind <days>` | new | 6 | [Lane 6](lane-6-find-resurface.md): no open tickets |
 | F14 | Related older saves shown on save | new | 1 | [Lane 1](lane-1-server-core.md): no open tickets |
 | F15 | Text and transcript survive post deletion | port | 1 | [Lane 1](lane-1-server-core.md): no open tickets |
-| F16 | Export all your data | new | 7 | Lane 7: UI L4A-13b |
+| F16 | Export all your data | new | 7 | Lane 7 |
 | F17 | Public folders | new | 6 | [Lane 6](lane-6-find-resurface.md): no open tickets |
 
 The 13 new features are F02-F04, F06-F08, F10-F14, F16, F17; F01, F05, F09, F15 are ports. Screens for every feature live in Lane 4a (Android, the main client); Lane 4b's web app covers import upload, search, settings, the MCP consent page, export, account deletion and billing (architecture "Web app"); capture is also in Lane 5 (extension). The table names the lane that owns the behaviour.
 
-Not features in product.md but required to ship, also owned once: blocks `pkg/authjwt`, `pkg/media`, the `pkg/sources` core and adapter URL rules, `pkg/ai`, `pkg/hybridsearch`, `pkg/fetch`, adapters' export parsers, fetch policies and fetch mappers plus `listPlatforms`, metadata sources, `pkg/notifications/telegram`, `pkg/mcpgw`, `pkg/notifications/fcm`, `pkg/payments`; quotas, spend cap, kill switch and circuit breaker; account deletion (Lane 7; Android UI L4A-13b); billing (Lane 7; Android UI L4A-13b); Telegram linking; operator alerts; PostHog (`internal/analytics`; Android L4A-14); soft delete (every lane's `TestArchived…`); the MCP consent page; `packages/ui`; the marketing site and CDN hosting of the web app (decision 58); deploy with Kamal, backups, self-host check, benchmark and store submissions (Phase C).
+Not features in product.md but required to ship, also owned once: blocks `pkg/authjwt`, `pkg/media`, the `pkg/sources` core and adapter URL rules, `pkg/ai`, `pkg/hybridsearch`, `pkg/fetch`, adapters' export parsers, fetch policies and fetch mappers plus `listPlatforms`, metadata sources, `pkg/notifications/telegram`, `pkg/mcpgw`, `pkg/notifications/fcm`, `pkg/payments`; quotas, spend cap, kill switch and circuit breaker; account deletion (Lane 7); billing (Lane 7); Telegram linking; operator alerts; PostHog (`internal/analytics`; Android L4A-14); soft delete (every lane's `TestArchived…`); the MCP consent page; `packages/ui`; the marketing site and CDN hosting of the web app (decision 58); deploy with Kamal, backups, self-host check, benchmark and store submissions (Phase C).
 
 ## Roadmap coverage
 
@@ -175,7 +175,7 @@ Shared files (the list in [contracts.md](contracts.md), section "Shared files") 
 | D45 | Lane rebalance (user approved). Moved, only where the work needs nothing but the frozen contracts: account and export to Lane 7 (Lane 7 owns `internal/service/account` and `internal/service/export`; limits come from the shared `cfg.PlanLimits`); the YouTube/TikTok/Reddit `MetadataSource` to Lane 7; the fetcher and egress-proxy images and the SSRF gate to the integration owner (second author for a deploy gate); rerank L1-10 to Phase C next to the benchmark (C-06b Step 0). The erased-user job test sits with Lane 1's understand pipeline. | rebalance |
 | D46 | Folders and auto-filing (architecture decision 47): collections are "Folders" in the apps; the understand call files each new save into a folder or creates one (`origin='auto'`, cap 50); schema `collections.origin`, `collection_items.added_by`, `users.auto_file`. | folders |
 | D47 | Journeys and page map (`docs/brand/journeys.md`, user approved 2026-12-13): Android home is Find (search-first), tabs Find · Library · You; Welcome, Start and Pin Snipple in first run; Ask is a mode of Find; notification permission after the first save; import waiting state with a 24-hour local reminder; signed-out landing page at the web root. | journeys |
-| D48 | v1 additions from the demand research (user picked all four, architecture decision 48): Clean-up mode (a bulk endpoint and its own screen), folder outcomes, shopping list and Google Maps route, paid, offline share queue and "why I saved this" chips (chips: L4A-04c), "Original deleted" badge (`items.source_gone_at`). New Lane 4c (second Android developer) takes the Android search, Ask, folders, reminders and digest, and account screens (L4A-13b) and the two new screens. | v1 additions |
+| D48 | v1 additions from the demand research (user picked all four, architecture decision 48): Clean-up mode (a bulk endpoint and its own screen), folder outcomes, shopping list and Google Maps route, paid, offline share queue and "why I saved this" chips, "Original deleted" badge (`items.source_gone_at`). New Lane 4c (second Android developer) takes the Android search, Ask, folders, reminders and digest, and account screens and the two new screens. | v1 additions |
 | D49 | The `packages/ui` components belong to Lane 5, to balance the lanes; either Lane 4b or Lane 5 may add a component. The popup imports the real components, with no local stand-ins. |
 | D50 | Brand colour "Marker" (`docs/brand/colour.md`): every client uses its semantic token names, never raw colours (Android `SnippleColors`, web and extension `tokens.css`). Seven in-app themes on Android only, all free, stored on the device; web and extension ship Marker light and dark. |
 | D52 | Type from `docs/brand/type.md` (approved 2026-12-13): Hanken Grotesk for the interface, Noto Sans Devanagari for Devanagari text, Fraunces Italic 500 or Tiro Devanagari Hindi only on the quote card. Android `SnippleTypography`; web and extension `--font-sans` and `--text-*` (no quote fonts there). No size change. |

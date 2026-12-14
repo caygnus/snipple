@@ -4,7 +4,7 @@ Each open ticket has its own folder: `spec.md` says what and why, `plan.md` give
 
 **Picking a ticket:** run `bun tooling/tickets/claim.ts`, read the ticket's `spec.md`, then check every ticket in "Waits for" is merged into `main`. Write tests only when the human asks (AGENTS.md, Rules), and finish when the spec's "Done when" passes. Lane rules (global constraints) live in the lane overview the spec links to; `docs/architecture.md` wins any disagreement.
 
-27 tickets, 34.5 h left. Lanes are suggested owners, not walls.
+25 tickets, 32.75 h left. Lanes are suggested owners, not walls.
 
 ## Lane 1: server core (1 h)
 
@@ -14,26 +14,24 @@ Overview: [docs/plans/lane-1-server-core.md](../plans/lane-1-server-core.md)
 |---|---|---|---|
 | [L1-10](L1-10-rerank/spec.md) | Rerank | 1 h | C-02 |
 
-## Lane 4a: Android (3.75 h)
+## Lane 4a: Android (3.25 h)
 
 Overview: [docs/plans/lane-4a-android.md](../plans/lane-4a-android.md)
 
 | Ticket | Title | Size | Waits for |
 |---|---|---|---|
-| [L4A-04c](L4A-04c-why-saved-chips/spec.md) | "Why I saved this" chips (D48) | 0.5 h | nothing |
-| [L4A-14](L4A-14-posthog-analytics-errors-and-the/spec.md) | PostHog analytics, errors and the 'Share usage data' switch | 0.75 h | L4A-13b |
+| [L4A-14](L4A-14-posthog-analytics-errors-and-the/spec.md) | PostHog analytics, errors and the 'Share usage data' switch | 0.75 h | nothing |
 | [L4A-15](L4A-15-signing-and-the-android-release/spec.md) | Signing and the `android-release` workflow | 1 h | nothing |
-| [L4A-16](L4A-16-day-2-checkpoint-verification-against/spec.md) | Day-2 checkpoint verification against staging | 0.75 h | C-01, L4A-04c, L4A-14, L4A-13b |
+| [L4A-16](L4A-16-day-2-checkpoint-verification-against/spec.md) | Day-2 checkpoint verification against staging | 0.75 h | C-01, L4A-14 |
 | [L4A-17](L4A-17-lane-done-check/spec.md) | Lane done check | 0.75 h | L4A-15, L4A-16, L4C-03 |
 
-## Lane 4c: Android features (2 h)
+## Lane 4c: Android features (0.75 h)
 
 Overview: [docs/plans/lane-4c-android-features.md](../plans/lane-4c-android-features.md)
 
 | Ticket | Title | Size | Waits for |
 |---|---|---|---|
-| [L4A-13b](L4A-13b-telegram-billing-export-account-deletion/spec.md) | You: Telegram, billing, export, account deletion | 1.25 h | nothing |
-| [L4C-03](L4C-03-lane-done-check/spec.md) | Lane done check | 0.75 h | C-01, L4A-13b |
+| [L4C-03](L4C-03-lane-done-check/spec.md) | Lane done check | 0.75 h | C-01 |
 
 ## Lane 4b: web app (2.75 h)
 
@@ -89,8 +87,6 @@ Older docs may name these IDs; each became the parts listed.
 - C-04 → C-04a, C-04b, C-04c; C-04a → C-04d (build) and C-04a (staging and production pipeline), decision 62
 - C-06 → C-06b
 - C-08 → C-08a, C-08b, C-08c, C-08d
-- L4A-04 → L4A-04c
-- L4A-13 → L4A-13b
 
 ## Conventions that supersede older ticket wording
 
