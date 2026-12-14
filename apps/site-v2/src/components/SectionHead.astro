@@ -1,0 +1,12 @@
+---
+interface Props {
+  title: string;
+  sub?: string;
+}
+const { title, sub } = Astro.props;
+---
+
+<div class="head">
+  <h2>{title}</h2>
+  {sub && <p class="lead">{sub}</p>}
+</div>

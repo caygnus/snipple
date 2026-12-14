@@ -146,7 +146,7 @@ func (s *Saver) prepare(userID uuid.UUID, in saveInput) (*pending, error) {
 		return nil, ierr.Wrap(err, ierr.CodeBadURL, "url is not a public http(s) address")
 	}
 
-	cols := postColumns(post)
+	cols := domain.ColumnsOf(post)
 	cols.ThumbnailURL = in.ThumbnailURL
 
 	var info sources.Info
@@ -258,24 +258,4 @@ func folderNames(names []string) []string {
 	names = lo.Compact(lo.Map(names, func(n string, _ int) string { return strings.TrimSpace(n) }))
 
 	return lo.Slice(lo.UniqBy(names, strings.ToLower), 0, maxFolderNames)
-}
-
-func postColumns(p sources.SavedPost) domain.PostColumns {
-	c := domain.PostColumns{
-		ExternalID: p.ExternalID, Kind: p.Kind, Subtype: p.Subtype, Title: p.Title, Caption: p.Text,
-		TextPartial: p.TextPartial, SourceSummary: p.Summary, Language: p.Language, SourceTags: p.Tags,
-		Community: p.Community, SiteName: p.SiteName, PublishedAt: p.PublishedAt, EditedAt: p.EditedAt,
-		SavedAt: p.SavedAt, Sensitive: p.Sensitive, Note: p.Note, Transcript: p.Transcript,
-		MediaHints: p.Media, CaptionHints: p.Captions, Extra: p.Extra,
-	}
-
-	if a := p.Author; a != nil {
-		c.AuthorName, c.AuthorHandle, c.AuthorURL, c.AuthorExtID, c.AuthorAvatarURL = a.Name, a.Handle, a.URL, a.ID, a.AvatarURL
-	}
-
-	if p.Card != nil || p.Quote != nil || p.InReplyTo != nil {
-		c.Relations = &domain.Relations{Card: p.Card, Quote: p.Quote, InReplyTo: p.InReplyTo}
-	}
-
-	return c
 }
