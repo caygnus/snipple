@@ -113,3 +113,39 @@ func MarkDigestOpened(ctx context.Context, tx pgx.Tx, id string) (bool, time.Tim
 
 	return r.FirstOpen, r.SentAt.Time, err //nolint:wrapcheck // an unclassified database error is a generic 500
 }
+
+func UsersDueForDigest(ctx context.Context, tx pgx.Tx, now time.Time) ([]uuid.UUID, error) {
+	ids, err := dbgen.New(tx).UsersDueForDigest(ctx, pgtype.Timestamptz{Time: now, Valid: true})
+
+	return ids, err //nolint:wrapcheck // an unclassified database error is a generic 500
+}
+
+func RecentDigest(ctx context.Context, tx pgx.Tx, now time.Time) (domain.DigestRecord, bool, error) {
+	r, err := dbgen.New(tx).RecentDigest(ctx, pgtype.Timestamptz{Time: now, Valid: true})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return domain.DigestRecord{}, false, nil
+	}
+
+	return domain.DigestRecord{ID: r.ID, ItemIDs: r.ItemIds, Channels: r.Channels}, err == nil, err //nolint:wrapcheck // an unclassified database error is a generic 500
+}
+
+func InsertDigest(ctx context.Context, tx pgx.Tx, id string, itemIDs []string) (domain.DigestRecord, error) {
+	r, err := dbgen.New(tx).InsertDigest(ctx, dbgen.InsertDigestParams{ID: id, ItemIds: itemIDs})
+
+	return domain.DigestRecord{ID: r.ID, ItemIDs: r.ItemIds, Channels: r.Channels}, err //nolint:wrapcheck // an unclassified database error is a generic 500
+}
+
+func DigestItems(ctx context.Context, tx pgx.Tx, ids []string) ([]domain.DigestItem, error) {
+	rows, err := dbgen.New(tx).DigestItems(ctx, ids)
+	if err != nil {
+		return nil, err //nolint:wrapcheck // an unclassified database error is a generic 500
+	}
+
+	return lo.Map(rows, func(r dbgen.DigestItemsRow, _ int) domain.DigestItem {
+		return domain.DigestItem{ID: r.ID, Title: r.Title.String, URL: r.Url}
+	}), nil
+}
+
+func AddDigestChannel(ctx context.Context, tx pgx.Tx, id, channel string) error {
+	return dbgen.New(tx).AddDigestChannel(ctx, dbgen.AddDigestChannelParams{ID: id, Channel: channel}) //nolint:wrapcheck // an unclassified database error is a generic 500
+}

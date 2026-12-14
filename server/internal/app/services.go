@@ -142,17 +142,17 @@ func provideRoutes(cfg *config.Configuration, gw *mcpgw.Gateway, pool *pgxpool.P
 	}
 }
 
-func provideWorkers(p service.Params, n *tgnotify.Sender, reg *sources.Registry, aiClient ports.AI, q *quota.Service, store *media.Store, bill *billing.Service, reminders *resurfacesvc.SendReminderWorker, sender *telegram.Sender, searcher ports.Searcher, fetchWorker *fetcher.FetchWorker, sweep *fetcher.MediaSweepWorker) []WorkerReg {
+func provideWorkers(p service.Params, n *tgnotify.Sender, reg *sources.Registry, aiClient ports.AI, q *quota.Service, store *media.Store, bill *billing.Service, reminders *resurfacesvc.SendReminderWorker, digestTick *resurfacesvc.DigestTickWorker, digest *resurfacesvc.WeeklyDigestWorker, sender *telegram.Sender, searcher ports.Searcher, fetchWorker *fetcher.FetchWorker, sweep *fetcher.MediaSweepWorker) []WorkerReg {
 	return []WorkerReg{
 		ops.Register(p, n), items.RegisterDeepen(p.Pool, reg), pipeline.Register(p, aiClient, q, store, reg),
 		pipeline.RegisterReembed(p.Pool, aiClient, p.Config.AI.Models.Embed), billing.RegisterRequeue(bill), billing.RegisterMonthlyReset(bill),
-		resurfacesvc.RegisterReminder(reminders), importssvc.Register(p, reg, store),
+		resurfacesvc.RegisterReminder(reminders), resurfacesvc.RegisterDigestTick(digestTick), resurfacesvc.RegisterWeeklyDigest(digest), importssvc.Register(p, reg, store),
 		fetcher.RegisterFetch(fetchWorker), fetcher.RegisterSweep(sweep), telegram.RegisterReady(p.Pool, sender, searcher, p.Logger),
 	}
 }
 
 func providePeriodic() []*river.PeriodicJob {
-	return slices.Concat([]*river.PeriodicJob{ops.PeriodicJob()}, billing.PeriodicJobs(), importssvc.PeriodicJobs(), fetcher.PeriodicJobs())
+	return slices.Concat([]*river.PeriodicJob{ops.PeriodicJob(), resurfacesvc.DigestPeriodicJob()}, billing.PeriodicJobs(), importssvc.PeriodicJobs(), fetcher.PeriodicJobs())
 }
 
 func provideBackground() []Background { return nil }
