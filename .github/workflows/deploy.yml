@@ -53,8 +53,12 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ github.event.workflow_run.head_sha }}
           persist-credentials: false
+      # A workflow_run checkout defaults to the tip of main, never a PR head. If main moved past the
+      # commit CI tested, stop: that newer push has its own run and builds its own images.
+      - name: Confirm this is the tested commit
+        run: |
+          [ "$(git rev-parse HEAD)" = "$SHA" ] || { echo "::error::main moved past the tested commit $SHA"; exit 1; }
       - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
           registry: ghcr.io
