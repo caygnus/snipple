@@ -1,0 +1,16 @@
+{
+  "Your Activity": {
+    "Favorite Videos": {
+      "FavoriteVideoList": [
+        {
+          "date": "2024-01-02 03:04:05",
+          "link": "https://www.tiktok.com/@sample.user/video/7000000000000000003"
+        },
+        {
+          "date": "2024-01-05 06:07:08",
+          "link": "https://www.tiktok.com/@other.user/video/7000000000000000004"
+        }
+      ]
+    }
+  }
+}

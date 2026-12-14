@@ -1,0 +1,24 @@
+{
+  "Likes and Favorites": {
+    "Favorite Videos": {
+      "FavoriteVideoList": [
+        {
+          "Date": "2024-01-02 03:04:05",
+          "Link": "https://www.tiktokv.com/share/video/7000000000000000001/"
+        },
+        {
+          "Date": "2024-01-03 03:04:05",
+          "Link": "https://www.tiktokv.com/share/video/7000000000000000002/"
+        }
+      ]
+    },
+    "Like List": {
+      "ItemFavoriteList": [
+        {
+          "Date": "2024-01-04 03:04:05",
+          "Link": "https://www.tiktokv.com/share/video/7000000000000000009/"
+        }
+      ]
+    }
+  }
+}

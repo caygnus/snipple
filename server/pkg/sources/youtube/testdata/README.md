@@ -1,0 +1,1 @@
+Hand-made fixtures, written from `docs/research/platform-exports.md` §4 (Takeout CSV columns and the `playlists/` folder). No real export was available, and every video id is made up. `Watch later-videos.csv` has a BOM and CRLF line ends; `legacy/Old list.csv` has a metadata block before its `Video Id` header.
