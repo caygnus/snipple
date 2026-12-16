@@ -58,10 +58,9 @@ type AIUnavailableError struct {
 func (e *AIUnavailableError) Error() string { return "ai unavailable: " + e.Reason }
 
 type SearchParams struct {
-	items.Filter
+	items.ListFilter
 
 	Query, Mode string
-	Limit       int
 }
 
 type SearchResult struct {

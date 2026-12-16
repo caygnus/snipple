@@ -74,7 +74,7 @@ func (s *resurfaceService) CreateReminder(ctx context.Context, req dto.CreateRem
 	var r *domain.Reminder
 
 	err := db.WithGroupTx(ctx, s.pool, func(ctx context.Context) (err error) {
-		r, err = s.reminders.Create(ctx, types.GenerateUIDWithPrefix(types.PrefixReminder), itemID, due)
+		r, err = s.reminders.Create(ctx, domain.Reminder{ID: types.GenerateUIDWithPrefix(types.PrefixReminder), ItemID: itemID, DueAt: due})
 		if err != nil {
 			return err
 		}
@@ -93,7 +93,7 @@ func (s *resurfaceService) CreateReminder(ctx context.Context, req dto.CreateRem
 }
 
 func (s *resurfaceService) ListReminders(ctx context.Context) ([]domain.Reminder, error) {
-	page, err := s.reminders.List(ctx, domain.ReminderFilter{Limit: types.NoLimit, Sort: types.SortOldest, State: domain.ReminderUnsent, Expand: []types.Expand{types.ExpandCards}})
+	page, err := s.reminders.List(ctx, domain.ReminderFilter{Limit: types.NoLimit, SortOrder: types.SortOldest, State: domain.ReminderUnsent, Expand: []types.Expand{types.ExpandCards}})
 	if err != nil {
 		return nil, err
 	}
@@ -102,7 +102,7 @@ func (s *resurfaceService) ListReminders(ctx context.Context) ([]domain.Reminder
 }
 
 func (s *resurfaceService) DeleteReminder(ctx context.Context, id string) error {
-	if err := s.reminders.Archive(ctx, id); err != nil {
+	if err := s.reminders.Delete(ctx, id); err != nil {
 		return err
 	}
 
@@ -116,11 +116,11 @@ func (s *resurfaceService) RegisterDevice(ctx context.Context, req dto.RegisterD
 }
 
 func (s *resurfaceService) UnregisterDevice(ctx context.Context, token string) error {
-	return s.devices.Archive(ctx, token)
+	return s.devices.Delete(ctx, token)
 }
 
 func (s *resurfaceService) GetLatestDigest(ctx context.Context) (*domain.Digest, error) {
-	page, err := s.digests.List(ctx, domain.DigestFilter{Limit: 1})
+	page, err := s.digests.List(ctx, types.BaseFilter{Limit: 1})
 	if err != nil {
 		return nil, err
 	}
@@ -206,7 +206,7 @@ func (n *notifier) pushAll(ctx context.Context, m notifications.Message) (int, e
 		return 0, nil
 	}
 
-	devices, err := n.devices.List(ctx, types.BaseFilter{Limit: types.NoLimit, Sort: types.SortOldest})
+	devices, err := n.devices.List(ctx, types.BaseFilter{Limit: types.NoLimit, SortOrder: types.SortOldest})
 	if err != nil {
 		return 0, fmt.Errorf("list devices: %w", err)
 	}
@@ -233,7 +233,7 @@ func (n *notifier) pushAll(ctx context.Context, m notifications.Message) (int, e
 }
 
 func (n *notifier) archiveDevice(ctx context.Context, d domain.Device) error {
-	if err := n.devices.Archive(ctx, d.Token); err != nil {
+	if err := n.devices.Delete(ctx, d.Token); err != nil {
 		return fmt.Errorf("archive device: %w", err)
 	}
 
@@ -288,7 +288,7 @@ func (w *SendReminderWorker) Work(ctx context.Context, job *river.Job[jobs.SendR
 		w.logger.Error("reminder_send_failed", zap.String("reminder_id", id), zap.Error(sendErr))
 	}
 
-	if err := w.reminders.MarkSent(ctx, id); err != nil {
+	if _, err := w.reminders.Update(ctx, id, domain.ReminderChanges{SentAt: new(time.Now())}); err != nil && !ierr.Is(err, ierr.CodeNotFound) {
 		return fmt.Errorf("mark reminder sent: %w", err)
 	}
 

@@ -13,7 +13,7 @@ import (
 	"github.com/omkar273/snipple/server/internal/types"
 )
 
-var table = listquery.Table{Name: "app.collections", SortBy: "created_at"}
+var table = listquery.Table{Name: "app.collections", Record: "folder", SortBy: []types.SortField{types.SortCreatedAt}}
 
 func conds(f domain.ListFilter) listquery.Conds {
 	var out listquery.Conds

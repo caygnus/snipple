@@ -96,7 +96,7 @@ func (r *Repository) Collections(ctx context.Context) ([]domain.Collection, erro
 	var out []domain.Collection
 
 	err := db.WithTx(ctx, r.pool, func(tx pgx.Tx) error {
-		page, err := collectionspostgres.List(ctx, tx, collections.ListFilter{Limit: types.NoLimit, Sort: types.SortOldest})
+		page, err := collectionspostgres.List(ctx, tx, collections.ListFilter{Limit: types.NoLimit, SortOrder: types.SortOldest})
 		if err != nil {
 			return err
 		}
@@ -124,9 +124,7 @@ func (r *Repository) Collections(ctx context.Context) ([]domain.Collection, erro
 }
 
 func (r *Repository) Reminders(ctx context.Context) ([]domain.Reminder, error) {
-	page, err := db.WithTxReturning(ctx, r.pool, func(tx pgx.Tx) (*types.Page[resurface.Reminder], error) {
-		return resurfacepostgres.ListReminders(ctx, tx, resurface.ReminderFilter{Limit: types.NoLimit, Sort: types.SortOldest})
-	})
+	page, err := resurfacepostgres.NewReminders(r.pool).List(ctx, resurface.ReminderFilter{Limit: types.NoLimit, SortOrder: types.SortOldest})
 	if err != nil {
 		return nil, err
 	}

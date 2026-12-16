@@ -141,13 +141,13 @@ func TestListPagesWithoutGapsOrRepeats(t *testing.T) {
 
 	for name, next := range advance {
 		for _, sort := range []types.SortOrder{types.SortNewest, types.SortOldest} {
-			all, err := l.page(t, domain.ListFilter{Sort: sort})
+			all, err := l.page(t, domain.ListFilter{SortOrder: sort})
 			require.NoError(t, err)
 			require.Len(t, all.Items, 3)
 			assert.False(t, all.HasMore)
 			assert.Equal(t, sort == types.SortOldest, l.names[all.Items[0]] == "reel")
 
-			f, walked, more := domain.ListFilter{Sort: sort, Limit: 1}, []string{}, true
+			f, walked, more := domain.ListFilter{SortOrder: sort, Limit: 1}, []string{}, true
 			for more && len(walked) < 5 {
 				page, err := l.page(t, f)
 				require.NoError(t, err)

@@ -8,12 +8,11 @@ import (
 )
 
 type Query struct {
-	items.Filter
+	items.ListFilter
 
 	Mode   hybridsearch.Mode
 	Text   string
 	Vector []float32
-	Limit  int
 }
 
 type Result struct {

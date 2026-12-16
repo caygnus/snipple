@@ -78,7 +78,7 @@ func listItems(svc itemsvc.ItemService) func(context.Context, *dto.ListItemsInpu
 			From:     lo.Ternary(in.From.IsZero(), nil, &in.From),
 			To:       lo.Ternary(in.To.IsZero(), nil, &in.To),
 			Statuses: in.Status, OpenState: openState,
-			Sort: in.Sort, Limit: in.Limit, Cursor: in.Cursor,
+			SortOrder: in.Sort, Limit: in.Limit, Cursor: in.Cursor,
 		})
 		if err != nil {
 			return nil, err

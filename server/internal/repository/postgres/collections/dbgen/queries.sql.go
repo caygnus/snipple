@@ -75,7 +75,7 @@ select c.id, c.name, c.origin, c.public_slug, c.created_at,
                         and i.structured->'places' <> '[]'::jsonb) then 'map' end
   ], null)::text[] as outcomes
 from app.collections c
-where c.id = any($2::text[]) and c.record_status = 'active'
+where c.id = any($2::text[])
 `
 
 type CollectionsByIDsParams struct {
@@ -93,6 +93,7 @@ type CollectionsByIDsRow struct {
 	Outcomes   []string           `json:"outcomes"`
 }
 
+// reads-archived: the list already decided which rows to return
 func (q *Queries) CollectionsByIDs(ctx context.Context, arg CollectionsByIDsParams) ([]CollectionsByIDsRow, error) {
 	rows, err := q.db.Query(ctx, collectionsByIDs, arg.WithItems, arg.Ids)
 	if err != nil {

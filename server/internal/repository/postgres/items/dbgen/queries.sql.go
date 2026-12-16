@@ -28,7 +28,7 @@ const cardsByIDs = `-- name: CardsByIDs :many
 select id, url, platform, kind, author_name, author_handle, author_url, author_ext_id, author_avatar_url,
        saved_at, opened_at, title, summary, tags, thumbnail_url, sensitive, status, depth, note, source_gone_at
 from app.items
-where id = any($1::text[]) and record_status = 'active'
+where id = any($1::text[])
 `
 
 type CardsByIDsRow struct {
@@ -54,6 +54,7 @@ type CardsByIDsRow struct {
 	SourceGoneAt    pgtype.Timestamptz `json:"source_gone_at"`
 }
 
+// reads-archived: the list already decided which rows to return
 func (q *Queries) CardsByIDs(ctx context.Context, ids []string) ([]CardsByIDsRow, error) {
 	rows, err := q.db.Query(ctx, cardsByIDs, ids)
 	if err != nil {

@@ -20,8 +20,6 @@ import (
 	"github.com/omkar273/snipple/server/internal/types"
 )
 
-var reminderTable = listquery.Table{Name: "app.reminders", SortBy: "due_at"}
-
 func reminderConds(f domain.ReminderFilter) listquery.Conds {
 	var out listquery.Conds
 
@@ -32,127 +30,116 @@ func reminderConds(f domain.ReminderFilter) listquery.Conds {
 	return out
 }
 
-func ListReminders(ctx context.Context, tx pgx.Tx, f domain.ReminderFilter) (*types.Page[domain.Reminder], error) {
-	ids, err := listquery.IDs(ctx, tx, reminderTable, f.BaseFilter, reminderConds(f))
+func reminder(r dbgen.RemindersByIDsRow) domain.Reminder {
+	return domain.Reminder{ID: r.ID, ItemID: r.ItemID, DueAt: r.DueAt.Time, SentAt: lo.Ternary(r.SentAt.Valid, &r.SentAt.Time, nil)}
+}
+
+func loadReminders(ctx context.Context, tx pgx.Tx, ids []string, expand []types.Expand) ([]domain.Reminder, error) {
+	rows, err := dbgen.New(tx).RemindersByIDs(ctx, ids)
 	if err != nil {
 		return nil, err
 	}
 
-	rows, err := dbgen.New(tx).RemindersByIDs(ctx, ids.Items)
+	reminders := lo.Map(rows, func(r dbgen.RemindersByIDsRow, _ int) domain.Reminder { return reminder(r) })
+	if !slices.Contains(expand, types.ExpandCards) {
+		return reminders, nil
+	}
+
+	cards, err := itemspostgres.Cards(ctx, tx, lo.Map(reminders, func(r domain.Reminder, _ int) string { return r.ItemID }))
 	if err != nil {
 		return nil, err
 	}
 
-	cards, withCards := map[string]items.Card{}, slices.Contains(f.Expand, types.ExpandCards)
+	cardByID := lo.KeyBy(cards, func(c items.Card) string { return c.ID })
 
-	if withCards {
-		found, err := itemspostgres.Cards(ctx, tx, lo.Map(rows, func(r dbgen.RemindersByIDsRow, _ int) string { return r.ItemID }))
+	return lo.FilterMap(reminders, func(r domain.Reminder, _ int) (domain.Reminder, bool) {
+		card, ok := cardByID[r.ItemID]
+		r.Card = card
+
+		return r, ok
+	}), nil
+}
+
+type Reminders struct {
+	listquery.Reader[domain.Reminder, domain.ReminderFilter]
+}
+
+func NewReminders(pool *pgxpool.Pool) *Reminders {
+	return &Reminders{listquery.Reader[domain.Reminder, domain.ReminderFilter]{
+		Pool:  pool,
+		Table: listquery.Table{Name: "app.reminders", Record: "reminder", SortBy: []types.SortField{types.SortDueAt, types.SortCreatedAt}},
+		Conds: reminderConds, Load: loadReminders, ID: func(r domain.Reminder) string { return r.ID },
+	}}
+}
+
+func (r *Reminders) Create(ctx context.Context, n domain.Reminder) (*domain.Reminder, error) {
+	return db.WithTxReturning(ctx, r.Pool, func(tx pgx.Tx) (*domain.Reminder, error) {
+		found, err := itemspostgres.List(ctx, tx, items.ListFilter{IDs: []string{n.ItemID}})
 		if err != nil {
 			return nil, err
 		}
 
-		cards = lo.KeyBy(found, func(c items.Card) string { return c.ID })
-	}
+		if len(found.Items) == 0 {
+			return nil, ierr.New(ierr.CodeNotFound, "item not found")
+		}
 
-	byID := lo.KeyBy(rows, func(r dbgen.RemindersByIDsRow) string { return r.ID })
+		row, err := dbgen.New(tx).InsertReminder(ctx, dbgen.InsertReminderParams{ID: n.ID, ItemID: n.ItemID, DueAt: timestamptz(n.DueAt)})
+		if err != nil {
+			return nil, err
+		}
 
-	return types.PageWith(ids, lo.FilterMap(ids.Items, func(id string, _ int) (domain.Reminder, bool) {
-		r := byID[id]
-		card, ok := cards[r.ItemID]
+		created := reminder(dbgen.RemindersByIDsRow(row))
+		created.Card = found.Items[0]
 
-		return domain.Reminder{
-			ID: r.ID, ItemID: r.ItemID, DueAt: r.DueAt.Time, SentAt: lo.Ternary(r.SentAt.Valid, &r.SentAt.Time, nil), Card: card,
-		}, ok || !withCards
-	})), nil
-}
-
-type Reminders struct{ pool *pgxpool.Pool }
-
-func NewReminders(pool *pgxpool.Pool) *Reminders { return &Reminders{pool: pool} }
-
-func (r *Reminders) List(ctx context.Context, f domain.ReminderFilter) (*types.Page[domain.Reminder], error) {
-	return db.WithTxReturning(ctx, r.pool, func(tx pgx.Tx) (*types.Page[domain.Reminder], error) { return ListReminders(ctx, tx, f) })
-}
-
-func (r *Reminders) Count(ctx context.Context, f domain.ReminderFilter) (int, error) {
-	return db.WithTxReturning(ctx, r.pool, func(tx pgx.Tx) (int, error) {
-		return listquery.Count(ctx, tx, reminderTable, f.BaseFilter, reminderConds(f))
+		return &created, nil
 	})
 }
 
-func (r *Reminders) Create(ctx context.Context, id, itemID string, dueAt time.Time) (*domain.Reminder, error) {
-	reminder := domain.Reminder{ID: id, ItemID: itemID, DueAt: dueAt}
-
-	err := db.WithTx(ctx, r.pool, func(tx pgx.Tx) error {
-		cards, err := itemspostgres.Cards(ctx, tx, []string{itemID})
-		if err != nil {
-			return err
-		}
-
-		if len(cards) == 0 {
-			return ierr.New(ierr.CodeNotFound, "item not found")
-		}
-
-		reminder.Card = cards[0]
-
-		return dbgen.New(tx).InsertReminder(ctx, dbgen.InsertReminderParams{ID: id, ItemID: itemID, DueAt: timestamptz(dueAt)})
+func (r *Reminders) Update(ctx context.Context, id string, c domain.ReminderChanges) (*domain.Reminder, error) {
+	row, err := db.WithTxReturning(ctx, r.Pool, func(tx pgx.Tx) (dbgen.UpdateReminderRow, error) {
+		return dbgen.New(tx).UpdateReminder(ctx, dbgen.UpdateReminderParams{
+			ID:           id,
+			SentAt:       pgtype.Timestamptz{Time: lo.FromPtr(c.SentAt), Valid: c.SentAt != nil},
+			RecordStatus: pgtype.Text{String: string(lo.FromPtr(c.RecordStatus)), Valid: c.RecordStatus != nil},
+		})
 	})
 	if err != nil {
-		return nil, err
+		return nil, r.Table.Missing(err)
 	}
 
-	return &reminder, nil
+	return new(reminder(dbgen.RemindersByIDsRow(row))), nil
 }
 
-func (r *Reminders) Archive(ctx context.Context, id string) error {
-	n, err := db.WithTxReturning(ctx, r.pool, func(tx pgx.Tx) (int64, error) { return dbgen.New(tx).ArchiveReminder(ctx, id) })
-	if err == nil && n == 0 {
-		err = ierr.New(ierr.CodeNotFound, "reminder not found")
-	}
+func (r *Reminders) Delete(ctx context.Context, id string) error {
+	_, err := r.Update(ctx, id, domain.ReminderChanges{RecordStatus: new(types.RecordArchived)})
 
 	return err
 }
 
-func (r *Reminders) MarkSent(ctx context.Context, id string) error {
-	return db.WithTx(ctx, r.pool, func(tx pgx.Tx) error { return dbgen.New(tx).MarkReminderSent(ctx, id) })
-}
-
 func timestamptz(t time.Time) pgtype.Timestamptz { return pgtype.Timestamptz{Time: t, Valid: true} }
 
-var deviceTable = listquery.Table{Name: "app.devices", SortBy: "created_at"}
+func loadDevices(ctx context.Context, tx pgx.Tx, ids []string, _ []types.Expand) ([]domain.Device, error) {
+	rows, err := dbgen.New(tx).DevicesByIDs(ctx, ids)
 
-type Devices struct{ pool *pgxpool.Pool }
-
-func NewDevices(pool *pgxpool.Pool) *Devices { return &Devices{pool: pool} }
-
-func (r *Devices) List(ctx context.Context, f types.BaseFilter) (*types.Page[domain.Device], error) {
-	return db.WithTxReturning(ctx, r.pool, func(tx pgx.Tx) (*types.Page[domain.Device], error) {
-		ids, err := listquery.IDs(ctx, tx, deviceTable, f, nil)
-		if err != nil {
-			return nil, err
-		}
-
-		rows, err := dbgen.New(tx).DevicesByIDs(ctx, ids.Items)
-		if err != nil {
-			return nil, err
-		}
-
-		byID := lo.KeyBy(rows, func(d dbgen.DevicesByIDsRow) string { return d.ID.String() })
-
-		return types.PageWith(ids, lo.Map(ids.Items, func(id string, _ int) domain.Device {
-			return domain.Device{ID: byID[id].ID, Token: byID[id].FcmToken}
-		})), nil
-	})
+	return lo.Map(rows, func(d dbgen.DevicesByIDsRow, _ int) domain.Device { return domain.Device{ID: d.ID, Token: d.FcmToken} }), err
 }
 
-func (r *Devices) Count(ctx context.Context, f types.BaseFilter) (int, error) {
-	return db.WithTxReturning(ctx, r.pool, func(tx pgx.Tx) (int, error) { return listquery.Count(ctx, tx, deviceTable, f, nil) })
+type Devices struct {
+	listquery.Reader[domain.Device, types.BaseFilter]
+}
+
+func NewDevices(pool *pgxpool.Pool) *Devices {
+	return &Devices{listquery.Reader[domain.Device, types.BaseFilter]{
+		Pool:  pool,
+		Table: listquery.Table{Name: "app.devices", Record: "device", SortBy: []types.SortField{types.SortCreatedAt}},
+		Load:  loadDevices, ID: func(d domain.Device) string { return d.ID.String() },
+	}}
 }
 
 func (r *Devices) Claim(ctx context.Context, token string) error {
-	return db.WithTx(ctx, r.pool, func(tx pgx.Tx) error { return dbgen.New(tx).ClaimDevice(ctx, token) })
+	return db.WithTx(ctx, r.Pool, func(tx pgx.Tx) error { return dbgen.New(tx).ClaimDevice(ctx, token) })
 }
 
-func (r *Devices) Archive(ctx context.Context, token string) error {
-	return db.WithTx(ctx, r.pool, func(tx pgx.Tx) error { return dbgen.New(tx).ArchiveDevice(ctx, token) })
+func (r *Devices) Delete(ctx context.Context, token string) error {
+	return db.WithTx(ctx, r.Pool, func(tx pgx.Tx) error { return dbgen.New(tx).ArchiveDevice(ctx, token) })
 }

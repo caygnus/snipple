@@ -2,6 +2,7 @@
 select 1;
 
 -- name: CollectionsByIDs :many
+-- reads-archived: the list already decided which rows to return
 select c.id, c.name, c.origin, c.public_slug, c.created_at,
   (case when @with_items::boolean then (select count(*) from app.collection_items ci join app.items i on i.id = ci.item_id
     where ci.collection_id = c.id and ci.record_status = 'active' and i.record_status = 'active') else 0 end)::int as item_count,
@@ -16,7 +17,7 @@ select c.id, c.name, c.origin, c.public_slug, c.created_at,
                         and i.structured->'places' <> '[]'::jsonb) then 'map' end
   ], null)::text[] as outcomes
 from app.collections c
-where c.id = any(@ids::text[]) and c.record_status = 'active';
+where c.id = any(@ids::text[]);
 
 -- name: InsertCollection :one
 insert into app.collections (id, user_id, name) values (@id, app.current_user_id(), @name)

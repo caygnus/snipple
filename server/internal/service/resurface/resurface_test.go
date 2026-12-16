@@ -330,7 +330,7 @@ func sundayMorning() time.Time {
 func (r rig) dueUsers(t *testing.T, now time.Time) []uuid.UUID {
 	t.Helper()
 
-	ids, err := r.digest.digests.UsersDue(t.Context(), now)
+	ids, err := r.digest.digests.DueAllUsers(t.Context(), now)
 	require.NoError(t, err)
 
 	return ids

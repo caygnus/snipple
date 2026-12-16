@@ -1,6 +1,7 @@
 package types
 
 import (
+	"context"
 	"encoding/base64"
 	"errors"
 	"strings"
@@ -22,11 +23,20 @@ const (
 	SortOldest SortOrder = "oldest"
 )
 
-type RecordScope string
+type SortField string
 
 const (
-	RecordsActive RecordScope = "active"
-	RecordsAny    RecordScope = "any"
+	SortCreatedAt SortField = "created_at"
+	SortSavedAt   SortField = "saved_at"
+	SortDueAt     SortField = "due_at"
+	SortSentAt    SortField = "sent_at"
+)
+
+type RecordStatus string
+
+const (
+	RecordActive   RecordStatus = "active"
+	RecordArchived RecordStatus = "archived"
 )
 
 type Expand string
@@ -37,14 +47,33 @@ const (
 )
 
 type BaseFilter struct {
-	IDs     []string
-	Records RecordScope
-	Expand  []Expand
+	IDs            []string
+	RecordStatuses []RecordStatus
+	Statuses       []string
+	From, To       *time.Time
 
-	Sort   SortOrder
-	Limit  int
-	Cursor string
-	Offset int
+	SortBy    SortField
+	SortOrder SortOrder
+	Limit     int
+	Cursor    string
+	Offset    int
+
+	Expand []Expand
+}
+
+func (f BaseFilter) Base() BaseFilter { return f }
+
+type Reader[T, F any] interface {
+	Get(ctx context.Context, id string, expand ...Expand) (*T, error)
+	List(ctx context.Context, f F) (*Page[T], error)
+	Count(ctx context.Context, f F) (int, error)
+}
+
+type Repository[T, F, C any] interface {
+	Reader[T, F]
+	Create(ctx context.Context, record T) (*T, error)
+	Update(ctx context.Context, id string, changes C) (*T, error)
+	Delete(ctx context.Context, id string) error
 }
 
 type Page[T any] struct {

@@ -405,7 +405,7 @@ func (s *telegramService) scheduleReminder(ctx context.Context, itemID string, d
 	uid := types.UserID(ctx)
 
 	id := types.GenerateUIDWithPrefix(types.PrefixReminder)
-	if _, err := s.reminders.Create(ctx, id, itemID, dueAt); err != nil {
+	if _, err := s.reminders.Create(ctx, resurface.Reminder{ID: id, ItemID: itemID, DueAt: dueAt}); err != nil {
 		return fmt.Errorf("insert reminder: %w", err)
 	}
 

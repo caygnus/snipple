@@ -204,7 +204,7 @@ func (s *itemService) refill(ctx context.Context, p *pending) (*domain.Card, *po
 		return nil, nil, err
 	}
 
-	requeue, restore := lo.Contains(retryable, ex.Status), ex.RecordStatus == domain.RecordArchived
+	requeue, restore := lo.Contains(retryable, ex.Status), ex.RecordStatus == types.RecordArchived
 
 	card, err := s.repo.Fill(ctx, ex.ID, p.item.Columns, restore, requeue)
 	if err != nil {
