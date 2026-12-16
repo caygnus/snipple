@@ -29,7 +29,7 @@ func CardsByIDs(ctx context.Context, tx pgx.Tx, ids []string) ([]domain.Card, er
 			ID:           r.ID,
 			URL:          r.Url,
 			Platform:     r.Platform,
-			Kind:         r.Kind.String,
+			Kind:         sources.Kind(r.Kind.String),
 			Author:       author(r),
 			SavedAt:      r.SavedAt.Time,
 			OpenedAt:     optionalTime(r.OpenedAt),

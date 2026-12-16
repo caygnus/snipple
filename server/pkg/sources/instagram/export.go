@@ -268,7 +268,7 @@ func basePost(raw string) sources.SavedPost {
 	return sources.SavedPost{URL: raw, Platform: "instagram", Kind: kindOf(raw)}
 }
 
-func kindOf(raw string) string {
+func kindOf(raw string) sources.Kind {
 	if u, err := url.Parse(raw); err == nil {
 		seg, _, _ := strings.Cut(strings.TrimPrefix(u.Path, "/"), "/")
 		if slices.Contains([]string{"reel", "reels", "tv"}, seg) {

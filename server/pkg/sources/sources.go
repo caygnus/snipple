@@ -13,16 +13,18 @@ import (
 
 const Format = "snipple.post.v1"
 
+type Kind string
+
 const (
-	KindPost     = "post"
-	KindComment  = "comment"
-	KindArticle  = "article"
-	KindVideo    = "video"
-	KindImage    = "image"
-	KindAudio    = "audio"
-	KindDocument = "document"
-	KindLink     = "link"
-	KindText     = "text"
+	KindPost     Kind = "post"
+	KindComment  Kind = "comment"
+	KindArticle  Kind = "article"
+	KindVideo    Kind = "video"
+	KindImage    Kind = "image"
+	KindAudio    Kind = "audio"
+	KindDocument Kind = "document"
+	KindLink     Kind = "link"
+	KindText     Kind = "text"
 )
 
 var ErrNoMetadata = errors.New("sources: no metadata available")
@@ -36,7 +38,7 @@ type Author struct {
 }
 
 type MediaHint struct {
-	Kind         string  `json:"kind" enum:"video,audio,image,document"`
+	Kind         Kind    `json:"kind" enum:"video,audio,image,document"`
 	URL          string  `json:"url" maxLength:"2048" doc:"A fetch hint: may expire, never shown to users, fetched only by the fetcher."`
 	ID           string  `json:"id,omitempty" maxLength:"200"`
 	Alt          string  `json:"alt,omitempty" maxLength:"2000"`
@@ -64,7 +66,7 @@ type PostRef struct {
 	URL         string         `json:"url" maxLength:"2048"`
 	Platform    string         `json:"platform,omitempty" pattern:"^[a-z0-9][a-z0-9-]{0,39}$"`
 	ExternalID  string         `json:"external_id,omitempty" maxLength:"200"`
-	Kind        string         `json:"kind,omitempty" pattern:"^[a-z][a-z0-9_-]{0,29}$"`
+	Kind        Kind           `json:"kind,omitempty" pattern:"^[a-z][a-z0-9_-]{0,29}$"`
 	Subtype     string         `json:"subtype,omitempty" pattern:"^[a-z][a-z0-9_-]{0,29}$"`
 	Title       string         `json:"title,omitempty" maxLength:"500"`
 	Text        string         `json:"text,omitempty" maxLength:"200000"`
@@ -90,7 +92,7 @@ type SavedPost struct {
 	URL         string         `json:"url" maxLength:"2048"`
 	Platform    string         `json:"platform,omitempty" pattern:"^[a-z0-9][a-z0-9-]{0,39}$"`
 	ExternalID  string         `json:"external_id,omitempty" maxLength:"200"`
-	Kind        string         `json:"kind,omitempty" pattern:"^[a-z][a-z0-9_-]{0,29}$"`
+	Kind        Kind           `json:"kind,omitempty" pattern:"^[a-z][a-z0-9_-]{0,29}$"`
 	Subtype     string         `json:"subtype,omitempty" pattern:"^[a-z][a-z0-9_-]{0,29}$"`
 	Title       string         `json:"title,omitempty" maxLength:"500"`
 	Text        string         `json:"text,omitempty" maxLength:"200000"`
