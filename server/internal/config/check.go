@@ -50,6 +50,10 @@ func (c *Configuration) conditional(worker bool) []string {
 		keys = append(keys, "ai.gateway_api_key")
 	}
 
+	if c.PostHog.Enabled {
+		keys = append(keys, "posthog.key")
+	}
+
 	if worker && c.PushEnabled() {
 		keys = append(keys, "push.firebase_project_id", "push.service_account_json")
 	}

@@ -5,12 +5,10 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
-	"maps"
 	"net/http"
 	"os"
 	"path/filepath"
 	"slices"
-	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -63,53 +61,29 @@ import (
 	"github.com/omkar273/snipple/server/pkg/sources/builtin"
 )
 
-var serverModes = map[string]fx.Option{
-	config.ModeAPI:     fx.Options(fx.Invoke(app.StartAPIServer), fx.StopTimeout(10*time.Second)),
-	config.ModeWorker:  fx.Options(fx.Invoke(app.StartWorker), fx.StopTimeout(115*time.Second)),
-	config.ModeFetcher: fx.Options(fx.Invoke(fetcher.StartFetcherServer), fx.StopTimeout(10*time.Second)),
-}
+const (
+	stopTimeout    = 115 * time.Second
+	migrateTimeout = 5 * time.Minute
+)
+
+var errUsage = errors.New("usage: snipple <api|worker|fetcher|migrate|openapi>")
 
 func main() {
+	if err := run(); err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
+	}
+}
+
+func run() error {
 	time.Local = time.UTC
 
-	modes := append(slices.Sorted(maps.Keys(serverModes)), config.ModeMigrate, config.ModeOpenAPI)
-	if len(os.Args) != 2 || !slices.Contains(modes, os.Args[1]) {
-		fmt.Fprintf(os.Stderr, "usage: snipple <%s>\n", strings.Join(modes, "|"))
-		os.Exit(2)
+	if len(os.Args) != 2 {
+		return errUsage
 	}
 
 	mode := os.Args[1]
 
-	logConfig := zap.NewProductionConfig()
-	logConfig.OutputPaths = []string{"stdout"}
-
-	logger, err := logConfig.Build()
-	if err != nil {
-		fmt.Fprintln(os.Stderr, "logger_failed", err)
-		os.Exit(1)
-	}
-
-	switch mode {
-	case config.ModeOpenAPI:
-		err = writeOpenAPI()
-	case config.ModeMigrate:
-		err = migrate(logger)
-	default:
-		err = serve(mode, logger)
-	}
-
-	if err != nil {
-		logger.Error("process_crashed", zap.String("mode", mode), zap.Error(err))
-	}
-
-	_ = logger.Sync()
-
-	if err != nil {
-		os.Exit(1)
-	}
-}
-
-func serve(mode string, logger *zap.Logger) error {
 	cfg, err := config.New()
 	if err != nil {
 		return err
@@ -119,7 +93,25 @@ func serve(mode string, logger *zap.Logger) error {
 		return err
 	}
 
-	application := fx.New(fx.NopLogger, fx.Supply(cfg, logger), providers(), serverModes[mode])
+	logger, err := app.NewLogger(cfg)
+	if err != nil {
+		return err
+	}
+
+	defer func() { _ = logger.Sync() }()
+
+	switch mode {
+	case config.ModeOpenAPI:
+		return writeOpenAPI()
+	case config.ModeMigrate:
+		return migrate(cfg, logger)
+	default:
+		return serve(mode, cfg, logger)
+	}
+}
+
+func serve(mode string, cfg *config.Configuration, logger *zap.Logger) error {
+	application := fx.New(fx.NopLogger, fx.StopTimeout(stopTimeout), fx.Supply(cfg, logger), providers(), start(mode))
 
 	startCtx, cancelStart := context.WithTimeout(context.Background(), application.StartTimeout())
 	defer cancelStart()
@@ -128,7 +120,13 @@ func serve(mode string, logger *zap.Logger) error {
 		return dig.RootCause(err)
 	}
 
-	logger.Info("process_started", zap.String("mode", mode))
+	logger.Info("process_started",
+		zap.String("mode", mode),
+		zap.Bool("ai", cfg.AI.Enabled),
+		zap.Bool("posthog", cfg.PostHog.Enabled),
+		zap.Bool("push", cfg.PushEnabled()),
+		zap.Bool("telegram", cfg.Telegram.BotToken != ""),
+	)
 
 	<-application.Done()
 
@@ -142,6 +140,19 @@ func serve(mode string, logger *zap.Logger) error {
 	}
 
 	return nil
+}
+
+func start(mode string) fx.Option {
+	switch mode {
+	case config.ModeAPI:
+		return fx.Invoke(app.StartAPIServer)
+	case config.ModeWorker:
+		return fx.Invoke(app.StartWorker)
+	case config.ModeFetcher:
+		return fx.Invoke(fetcher.StartFetcherServer)
+	default:
+		return fx.Error(fmt.Errorf("%w: %q", config.ErrUnknownMode, mode))
+	}
 }
 
 func providers() fx.Option { //nolint:funlen // the one list of everything the server builds
@@ -335,17 +346,8 @@ func provideBackground(telegramService telegram.TelegramService) []app.Backgroun
 	return []app.Background{telegramService}
 }
 
-func migrate(logger *zap.Logger) error {
-	cfg, err := config.New()
-	if err != nil {
-		return err
-	}
-
-	if err := cfg.Check(config.ModeMigrate); err != nil {
-		return err
-	}
-
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
+func migrate(cfg *config.Configuration, logger *zap.Logger) error {
+	ctx, cancel := context.WithTimeout(context.Background(), migrateTimeout)
 	defer cancel()
 
 	return db.Migrate(ctx, cfg.Database.MigrateURL, cfg.Database.AppRWPassword, logger)

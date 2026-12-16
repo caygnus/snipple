@@ -62,7 +62,7 @@ export const KEYS: Key[] = [
     ["SNIPPLE_FIREBASE_PROJECT_ID", "SNIPPLE_FIREBASE_SERVICE_ACCOUNT_JSON"],
     { optional: true },
   ),
-  ...group("analytics", ["SNIPPLE_POSTHOG_KEY"], { optional: true }),
+  ...group("analytics", ["SNIPPLE_POSTHOG_KEY"], { envs: LIVE }),
   ...group("youtube", ["SNIPPLE_YOUTUBE_API_KEY"], { optional: true }),
   ...group("app", ["SNIPPLE_PUBLIC_URL", "SNIPPLE_ADMIN_PASSWORD"]),
   ...group("app", ["SNIPPLE_WEB_APP_URL"], { manual: true }),

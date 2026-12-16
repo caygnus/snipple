@@ -88,6 +88,7 @@ func (f *fakePostHog) named(event string) []sent {
 
 func cfgFor(host string) *config.Configuration {
 	cfg := &config.Configuration{}
+	cfg.PostHog.Enabled = true
 	cfg.PostHog.Key = "phc_test"
 	cfg.PostHog.Host = host
 	cfg.PostHog.Environment = "test"
@@ -159,10 +160,10 @@ func TestTrackRespectsOptOut(t *testing.T) {
 	}
 }
 
-func TestOffWhenNoKey(t *testing.T) {
+func TestOffWhenDisabled(t *testing.T) {
 	fake := newFake(t)
 	cfg := cfgFor(fake.URL)
-	cfg.PostHog.Key = ""
+	cfg.PostHog.Enabled = false
 
 	an := analytics.New(cfg, nil, zap.NewNop())
 	an.Track(types.WithUserID(t.Context(), newID(t)), "item_saved", map[string]any{platform: youtube})
@@ -170,6 +171,6 @@ func TestOffWhenNoKey(t *testing.T) {
 	_ = an.Close()
 
 	if len(fake.events) != 0 {
-		t.Fatalf("no key, no events: %+v", fake.events)
+		t.Fatalf("off, no events: %+v", fake.events)
 	}
 }

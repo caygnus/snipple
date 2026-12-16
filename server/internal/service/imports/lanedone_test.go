@@ -458,6 +458,7 @@ func startLane(t *testing.T, env *testdb.Env, userIDs []uuid.UUID) *laneStack {
 
 	ph := newFakePostHog(t)
 	cfg := &config.Configuration{}
+	cfg.PostHog.Enabled = true
 	cfg.PostHog.Key, cfg.PostHog.Host, cfg.PostHog.Environment = "phc_test", ph.URL, "test"
 
 	logger := zap.NewNop()
