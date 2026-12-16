@@ -11,7 +11,6 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5"
 	"github.com/riverqueue/river"
 	"github.com/riverqueue/river/riverdriver/riverpgxv5"
 	"github.com/riverqueue/river/rivertype"
@@ -23,12 +22,11 @@ import (
 	"github.com/omkar273/snipple/server/internal/analytics"
 	"github.com/omkar273/snipple/server/internal/api/dto"
 	"github.com/omkar273/snipple/server/internal/config"
-	"github.com/omkar273/snipple/server/internal/db"
 	"github.com/omkar273/snipple/server/internal/domain/jobs"
 	"github.com/omkar273/snipple/server/internal/domain/ports/portstest"
 	domain "github.com/omkar273/snipple/server/internal/domain/resurface"
 	ierr "github.com/omkar273/snipple/server/internal/errors"
-	repo "github.com/omkar273/snipple/server/internal/repository/postgres/resurface"
+	"github.com/omkar273/snipple/server/internal/repository"
 	"github.com/omkar273/snipple/server/internal/service"
 	"github.com/omkar273/snipple/server/internal/testdb"
 	"github.com/omkar273/snipple/server/internal/types"
@@ -127,11 +125,14 @@ func newRig(t *testing.T) rig {
 	logger := zap.NewNop()
 	tg := &portstest.FakeTelegram{}
 	common := service.NewParams(&config.Configuration{}, logger, env.Pool, analytics.Nop())
-	reminder := NewReminderWorker(common, sender, tg)
+	repos := repository.NewParams(env.Pool)
+	reminders, devices := repository.NewReminderRepository(repos), repository.NewDeviceRepository(repos)
+	digests, itemRepository := repository.NewDigestRepository(repos), repository.NewItemRepository(repos)
+	reminder := NewReminderWorker(common, reminders, devices, sender, tg)
 
 	return rig{
-		env: env, svc: NewResurfaceService(common, rc), n: reminder.notifier, push: push, tg: tg, user: env.NewUser(t).ID,
-		reminder: reminder, digest: NewWeeklyDigestWorker(common, sender, tg),
+		env: env, svc: NewResurfaceService(common, reminders, devices, digests, itemRepository, repository.NewJobQueue(repos, rc)), n: reminder.notifier, push: push, tg: tg, user: env.NewUser(t).ID,
+		reminder: reminder, digest: NewWeeklyDigestWorker(common, digests, devices, itemRepository, sender, tg),
 	}
 }
 
@@ -329,13 +330,8 @@ func sundayMorning() time.Time {
 func (r rig) dueUsers(t *testing.T, now time.Time) []uuid.UUID {
 	t.Helper()
 
-	var ids []uuid.UUID
-
-	require.NoError(t, db.WithTx(t.Context(), r.env.Pool, func(tx pgx.Tx) (err error) {
-		ids, err = repo.UsersDueForDigest(t.Context(), tx, now)
-
-		return err
-	}))
+	ids, err := r.digest.digests.UsersDue(t.Context(), now)
+	require.NoError(t, err)
 
 	return ids
 }

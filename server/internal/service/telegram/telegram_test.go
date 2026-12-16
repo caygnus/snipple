@@ -25,6 +25,7 @@ import (
 	"github.com/omkar273/snipple/server/internal/domain/jobs"
 	"github.com/omkar273/snipple/server/internal/domain/ports"
 	"github.com/omkar273/snipple/server/internal/domain/ports/portstest"
+	"github.com/omkar273/snipple/server/internal/repository"
 	"github.com/omkar273/snipple/server/internal/testdb"
 	tgnotify "github.com/omkar273/snipple/server/pkg/notifications/telegram"
 	"github.com/omkar273/snipple/server/pkg/notifications/telegram/telegramtest"
@@ -98,9 +99,10 @@ func newRig(t *testing.T) *rig {
 	core, logs := observer.New(zap.DebugLevel)
 	saver, search, tr := &portstest.FakeSaver{}, &portstest.FakeSearcher{}, &recTracker{}
 
+	repos := repository.NewParams(env.Pool)
 	h := &telegramService{
 		cfg: newConfig(), pool: env.Pool, registry: builtin.New(sources.Config{}), itemService: saver, search: search,
-		riverClient: rc, tracker: tr, logger: zap.New(core), now: time.Now,
+		repo: repository.NewTelegramRepository(repos), items: repository.NewItemRepository(repos), reminders: repository.NewReminderRepository(repos), queue: repository.NewJobQueue(repos, rc), tracker: tr, logger: zap.New(core), now: time.Now,
 	}
 
 	r := &rig{env: env, h: h, saver: saver, search: search, tr: tr, logs: logs, user: env.NewUser(t).ID, chat: rand.Int64N(1 << 40)} //nolint:gosec // a unique chat id, not security

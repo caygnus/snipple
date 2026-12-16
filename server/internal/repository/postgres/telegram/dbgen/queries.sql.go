@@ -30,101 +30,46 @@ func (q *Queries) AppendNote(ctx context.Context, arg AppendNoteParams) error {
 }
 
 const chatForUser = `-- name: ChatForUser :one
-select telegram_chat_id from app.users where id = $1
+select telegram_chat_id from app.users where id = app.current_user_id()
 `
 
-func (q *Queries) ChatForUser(ctx context.Context, id uuid.UUID) (pgtype.Int8, error) {
-	row := q.db.QueryRow(ctx, chatForUser, id)
+func (q *Queries) ChatForUser(ctx context.Context) (pgtype.Int8, error) {
+	row := q.db.QueryRow(ctx, chatForUser)
 	var telegram_chat_id pgtype.Int8
 	err := row.Scan(&telegram_chat_id)
 	return telegram_chat_id, err
 }
 
 const clearChat = `-- name: ClearChat :exec
-update app.users set telegram_chat_id = null where id = $1
+update app.users set telegram_chat_id = null where id = app.current_user_id()
 `
 
-func (q *Queries) ClearChat(ctx context.Context, id uuid.UUID) error {
-	_, err := q.db.Exec(ctx, clearChat, id)
+func (q *Queries) ClearChat(ctx context.Context) error {
+	_, err := q.db.Exec(ctx, clearChat)
 	return err
 }
 
 const deleteMyLinkCodes = `-- name: DeleteMyLinkCodes :exec
-delete from app.telegram_link_codes where user_id = $1
+delete from app.telegram_link_codes where user_id = app.current_user_id()
 `
 
-func (q *Queries) DeleteMyLinkCodes(ctx context.Context, userID uuid.UUID) error {
-	_, err := q.db.Exec(ctx, deleteMyLinkCodes, userID)
+func (q *Queries) DeleteMyLinkCodes(ctx context.Context) error {
+	_, err := q.db.Exec(ctx, deleteMyLinkCodes)
 	return err
 }
 
 const insertLinkCode = `-- name: InsertLinkCode :exec
-insert into app.telegram_link_codes (code, user_id, expires_at) values ($1, $2, $3)
+insert into app.telegram_link_codes (code, user_id, expires_at) values ($1, app.current_user_id(), $2)
 `
 
 type InsertLinkCodeParams struct {
 	Code      string             `json:"code"`
-	UserID    uuid.UUID          `json:"user_id"`
 	ExpiresAt pgtype.Timestamptz `json:"expires_at"`
 }
 
 func (q *Queries) InsertLinkCode(ctx context.Context, arg InsertLinkCodeParams) error {
-	_, err := q.db.Exec(ctx, insertLinkCode, arg.Code, arg.UserID, arg.ExpiresAt)
+	_, err := q.db.Exec(ctx, insertLinkCode, arg.Code, arg.ExpiresAt)
 	return err
-}
-
-const itemForReply = `-- name: ItemForReply :one
-select id, url, coalesce(title, '')::text as title, coalesce(summary, '')::text as summary, tags, status,
-       coalesce(error, '')::text as error, (processed_at is not null)::boolean as processed
-from app.items
-where id = $1 and record_status = 'active'
-`
-
-type ItemForReplyRow struct {
-	ID        string   `json:"id"`
-	Url       string   `json:"url"`
-	Title     string   `json:"title"`
-	Summary   string   `json:"summary"`
-	Tags      []string `json:"tags"`
-	Status    string   `json:"status"`
-	Error     string   `json:"error"`
-	Processed bool     `json:"processed"`
-}
-
-func (q *Queries) ItemForReply(ctx context.Context, id string) (ItemForReplyRow, error) {
-	row := q.db.QueryRow(ctx, itemForReply, id)
-	var i ItemForReplyRow
-	err := row.Scan(
-		&i.ID,
-		&i.Url,
-		&i.Title,
-		&i.Summary,
-		&i.Tags,
-		&i.Status,
-		&i.Error,
-		&i.Processed,
-	)
-	return i, err
-}
-
-const lastItem = `-- name: LastItem :one
-select id, coalesce(title, url)::text as title
-from app.items
-where record_status = 'active'
-order by saved_at desc, id desc
-limit 1
-`
-
-type LastItemRow struct {
-	ID    string `json:"id"`
-	Title string `json:"title"`
-}
-
-func (q *Queries) LastItem(ctx context.Context) (LastItemRow, error) {
-	row := q.db.QueryRow(ctx, lastItem)
-	var i LastItemRow
-	err := row.Scan(&i.ID, &i.Title)
-	return i, err
 }
 
 const redeemLinkCode = `-- name: RedeemLinkCode :one

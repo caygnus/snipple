@@ -14,18 +14,14 @@ import (
 
 	"github.com/go-telegram/bot"
 	"github.com/go-telegram/bot/models"
-	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgtype"
-	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/riverqueue/river"
 	"github.com/samber/lo"
 	"go.uber.org/zap"
 
-	"github.com/omkar273/snipple/server/internal/db"
 	"github.com/omkar273/snipple/server/internal/domain/items"
 	"github.com/omkar273/snipple/server/internal/domain/jobs"
 	"github.com/omkar273/snipple/server/internal/domain/ports"
-	"github.com/omkar273/snipple/server/internal/repository/postgres/telegram/dbgen"
+	ierr "github.com/omkar273/snipple/server/internal/errors"
 	"github.com/omkar273/snipple/server/internal/service"
 	"github.com/omkar273/snipple/server/internal/types"
 	"github.com/omkar273/snipple/server/pkg/notifications"
@@ -283,14 +279,14 @@ const (
 
 type readyWorker struct {
 	river.WorkerDefaults[jobs.TelegramItemReady]
-	pool     *pgxpool.Pool
+	items    items.Repository
 	telegram TelegramService
 	search   ports.SearchService
 	logger   *zap.Logger
 }
 
-func RegisterReady(p service.Params, telegram TelegramService, search ports.SearchService) func(*river.Workers) {
-	w := &readyWorker{pool: p.Pool, telegram: telegram, search: search, logger: p.Logger}
+func RegisterReady(p service.Params, itemRepository items.Repository, telegram TelegramService, search ports.SearchService) func(*river.Workers) {
+	w := &readyWorker{items: itemRepository, telegram: telegram, search: search, logger: p.Logger}
 
 	return func(ws *river.Workers) { river.AddWorker(ws, w) }
 }
@@ -299,14 +295,8 @@ func (w *readyWorker) Work(ctx context.Context, job *river.Job[jobs.TelegramItem
 	uid, itemID := job.Args.UserID, job.Args.ItemID
 	ctx = types.WithUserID(ctx, uid)
 
-	var it dbgen.ItemForReplyRow
-
-	err := db.WithTx(ctx, w.pool, func(tx pgx.Tx) (err error) {
-		it, err = dbgen.New(tx).ItemForReply(ctx, itemID)
-
-		return err
-	})
-	if errors.Is(err, pgx.ErrNoRows) {
+	it, err := w.items.Detail(ctx, itemID)
+	if ierr.Is(err, ierr.CodeNotFound) {
 		return nil
 	}
 
@@ -337,7 +327,7 @@ func (w *readyWorker) Work(ctx context.Context, job *river.Job[jobs.TelegramItem
 	return nil
 }
 
-func readyText(it dbgen.ItemForReplyRow, related []items.Card) string {
+func readyText(it *items.Detail, related []items.Card) string {
 	switch it.Status {
 	case statusReady:
 		body := readyBody(it)
@@ -350,31 +340,31 @@ func readyText(it dbgen.ItemForReplyRow, related []items.Card) string {
 		}), "\n")
 	case statusBlocked:
 		if it.Title == "" {
-			return it.Url + blockedSuffix
+			return it.URL + blockedSuffix
 		}
 
 		return readyBody(it) + blockedSuffix
 	case statusFailed:
 		if !it.Processed {
-			return fmt.Sprintf("Couldn't fetch %s: %s. The post may be deleted, private or unsupported. The link is kept; reply with a note to add context.", it.Url, clip(it.Error))
+			return fmt.Sprintf("Couldn't fetch %s: %s. The post may be deleted, private or unsupported. The link is kept; reply with a note to add context.", it.URL, clip(it.Error))
 		}
 
-		return fmt.Sprintf("Saved %s, but could not read it: %s. To add context, reply with a note.", it.Url, clip(it.Error))
+		return fmt.Sprintf("Saved %s, but could not read it: %s. To add context, reply with a note.", it.URL, clip(it.Error))
 	case statusOverQuota:
-		return fmt.Sprintf("Saved %s, but you've used this month's processing allowance, so it isn't summarised yet. It will be when your allowance resets or you upgrade.", it.Url)
+		return fmt.Sprintf("Saved %s, but you've used this month's processing allowance, so it isn't summarised yet. It will be when your allowance resets or you upgrade.", it.URL)
 	case statusNeedsRetry:
-		return fmt.Sprintf("Saved %s, but couldn't summarise it yet. It's searchable by its caption; send it again to retry.", it.Url)
+		return fmt.Sprintf("Saved %s, but couldn't summarise it yet. It's searchable by its caption; send it again to retry.", it.URL)
 	default:
 		return ""
 	}
 }
 
-func readyBody(it dbgen.ItemForReplyRow) string {
+func readyBody(it *items.Detail) string {
 	tags := strings.Join(lo.Map(it.Tags, func(t string, _ int) string {
 		return "#" + strings.ReplaceAll(t, " ", "_")
 	}), " ")
 
-	return strings.Join(lo.Compact([]string{lo.CoalesceOrEmpty(it.Title, it.Url), it.Summary, tags}), "\n")
+	return strings.Join(lo.Compact([]string{lo.CoalesceOrEmpty(it.Title, it.URL), it.Summary, tags}), "\n")
 }
 
 func clip(s string) string {
@@ -394,28 +384,20 @@ type notifier interface {
 }
 
 func (s *telegramService) SendToUser(ctx context.Context, text string) (bool, error) {
-	userID := types.UserID(ctx)
-
 	if !s.notifier.Enabled() {
 		return false, nil
 	}
 
-	var chat pgtype.Int8
-
-	err := db.WithTx(ctx, s.pool, func(tx pgx.Tx) (err error) {
-		chat, err = dbgen.New(tx).ChatForUser(ctx, userID)
-
-		return err
-	})
+	chatID, linked, err := s.repo.Chat(ctx)
 	if err != nil {
 		return false, fmt.Errorf("telegram: chat for user: %w", err)
 	}
 
-	if !chat.Valid {
+	if !linked {
 		return false, nil
 	}
 
-	outcome, err := s.notifier.Send(ctx, recipient(chat.Int64), notifications.Message{Body: text})
+	outcome, err := s.notifier.Send(ctx, recipient(chatID), notifications.Message{Body: text})
 
 	switch outcome {
 	case notifications.OutcomeDelivered:
@@ -453,10 +435,7 @@ func (s *telegramService) sendToChat(ctx context.Context, chatID int64, text str
 func (s *telegramService) clearChat(ctx context.Context) error {
 	userID := types.UserID(ctx)
 
-	err := db.WithTx(ctx, s.pool, func(tx pgx.Tx) error {
-		return dbgen.New(tx).ClearChat(ctx, userID)
-	})
-	if err != nil {
+	if err := s.repo.ClearChat(ctx); err != nil {
 		return fmt.Errorf("telegram: clear chat: %w", err)
 	}
 

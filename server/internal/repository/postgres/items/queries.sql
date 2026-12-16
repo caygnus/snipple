@@ -84,7 +84,7 @@ on conflict (collection_id, item_id) do update set record_status = 'active';
 -- name: ItemDetail :one
 select canonical_url, source, external_id, published_at, extra, summary_original, key_points, language,
        content_type, structured, caption, page_text, transcript, ocr_text, error, created_at, subtype,
-       source_summary, source_tags, community, site_name, edited_at, text_partial, relations
+       source_summary, source_tags, community, site_name, edited_at, text_partial, relations, (processed_at is not null)::boolean as processed
 from app.items
 where id = @id and record_status = 'active';
 

@@ -32,10 +32,3 @@ join app.collections c on c.id = ci.collection_id
 join app.items i on i.id = ci.item_id
 where ci.record_status = 'active' and c.record_status = 'active' and i.record_status = 'active'
 order by ci.collection_id, ci.added_at, ci.item_id;
-
--- name: ExportReminders :many
-select r.id, r.item_id, r.due_at, r.sent_at
-from app.reminders r
-join app.items i on i.id = r.item_id
-where r.record_status = 'active' and i.record_status = 'active'
-order by r.due_at, r.id;

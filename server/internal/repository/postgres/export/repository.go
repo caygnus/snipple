@@ -15,9 +15,11 @@ import (
 	"github.com/omkar273/snipple/server/internal/domain/collections"
 	domain "github.com/omkar273/snipple/server/internal/domain/export"
 	"github.com/omkar273/snipple/server/internal/domain/items"
+	"github.com/omkar273/snipple/server/internal/domain/resurface"
 	collectionspostgres "github.com/omkar273/snipple/server/internal/repository/postgres/collections"
 	"github.com/omkar273/snipple/server/internal/repository/postgres/export/dbgen"
 	itemspostgres "github.com/omkar273/snipple/server/internal/repository/postgres/items"
+	resurfacepostgres "github.com/omkar273/snipple/server/internal/repository/postgres/resurface"
 	"github.com/omkar273/snipple/server/internal/types"
 	"github.com/omkar273/snipple/server/pkg/sources"
 )
@@ -122,18 +124,16 @@ func (r *Repository) Collections(ctx context.Context) ([]domain.Collection, erro
 }
 
 func (r *Repository) Reminders(ctx context.Context) ([]domain.Reminder, error) {
-	var out []domain.Reminder
-
-	err := db.WithTx(ctx, r.pool, func(tx pgx.Tx) error {
-		rows, err := dbgen.New(tx).ExportReminders(ctx)
-		out = lo.Map(rows, func(m dbgen.ExportRemindersRow, _ int) domain.Reminder {
-			return domain.Reminder{ID: m.ID, ItemID: m.ItemID, DueAt: m.DueAt.Time, SentAt: optionalTime(m.SentAt)}
-		})
-
-		return err
+	page, err := db.WithTxReturning(ctx, r.pool, func(tx pgx.Tx) (*types.Page[resurface.Reminder], error) {
+		return resurfacepostgres.ListReminders(ctx, tx, resurface.ReminderFilter{All: true, Oldest: true})
 	})
+	if err != nil {
+		return nil, err
+	}
 
-	return out, err
+	return lo.Map(page.Items, func(r resurface.Reminder, _ int) domain.Reminder {
+		return domain.Reminder{ID: r.ID, ItemID: r.ItemID, DueAt: r.DueAt, SentAt: r.SentAt}
+	}), nil
 }
 
 func detail(r *dbgen.ExportItemsRow, folders []items.Folder) (*items.Detail, error) {

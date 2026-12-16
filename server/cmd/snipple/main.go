@@ -179,7 +179,11 @@ func serviceProviders() fx.Option {
 		repository.NewExportRepository,
 		repository.NewItemRepository,
 		repository.NewPublicRepository,
+		repository.NewReminderRepository,
+		repository.NewDeviceRepository,
+		repository.NewDigestRepository,
 		repository.NewSearchRepository,
+		repository.NewTelegramRepository,
 		repository.NewJobQueue,
 
 		service.NewParams,
@@ -279,7 +283,7 @@ func provideWorkers(
 		resurface.RegisterReminder(reminder), resurface.RegisterDigestTick(digestTick), resurface.RegisterWeeklyDigest(weeklyDigest),
 		imports.Register(params, registry, store),
 		fetcher.RegisterFetch(fetch), fetcher.RegisterSweep(sweep),
-		telegram.RegisterReady(params, telegramService, searchService),
+		telegram.RegisterReady(params, itemRepository, telegramService, searchService),
 	}
 }
 

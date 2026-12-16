@@ -108,7 +108,7 @@ type Detail struct {
 	SourceSummary                    string
 	SourceTags                       []string
 	Community, SiteName              string
-	TextPartial                      bool
+	TextPartial, Processed           bool
 	Relations                        Relations
 	Folders                          []Folder
 	Related                          []Card
