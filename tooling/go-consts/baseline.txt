@@ -2,8 +2,8 @@ internal/config/check.go:ModeAPI
 internal/domain/jobs/jobs.go:KindProcessItem
 internal/domain/jobs/jobs.go:QueueLive
 internal/service/ai/adapter.go:purposeUnderstand
-internal/service/ask/ask.go:outcomeAnswer
-internal/service/collections/outcome.go:KindShoppingList
+internal/service/ask/service.go:outcomeAnswer
+internal/service/collections/service.go:KindShoppingList
 internal/service/fetcher/worker.go:captionOK
 internal/service/fetcher/worker.go:depthText
 internal/service/fetcher/worker.go:outcomeOK
@@ -15,10 +15,10 @@ internal/service/pipeline/process.go:depthText
 internal/service/pipeline/process.go:reasonNoContent
 internal/service/pipeline/process.go:sourceTelegram
 internal/service/pipeline/process.go:statusReady
-internal/service/resurface/notifications.go:channelFCM
+internal/service/resurface/service.go:channelFCM
 internal/service/telegram/handler.go:kindStart
 internal/service/telegram/poller.go:logSendFailed
-internal/service/telegram/ready.go:statusReady
+internal/service/telegram/poller.go:statusReady
 internal/types/uid.go:PrefixItem
 pkg/fetch/ytdlp.go:kindVideo
 pkg/payments/dodotest/api.go:keyMessage
