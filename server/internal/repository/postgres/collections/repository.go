@@ -38,13 +38,13 @@ func (r *Repository) List(ctx context.Context, userID uuid.UUID) ([]domain.Colle
 	return out, err
 }
 
-func (r *Repository) Create(ctx context.Context, userID uuid.UUID, id, name string) (domain.Collection, error) {
+func (r *Repository) Create(ctx context.Context, userID uuid.UUID, id, name string) (*domain.Collection, error) {
 	return r.write(ctx, userID, id, func(q *dbgen.Queries) error {
 		return nameTaken(q.InsertCollection(ctx, dbgen.InsertCollectionParams{ID: id, Name: name}))
 	})
 }
 
-func (r *Repository) Rename(ctx context.Context, userID uuid.UUID, id, name string) (domain.Collection, error) {
+func (r *Repository) Rename(ctx context.Context, userID uuid.UUID, id, name string) (*domain.Collection, error) {
 	return r.write(ctx, userID, id, func(q *dbgen.Queries) error {
 		n, err := q.RenameCollection(ctx, dbgen.RenameCollectionParams{ID: id, Name: name})
 		if err != nil {
@@ -55,7 +55,7 @@ func (r *Repository) Rename(ctx context.Context, userID uuid.UUID, id, name stri
 	})
 }
 
-func (r *Repository) Publish(ctx context.Context, userID uuid.UUID, id, slug string) (domain.Collection, error) {
+func (r *Repository) Publish(ctx context.Context, userID uuid.UUID, id, slug string) (*domain.Collection, error) {
 	return r.write(ctx, userID, id, func(q *dbgen.Queries) error {
 		n, err := q.PublishCollection(ctx, dbgen.PublishCollectionParams{ID: id, Slug: slug})
 		if err != nil {
@@ -66,7 +66,7 @@ func (r *Repository) Publish(ctx context.Context, userID uuid.UUID, id, slug str
 	})
 }
 
-func (r *Repository) Unpublish(ctx context.Context, userID uuid.UUID, id string) (domain.Collection, error) {
+func (r *Repository) Unpublish(ctx context.Context, userID uuid.UUID, id string) (*domain.Collection, error) {
 	return r.write(ctx, userID, id, func(q *dbgen.Queries) error {
 		n, err := q.UnpublishCollection(ctx, id)
 		if err != nil {
@@ -168,7 +168,7 @@ func (r *Repository) exec(ctx context.Context, userID uuid.UUID, fn func(q *dbge
 	})
 }
 
-func (r *Repository) write(ctx context.Context, userID uuid.UUID, id string, fn func(q *dbgen.Queries) error) (domain.Collection, error) {
+func (r *Repository) write(ctx context.Context, userID uuid.UUID, id string, fn func(q *dbgen.Queries) error) (*domain.Collection, error) {
 	var out domain.Collection
 
 	err := db.WithUser(ctx, r.pool, userID, func(tx pgx.Tx) error {
@@ -185,8 +185,11 @@ func (r *Repository) write(ctx context.Context, userID uuid.UUID, id string, fn 
 
 		return nil
 	})
+	if err != nil {
+		return nil, err
+	}
 
-	return out, err
+	return &out, nil
 }
 
 func list(ctx context.Context, tx pgx.Tx, id pgtype.Text) ([]domain.Collection, error) {

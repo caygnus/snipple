@@ -12,11 +12,11 @@ import (
 	svc "github.com/omkar273/snipple/server/internal/service/billing"
 )
 
-func Handlers(s *svc.Service, rc *river.Client[pgx.Tx]) api.Handlers {
+func Handlers(s svc.BillingService, rc *river.Client[pgx.Tx]) api.Handlers {
 	return api.Handlers{CreateCheckoutSession: checkout(s), CreatePortalSession: portal(s), DodoWebhook: dodoWebhook(s, rc)}
 }
 
-func dodoWebhook(s *svc.Service, rc *river.Client[pgx.Tx]) func(context.Context, *dto.DodoWebhookInput) (*dto.DodoWebhookOutput, error) {
+func dodoWebhook(s svc.BillingService, rc *river.Client[pgx.Tx]) func(context.Context, *dto.DodoWebhookInput) (*dto.DodoWebhookOutput, error) {
 	return func(ctx context.Context, in *dto.DodoWebhookInput) (*dto.DodoWebhookOutput, error) {
 		err := s.Webhook(ctx, rc, svc.WebhookInput{ID: in.WebhookID, Timestamp: in.WebhookTimestamp, Signature: in.WebhookSignature, Body: in.RawBody})
 		if err != nil {
@@ -27,7 +27,7 @@ func dodoWebhook(s *svc.Service, rc *river.Client[pgx.Tx]) func(context.Context,
 	}
 }
 
-func checkout(s *svc.Service) func(context.Context, *dto.CreateCheckoutSessionInput) (*dto.CreateCheckoutSessionOutput, error) {
+func checkout(s svc.BillingService) func(context.Context, *dto.CreateCheckoutSessionInput) (*dto.CreateCheckoutSessionOutput, error) {
 	return func(ctx context.Context, _ *dto.CreateCheckoutSessionInput) (*dto.CreateCheckoutSessionOutput, error) {
 		url, err := s.Checkout(ctx, auth.UserID(ctx))
 		if err != nil {
@@ -38,7 +38,7 @@ func checkout(s *svc.Service) func(context.Context, *dto.CreateCheckoutSessionIn
 	}
 }
 
-func portal(s *svc.Service) func(context.Context, *dto.CreatePortalSessionInput) (*dto.CreatePortalSessionOutput, error) {
+func portal(s svc.BillingService) func(context.Context, *dto.CreatePortalSessionInput) (*dto.CreatePortalSessionOutput, error) {
 	return func(ctx context.Context, _ *dto.CreatePortalSessionInput) (*dto.CreatePortalSessionOutput, error) {
 		url, err := s.Portal(ctx, auth.UserID(ctx))
 		if err != nil {

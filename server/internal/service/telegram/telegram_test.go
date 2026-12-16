@@ -10,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/go-telegram/bot/models"
 	"github.com/google/uuid"
 	"github.com/riverqueue/river"
 	"github.com/riverqueue/river/riverdriver/riverpgxv5"
@@ -25,6 +26,8 @@ import (
 	"github.com/omkar273/snipple/server/internal/domain/ports"
 	"github.com/omkar273/snipple/server/internal/domain/ports/portstest"
 	"github.com/omkar273/snipple/server/internal/testdb"
+	tgnotify "github.com/omkar273/snipple/server/pkg/notifications/telegram"
+	"github.com/omkar273/snipple/server/pkg/notifications/telegram/telegramtest"
 	"github.com/omkar273/snipple/server/pkg/sources"
 	"github.com/omkar273/snipple/server/pkg/sources/builtin"
 )
@@ -66,7 +69,7 @@ func (r *recTracker) errorTags() []map[string]string {
 
 type rig struct {
 	env    *testdb.Env
-	h      *Handler
+	h      *telegramService
 	saver  *portstest.FakeSaver
 	search *portstest.FakeSearcher
 	tr     *recTracker
@@ -95,8 +98,8 @@ func newRig(t *testing.T) *rig {
 	core, logs := observer.New(zap.DebugLevel)
 	saver, search, tr := &portstest.FakeSaver{}, &portstest.FakeSearcher{}, &recTracker{}
 
-	h := &Handler{
-		cfg: newConfig(), pool: env.Pool, registry: builtin.New(sources.Config{}), saver: saver, searcher: search,
+	h := &telegramService{
+		cfg: newConfig(), pool: env.Pool, registry: builtin.New(sources.Config{}), itemService: saver, search: search,
 		riverClient: rc, tracker: tr, logger: zap.New(core), now: time.Now,
 	}
 
@@ -110,7 +113,7 @@ func newRig(t *testing.T) *rig {
 func (r *rig) say(t *testing.T, text string) (reply string, progress int) {
 	t.Helper()
 
-	reply = r.h.Handle(t.Context(), Incoming{ChatID: r.chat, FromID: r.chat, Private: true, Text: text}, func() { progress++ })
+	reply = r.h.handle(t.Context(), Incoming{ChatID: r.chat, FromID: r.chat, Private: true, Text: text}, func() { progress++ })
 
 	return reply, progress
 }
@@ -126,8 +129,8 @@ func (r *rig) note(t *testing.T, item string) string {
 
 type stubSaver struct{ res ports.SaveResult }
 
-func (s stubSaver) SaveURL(context.Context, uuid.UUID, ports.SaveRequest) (ports.SaveResult, error) {
-	return s.res, nil
+func (s stubSaver) SaveURL(context.Context, uuid.UUID, ports.SaveRequest) (*ports.SaveResult, error) {
+	return &s.res, nil
 }
 
 func cards(n int) []items.Card {
@@ -138,9 +141,8 @@ func cards(n int) []items.Card {
 
 func TestStrangerGetsOnlyLinkText(t *testing.T) {
 	r := newRig(t)
-	h := *r.h
 
-	reply := h.Handle(t.Context(), Incoming{ChatID: rand.Int64N(1 << 40), Private: true, Text: "https://x.com/a/status/1"}, func() { t.Fatal("progress called") }) //nolint:gosec // an unlinked chat id
+	reply := r.h.handle(t.Context(), Incoming{ChatID: rand.Int64N(1 << 40), Private: true, Text: "https://x.com/a/status/1"}, func() { t.Fatal("progress called") }) //nolint:gosec // an unlinked chat id
 
 	assert.True(t, strings.HasPrefix(reply, "This chat isn't linked"))
 	assert.Empty(t, r.saver.Calls)
@@ -151,7 +153,7 @@ func TestGroupChatIgnored(t *testing.T) {
 	item := r.env.NewItem(t, r.user, testdb.Item{Title: itemThing})
 
 	for _, text := range []string{"/find x", urlA1, "a plain note", "/remind 1"} {
-		reply := r.h.Handle(t.Context(), Incoming{ChatID: r.chat, Private: false, Text: text}, func() {})
+		reply := r.h.handle(t.Context(), Incoming{ChatID: r.chat, Private: false, Text: text}, func() {})
 		assert.Empty(t, reply, text)
 	}
 
@@ -315,7 +317,7 @@ func TestSavesEveryLinkInAMessage(t *testing.T) {
 
 func TestDuplicateReply(t *testing.T) {
 	r := newRig(t)
-	r.h.saver = stubSaver{res: ports.SaveResult{Duplicate: true, Title: itemThing}}
+	r.h.itemService = stubSaver{res: ports.SaveResult{Duplicate: true, Title: itemThing}}
 
 	reply, _ := r.say(t, urlA1)
 	assert.Equal(t, "Already saved: Thing", reply)
@@ -347,6 +349,185 @@ func TestPanicRepliesOnlyToLinked(t *testing.T) {
 	assert.Equal(t, panicText, reply)
 	assert.Equal(t, []map[string]string{{"component": "telegram_handler"}}, r.tr.errorTags())
 
-	stranger := r.h.Handle(t.Context(), Incoming{ChatID: rand.Int64N(1 << 40), Private: true, Text: urlBoom}, func() {}) //nolint:gosec // an unlinked chat id
+	stranger := r.h.handle(t.Context(), Incoming{ChatID: rand.Int64N(1 << 40), Private: true, Text: urlBoom}, func() {}) //nolint:gosec // an unlinked chat id
 	assert.Equal(t, r.h.linkText(), stranger)
+}
+
+const pollWait = 5 * time.Second
+
+type loop struct {
+	*rig
+	api *telegramtest.API
+}
+
+func newLoop(t *testing.T) *loop {
+	t.Helper()
+
+	r := newRig(t)
+	api := telegramtest.New(t, r.h.cfg.Telegram.BotToken)
+
+	n, err := tgnotify.New(tgnotify.Config{Token: r.h.cfg.Telegram.BotToken, ServerURL: api.URL()})
+	require.NoError(t, err)
+
+	r.h.notifier, r.h.poll.client, r.h.poll.serverURL = n, newConflictClient(), api.URL()
+
+	return &loop{rig: r, api: api}
+}
+
+func (l *loop) run(t *testing.T) {
+	t.Helper()
+
+	require.NoError(t, l.h.Start(t.Context()))
+	t.Cleanup(func() { _ = l.h.Stop(context.WithoutCancel(t.Context())) })
+}
+
+func (*loop) say(chat int64, id int, text string) models.Update {
+	return models.Update{ID: int64(id), Message: &models.Message{ID: id, From: &models.User{ID: chat}, Chat: models.Chat{ID: chat, Type: models.ChatTypePrivate}, Text: text}}
+}
+
+func (l *loop) texts() []string {
+	return lo.Map(l.api.Sent(), func(s telegramtest.Sent, _ int) string { return s.Text })
+}
+
+func (l *loop) waitSent(t *testing.T, n int) []string {
+	t.Helper()
+
+	require.Eventually(t, func() bool { return len(l.api.Sent()) >= n }, pollWait, 20*time.Millisecond)
+
+	return l.texts()
+}
+
+func TestLoopSurvivesFailedProgressNote(t *testing.T) {
+	l := newLoop(t)
+	l.api.FailNext("sendMessage", 500, "nope", 0)
+	l.api.QueueUpdates(l.say(l.chat, 1, "https://a.com/ok"))
+	l.run(t)
+
+	assert.Equal(t, []string{"Saved: https://a.com/ok"}, l.waitSent(t, 1))
+	assert.Len(t, l.saver.Calls, 1)
+}
+
+func TestLoopReportsErrorsAndContinues(t *testing.T) {
+	l := newLoop(t)
+	l.saver.PanicOn = urlBoom
+	l.api.QueueUpdates(l.say(l.chat, 1, urlBoom), l.say(l.chat, 2, "https://a.com/ok"))
+	l.run(t)
+
+	assert.Equal(t, []string{"Saving...", panicText, "Saving...", "Saved: https://a.com/ok"}, l.waitSent(t, 4))
+}
+
+func TestLoopNeverRepliesToStrangersEvenOnError(t *testing.T) {
+	l := newLoop(t)
+	l.saver.PanicOn = urlBoom
+	l.api.QueueUpdates(l.say(l.chat+1, 1, urlBoom))
+	l.run(t)
+
+	assert.Equal(t, []string{l.h.linkText()}, l.waitSent(t, 1))
+	assert.Empty(t, l.saver.Calls)
+	assert.Empty(t, l.tr.errorTags())
+}
+
+func TestLoopIgnoresGroupChat(t *testing.T) {
+	l := newLoop(t)
+	u := l.say(l.chat, 1, "https://a.com/x")
+	u.Message.Chat.Type = models.ChatTypeGroup
+	l.api.QueueUpdates(u, l.say(l.chat, 2, "/find x"))
+	l.run(t)
+
+	assert.Equal(t, []string{"Nothing found"}, l.waitSent(t, 1))
+	assert.Empty(t, l.saver.Calls)
+}
+
+func TestPollRecoversAfterErrors(t *testing.T) {
+	l := newLoop(t)
+
+	for range 3 {
+		l.api.FailNext("getUpdates", 502, "bad gateway", 0)
+	}
+
+	l.api.QueueUpdates(l.say(l.chat, 1, "/find x"))
+	l.run(t)
+
+	assert.Equal(t, []string{"Nothing found"}, l.waitSent(t, 1))
+	assert.Len(t, l.logs.FilterMessage(logPollFailed).All(), 3)
+	assert.Equal(t, []map[string]string{{"component": componentPoll}}, l.tr.errorTags())
+}
+
+func TestErrorsHandlerRedactsToken(t *testing.T) {
+	l := newLoop(t)
+	tok := l.h.cfg.Telegram.BotToken
+
+	l.h.onError(fmt.Errorf("x https://api.telegram.org/bot%s/getUpdates", tok))
+
+	entries := l.logs.FilterMessage(logPollFailed).All()
+	require.Len(t, entries, 1)
+	assert.Contains(t, entries[0].ContextMap()["error"], tokenRedaction)
+	assert.NotContains(t, fmt.Sprint(entries[0].ContextMap()), tok)
+	assert.NotContains(t, fmt.Sprint(l.tr.errorTags()), tok)
+}
+
+func TestNoMessageTextInLogs(t *testing.T) {
+	l := newLoop(t)
+	l.search.Results = nil
+	l.env.NewItem(t, l.user, testdb.Item{Title: itemThing})
+	l.api.QueueUpdates(l.say(l.chat, 1, "https://a.com/secret-link"), l.say(l.chat, 2, "my private note text"))
+	l.run(t)
+	l.waitSent(t, 3)
+
+	assert.NotEmpty(t, l.logs.All())
+
+	for _, e := range l.logs.All() {
+		line := fmt.Sprint(e.Message, e.ContextMap())
+		assert.NotContains(t, line, "a.com")
+		assert.NotContains(t, line, "private note")
+	}
+}
+
+func TestMessageTextAppendsHiddenLinks(t *testing.T) {
+	linked := &models.Message{
+		Text: "see this",
+		Entities: []models.MessageEntity{
+			{Type: models.MessageEntityTypeBold},
+			{Type: models.MessageEntityTypeTextLink, URL: "https://a.com/p"},
+		},
+	}
+	assert.Equal(t, "see this https://a.com/p", messageText(linked))
+
+	caption := &models.Message{
+		Caption:         "pic",
+		CaptionEntities: []models.MessageEntity{{Type: models.MessageEntityTypeTextLink, URL: "https://b.com"}},
+	}
+	assert.Equal(t, "pic https://b.com", messageText(caption))
+
+	assert.Empty(t, messageText(&models.Message{}))
+}
+
+func TestExtractURLsStripsTrailingPunctuation(t *testing.T) {
+	for _, text := range []string{"see https://a.com/p.", "(https://a.com/p)", "https://a.com/p, nice", "'https://a.com/p'"} {
+		assert.Equal(t, []string{"https://a.com/p"}, extractURLs(text), text)
+	}
+}
+
+func TestExtractURLsOrderedUnique(t *testing.T) {
+	got := extractURLs("https://a.com/1\nhttps://b.com/2 and https://a.com/1 again, https://c.com/3.")
+	assert.Equal(t, []string{urlA1, "https://b.com/2", "https://c.com/3"}, got)
+}
+
+func TestParseCommand(t *testing.T) {
+	cases := []struct {
+		text, cmd, arg string
+		ok             bool
+	}{
+		{"/find@snipple_bot stripe", "/find", "stripe", true},
+		{"/find\nstripe", "/find", "stripe", true},
+		{"/settings", "/settings", "", true},
+		{"hello", "", "", false},
+	}
+
+	for _, c := range cases {
+		cmd, arg, ok := parseCommand(c.text)
+		assert.Equal(t, c.cmd, cmd, c.text)
+		assert.Equal(t, c.arg, arg, c.text)
+		assert.Equal(t, c.ok, ok, c.text)
+	}
 }

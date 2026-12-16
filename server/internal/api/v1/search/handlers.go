@@ -13,11 +13,11 @@ import (
 	"github.com/omkar273/snipple/server/internal/domain/ports"
 )
 
-func Handlers(s ports.Searcher) api.Handlers {
+func Handlers(s ports.SearchService) api.Handlers {
 	return api.Handlers{Search: search(s)}
 }
 
-func search(s ports.Searcher) func(context.Context, *dto.SearchInput) (*dto.SearchOutput, error) {
+func search(s ports.SearchService) func(context.Context, *dto.SearchInput) (*dto.SearchOutput, error) {
 	return func(ctx context.Context, in *dto.SearchInput) (*dto.SearchOutput, error) {
 		res, err := s.Search(ctx, auth.UserID(ctx), ports.SearchParams{
 			Query: in.Q, Mode: in.Mode, Limit: in.Limit, Platforms: in.Platform, Author: in.Author, Tag: in.Tag,

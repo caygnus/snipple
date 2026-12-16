@@ -21,7 +21,7 @@ type Repository struct{ pool *pgxpool.Pool }
 
 func New(pool *pgxpool.Pool) *Repository { return &Repository{pool: pool} }
 
-func (r *Repository) EnsureUser(ctx context.Context, user domain.User) (domain.User, error) {
+func (r *Repository) EnsureUser(ctx context.Context, user domain.User) (*domain.User, error) {
 	var stored domain.User
 
 	err := db.WithUser(ctx, r.pool, user.ID, func(tx pgx.Tx) error {
@@ -38,11 +38,11 @@ func (r *Repository) EnsureUser(ctx context.Context, user domain.User) (domain.U
 	})
 	if err != nil {
 		if pgErr, ok := errors.AsType[*pgconn.PgError](err); ok && pgErr.Code == foreignKeyViolation {
-			return domain.User{}, ierr.Wrap(err, ierr.CodeAccountDeleted, "account deleted")
+			return nil, ierr.Wrap(err, ierr.CodeAccountDeleted, "account deleted")
 		}
 
-		return domain.User{}, err
+		return nil, err
 	}
 
-	return stored, nil
+	return &stored, nil
 }

@@ -47,17 +47,18 @@ func PeriodicJobs() []*river.PeriodicJob { return periodicJobs() }
 type monthlyResetWorker struct {
 	river.WorkerDefaults[jobs.MonthlyQuotaReset]
 
-	service *Service
+	service BillingService
 }
 
-func RegisterMonthlyReset(s *Service) func(*river.Workers) {
+func RegisterMonthlyReset(s BillingService) func(*river.Workers) {
 	return func(ws *river.Workers) { river.AddWorker(ws, &monthlyResetWorker{service: s}) }
 }
 
 func (w *monthlyResetWorker) Work(ctx context.Context, _ *river.Job[jobs.MonthlyQuotaReset]) error {
-	s := w.service
-	rc := river.ClientFromContext[pgx.Tx](ctx)
+	return w.service.MonthlyReset(ctx, river.ClientFromContext[pgx.Tx](ctx))
+}
 
+func (s *billingService) MonthlyReset(ctx context.Context, rc *river.Client[pgx.Tx]) error {
 	var errs []error
 
 	if s.cfg.BillingEnabled() {
@@ -75,7 +76,7 @@ func (w *monthlyResetWorker) Work(ctx context.Context, _ *river.Job[jobs.Monthly
 	return errors.Join(errs...)
 }
 
-func (s *Service) eachUser(ctx context.Context, event string, list func(*dbgen.Queries, context.Context) ([]uuid.UUID, error), do func(uuid.UUID) error) []error {
+func (s *billingService) eachUser(ctx context.Context, event string, list func(*dbgen.Queries, context.Context) ([]uuid.UUID, error), do func(uuid.UUID) error) []error {
 	var ids []uuid.UUID
 
 	err := db.WithSystem(ctx, s.pool, func(tx pgx.Tx) error {
@@ -99,7 +100,7 @@ func (s *Service) eachUser(ctx context.Context, event string, list func(*dbgen.Q
 	})
 }
 
-func (s *Service) syncUser(ctx context.Context, rc *river.Client[pgx.Tx], userID uuid.UUID) error {
+func (s *billingService) syncUser(ctx context.Context, rc *river.Client[pgx.Tx], userID uuid.UUID) error {
 	var change *[2]string
 
 	err := db.WithUser(ctx, s.pool, userID, func(tx pgx.Tx) error {
@@ -120,7 +121,7 @@ func (s *Service) syncUser(ctx context.Context, rc *river.Client[pgx.Tx], userID
 	return nil
 }
 
-func (s *Service) syncLocked(ctx context.Context, tx pgx.Tx, rc *river.Client[pgx.Tx], userID uuid.UUID) (*[2]string, error) {
+func (s *billingService) syncLocked(ctx context.Context, tx pgx.Tx, rc *river.Client[pgx.Tx], userID uuid.UUID) (*[2]string, error) {
 	q := dbgen.New(tx)
 
 	u, err := q.GetBillingUserForUpdate(ctx)
@@ -175,20 +176,22 @@ const requeueBatch = 100
 type requeueWorker struct {
 	river.WorkerDefaults[jobs.RequeueOverQuota]
 
-	service *Service
+	service BillingService
 }
 
-func RegisterRequeue(s *Service) func(*river.Workers) {
+func RegisterRequeue(s BillingService) func(*river.Workers) {
 	return func(ws *river.Workers) { river.AddWorker(ws, &requeueWorker{service: s}) }
 }
 
 func (w *requeueWorker) Work(ctx context.Context, job *river.Job[jobs.RequeueOverQuota]) error {
-	err := w.service.requeueUser(ctx, river.ClientFromContext[pgx.Tx](ctx), job.Args.UserID, false)
-
-	return err
+	return w.service.Requeue(ctx, river.ClientFromContext[pgx.Tx](ctx), job.Args.UserID)
 }
 
-func (s *Service) requeueUser(ctx context.Context, rc *river.Client[pgx.Tx], userID uuid.UUID, liveOnly bool) error {
+func (s *billingService) Requeue(ctx context.Context, rc *river.Client[pgx.Tx], userID uuid.UUID) error {
+	return s.requeueUser(ctx, rc, userID, false)
+}
+
+func (s *billingService) requeueUser(ctx context.Context, rc *river.Client[pgx.Tx], userID uuid.UUID, liveOnly bool) error {
 	total := 0
 
 	for after := ""; ; {

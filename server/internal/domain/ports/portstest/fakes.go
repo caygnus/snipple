@@ -39,7 +39,7 @@ type FakeSaver struct {
 	Result  ports.SaveResult
 }
 
-func (f *FakeSaver) SaveURL(_ context.Context, userID uuid.UUID, r ports.SaveRequest) (ports.SaveResult, error) {
+func (f *FakeSaver) SaveURL(_ context.Context, userID uuid.UUID, r ports.SaveRequest) (*ports.SaveResult, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 
@@ -50,14 +50,16 @@ func (f *FakeSaver) SaveURL(_ context.Context, userID uuid.UUID, r ports.SaveReq
 	}
 
 	if err := f.ErrFor[r.Post.URL]; err != nil {
-		return ports.SaveResult{}, err
+		return nil, err
 	}
 
 	if f.Result.ItemID == "" {
-		return ports.SaveResult{ItemID: types.GenerateUIDWithPrefix(types.PrefixItem), Status: "queued"}, nil
+		return &ports.SaveResult{ItemID: types.GenerateUIDWithPrefix(types.PrefixItem), Status: "queued"}, nil
 	}
 
-	return f.Result, nil
+	result := f.Result
+
+	return &result, nil
 }
 
 type (
@@ -81,7 +83,7 @@ type FakeSearcher struct {
 	RelatedCards []items.Card
 }
 
-func (f *FakeSearcher) Search(_ context.Context, userID uuid.UUID, p ports.SearchParams) (ports.SearchResult, error) {
+func (f *FakeSearcher) Search(_ context.Context, userID uuid.UUID, p ports.SearchParams) (*ports.SearchResult, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 
@@ -89,10 +91,12 @@ func (f *FakeSearcher) Search(_ context.Context, userID uuid.UUID, p ports.Searc
 	f.Calls = append(f.Calls, SearchCall{UserID: userID, Params: p})
 
 	if f.Err != nil {
-		return ports.SearchResult{}, f.Err
+		return nil, f.Err
 	}
 
-	return scripted(f.Results, i), nil
+	result := scripted(f.Results, i)
+
+	return &result, nil
 }
 
 func (f *FakeSearcher) Related(_ context.Context, userID uuid.UUID, itemID string, n int) ([]items.Card, error) {
@@ -116,7 +120,7 @@ type FakeAI struct {
 	TranscribeErr   error
 }
 
-func (f *FakeAI) Complete(_ context.Context, r ports.CompleteRequest) (ports.CompleteResponse, error) {
+func (f *FakeAI) Complete(_ context.Context, r ports.CompleteRequest) (*ports.CompleteResponse, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 
@@ -124,10 +128,12 @@ func (f *FakeAI) Complete(_ context.Context, r ports.CompleteRequest) (ports.Com
 	f.CompleteCalls = append(f.CompleteCalls, r)
 
 	if f.CompleteErr != nil {
-		return ports.CompleteResponse{}, f.CompleteErr
+		return nil, f.CompleteErr
 	}
 
-	return scripted(f.Responses, i), nil
+	response := scripted(f.Responses, i)
+
+	return &response, nil
 }
 
 func (f *FakeAI) Embed(_ context.Context, texts []string, _ ports.EmbedKind) ([][]float32, error) {
@@ -163,17 +169,19 @@ func embedding(text string) []float32 {
 	return vec
 }
 
-func (f *FakeAI) Transcribe(_ context.Context, audioPath string, _ uuid.UUID) (ports.Transcript, error) {
+func (f *FakeAI) Transcribe(_ context.Context, audioPath string, _ uuid.UUID) (*ports.Transcript, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 
 	f.TranscribeCalls = append(f.TranscribeCalls, audioPath)
 
 	if f.TranscribeErr != nil {
-		return ports.Transcript{}, f.TranscribeErr
+		return nil, f.TranscribeErr
 	}
 
-	return f.Transcript, nil
+	transcript := f.Transcript
+
+	return &transcript, nil
 }
 
 type QuotaCall struct {

@@ -23,7 +23,7 @@ type Repository struct{ pool *pgxpool.Pool }
 
 func New(pool *pgxpool.Pool) *Repository { return &Repository{pool: pool} }
 
-func (r *Repository) User(ctx context.Context, userID uuid.UUID) (domain.User, error) {
+func (r *Repository) User(ctx context.Context, userID uuid.UUID) (*domain.User, error) {
 	var out domain.User
 
 	err := db.WithUser(ctx, r.pool, userID, func(tx pgx.Tx) error {
@@ -34,8 +34,11 @@ func (r *Repository) User(ctx context.Context, userID uuid.UUID) (domain.User, e
 
 		return err
 	})
+	if err != nil {
+		return nil, err
+	}
 
-	return out, err
+	return &out, nil
 }
 
 func (r *Repository) Items(ctx context.Context, userID uuid.UUID, after *items.Cursor, limit int) ([]items.Detail, error) {
@@ -73,7 +76,7 @@ func (r *Repository) Items(ctx context.Context, userID uuid.UUID, after *items.C
 				return err
 			}
 
-			out = append(out, d)
+			out = append(out, *d)
 		}
 
 		return nil
@@ -131,7 +134,7 @@ func (r *Repository) Reminders(ctx context.Context, userID uuid.UUID) ([]domain.
 	return out, err
 }
 
-func detail(r *dbgen.ExportItemsRow, folders []items.Folder) (items.Detail, error) {
+func detail(r *dbgen.ExportItemsRow, folders []items.Folder) (*items.Detail, error) {
 	card := items.Card{
 		ID: r.ID, URL: r.Url, Platform: r.Platform, Kind: sources.Kind(r.Kind.String), Author: author(r), SavedAt: r.SavedAt.Time,
 		OpenedAt: optionalTime(r.OpenedAt), Title: r.Title.String, Summary: r.Summary.String, Tags: r.Tags,
@@ -149,7 +152,11 @@ func detail(r *dbgen.ExportItemsRow, folders []items.Folder) (items.Detail, erro
 		SiteName: r.SiteName.String, TextPartial: r.TextPartial, Folders: folders,
 	}
 
-	return d, errors.Join(decode(r.Extra, &d.Extra), decode(r.KeyPoints, &d.KeyPoints), decode(r.Relations, &d.Relations))
+	if err := errors.Join(decode(r.Extra, &d.Extra), decode(r.KeyPoints, &d.KeyPoints), decode(r.Relations, &d.Relations)); err != nil {
+		return nil, err
+	}
+
+	return &d, nil
 }
 
 func author(r *dbgen.ExportItemsRow) *sources.Author {

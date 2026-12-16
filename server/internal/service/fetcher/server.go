@@ -23,7 +23,7 @@ const (
 )
 
 func ServerModule() fx.Option {
-	return fx.Module("fetcher-server", fx.Provide(newFetchConfig, fx.Annotate(newResolver, fx.As(new(fetch.Resolver))), fetch.NewServer), fx.Invoke(serve))
+	return fx.Module("fetcher-server", fx.Provide(FetchConfig, fx.Annotate(newResolver, fx.As(new(fetch.Resolver))), fetch.NewServer), fx.Invoke(serve))
 }
 
 type statusWriter struct {
@@ -116,7 +116,7 @@ func (r registryResolver) Final(location string) bool {
 	return err == nil && !ref.NeedsResolve
 }
 
-func newFetchConfig(cfg *config.Configuration) fetch.Config {
+func FetchConfig(cfg *config.Configuration) fetch.Config {
 	return fetch.Config{
 		ServiceURL: cfg.Fetcher.URL,
 		ProxyURL:   cfg.Fetcher.EgressProxyURL,

@@ -22,9 +22,12 @@ import (
 
 	"github.com/omkar273/snipple/server/internal/db"
 	"github.com/omkar273/snipple/server/internal/domain/jobs"
+	"github.com/omkar273/snipple/server/internal/domain/ports"
 	domain "github.com/omkar273/snipple/server/internal/domain/resurface"
 	repo "github.com/omkar273/snipple/server/internal/repository/postgres/resurface"
+	"github.com/omkar273/snipple/server/internal/service"
 	"github.com/omkar273/snipple/server/internal/types"
+	"github.com/omkar273/snipple/server/pkg/notifications/fcm"
 )
 
 type hourly struct{}
@@ -42,7 +45,7 @@ type DigestTickWorker struct {
 	logger *zap.Logger
 }
 
-func newDigestTickWorker(pool *pgxpool.Pool, logger *zap.Logger) *DigestTickWorker {
+func NewDigestTickWorker(pool *pgxpool.Pool, logger *zap.Logger) *DigestTickWorker {
 	return &DigestTickWorker{pool: pool, now: time.Now, logger: logger}
 }
 
@@ -94,8 +97,8 @@ type WeeklyDigestWorker struct {
 	logger   *zap.Logger
 }
 
-func newWeeklyDigestWorker(n *notifier, pool *pgxpool.Pool, logger *zap.Logger) *WeeklyDigestWorker {
-	return &WeeklyDigestWorker{notifier: n, pool: pool, now: time.Now, logger: logger}
+func NewWeeklyDigestWorker(p service.Params, push *fcm.Sender, telegram ports.TelegramService) *WeeklyDigestWorker {
+	return &WeeklyDigestWorker{notifier: newNotifier(p, push, telegram), pool: p.Pool, now: time.Now, logger: p.Logger}
 }
 
 func RegisterWeeklyDigest(w *WeeklyDigestWorker) func(*river.Workers) {
@@ -117,7 +120,7 @@ func (w *WeeklyDigestWorker) Work(ctx context.Context, job *river.Job[jobs.Weekl
 	}
 
 	hadChannel := len(rec.Channels) > 0
-	out := w.deliver(ctx, userID, rec, items)
+	out := w.deliver(ctx, userID, *rec, items)
 
 	if !hadChannel && len(out.channels) > 0 {
 		w.notifier.analytics.Track(ctx, userID, "digest_sent", map[string]any{"item_count": len(items), "channels": out.channels})
@@ -181,9 +184,9 @@ func (w *WeeklyDigestWorker) deliver(ctx context.Context, userID uuid.UUID, rec 
 	return out
 }
 
-func (w *WeeklyDigestWorker) prepare(ctx context.Context, userID uuid.UUID, now time.Time) (domain.DigestRecord, []domain.DigestItem, error) {
+func (w *WeeklyDigestWorker) prepare(ctx context.Context, userID uuid.UUID, now time.Time) (*domain.DigestRecord, []domain.DigestItem, error) {
 	var (
-		rec   domain.DigestRecord
+		rec   *domain.DigestRecord
 		items []domain.DigestItem
 	)
 

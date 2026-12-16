@@ -15,5 +15,5 @@ type Page struct {
 }
 
 type Repository interface {
-	Page(ctx context.Context, slug string) (Page, error)
+	Page(ctx context.Context, slug string) (*Page, error)
 }

@@ -25,7 +25,6 @@ type Registry struct {
 
 func NewRegistry(adapters ...Adapter) *Registry { return &Registry{adapters: adapters} }
 
-//nolint:ireturn // the registry stores adapters behind their interface
 func (r *Registry) Lookup(slug string) (Adapter, bool) {
 	for _, a := range r.adapters {
 		if a.Info().Slug == slug {

@@ -22,7 +22,7 @@ type Repository struct{ pool *pgxpool.Pool }
 
 func New(pool *pgxpool.Pool) *Repository { return &Repository{pool: pool} }
 
-func (r *Repository) Get(ctx context.Context, userID uuid.UUID, month time.Time) (domain.Account, error) {
+func (r *Repository) Get(ctx context.Context, userID uuid.UUID, month time.Time) (*domain.Account, error) {
 	var out domain.Account
 
 	err := db.WithUser(ctx, r.pool, userID, func(tx pgx.Tx) error {
@@ -52,8 +52,11 @@ func (r *Repository) Get(ctx context.Context, userID uuid.UUID, month time.Time)
 
 		return nil
 	})
+	if err != nil {
+		return nil, err
+	}
 
-	return out, err
+	return &out, nil
 }
 
 func (r *Repository) Update(ctx context.Context, userID uuid.UUID, s domain.Settings) error {
@@ -70,7 +73,7 @@ func (r *Repository) Update(ctx context.Context, userID uuid.UUID, s domain.Sett
 	})
 }
 
-func (r *Repository) MediaOwners(ctx context.Context, userID uuid.UUID) (domain.MediaOwners, error) {
+func (r *Repository) MediaOwners(ctx context.Context, userID uuid.UUID) (*domain.MediaOwners, error) {
 	var out domain.MediaOwners
 
 	err := db.WithUser(ctx, r.pool, userID, func(tx pgx.Tx) (err error) {
@@ -84,6 +87,9 @@ func (r *Repository) MediaOwners(ctx context.Context, userID uuid.UUID) (domain.
 
 		return err
 	})
+	if err != nil {
+		return nil, err
+	}
 
-	return out, err
+	return &out, nil
 }

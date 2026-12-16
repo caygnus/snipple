@@ -4,18 +4,74 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 	"os"
 	"path/filepath"
 	"slices"
 	"time"
 
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/riverqueue/river"
 	"go.uber.org/dig"
 	"go.uber.org/fx"
 	"go.uber.org/zap"
+	"go.uber.org/zap/exp/zapslog"
+	"riverqueue.com/riverui"
 
 	"github.com/omkar273/snipple/server/internal/api"
+	accountapi "github.com/omkar273/snipple/server/internal/api/v1/account"
+	askapi "github.com/omkar273/snipple/server/internal/api/v1/ask"
+	billingapi "github.com/omkar273/snipple/server/internal/api/v1/billing"
+	collectionsapi "github.com/omkar273/snipple/server/internal/api/v1/collections"
+	exportapi "github.com/omkar273/snipple/server/internal/api/v1/export"
+	importsapi "github.com/omkar273/snipple/server/internal/api/v1/imports"
+	itemsapi "github.com/omkar273/snipple/server/internal/api/v1/items"
+	resurfaceapi "github.com/omkar273/snipple/server/internal/api/v1/resurface"
+	searchapi "github.com/omkar273/snipple/server/internal/api/v1/search"
+	telegramapi "github.com/omkar273/snipple/server/internal/api/v1/telegram"
+	waitlistapi "github.com/omkar273/snipple/server/internal/api/v1/waitlist"
+	"github.com/omkar273/snipple/server/internal/app"
 	"github.com/omkar273/snipple/server/internal/config"
 	"github.com/omkar273/snipple/server/internal/db"
+	domainaccount "github.com/omkar273/snipple/server/internal/domain/account"
+	domaincollections "github.com/omkar273/snipple/server/internal/domain/collections"
+	domainexport "github.com/omkar273/snipple/server/internal/domain/export"
+	"github.com/omkar273/snipple/server/internal/domain/ports"
+	postgresaccount "github.com/omkar273/snipple/server/internal/repository/postgres/account"
+	postgrescollections "github.com/omkar273/snipple/server/internal/repository/postgres/collections"
+	postgresexport "github.com/omkar273/snipple/server/internal/repository/postgres/export"
+	"github.com/omkar273/snipple/server/internal/service"
+	"github.com/omkar273/snipple/server/internal/service/account"
+	"github.com/omkar273/snipple/server/internal/service/admin"
+	"github.com/omkar273/snipple/server/internal/service/ai"
+	"github.com/omkar273/snipple/server/internal/service/ask"
+	"github.com/omkar273/snipple/server/internal/service/billing"
+	"github.com/omkar273/snipple/server/internal/service/collections"
+	"github.com/omkar273/snipple/server/internal/service/export"
+	"github.com/omkar273/snipple/server/internal/service/fetcher"
+	"github.com/omkar273/snipple/server/internal/service/imports"
+	"github.com/omkar273/snipple/server/internal/service/items"
+	mcptools "github.com/omkar273/snipple/server/internal/service/mcp"
+	"github.com/omkar273/snipple/server/internal/service/ops"
+	"github.com/omkar273/snipple/server/internal/service/pipeline"
+	"github.com/omkar273/snipple/server/internal/service/public"
+	"github.com/omkar273/snipple/server/internal/service/quota"
+	"github.com/omkar273/snipple/server/internal/service/resurface"
+	"github.com/omkar273/snipple/server/internal/service/search"
+	"github.com/omkar273/snipple/server/internal/service/telegram"
+	"github.com/omkar273/snipple/server/internal/service/waitlist"
+	aigateway "github.com/omkar273/snipple/server/pkg/ai"
+	"github.com/omkar273/snipple/server/pkg/authjwt"
+	fetchclient "github.com/omkar273/snipple/server/pkg/fetch"
+	"github.com/omkar273/snipple/server/pkg/mcpgw"
+	"github.com/omkar273/snipple/server/pkg/media"
+	"github.com/omkar273/snipple/server/pkg/notifications/fcm"
+	tgnotify "github.com/omkar273/snipple/server/pkg/notifications/telegram"
+	"github.com/omkar273/snipple/server/pkg/payments"
+	"github.com/omkar273/snipple/server/pkg/resend"
+	"github.com/omkar273/snipple/server/pkg/sources"
+	"github.com/omkar273/snipple/server/pkg/sources/builtin"
 )
 
 var errStopped = errors.New("stopped after a failure")
@@ -63,26 +119,26 @@ func main() {
 }
 
 func run(mode string, logger *zap.Logger) error {
-	app := fx.New(
+	application := fx.New(
 		fx.NopLogger,
 		fx.Supply(logger),
 		fx.Options(modeOptions(mode)...),
 		fx.StopTimeout(stopTimeout(mode)),
 	)
 
-	startCtx, cancelStart := context.WithTimeout(context.Background(), app.StartTimeout())
+	startCtx, cancelStart := context.WithTimeout(context.Background(), application.StartTimeout())
 	defer cancelStart()
 
-	if err := app.Start(startCtx); err != nil {
+	if err := application.Start(startCtx); err != nil {
 		return dig.RootCause(err)
 	}
 
-	signal := <-app.Wait()
+	signal := <-application.Wait()
 
-	stopCtx, cancelStop := context.WithTimeout(context.Background(), app.StopTimeout())
+	stopCtx, cancelStop := context.WithTimeout(context.Background(), application.StopTimeout())
 	defer cancelStop()
 
-	if err := app.Stop(stopCtx); err != nil && !errors.Is(err, context.DeadlineExceeded) {
+	if err := application.Stop(stopCtx); err != nil && !errors.Is(err, context.DeadlineExceeded) {
 		return err
 	}
 
@@ -91,6 +147,147 @@ func run(mode string, logger *zap.Logger) error {
 	}
 
 	return nil
+}
+
+func modeOptions(mode string) []fx.Option {
+	switch mode {
+	case config.ModeAPI:
+		return []fx.Option{app.ConfigModule(mode), app.CoreModule(), packageModules(), serviceProviders(), app.HTTPModule()}
+	case config.ModeWorker:
+		return []fx.Option{app.ConfigModule(mode), app.CoreModule(), packageModules(), serviceProviders(), app.WorkerModule()}
+	case config.ModeFetcher:
+		return []fx.Option{app.ConfigModule(mode), media.Module(), builtin.Module(), fetcher.ServerModule()}
+	default:
+		return nil
+	}
+}
+
+func packageModules() fx.Option {
+	return fx.Options(
+		authjwt.Module(), builtin.Module(), media.Module(), aigateway.Module(), fetchclient.Module(), mcpgw.Module(),
+		fcm.Module(), tgnotify.Module(), payments.Module(), resend.Module(),
+
+		fx.Provide(
+			ai.GatewayConfig, ai.NewSpendStore, billing.PaymentsConfig, fetcher.FetchConfig, fetcher.NewHTTPClient, resurface.FCMConfig, mcptools.GatewayConfig,
+			func(cfg *config.Configuration) tgnotify.Config { return tgnotify.Config{Token: cfg.Telegram.BotToken} },
+			func(cfg *config.Configuration) resend.Config { return resend.Config{APIKey: cfg.Waitlist.ResendAPIKey} },
+		),
+	)
+}
+
+func serviceProviders() fx.Option {
+	return fx.Provide(
+		fx.Annotate(postgresaccount.New, fx.As(new(domainaccount.Repository))),
+		fx.Annotate(postgrescollections.New, fx.As(new(domaincollections.Repository))),
+		fx.Annotate(postgresexport.New, fx.As(new(domainexport.Repository))),
+
+		service.NewParams,
+		fx.Annotate(quota.NewQuotaService, fx.As(fx.Self()), fx.As(new(ports.QuotaService))),
+		ai.NewAIService,
+		search.NewSearchService,
+		fx.Annotate(items.NewItemService, fx.As(fx.Self()), fx.As(new(ports.ItemService))),
+		fx.Annotate(billing.NewBillingService, fx.As(fx.Self()), fx.As(new(ports.BillingService))),
+		fx.Annotate(telegram.NewTelegramService, fx.As(fx.Self()), fx.As(new(ports.TelegramService))),
+		account.NewAccountService,
+		ask.NewAskService,
+		collections.NewCollectionService,
+		export.NewExportService,
+		imports.NewImportService,
+		resurface.NewResurfaceService,
+		waitlist.NewWaitlistService,
+		mcptools.NewTools,
+
+		resurface.NewReminderWorker,
+		resurface.NewDigestTickWorker,
+		resurface.NewWeeklyDigestWorker,
+		fetcher.NewFetchWorker,
+		fetcher.NewSweepWorker,
+
+		provideHandlers,
+		provideAdminRoute,
+		provideRoutes,
+		provideWorkers,
+		providePeriodic,
+		provideBackground,
+	)
+}
+
+func provideHandlers(
+	cfg *config.Configuration, riverClient *river.Client[pgx.Tx], searchService ports.SearchService, itemService items.ItemService,
+	accountService account.AccountService, askService ask.AskService, exportService export.ExportService, collectionService collections.CollectionService,
+	billingService billing.BillingService, resurfaceService resurface.ResurfaceService, telegramService telegram.TelegramService,
+	waitlistService waitlist.WaitlistService, importService imports.ImportService,
+) []api.Handlers {
+	return []api.Handlers{
+		searchapi.Handlers(searchService), itemsapi.Handlers(itemService), accountapi.Handlers(accountService, cfg), askapi.Handlers(askService),
+		exportapi.Handlers(exportService), collectionsapi.Handlers(collectionService), billingapi.Handlers(billingService, riverClient),
+		resurfaceapi.Handlers(resurfaceService), telegramapi.Handlers(telegramService), waitlistapi.Handlers(waitlistService),
+		importsapi.Handlers(importService),
+	}
+}
+
+const adminRiverPrefix = "/admin/river"
+
+func provideAdminRoute(lc fx.Lifecycle, cfg *config.Configuration, riverClient *river.Client[pgx.Tx], zapLogger *zap.Logger) (app.Route, error) {
+	route := app.Route{Pattern: adminRiverPrefix + "/"}
+	if cfg.Admin.Password == "" {
+		route.Handler = admin.BasicAuth(nil, "")
+
+		return route, nil
+	}
+
+	logger := slog.New(zapslog.NewHandler(zapLogger.Core()))
+
+	ui, err := riverui.NewHandler(&riverui.HandlerOpts{Endpoints: riverui.NewEndpoints(riverClient, nil), Logger: logger, Prefix: adminRiverPrefix})
+	if err != nil {
+		return app.Route{}, err
+	}
+
+	lc.Append(fx.Hook{OnStart: func(ctx context.Context) error { return ui.Start(ctx) }})
+
+	route.Handler = admin.BasicAuth(ui, cfg.Admin.Password)
+
+	return route, nil
+}
+
+func provideRoutes(cfg *config.Configuration, gateway *mcpgw.Gateway, pool *pgxpool.Pool, logger *zap.Logger, importService imports.ImportService, adminRoute app.Route) []app.Route {
+	return []app.Route{
+		{Pattern: "GET /.well-known/assetlinks.json", Handler: account.AssetLinks(cfg)},
+		{Pattern: "/mcp", Handler: gateway.Handler()},
+		{Pattern: "GET /.well-known/oauth-protected-resource", Handler: gateway.MetadataHandler()},
+		{Pattern: "GET /.well-known/oauth-protected-resource/mcp", Handler: gateway.MetadataHandler()},
+		{Pattern: "GET /c/{slug}", Handler: public.NewHandler(pool, logger)},
+		{Pattern: "GET /platform-icons/{slug}", Handler: importService.IconHandler()},
+		adminRoute,
+	}
+}
+
+func provideWorkers(
+	params service.Params, alerts *tgnotify.Sender, registry *sources.Registry, store *media.Store,
+	aiService ports.AIService, quotaService quota.QuotaService, searchService ports.SearchService,
+	billingService billing.BillingService, telegramService telegram.TelegramService,
+	reminder *resurface.SendReminderWorker, digestTick *resurface.DigestTickWorker, weeklyDigest *resurface.WeeklyDigestWorker,
+	fetch *fetcher.FetchWorker, sweep *fetcher.MediaSweepWorker,
+) []app.WorkerReg {
+	return []app.WorkerReg{
+		ops.Register(params, alerts),
+		items.RegisterDeepen(params.Pool, registry),
+		pipeline.Register(params, aiService, quotaService, store, registry),
+		pipeline.RegisterReembed(params.Pool, aiService, params.Config.AI.Models.Embed),
+		billing.RegisterRequeue(billingService), billing.RegisterMonthlyReset(billingService),
+		resurface.RegisterReminder(reminder), resurface.RegisterDigestTick(digestTick), resurface.RegisterWeeklyDigest(weeklyDigest),
+		imports.Register(params, registry, store),
+		fetcher.RegisterFetch(fetch), fetcher.RegisterSweep(sweep),
+		telegram.RegisterReady(params, telegramService, searchService),
+	}
+}
+
+func providePeriodic() []*river.PeriodicJob {
+	return slices.Concat([]*river.PeriodicJob{ops.PeriodicJob(), resurface.DigestPeriodicJob()}, billing.PeriodicJobs(), imports.PeriodicJobs(), fetcher.PeriodicJobs())
+}
+
+func provideBackground(telegramService telegram.TelegramService) []app.Background {
+	return []app.Background{telegramService}
 }
 
 func stopTimeout(mode string) time.Duration {

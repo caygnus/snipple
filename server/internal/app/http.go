@@ -32,7 +32,6 @@ const (
 
 func HTTPModule() fx.Option {
 	return fx.Module("http",
-		fx.Provide(insertOnly),
 		fx.Provide(newMux),
 		fx.Provide(newHumaAPI),
 		fx.Invoke(registerRoutes),
@@ -42,21 +41,11 @@ func HTTPModule() fx.Option {
 
 func newMux() *http.ServeMux { return http.NewServeMux() }
 
-type humaParams struct {
-	fx.In
+func newHumaAPI(mux *http.ServeMux, an *analytics.Client, logger *zap.Logger, verifier *auth.Verifier, handlers []api.Handlers) (huma.API, error) { //nolint:ireturn // huma.API is the type the API is passed around as
+	a := api.NewAPI(mux, an, logger)
+	a.UseMiddleware(auth.HumaMiddleware(a, verifier))
 
-	Mux       *http.ServeMux
-	Analytics *analytics.Client
-	Logger    *zap.Logger
-	Verifier  *auth.Verifier
-	Handlers  []api.Handlers
-}
-
-func newHumaAPI(p humaParams) (huma.API, error) { //nolint:ireturn // huma.API is the type the API is passed around as
-	a := api.NewAPI(p.Mux, p.Analytics, p.Logger)
-	a.UseMiddleware(auth.HumaMiddleware(a, p.Verifier))
-
-	merged, err := api.Merge(p.Handlers)
+	merged, err := api.Merge(handlers)
 	if err != nil {
 		return nil, err
 	}
@@ -67,34 +56,16 @@ func newHumaAPI(p humaParams) (huma.API, error) { //nolint:ireturn // huma.API i
 	return a, nil
 }
 
-type routeParams struct {
-	fx.In
-
-	Mux    *http.ServeMux
-	API    huma.API
-	Routes []Route
-}
-
-func registerRoutes(p routeParams) {
-	for _, r := range p.Routes {
-		p.Mux.Handle(r.Pattern, r.Handler)
+func registerRoutes(mux *http.ServeMux, _ huma.API, routes []Route) {
+	for _, r := range routes {
+		mux.Handle(r.Pattern, r.Handler)
 	}
 
-	p.Mux.HandleFunc("/", func(w http.ResponseWriter, _ *http.Request) {
+	mux.HandleFunc("/", func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusNotFound)
 		_ = json.NewEncoder(w).Encode(ierr.Respond(ierr.New(ierr.CodeNotFound, "not found")))
 	})
-}
-
-type serveParams struct {
-	fx.In
-
-	Lifecycle fx.Lifecycle
-	Config    *config.Configuration
-	Mux       *http.ServeMux
-	Analytics *analytics.Client
-	Logger    *zap.Logger
 }
 
 func webOrigin(cfg *config.Configuration) string {
@@ -106,14 +77,14 @@ func webOrigin(cfg *config.Configuration) string {
 	return u.Scheme + "://" + u.Host
 }
 
-func serve(p serveParams) {
-	handler := middleware.RequestLog(p.Logger)(middleware.Recover(p.Analytics, p.Logger)(middleware.CORS(webOrigin(p.Config), p.Mux)))
+func serve(lc fx.Lifecycle, cfg *config.Configuration, mux *http.ServeMux, an *analytics.Client, logger *zap.Logger) {
+	handler := middleware.RequestLog(logger)(middleware.Recover(an, logger)(middleware.CORS(webOrigin(cfg), mux)))
 	server := &http.Server{
-		Addr: ":" + strconv.Itoa(p.Config.Server.Port), Handler: handler,
+		Addr: ":" + strconv.Itoa(cfg.Server.Port), Handler: handler,
 		ReadHeaderTimeout: readHeaderTimeout, ReadTimeout: readTimeout, WriteTimeout: writeTimeout, IdleTimeout: idleTimeout,
 	}
 
-	p.Lifecycle.Append(fx.Hook{
+	lc.Append(fx.Hook{
 		OnStart: func(ctx context.Context) error {
 			listener, err := (&net.ListenConfig{}).Listen(ctx, "tcp", server.Addr)
 			if err != nil {
@@ -122,7 +93,7 @@ func serve(p serveParams) {
 
 			go func() {
 				if err := server.Serve(listener); err != nil && !errors.Is(err, http.ErrServerClosed) {
-					p.Logger.Error("http_serve_failed", zap.Error(err))
+					logger.Error("http_serve_failed", zap.Error(err))
 				}
 			}()
 

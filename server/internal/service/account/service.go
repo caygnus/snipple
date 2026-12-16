@@ -11,7 +11,6 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/samber/lo"
-	"go.uber.org/fx"
 	"go.uber.org/zap"
 
 	"github.com/omkar273/snipple/server/internal/auth"
@@ -26,9 +25,15 @@ import (
 
 const adminTimeout = 10 * time.Second
 
-type Service struct {
+type AccountService interface {
+	Me(ctx context.Context, userID uuid.UUID) (*domain.Account, error)
+	UpdateMe(ctx context.Context, userID uuid.UUID, in domain.Settings) (*domain.Account, error)
+	Delete(ctx context.Context, userID uuid.UUID) error
+}
+
+type accountService struct {
 	repo     domain.Repository
-	billing  ports.BillingAccount
+	billing  ports.BillingService
 	store    *media.Store
 	verifier *auth.Verifier
 	cfg      *config.Configuration
@@ -36,29 +41,19 @@ type Service struct {
 	client   *http.Client
 }
 
-type Params struct {
-	fx.In
-	service.Params
-
-	Repository domain.Repository
-	Billing    ports.BillingAccount
-	MediaStore *media.Store
-	Verifier   *auth.Verifier
-}
-
-func New(p Params) *Service {
-	return &Service{
-		repo: p.Repository, billing: p.Billing, store: p.MediaStore, verifier: p.Verifier, cfg: p.Config, logger: p.Logger,
+func NewAccountService(p service.Params, repository domain.Repository, billing ports.BillingService, store *media.Store, verifier *auth.Verifier) AccountService {
+	return &accountService{
+		repo: repository, billing: billing, store: store, verifier: verifier, cfg: p.Config, logger: p.Logger,
 		client: &http.Client{Timeout: adminTimeout},
 	}
 }
 
-func (s *Service) Me(ctx context.Context, userID uuid.UUID) (domain.Account, error) {
+func (s *accountService) Me(ctx context.Context, userID uuid.UUID) (*domain.Account, error) {
 	now := time.Now().UTC()
 
 	a, err := s.repo.Get(ctx, userID, time.Date(now.Year(), now.Month(), 1, 0, 0, 0, 0, time.UTC))
 	if err != nil {
-		return domain.Account{}, err
+		return nil, err
 	}
 
 	a.Limits.Saves, a.Limits.AudioSeconds, a.Limits.Asks = s.cfg.PlanLimits(types.Plan(a.Plan))
@@ -66,21 +61,21 @@ func (s *Service) Me(ctx context.Context, userID uuid.UUID) (domain.Account, err
 	return a, nil
 }
 
-func (s *Service) UpdateMe(ctx context.Context, userID uuid.UUID, in domain.Settings) (domain.Account, error) {
+func (s *accountService) UpdateMe(ctx context.Context, userID uuid.UUID, in domain.Settings) (*domain.Account, error) {
 	if in.Timezone != nil {
 		if _, err := time.LoadLocation(*in.Timezone); err != nil || *in.Timezone == "" || *in.Timezone == "Local" {
-			return domain.Account{}, ierr.New(ierr.CodeBadTimezone, "timezone must be an IANA zone such as Asia/Kolkata")
+			return nil, ierr.New(ierr.CodeBadTimezone, "timezone must be an IANA zone such as Asia/Kolkata")
 		}
 	}
 
 	if err := s.repo.Update(ctx, userID, in); err != nil {
-		return domain.Account{}, err
+		return nil, err
 	}
 
 	return s.Me(ctx, userID)
 }
 
-func (s *Service) Delete(ctx context.Context, userID uuid.UUID) error {
+func (s *accountService) Delete(ctx context.Context, userID uuid.UUID) error {
 	owners, err := s.repo.MediaOwners(ctx, userID)
 	if err != nil {
 		return err
@@ -111,7 +106,7 @@ func (s *Service) Delete(ctx context.Context, userID uuid.UUID) error {
 	return nil
 }
 
-func (s *Service) deleteAuthUser(ctx context.Context, userID uuid.UUID) error {
+func (s *accountService) deleteAuthUser(ctx context.Context, userID uuid.UUID) error {
 	url := strings.TrimRight(s.cfg.Supabase.URL, "/") + "/auth/v1/admin/users/" + userID.String()
 
 	req, err := http.NewRequestWithContext(ctx, http.MethodDelete, url, http.NoBody)

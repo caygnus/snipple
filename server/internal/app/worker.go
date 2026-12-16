@@ -31,26 +31,16 @@ const (
 const gracefulStop = 110 * time.Second
 
 func WorkerModule() fx.Option {
-	return fx.Module("worker", fx.Provide(newWorkerClient), fx.Invoke(runWorker))
+	return fx.Module("worker", fx.Invoke(runWorker))
 }
 
-type workerParams struct {
-	fx.In
-
-	Pool      *pgxpool.Pool
-	Analytics *analytics.Client
-	Logger    *zap.Logger
-	Workers   []WorkerReg
-	Periodic  []*river.PeriodicJob
-}
-
-func newWorkerClient(p workerParams) (*river.Client[pgx.Tx], error) {
+func newWorkerClient(pool *pgxpool.Pool, an *analytics.Client, logger *zap.Logger, registrations []WorkerReg, periodic []*river.PeriodicJob) (*river.Client[pgx.Tx], error) {
 	workers := river.NewWorkers()
-	for _, register := range p.Workers {
+	for _, register := range registrations {
 		register(workers)
 	}
 
-	return river.NewClient(riverpgxv5.New(p.Pool), &river.Config{
+	return river.NewClient(riverpgxv5.New(pool), &river.Config{
 		Schema: "river",
 		Queues: map[string]river.QueueConfig{
 			jobs.QueueLive:     {MaxWorkers: liveWorkers},
@@ -59,34 +49,29 @@ func newWorkerClient(p workerParams) (*river.Client[pgx.Tx], error) {
 			jobs.QueuePeriodic: {MaxWorkers: periodicWorkers},
 		},
 		Workers:      workers,
-		PeriodicJobs: p.Periodic,
-		Plugins:      []rivertype.Plugin{jobLogging(p.Analytics, p.Logger)},
+		PeriodicJobs: periodic,
+		Plugins:      []rivertype.Plugin{jobLogging(an, logger)},
 	})
 }
 
-type runParams struct {
-	fx.In
+func runWorker(lc fx.Lifecycle, pool *pgxpool.Pool, an *analytics.Client, logger *zap.Logger, registrations []WorkerReg, periodic []*river.PeriodicJob, background []Background) error {
+	client, err := newWorkerClient(pool, an, logger, registrations, periodic)
+	if err != nil {
+		return err
+	}
 
-	Lifecycle  fx.Lifecycle
-	Client     *river.Client[pgx.Tx]
-	Logger     *zap.Logger
-	Workers    []WorkerReg
-	Background []Background
-}
-
-func runWorker(p runParams) {
 	var cancelRun context.CancelFunc
 
-	p.Lifecycle.Append(fx.Hook{
+	lc.Append(fx.Hook{
 		OnStart: func(ctx context.Context) error {
-			for _, b := range p.Background {
+			for _, b := range background {
 				if err := b.Start(ctx); err != nil {
 					return err
 				}
 			}
 
-			if len(p.Workers) == 0 {
-				p.Logger.Warn("no_workers_registered")
+			if len(registrations) == 0 {
+				logger.Warn("no_workers_registered")
 
 				return nil
 			}
@@ -94,7 +79,7 @@ func runWorker(p runParams) {
 			runCtx, cancel := context.WithCancel(context.WithoutCancel(ctx))
 			cancelRun = cancel
 
-			if err := p.Client.Start(runCtx); err != nil {
+			if err := client.Start(runCtx); err != nil {
 				cancel()
 
 				return err
@@ -103,26 +88,32 @@ func runWorker(p runParams) {
 			return nil
 		},
 		OnStop: func(ctx context.Context) error {
-			if len(p.Workers) == 0 {
+			if len(registrations) == 0 {
 				return nil
 			}
 
 			defer cancelRun()
 
-			stopCtx, cancel := context.WithTimeout(ctx, gracefulStop)
-			defer cancel()
-
-			if err := p.Client.Stop(stopCtx); err != nil {
-				_ = p.Client.StopAndCancel(ctx)
-			}
-
-			for _, b := range p.Background {
-				_ = b.Stop(ctx)
-			}
+			stopWorker(ctx, client, background)
 
 			return nil
 		},
 	})
+
+	return nil
+}
+
+func stopWorker(ctx context.Context, client *river.Client[pgx.Tx], background []Background) {
+	stopCtx, cancel := context.WithTimeout(ctx, gracefulStop)
+	defer cancel()
+
+	if err := client.Stop(stopCtx); err != nil {
+		_ = client.StopAndCancel(ctx)
+	}
+
+	for _, b := range background {
+		_ = b.Stop(ctx)
+	}
 }
 
 type jobOutcome string

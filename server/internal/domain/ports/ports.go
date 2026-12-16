@@ -14,7 +14,7 @@ import (
 
 type QuotaKind string
 
-type Quota interface {
+type QuotaService interface {
 	Reserve(ctx context.Context, userID uuid.UUID, kind QuotaKind, n int64) (ok bool, err error)
 	Record(ctx context.Context, userID uuid.UUID, kind QuotaKind, n int64) error
 }
@@ -42,10 +42,10 @@ type Transcript struct {
 
 type EmbedKind string
 
-type AI interface {
-	Complete(ctx context.Context, r CompleteRequest) (CompleteResponse, error)
+type AIService interface {
+	Complete(ctx context.Context, r CompleteRequest) (*CompleteResponse, error)
 	Embed(ctx context.Context, texts []string, kind EmbedKind) ([][]float32, error)
-	Transcribe(ctx context.Context, audioPath string, userID uuid.UUID) (Transcript, error)
+	Transcribe(ctx context.Context, audioPath string, userID uuid.UUID) (*Transcript, error)
 }
 
 var ErrAIDisabled = errors.New("ai disabled")
@@ -75,8 +75,8 @@ type SearchResult struct {
 	FellBackToKeyword bool
 }
 
-type Searcher interface {
-	Search(ctx context.Context, userID uuid.UUID, p SearchParams) (SearchResult, error)
+type SearchService interface {
+	Search(ctx context.Context, userID uuid.UUID, p SearchParams) (*SearchResult, error)
 
 	Related(ctx context.Context, userID uuid.UUID, itemID string, n int) ([]items.Card, error)
 }
@@ -96,15 +96,15 @@ type SaveResult struct {
 	Status, Title       string
 }
 
-type ItemSaver interface {
-	SaveURL(ctx context.Context, userID uuid.UUID, r SaveRequest) (SaveResult, error)
+type ItemService interface {
+	SaveURL(ctx context.Context, userID uuid.UUID, r SaveRequest) (*SaveResult, error)
 }
 
-type BillingAccount interface {
+type BillingService interface {
 	CancelSubscription(ctx context.Context, userID uuid.UUID) error
 	IsPaid(ctx context.Context, userID uuid.UUID) (bool, error)
 }
 
-type TelegramSender interface {
+type TelegramService interface {
 	SendToUser(ctx context.Context, userID uuid.UUID, text string) (sent bool, err error)
 }

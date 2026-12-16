@@ -19,7 +19,7 @@ import (
 
 type rig struct {
 	env  *testdb.Env
-	svc  *collections.Service
+	svc  collections.CollectionService
 	user uuid.UUID
 }
 
@@ -28,7 +28,7 @@ func newRig(t *testing.T) rig {
 
 	env := testdb.New(t)
 
-	return rig{env: env, svc: collections.New(repo.New(env.Pool), &portstest.FakeBilling{Paid: true}, &config.Configuration{}), user: env.NewUser(t).ID}
+	return rig{env: env, svc: collections.NewCollectionService(repo.New(env.Pool), &portstest.FakeBilling{Paid: true}, &config.Configuration{}), user: env.NewUser(t).ID}
 }
 
 func (r rig) folder(t *testing.T) domain.Collection {
@@ -37,7 +37,7 @@ func (r rig) folder(t *testing.T) domain.Collection {
 	c, err := r.svc.Create(t.Context(), r.user, "Dinner "+uuid.NewString())
 	require.NoError(t, err)
 
-	return c
+	return *c
 }
 
 func (r rig) find(t *testing.T, user uuid.UUID, id string) (domain.Collection, bool) {

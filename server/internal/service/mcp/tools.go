@@ -103,14 +103,14 @@ type GetSaveOut struct {
 }
 
 type tools struct {
-	searcher  ports.Searcher
+	searcher  ports.SearchService
 	pool      *pgxpool.Pool
 	cfg       *config.Configuration
 	analytics *analytics.Client
 	logger    *zap.Logger
 }
 
-func NewTools(p service.Params, searcher ports.Searcher) mcpgw.Tools { //nolint:ireturn // the gateway takes the interface
+func NewTools(p service.Params, searcher ports.SearchService) mcpgw.Tools {
 	return &tools{searcher: searcher, pool: p.Pool, cfg: p.Config, analytics: p.Analytics, logger: p.Logger}
 }
 
@@ -238,7 +238,7 @@ func (t *tools) get(ctx context.Context, userID uuid.UUID, in GetSaveIn) (GetSav
 	}
 
 	var (
-		save  domain.Save
+		save  *domain.Save
 		found bool
 	)
 
@@ -350,4 +350,23 @@ func dropURLKeys(v any) any {
 	}
 
 	return v
+}
+
+var errNotUserToken = errors.New("not a user token")
+
+func GatewayConfig(cfg *config.Configuration) mcpgw.Config {
+	return mcpgw.Config{
+		ResourceURL:          cfg.Server.PublicURL + "/mcp",
+		AuthorizationServers: []string{cfg.Supabase.URL + "/auth/v1"},
+		ResourceName:         "snipple",
+		ServerName:           "snipple",
+		ServerVersion:        "1.0.0",
+		Accept: func(c authjwt.Claims) error {
+			if _, err := uuid.Parse(c.Subject); err != nil || c.Role != "authenticated" {
+				return errNotUserToken
+			}
+
+			return nil
+		},
+	}
 }

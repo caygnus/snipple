@@ -329,8 +329,20 @@ linters:
         - pattern: ^os\.(Getenv|LookupEnv|Environ)$
           pkg: ^os$
           msg: read settings through internal/config (Viper), which names the variable on error
+        - pattern: ^fx\.In$
+          pkg: ^go\.uber\.org/
+          msg: take each dependency as a plain argument, so main.go and the compiler show the wiring (decision 69)
     ireturn:
-      allow: [anon, error, empty, stdlib, generic, 'go\.uber\.org/fx\.Option$']
+      allow:
+        [
+          anon,
+          error,
+          empty,
+          stdlib,
+          generic,
+          'go\.uber\.org/fx\.Option$',
+          'github\.com/omkar273/snipple/server/',
+        ]
     funlen:
       lines: 60
       statements: 40

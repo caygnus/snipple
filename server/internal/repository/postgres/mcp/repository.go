@@ -11,17 +11,17 @@ import (
 	"github.com/omkar273/snipple/server/internal/repository/postgres/mcp/dbgen"
 )
 
-func GetSave(ctx context.Context, tx pgx.Tx, userID uuid.UUID, id string) (domain.Save, bool, error) {
+func GetSave(ctx context.Context, tx pgx.Tx, userID uuid.UUID, id string) (*domain.Save, bool, error) {
 	r, err := dbgen.New(tx).GetSave(ctx, dbgen.GetSaveParams{ID: id, UserID: userID})
 	if errors.Is(err, pgx.ErrNoRows) {
-		return domain.Save{}, false, nil
+		return nil, false, nil
 	}
 
 	if err != nil {
-		return domain.Save{}, false, err
+		return nil, false, err
 	}
 
-	return domain.Save{
+	return &domain.Save{
 		ID: r.ID, URL: r.Url, Platform: r.Platform, Kind: r.Kind.String,
 		AuthorName: r.AuthorName.String, AuthorHandle: r.AuthorHandle.String, AuthorURL: r.AuthorUrl.String,
 		SavedAt: r.SavedAt.Time, Title: r.Title.String, Summary: r.Summary.String, Note: r.Note.String, Tags: r.Tags,

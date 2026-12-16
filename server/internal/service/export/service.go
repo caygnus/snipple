@@ -12,16 +12,20 @@ import (
 
 const PageSize = 500
 
-type Service struct {
+type ExportService interface {
+	Export(ctx context.Context, userID uuid.UUID, sink domain.Sink) error
+}
+
+type exportService struct {
 	repo   domain.Repository
 	logger *zap.Logger
 }
 
-func New(repo domain.Repository, logger *zap.Logger) *Service {
-	return &Service{repo: repo, logger: logger}
+func NewExportService(repo domain.Repository, logger *zap.Logger) ExportService {
+	return &exportService{repo: repo, logger: logger}
 }
 
-func (s *Service) Export(ctx context.Context, userID uuid.UUID, sink domain.Sink) error {
+func (s *exportService) Export(ctx context.Context, userID uuid.UUID, sink domain.Sink) error {
 	err := s.stream(ctx, userID, sink)
 	if err != nil {
 		s.logger.Error("export_failed", zap.String("user_id", userID.String()), zap.Error(err))
@@ -30,13 +34,13 @@ func (s *Service) Export(ctx context.Context, userID uuid.UUID, sink domain.Sink
 	return err
 }
 
-func (s *Service) stream(ctx context.Context, userID uuid.UUID, sink domain.Sink) error {
+func (s *exportService) stream(ctx context.Context, userID uuid.UUID, sink domain.Sink) error {
 	u, err := s.repo.User(ctx, userID)
 	if err != nil {
 		return err
 	}
 
-	if err := sink.Start(u); err != nil {
+	if err := sink.Start(*u); err != nil {
 		return err
 	}
 

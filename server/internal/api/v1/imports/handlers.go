@@ -12,13 +12,13 @@ import (
 	svc "github.com/omkar273/snipple/server/internal/service/imports"
 )
 
-func Handlers(s *svc.Service) api.Handlers {
+func Handlers(s svc.ImportService) api.Handlers {
 	return api.Handlers{
 		CreateImport: createImport(s), ListImports: listImports(s), GetImport: getImport(s), ListPlatforms: listPlatforms(s),
 	}
 }
 
-func createImport(s *svc.Service) func(context.Context, *dto.CreateImportInput) (*dto.CreateImportOutput, error) {
+func createImport(s svc.ImportService) func(context.Context, *dto.CreateImportInput) (*dto.CreateImportOutput, error) {
 	return func(ctx context.Context, in *dto.CreateImportInput) (*dto.CreateImportOutput, error) {
 		form := in.RawBody.Data()
 
@@ -29,11 +29,11 @@ func createImport(s *svc.Service) func(context.Context, *dto.CreateImportInput) 
 			return nil, err
 		}
 
-		return &dto.CreateImportOutput{Body: toImport(im)}, nil
+		return &dto.CreateImportOutput{Body: toImport(*im)}, nil
 	}
 }
 
-func listImports(s *svc.Service) func(context.Context, *dto.ListImportsInput) (*dto.ListImportsOutput, error) {
+func listImports(s svc.ImportService) func(context.Context, *dto.ListImportsInput) (*dto.ListImportsOutput, error) {
 	return func(ctx context.Context, _ *dto.ListImportsInput) (*dto.ListImportsOutput, error) {
 		rows, err := s.List(ctx, auth.UserID(ctx))
 		if err != nil {
@@ -44,18 +44,18 @@ func listImports(s *svc.Service) func(context.Context, *dto.ListImportsInput) (*
 	}
 }
 
-func getImport(s *svc.Service) func(context.Context, *dto.GetImportInput) (*dto.GetImportOutput, error) {
+func getImport(s svc.ImportService) func(context.Context, *dto.GetImportInput) (*dto.GetImportOutput, error) {
 	return func(ctx context.Context, in *dto.GetImportInput) (*dto.GetImportOutput, error) {
 		im, err := s.Get(ctx, auth.UserID(ctx), string(in.ID))
 		if err != nil {
 			return nil, err
 		}
 
-		return &dto.GetImportOutput{Body: toImport(im)}, nil
+		return &dto.GetImportOutput{Body: toImport(*im)}, nil
 	}
 }
 
-func listPlatforms(s *svc.Service) func(context.Context, *dto.ListPlatformsInput) (*dto.ListPlatformsOutput, error) {
+func listPlatforms(s svc.ImportService) func(context.Context, *dto.ListPlatformsInput) (*dto.ListPlatformsOutput, error) {
 	return func(context.Context, *dto.ListPlatformsInput) (*dto.ListPlatformsOutput, error) {
 		return &dto.ListPlatformsOutput{Body: lo.Map(s.Platforms(), func(p svc.Platform, _ int) dto.PlatformInfo {
 			return dto.PlatformInfo{Slug: p.Slug, Name: p.Name, IconURL: p.IconURL}

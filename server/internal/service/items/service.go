@@ -13,9 +13,9 @@ import (
 	"github.com/riverqueue/river"
 	"github.com/riverqueue/river/rivertype"
 	"github.com/samber/lo"
-	"go.uber.org/fx"
 	"go.uber.org/zap"
 
+	"github.com/omkar273/snipple/server/internal/analytics"
 	"github.com/omkar273/snipple/server/internal/db"
 	domain "github.com/omkar273/snipple/server/internal/domain/items"
 	"github.com/omkar273/snipple/server/internal/domain/jobs"
@@ -23,6 +23,7 @@ import (
 	ierr "github.com/omkar273/snipple/server/internal/errors"
 	repo "github.com/omkar273/snipple/server/internal/repository/postgres/items"
 	"github.com/omkar273/snipple/server/internal/service"
+	"github.com/omkar273/snipple/server/internal/types"
 	"github.com/omkar273/snipple/server/pkg/media"
 	"github.com/omkar273/snipple/server/pkg/sources"
 )
@@ -33,27 +34,35 @@ const (
 	relatedN    = 3
 )
 
-type Service struct {
+type ItemService interface {
+	ports.ItemService
+	Create(ctx context.Context, userID uuid.UUID, req CreateInput) (*domain.Card, *ports.SaveResult, error)
+	Upload(ctx context.Context, userID uuid.UUID, in UploadInput) (*domain.Card, *ports.SaveResult, error)
+	List(ctx context.Context, userID uuid.UUID, f domain.ListFilter, cursor string) (*Page, error)
+	Get(ctx context.Context, userID uuid.UUID, id string) (*domain.Detail, error)
+	UpdateNote(ctx context.Context, userID uuid.UUID, id, note string) (*domain.Card, error)
+	Delete(ctx context.Context, userID uuid.UUID, id string) error
+	Open(ctx context.Context, userID uuid.UUID, id string) (card *domain.Card, deepening bool, err error)
+	Transcribe(ctx context.Context, userID uuid.UUID, ids []string) (queued, skipped int, err error)
+	Bulk(ctx context.Context, userID uuid.UUID, in BulkInput) (*BulkResult, error)
+}
+
+type itemService struct {
 	pool        *pgxpool.Pool
 	riverClient *river.Client[pgx.Tx]
 	registry    *sources.Registry
 	store       *media.Store
-	searcher    ports.Searcher
+	search      ports.SearchService
+	analytics   *analytics.Client
 	logger      *zap.Logger
+	limiter     *limiter
 }
 
-type Params struct {
-	fx.In
-	service.Params
-
-	RiverClient    *river.Client[pgx.Tx]
-	SourceRegistry *sources.Registry
-	MediaStore     *media.Store
-	Searcher       ports.Searcher
-}
-
-func New(p Params) *Service {
-	return &Service{pool: p.Pool, riverClient: p.RiverClient, registry: p.SourceRegistry, store: p.MediaStore, searcher: p.Searcher, logger: p.Logger}
+func NewItemService(p service.Params, riverClient *river.Client[pgx.Tx], registry *sources.Registry, store *media.Store, search ports.SearchService) ItemService {
+	return &itemService{
+		pool: p.Pool, riverClient: riverClient, registry: registry, store: store, search: search, analytics: p.Analytics, logger: p.Logger,
+		limiter: newLimiter(p.Config.Server.RateLimitItemsPerMinute),
+	}
 }
 
 type Page struct {
@@ -61,11 +70,11 @@ type Page struct {
 	NextCursor string
 }
 
-func (s *Service) List(ctx context.Context, userID uuid.UUID, f domain.ListFilter, cursor string) (Page, error) {
+func (s *itemService) List(ctx context.Context, userID uuid.UUID, f domain.ListFilter, cursor string) (*Page, error) {
 	if cursor != "" {
 		after, err := decodeCursor(cursor)
 		if err != nil {
-			return Page{}, ierr.Wrap(err, ierr.CodeBadCursor, "cursor is not a next_cursor from this list")
+			return nil, ierr.Wrap(err, ierr.CodeBadCursor, "cursor is not a next_cursor from this list")
 		}
 
 		f.After = &after
@@ -90,8 +99,11 @@ func (s *Service) List(ctx context.Context, userID uuid.UUID, f domain.ListFilte
 
 		return err
 	})
+	if err != nil {
+		return nil, err
+	}
 
-	return page, err
+	return &page, nil
 }
 
 func encodeCursor(c domain.Cursor) string {
@@ -119,8 +131,8 @@ func decodeCursor(s string) (domain.Cursor, error) {
 	return domain.Cursor{SavedAt: savedAt, ID: id}, nil
 }
 
-func (s *Service) Get(ctx context.Context, userID uuid.UUID, id string) (domain.Detail, error) {
-	var d domain.Detail
+func (s *itemService) Get(ctx context.Context, userID uuid.UUID, id string) (*domain.Detail, error) {
+	var d *domain.Detail
 
 	err := db.WithUser(ctx, s.pool, userID, func(tx pgx.Tx) error {
 		card, err := oneCard(ctx, tx, id)
@@ -128,21 +140,24 @@ func (s *Service) Get(ctx context.Context, userID uuid.UUID, id string) (domain.
 			return err
 		}
 
-		d, err = repo.Detail(ctx, tx, card)
+		d, err = repo.Detail(ctx, tx, *card)
 
 		return err
 	})
 	if err != nil {
-		return domain.Detail{}, err
+		return nil, err
 	}
 
-	d.Related, err = s.searcher.Related(ctx, userID, id, relatedN)
+	d.Related, err = s.search.Related(ctx, userID, id, relatedN)
+	if err != nil {
+		return nil, err
+	}
 
-	return d, err
+	return d, nil
 }
 
-func (s *Service) UpdateNote(ctx context.Context, userID uuid.UUID, id, note string) (domain.Card, error) {
-	var card domain.Card
+func (s *itemService) UpdateNote(ctx context.Context, userID uuid.UUID, id, note string) (*domain.Card, error) {
+	var card *domain.Card
 
 	err := db.WithUser(ctx, s.pool, userID, func(tx pgx.Tx) error {
 		hasEmbedding, err := repo.UpdateNote(ctx, tx, id, note)
@@ -164,7 +179,7 @@ func (s *Service) UpdateNote(ctx context.Context, userID uuid.UUID, id, note str
 	return card, err
 }
 
-func (s *Service) Delete(ctx context.Context, userID uuid.UUID, id string) error {
+func (s *itemService) Delete(ctx context.Context, userID uuid.UUID, id string) error {
 	err := db.WithUser(ctx, s.pool, userID, func(tx pgx.Tx) error {
 		archived, err := repo.ArchiveItem(ctx, tx, id)
 		if err == nil && !archived {
@@ -184,14 +199,14 @@ func (s *Service) Delete(ctx context.Context, userID uuid.UUID, id string) error
 	return nil
 }
 
-func (s *Service) Open(ctx context.Context, userID uuid.UUID, id string) (card domain.Card, deepening bool, err error) {
+func (s *itemService) Open(ctx context.Context, userID uuid.UUID, id string) (card *domain.Card, deepening bool, err error) {
 	err = db.WithUser(ctx, s.pool, userID, func(tx pgx.Tx) error {
 		target, err := repo.OpenItem(ctx, tx, id)
 		if err != nil {
 			return notFound(err)
 		}
 
-		if deepening = deepenable(s.registry, target); deepening {
+		if deepening = deepenable(s.registry, *target); deepening {
 			if _, err := s.riverClient.InsertTx(ctx, tx, jobs.DeepenItem{UserID: userID, ItemID: id}, nil); err != nil {
 				return err
 			}
@@ -205,7 +220,7 @@ func (s *Service) Open(ctx context.Context, userID uuid.UUID, id string) (card d
 	return card, deepening, err
 }
 
-func (s *Service) Transcribe(ctx context.Context, userID uuid.UUID, ids []string) (queued, skipped int, err error) {
+func (s *itemService) Transcribe(ctx context.Context, userID uuid.UUID, ids []string) (queued, skipped int, err error) {
 	ids = lo.Uniq(ids)
 
 	err = db.WithUser(ctx, s.pool, userID, func(tx pgx.Tx) error {
@@ -230,18 +245,18 @@ func (s *Service) Transcribe(ctx context.Context, userID uuid.UUID, ids []string
 	return queued, len(ids) - queued, err
 }
 
-func oneCard(ctx context.Context, tx pgx.Tx, id string) (domain.Card, error) {
+func oneCard(ctx context.Context, tx pgx.Tx, id string) (*domain.Card, error) {
 	cards, err := repo.Cards(ctx, tx, []string{id})
 	if err != nil {
-		return domain.Card{}, err
+		return nil, err
 	}
 
 	card, ok := lo.First(cards)
 	if !ok {
-		return domain.Card{}, errNotFound()
+		return nil, errNotFound()
 	}
 
-	return card, nil
+	return &card, nil
 }
 
 func errNotFound() error { return ierr.New(ierr.CodeNotFound, "item not found") }
@@ -303,4 +318,90 @@ func (w *deepenWorker) Work(ctx context.Context, job *river.Job[jobs.DeepenItem]
 
 		return err
 	})
+}
+
+const day = 24 * time.Hour
+
+type BulkInput struct {
+	Action       domain.BulkAction
+	IDs          []string
+	Days         int
+	CollectionID string
+}
+
+type BulkResult struct {
+	Done        int
+	ReminderIDs []string
+}
+
+func (s *itemService) Bulk(ctx context.Context, userID uuid.UUID, in BulkInput) (*BulkResult, error) {
+	if (in.Action == domain.BulkRemind && in.Days < 1) || (in.Action == domain.BulkMove && in.CollectionID == "") {
+		return nil, ierr.New(ierr.CodeUnprocessable, "remind needs days and move needs collection_id")
+	}
+
+	res := BulkResult{ReminderIDs: []string{}}
+
+	err := db.WithUser(ctx, s.pool, userID, func(tx pgx.Tx) error { return s.applyBulk(ctx, tx, userID, in, &res) })
+	if err != nil {
+		return nil, err
+	}
+
+	return &res, nil
+}
+
+func (s *itemService) applyBulk(ctx context.Context, tx pgx.Tx, userID uuid.UUID, in BulkInput, res *BulkResult) error {
+	ids := lo.Uniq(in.IDs)
+
+	var err error
+
+	switch in.Action {
+	case domain.BulkArchive:
+		res.Done, err = repo.SetRecordStatus(ctx, tx, userID, ids, domain.RecordActive, domain.RecordArchived)
+	case domain.BulkRestore:
+		res.Done, err = repo.SetRecordStatus(ctx, tx, userID, ids, domain.RecordArchived, domain.RecordActive)
+	case domain.BulkRemind:
+		res.ReminderIDs, err = s.remind(ctx, tx, userID, ids, time.Now().Add(time.Duration(in.Days)*day))
+		res.Done = len(res.ReminderIDs)
+	case domain.BulkMove:
+		res.Done, err = moveToFolder(ctx, tx, userID, in.CollectionID, ids)
+	default:
+		err = ierr.New(ierr.CodeUnprocessable, "unknown action")
+	}
+
+	return err
+}
+
+func (s *itemService) remind(ctx context.Context, tx pgx.Tx, userID uuid.UUID, ids []string, due time.Time) ([]string, error) {
+	fresh := lo.Map(ids, func(_ string, _ int) string { return types.GenerateUIDWithPrefix(types.PrefixReminder) })
+
+	byItem, err := repo.InsertReminders(ctx, tx, userID, ids, fresh, due)
+	if err != nil {
+		return nil, err
+	}
+
+	reminderIDs := lo.FilterMap(ids, func(id string, _ int) (string, bool) {
+		rid, ok := byItem[id]
+
+		return rid, ok
+	})
+	if len(reminderIDs) == 0 {
+		return []string{}, nil
+	}
+
+	_, err = s.riverClient.InsertManyTx(ctx, tx, lo.Map(reminderIDs, func(rid string, _ int) river.InsertManyParams {
+		return river.InsertManyParams{
+			Args:       jobs.SendReminder{UserID: userID, ReminderID: rid},
+			InsertOpts: &river.InsertOpts{ScheduledAt: due},
+		}
+	}))
+
+	return reminderIDs, err
+}
+
+func moveToFolder(ctx context.Context, tx pgx.Tx, userID uuid.UUID, folderID string, ids []string) (int, error) {
+	if err := requireOwned(ctx, tx, userID, []string{folderID}); err != nil {
+		return 0, err
+	}
+
+	return repo.MoveToFolder(ctx, tx, userID, folderID, ids)
 }

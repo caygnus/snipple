@@ -24,17 +24,17 @@ func text(s *string) pgtype.Text {
 	return pgtype.Text{String: *s, Valid: true}
 }
 
-func LoadItem(ctx context.Context, tx pgx.Tx, userID uuid.UUID, itemID string) (domain.Item, error) {
+func LoadItem(ctx context.Context, tx pgx.Tx, userID uuid.UUID, itemID string) (*domain.Item, error) {
 	r, err := dbgen.New(tx).LoadItem(ctx, dbgen.LoadItemParams{ID: itemID, UserID: userID})
 	if errors.Is(err, pgx.ErrNoRows) {
-		return domain.Item{}, ErrItemNotFound
+		return nil, ErrItemNotFound
 	}
 
 	if err != nil {
-		return domain.Item{}, err
+		return nil, err
 	}
 
-	return domain.Item{
+	return &domain.Item{
 		ID: r.ID, UserID: r.UserID, Platform: r.Platform, Source: r.Source, Status: r.Status, Depth: r.Depth,
 		Title: r.Title.String, Language: r.Language.String, Caption: r.Caption.String, SourceSummary: r.SourceSummary.String,
 		PageText: r.PageText.String, AuthorName: r.AuthorName.String, AuthorHandle: r.AuthorHandle.String,
@@ -70,7 +70,7 @@ func SaveTranscript(ctx context.Context, tx pgx.Tx, userID uuid.UUID, itemID str
 	})
 }
 
-func SaveUnderstood(ctx context.Context, tx pgx.Tx, userID uuid.UUID, itemID string, u domain.Understood) (domain.Saved, error) {
+func SaveUnderstood(ctx context.Context, tx pgx.Tx, userID uuid.UUID, itemID string, u domain.Understood) (*domain.Saved, error) {
 	r, err := dbgen.New(tx).SaveUnderstood(ctx, dbgen.SaveUnderstoodParams{
 		ID: itemID, UserID: userID, Title: u.Title, Summary: pgtype.Text{String: u.Summary, Valid: true},
 		SummaryOriginal: text(u.SummaryOriginal), KeyPoints: u.KeyPoints, Tags: u.Tags, Language: u.Language,
@@ -78,10 +78,10 @@ func SaveUnderstood(ctx context.Context, tx pgx.Tx, userID uuid.UUID, itemID str
 		UnderstoodDepth: pgtype.Text{String: u.Depth, Valid: true},
 	})
 	if err != nil {
-		return domain.Saved{}, err
+		return nil, err
 	}
 
-	return domain.Saved{
+	return &domain.Saved{
 		Title: r.Title.String, Summary: r.Summary.String, SummaryOriginal: r.SummaryOriginal.String,
 		OCRText: r.OcrText.String, Tags: r.Tags,
 	}, nil
