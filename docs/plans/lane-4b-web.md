@@ -8,7 +8,7 @@
 
 **Tech Stack:** `svelte` 5.60.2, `@sveltejs/kit` 3.5.2, `@sveltejs/adapter-static` 4.0.1, `@sveltejs/vite-plugin-svelte` 7.3.3, `vite` 8.4.2, `tailwindcss` + `@tailwindcss/vite` 4.3.5, `bits-ui` 2.24.1 + `class-variance-authority` (kip's pin), `@lucide/svelte` 1.91.0, `@tanstack/svelte-query` 6.4.10, `@snipple/api-client` (`openapi-typescript` 7.13.0 + `openapi-fetch` 0.17.0, generated from `api/openapi.yaml`), `@supabase/supabase-js` 2.120.0, `posthog-js` 1.458.9 (decision 35), `svelte-check` 4.8.0, `vitest` 5.1.2, TypeScript 6.0.3; bun workspaces + Turborepo, oxlint/oxfmt.
 
-**Spec:** `docs/architecture.md` ("Web app", "Product analytics, errors and flags (PostHog)", "Import", "Account deletion", "Auth", "MCP endpoint" in "API server", "Tools and packages > Web app", decisions 3, 12, 13, 21, 39, 51); `docs/roadmap.md` Phase B row "4b Web app"; `api/openapi.yaml` (schemas, operations) and `packages/api-client` (`createApiClient`); `docs/plans/README.md` D2, P6. Reference code: `/Users/omkar/src-code/kip/apps/web`, `/Users/omkar/src-code/kip/packages/ui`.
+**Spec:** `docs/architecture.md` ("Web app", "Product analytics and errors (PostHog)", "Import", "Account deletion", "Auth", "MCP endpoint" in "API server", "Tools and packages > Web app", decisions 3, 12, 13, 21, 39, 51); `docs/roadmap.md` Phase B row "4b Web app"; `api/openapi.yaml` (schemas, operations) and `packages/api-client` (`createApiClient`); `docs/plans/README.md` D2, P6. Reference code: `/Users/omkar/src-code/kip/apps/web`, `/Users/omkar/src-code/kip/packages/ui`.
 
 ## Global Constraints
 

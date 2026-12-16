@@ -62,5 +62,5 @@ A live instance must tell the operator when it is down or overspending, let them
 
 - Lane overview: [docs/plans/phase-c-integrate-ship.md](../../plans/phase-c-integrate-ship.md)
 - Plan: [plan.md](plan.md)
-- `docs/architecture.md`: Product analytics, errors and flags (PostHog); Tools and packages (Infrastructure and operations); Decision log 35, 39
+- `docs/architecture.md`: Product analytics and errors (PostHog); Tools and packages (Infrastructure and operations); Decision log 35, 39
 - `docs/plans/README.md`: Decisions taken D33

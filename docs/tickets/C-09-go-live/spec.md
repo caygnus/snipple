@@ -62,6 +62,6 @@ The last check before Snipple is announced: test data is gone, temporary setting
 
 - Lane overview: [docs/plans/phase-c-integrate-ship.md](../../plans/phase-c-integrate-ship.md)
 - Plan: [plan.md](plan.md)
-- `docs/architecture.md`: Deployment; AI failure handling; Product analytics, errors and flags (PostHog); Billing and quotas (hosted only)
+- `docs/architecture.md`: Deployment; AI failure handling; Product analytics and errors (PostHog); Billing and quotas (hosted only)
 - `docs/plans/README.md`: Decisions taken D1, D6, D7, D34
 - `docs/roadmap.md`: Risks accepted with the 2-day target

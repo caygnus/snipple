@@ -84,4 +84,4 @@ Each lane built its side against fakes. This ticket proves the pieces work toget
 - Lane overview: [docs/plans/phase-c-integrate-ship.md](../../plans/phase-c-integrate-ship.md)
 - Plan: [plan.md](plan.md)
 - `docs/plans/README.md`: Order of work ("Cross-lane end-to-end paths"); Decisions taken D34
-- `docs/architecture.md`: Search; Resurfacing; Push notifications; Account deletion; Billing and quotas (hosted only); Telegram bot (inside the worker); Product analytics, errors and flags (PostHog)
+- `docs/architecture.md`: Search; Resurfacing; Push notifications; Account deletion; Billing and quotas (hosted only); Telegram bot (inside the worker); Product analytics and errors (PostHog)

@@ -70,6 +70,6 @@ Every store (Play, Chrome, Firefox) needs a public privacy policy URL before it 
 
 - Lane overview: [docs/plans/phase-c-integrate-ship.md](../../plans/phase-c-integrate-ship.md)
 - Plan: [plan.md](plan.md)
-- `docs/architecture.md`: Product analytics, errors and flags (PostHog); Account deletion; AI price table (model providers); Decision log 35
+- `docs/architecture.md`: Product analytics and errors (PostHog); Account deletion; AI price table (model providers); Decision log 35
 - `docs/plans/README.md`: Decisions taken D33
 - `docs/brand/voice.md`, `docs/brand/strategy.md`
