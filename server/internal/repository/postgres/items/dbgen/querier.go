@@ -9,25 +9,17 @@ import (
 )
 
 type Querier interface {
-	ArchiveItem(ctx context.Context, id string) (int64, error)
 	// reads-archived: the list already decided which rows to return
 	CardsByIDs(ctx context.Context, ids []string) ([]CardsByIDsRow, error)
 	FillItem(ctx context.Context, arg FillItemParams) (FillItemRow, error)
 	HasEmbedding(ctx context.Context, itemID string) (bool, error)
-	InsertFolders(ctx context.Context, arg InsertFoldersParams) error
 	InsertItem(ctx context.Context, arg InsertItemParams) (InsertItemRow, error)
-	InsertReminders(ctx context.Context, arg InsertRemindersParams) ([]InsertRemindersRow, error)
 	ItemDetail(ctx context.Context, id string) (ItemDetailRow, error)
 	ItemFolders(ctx context.Context, itemID string) ([]ItemFoldersRow, error)
-	LinkFolders(ctx context.Context, arg LinkFoldersParams) error
 	LockDeepenTargets(ctx context.Context, ids []string) ([]LockDeepenTargetsRow, error)
 	// reads-archived: saving an archived URL again reactivates the row
 	LockItemByCanonicalURL(ctx context.Context, canonicalUrl string) (LockItemByCanonicalURLRow, error)
-	MarkDeepenQueued(ctx context.Context, id string) error
-	MoveToFolder(ctx context.Context, arg MoveToFolderParams) (int64, error)
-	OpenItem(ctx context.Context, id string) (OpenItemRow, error)
-	SetRecordStatus(ctx context.Context, arg SetRecordStatusParams) (int64, error)
-	UpdateNote(ctx context.Context, arg UpdateNoteParams) (UpdateNoteRow, error)
+	UpdateItems(ctx context.Context, arg UpdateItemsParams) ([]UpdateItemsRow, error)
 }
 
 var _ Querier = (*Queries)(nil)

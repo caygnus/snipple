@@ -2,6 +2,15 @@
 insert into app.reminders (id, user_id, item_id, due_at) values (@id, app.current_user_id(), @item_id, @due_at)
 returning id, item_id, due_at, sent_at;
 
+-- name: InsertReminders :many
+insert into app.reminders (id, user_id, item_id, due_at)
+select r.id, app.current_user_id(), i.id, @due_at::timestamptz
+from unnest(@reminder_ids::text[]) with ordinality as r(id, n)
+join unnest(@item_ids::text[]) with ordinality as t(item_id, n) on t.n = r.n
+join app.items i on i.id = t.item_id
+where i.record_status = 'active'
+returning id, item_id;
+
 -- name: UpdateReminder :one
 update app.reminders set
   sent_at = coalesce(sqlc.narg(sent_at), sent_at),

@@ -30,18 +30,6 @@ update app.items set
   updated_at = now()
 where id = @id;
 
--- name: SetFetchOutcome :exec
-update app.items set
-  status = @status,
-  error = nullif(@error::text, ''),
-  source_gone_at = case when @gone::boolean then coalesce(source_gone_at, now()) else source_gone_at end,
-  updated_at = now()
-where id = @id;
-
--- name: SetResolvedURL :exec
-update app.items set canonical_url = @canonical_url, external_id = @external_id, updated_at = now()
-where id = @id;
-
 -- name: MoveFolderLinks :exec
 insert into app.collection_items (collection_id, item_id, user_id, added_at, added_by)
 select ci.collection_id, @into_id, ci.user_id, ci.added_at, ci.added_by
@@ -53,7 +41,3 @@ on conflict (collection_id, item_id) do nothing;
 update app.items i set note = a.note, updated_at = now()
 from app.items a
 where a.id = @from_id and a.record_status = 'active' and i.id = @into_id and nullif(i.note, '') is null;
-
--- name: RequeueItems :execrows
-update app.items set status = 'queued', error = null, fetch_attempts = 0, updated_at = now()
-where id = any(@ids::text[]) and status = any(@statuses::text[]) and record_status = 'active';

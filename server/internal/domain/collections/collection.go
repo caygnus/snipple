@@ -34,15 +34,26 @@ type ListFilter struct {
 	Origins []string
 }
 
+type Changes struct {
+	Name         *string
+	PublicSlug   *string
+	RecordStatus *types.RecordStatus
+}
+
+type AddedBy string
+
+const (
+	AddedByUser   AddedBy = "user"
+	AddedByAuto   AddedBy = "auto"
+	AddedByImport AddedBy = "import"
+)
+
 type Repository interface {
-	List(ctx context.Context, f ListFilter) (*types.Page[Collection], error)
-	Count(ctx context.Context, f ListFilter) (int, error)
-	Create(ctx context.Context, id, name string) (*Collection, error)
-	Rename(ctx context.Context, id, name string) (*Collection, error)
-	Archive(ctx context.Context, id string) error
-	AddItems(ctx context.Context, id string, itemIDs []string) error
+	types.Repository[Collection, ListFilter, Changes]
+	CreateMissing(ctx context.Context, names []string, origin AddedBy) error
+
+	AddItems(ctx context.Context, id string, itemIDs []string) (added int, err error)
+	AddItemByName(ctx context.Context, itemID string, names []string, addedBy AddedBy) (added int, err error)
 	RemoveItem(ctx context.Context, id, itemID string) error
-	Publish(ctx context.Context, id, slug string) (*Collection, error)
-	Unpublish(ctx context.Context, id string) (*Collection, error)
 	OutcomeRows(ctx context.Context, id string) ([]OutcomeRow, error)
 }

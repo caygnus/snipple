@@ -72,16 +72,6 @@ where i.id = @id
 returning i.id, i.url, i.platform, i.kind, i.author_name, i.author_handle, i.author_url, i.author_ext_id, i.author_avatar_url,
   i.saved_at, i.opened_at, i.title, i.summary, i.tags, i.thumbnail_url, i.sensitive, i.status, i.depth, i.note, i.source_gone_at;
 
--- name: InsertFolders :exec
-insert into app.collections (id, user_id, name)
-select unnest(@ids::text[]), app.current_user_id(), unnest(@names::text[])
-on conflict (user_id, lower(name)) where record_status = 'active' do nothing;
-
--- name: LinkFolders :exec
-insert into app.collection_items (collection_id, item_id, user_id)
-select unnest(@folder_ids::text[]), @item_id, app.current_user_id()
-on conflict (collection_id, item_id) do update set record_status = 'active';
-
 -- name: ItemDetail :one
 select canonical_url, source, external_id, published_at, extra, summary_original, key_points, language,
        content_type, structured, caption, page_text, transcript, ocr_text, error, created_at, subtype,
@@ -96,24 +86,8 @@ join app.collections c on c.id = ci.collection_id
 where ci.item_id = @item_id and ci.record_status = 'active' and c.record_status = 'active'
 order by lower(c.name);
 
--- name: UpdateNote :one
-update app.items set note = @note, updated_at = now()
-where id = @id and record_status = 'active'
-returning id, url, platform, kind, author_name, author_handle, author_url, author_ext_id, author_avatar_url,
-  saved_at, opened_at, title, summary, tags, thumbnail_url, sensitive, status, depth, note, source_gone_at;
-
 -- name: HasEmbedding :one
 select exists (select 1 from app.item_embeddings where item_id = @item_id)::boolean;
-
--- name: ArchiveItem :execrows
-update app.items set record_status = 'archived', updated_at = now()
-where id = @id and record_status = 'active';
-
--- name: OpenItem :one
-update app.items set opened_at = coalesce(opened_at, now())
-where id = @id and record_status = 'active'
-returning id, url, platform, kind, author_name, author_handle, author_url, author_ext_id, author_avatar_url,
-  saved_at, opened_at, title, summary, tags, thumbnail_url, sensitive, status, depth, note, source_gone_at;
 
 -- name: LockDeepenTargets :many
 select id, platform, depth, status
@@ -122,26 +96,22 @@ where id = any(@ids::text[]) and record_status = 'active'
 order by id
 for update;
 
--- name: MarkDeepenQueued :exec
-update app.items set status = 'queued', error = null, updated_at = now()
-where id = @id and record_status = 'active';
-
--- name: SetRecordStatus :execrows
-update app.items set record_status = @to_status::text, updated_at = now()
-where id = any(@ids::text[]) and record_status = @from_status::text;
-
--- name: InsertReminders :many
-insert into app.reminders (id, user_id, item_id, due_at)
-select r.id, app.current_user_id(), i.id, @due_at::timestamptz
-from unnest(@reminder_ids::text[]) with ordinality as r(id, n)
-join unnest(@item_ids::text[]) with ordinality as t(item_id, n) on t.n = r.n
-join app.items i on i.id = t.item_id
-where i.record_status = 'active'
-returning id, item_id;
-
--- name: MoveToFolder :execrows
-insert into app.collection_items (collection_id, item_id, user_id, added_by)
-select @collection_id::text, i.id, i.user_id, 'user'
-from app.items i
-where i.id = any(@ids::text[]) and i.record_status = 'active'
-on conflict (collection_id, item_id) do update set record_status = 'active';
+-- name: UpdateItems :many
+update app.items set
+  record_status = coalesce(sqlc.narg(record_status), record_status),
+  status = coalesce(sqlc.narg(status), status),
+  error = case when sqlc.narg(error)::text is null then error else nullif(sqlc.narg(error)::text, '') end,
+  depth = coalesce(sqlc.narg(depth), depth),
+  note = case when sqlc.narg(note)::text is null then note else nullif(sqlc.narg(note)::text, '') end,
+  canonical_url = coalesce(sqlc.narg(canonical_url), canonical_url),
+  external_id = coalesce(sqlc.narg(external_id), external_id),
+  opened_at = coalesce(opened_at, sqlc.narg(opened_at)),
+  processed_at = coalesce(processed_at, sqlc.narg(processed_at)),
+  source_gone_at = coalesce(source_gone_at, sqlc.narg(source_gone_at)),
+  saves_charged_at = coalesce(saves_charged_at, sqlc.narg(saves_charged_at)),
+  audio_charged_at = coalesce(audio_charged_at, sqlc.narg(audio_charged_at)),
+  updated_at = now()
+where id = any(@ids::text[]) and record_status = any(@record_statuses::text[])
+  and (cardinality(@statuses::text[]) = 0 or status = any(@statuses::text[]))
+returning id, url, platform, kind, author_name, author_handle, author_url, author_ext_id, author_avatar_url,
+  saved_at, opened_at, title, summary, tags, thumbnail_url, sensitive, status, depth, note, source_gone_at;

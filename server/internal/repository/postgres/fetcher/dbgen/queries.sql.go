@@ -118,24 +118,6 @@ func (q *Queries) MoveNote(ctx context.Context, arg MoveNoteParams) error {
 	return err
 }
 
-const requeueItems = `-- name: RequeueItems :execrows
-update app.items set status = 'queued', error = null, fetch_attempts = 0, updated_at = now()
-where id = any($1::text[]) and status = any($2::text[]) and record_status = 'active'
-`
-
-type RequeueItemsParams struct {
-	Ids      []string `json:"ids"`
-	Statuses []string `json:"statuses"`
-}
-
-func (q *Queries) RequeueItems(ctx context.Context, arg RequeueItemsParams) (int64, error) {
-	result, err := q.db.Exec(ctx, requeueItems, arg.Ids, arg.Statuses)
-	if err != nil {
-		return 0, err
-	}
-	return result.RowsAffected(), nil
-}
-
 const saveFetchPacing = `-- name: SaveFetchPacing :exec
 update app.fetch_pacing set next_allowed_at = $2, paused_until = $3, backoff_seconds = $4 where platform = $1
 `
@@ -189,48 +171,6 @@ func (q *Queries) SaveFetched(ctx context.Context, arg SaveFetchedParams) error 
 		arg.Language,
 		arg.ID,
 	)
-	return err
-}
-
-const setFetchOutcome = `-- name: SetFetchOutcome :exec
-update app.items set
-  status = $1,
-  error = nullif($2::text, ''),
-  source_gone_at = case when $3::boolean then coalesce(source_gone_at, now()) else source_gone_at end,
-  updated_at = now()
-where id = $4
-`
-
-type SetFetchOutcomeParams struct {
-	Status string `json:"status"`
-	Error  string `json:"error"`
-	Gone   bool   `json:"gone"`
-	ID     string `json:"id"`
-}
-
-func (q *Queries) SetFetchOutcome(ctx context.Context, arg SetFetchOutcomeParams) error {
-	_, err := q.db.Exec(ctx, setFetchOutcome,
-		arg.Status,
-		arg.Error,
-		arg.Gone,
-		arg.ID,
-	)
-	return err
-}
-
-const setResolvedURL = `-- name: SetResolvedURL :exec
-update app.items set canonical_url = $1, external_id = $2, updated_at = now()
-where id = $3
-`
-
-type SetResolvedURLParams struct {
-	CanonicalUrl string      `json:"canonical_url"`
-	ExternalID   pgtype.Text `json:"external_id"`
-	ID           string      `json:"id"`
-}
-
-func (q *Queries) SetResolvedURL(ctx context.Context, arg SetResolvedURLParams) error {
-	_, err := q.db.Exec(ctx, setResolvedURL, arg.CanonicalUrl, arg.ExternalID, arg.ID)
 	return err
 }
 

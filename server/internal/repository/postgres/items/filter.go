@@ -33,21 +33,3 @@ func Matching(f domain.ListFilter) (listquery.Conds, error) {
 func IDs(ctx context.Context, tx pgx.Tx, f domain.ListFilter) (*types.Page[string], error) {
 	return listquery.IDs(ctx, tx, table, f.BaseFilter, conds(f))
 }
-
-func List(ctx context.Context, tx pgx.Tx, f domain.ListFilter) (*types.Page[domain.Card], error) {
-	ids, err := IDs(ctx, tx, f)
-	if err != nil {
-		return nil, err
-	}
-
-	cards, err := Cards(ctx, tx, ids.Items)
-	if err != nil {
-		return nil, err
-	}
-
-	return types.PageWith(ids, cards), nil
-}
-
-func Count(ctx context.Context, tx pgx.Tx, f domain.ListFilter) (int, error) {
-	return listquery.Count(ctx, tx, table, f.BaseFilter, conds(f))
-}

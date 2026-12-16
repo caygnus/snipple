@@ -36,7 +36,10 @@ type ReminderChanges struct {
 	RecordStatus *types.RecordStatus
 }
 
-type ReminderRepository = types.Repository[Reminder, ReminderFilter, ReminderChanges]
+type ReminderRepository interface {
+	types.Repository[Reminder, ReminderFilter, ReminderChanges]
+	CreateMany(ctx context.Context, itemIDs []string, dueAt time.Time) (ids []string, err error)
+}
 
 type Device struct {
 	ID    uuid.UUID

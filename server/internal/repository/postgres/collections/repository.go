@@ -7,7 +7,6 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
-	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/samber/lo"
 
@@ -15,110 +14,108 @@ import (
 	domain "github.com/omkar273/snipple/server/internal/domain/collections"
 	ierr "github.com/omkar273/snipple/server/internal/errors"
 	"github.com/omkar273/snipple/server/internal/repository/postgres/collections/dbgen"
+	"github.com/omkar273/snipple/server/internal/repository/postgres/listquery"
 	"github.com/omkar273/snipple/server/internal/types"
 )
 
 const uniqueViolation = "23505"
 
-type Repository struct{ pool *pgxpool.Pool }
-
-func New(pool *pgxpool.Pool) *Repository { return &Repository{pool: pool} }
-
-func errNotFound() error { return ierr.New(ierr.CodeCollectionNotFound, "collection not found") }
-
-func (r *Repository) List(ctx context.Context, f domain.ListFilter) (*types.Page[domain.Collection], error) {
-	return db.WithTxReturning(ctx, r.pool, func(tx pgx.Tx) (*types.Page[domain.Collection], error) { return List(ctx, tx, f) })
+type Repository struct {
+	listquery.Reader[domain.Collection, domain.ListFilter]
 }
 
-func (r *Repository) Count(ctx context.Context, f domain.ListFilter) (int, error) {
-	return db.WithTxReturning(ctx, r.pool, func(tx pgx.Tx) (int, error) { return Count(ctx, tx, f) })
+func New(pool *pgxpool.Pool) *Repository {
+	return &Repository{listquery.Reader[domain.Collection, domain.ListFilter]{
+		Pool: pool, Table: table, Conds: conds, Load: load, ID: func(c domain.Collection) string { return c.ID },
+	}}
 }
 
-func (r *Repository) Create(ctx context.Context, id, name string) (*domain.Collection, error) {
-	var out *domain.Collection
-
-	err := r.exec(ctx, func(q *dbgen.Queries) error {
-		row, err := q.InsertCollection(ctx, dbgen.InsertCollectionParams{ID: id, Name: name})
-		out = collection(dbgen.CollectionsByIDsRow(row))
-
-		return nameTaken(err)
+func (r *Repository) Create(ctx context.Context, c domain.Collection) (*domain.Collection, error) {
+	row, err := db.WithTxReturning(ctx, r.Pool, func(tx pgx.Tx) (dbgen.InsertCollectionRow, error) {
+		return dbgen.New(tx).InsertCollection(ctx, dbgen.InsertCollectionParams{
+			ID: c.ID, Name: c.Name, Origin: lo.CoalesceOrEmpty(c.Origin, string(domain.AddedByUser)),
+		})
 	})
 	if err != nil {
-		return nil, err
+		return nil, nameTaken(err)
 	}
 
-	return out, nil
+	return collection(dbgen.CollectionsByIDsRow(row)), nil
 }
 
-func (r *Repository) Rename(ctx context.Context, id, name string) (*domain.Collection, error) {
-	return r.update(ctx, dbgen.UpdateCollectionParams{ID: id, Name: pgtype.Text{String: name, Valid: true}})
+func (r *Repository) CreateMissing(ctx context.Context, names []string, origin domain.AddedBy) error {
+	return db.WithTx(ctx, r.Pool, func(tx pgx.Tx) error {
+		return dbgen.New(tx).InsertMissingCollections(ctx, dbgen.InsertMissingCollectionsParams{
+			Ids:   lo.Times(len(names), func(int) string { return types.GenerateUIDWithPrefix(types.PrefixFolder) }),
+			Names: names, Origin: string(origin),
+		})
+	})
 }
 
-func (r *Repository) Publish(ctx context.Context, id, slug string) (*domain.Collection, error) {
-	return r.update(ctx, dbgen.UpdateCollectionParams{ID: id, Slug: pgtype.Text{String: slug, Valid: true}})
-}
-
-func (r *Repository) Unpublish(ctx context.Context, id string) (*domain.Collection, error) {
-	return r.update(ctx, dbgen.UpdateCollectionParams{ID: id, Unpublish: true})
-}
-
-func (r *Repository) update(ctx context.Context, p dbgen.UpdateCollectionParams) (*domain.Collection, error) {
-	var out *domain.Collection
-
-	err := r.exec(ctx, func(q *dbgen.Queries) error {
-		row, err := q.UpdateCollection(ctx, p)
-		if errors.Is(err, pgx.ErrNoRows) {
-			return errNotFound()
-		}
-
-		out = collection(dbgen.CollectionsByIDsRow(row))
-
-		return nameTaken(err)
+func (r *Repository) Update(ctx context.Context, id string, c domain.Changes) (*domain.Collection, error) {
+	row, err := db.WithTxReturning(ctx, r.Pool, func(tx pgx.Tx) (dbgen.UpdateCollectionRow, error) {
+		return dbgen.New(tx).UpdateCollection(ctx, dbgen.UpdateCollectionParams{
+			ID: id, Name: listquery.Text(c.Name), PublicSlug: listquery.Text(c.PublicSlug), RecordStatus: listquery.Text(c.RecordStatus),
+		})
 	})
 	if err != nil {
-		return nil, err
+		return nil, nameTaken(r.Table.Missing(err))
 	}
 
-	return out, nil
+	return collection(dbgen.CollectionsByIDsRow(row)), nil
 }
 
-func (r *Repository) Archive(ctx context.Context, id string) error {
-	return r.exec(ctx, func(q *dbgen.Queries) error {
-		n, err := q.ArchiveCollection(ctx, id)
-		if err != nil {
-			return err
-		}
+func (r *Repository) Delete(ctx context.Context, id string) error {
+	_, err := r.Update(ctx, id, domain.Changes{RecordStatus: new(types.RecordArchived)})
 
-		return foundOne(n)
-	})
+	return err
 }
 
-func (r *Repository) AddItems(ctx context.Context, id string, itemIDs []string) error {
-	return db.WithTx(ctx, r.pool, func(tx pgx.Tx) error {
-		if err := Require(ctx, tx, id); err != nil {
-			return err
+func (r *Repository) require(ctx context.Context, tx pgx.Tx, id string) error {
+	n, err := listquery.Count(ctx, tx, table, types.BaseFilter{IDs: []string{id}}, nil)
+	if err == nil && n == 0 {
+		err = r.Table.Missing(pgx.ErrNoRows)
+	}
+
+	return err
+}
+
+func (r *Repository) AddItems(ctx context.Context, id string, itemIDs []string) (int, error) {
+	n, err := db.WithTxReturning(ctx, r.Pool, func(tx pgx.Tx) (int64, error) {
+		if err := r.require(ctx, tx, id); err != nil {
+			return 0, err
 		}
 
 		return dbgen.New(tx).AddCollectionItems(ctx, dbgen.AddCollectionItemsParams{CollectionID: id, ItemIds: itemIDs})
 	})
+
+	return int(n), err
+}
+
+func (r *Repository) AddItemByName(ctx context.Context, itemID string, names []string, addedBy domain.AddedBy) (int, error) {
+	n, err := db.WithTxReturning(ctx, r.Pool, func(tx pgx.Tx) (int64, error) {
+		return dbgen.New(tx).AddItemByName(ctx, dbgen.AddItemByNameParams{ItemID: itemID, Names: names, AddedBy: string(addedBy)})
+	})
+
+	return int(n), err
 }
 
 func (r *Repository) RemoveItem(ctx context.Context, id, itemID string) error {
-	return r.exec(ctx, func(q *dbgen.Queries) error {
-		n, err := q.ArchiveCollectionItem(ctx, dbgen.ArchiveCollectionItemParams{CollectionID: id, ItemID: itemID})
-		if err != nil {
-			return err
-		}
-
-		return foundOne(n)
+	n, err := db.WithTxReturning(ctx, r.Pool, func(tx pgx.Tx) (int64, error) {
+		return dbgen.New(tx).ArchiveCollectionItem(ctx, dbgen.ArchiveCollectionItemParams{CollectionID: id, ItemID: itemID})
 	})
+	if err == nil && n == 0 {
+		err = r.Table.Missing(pgx.ErrNoRows)
+	}
+
+	return err
 }
 
 func (r *Repository) OutcomeRows(ctx context.Context, id string) ([]domain.OutcomeRow, error) {
 	var out []domain.OutcomeRow
 
-	err := db.WithTx(ctx, r.pool, func(tx pgx.Tx) error {
-		if err := Require(ctx, tx, id); err != nil {
+	err := db.WithTx(ctx, r.Pool, func(tx pgx.Tx) error {
+		if err := r.require(ctx, tx, id); err != nil {
 			return err
 		}
 
@@ -157,25 +154,11 @@ func jsonList[T any](raw string) []T {
 	return out
 }
 
-func (r *Repository) exec(ctx context.Context, fn func(q *dbgen.Queries) error) error {
-	return db.WithTx(ctx, r.pool, func(tx pgx.Tx) error {
-		return fn(dbgen.New(tx))
-	})
-}
-
 func collection(c dbgen.CollectionsByIDsRow) *domain.Collection {
 	return &domain.Collection{
 		ID: c.ID, Name: c.Name, Origin: c.Origin, ItemCount: int(c.ItemCount), PublicSlug: c.PublicSlug.String,
 		Outcomes: c.Outcomes, CreatedAt: c.CreatedAt.Time,
 	}
-}
-
-func foundOne(n int64) error {
-	if n == 0 {
-		return errNotFound()
-	}
-
-	return nil
 }
 
 func nameTaken(err error) error {

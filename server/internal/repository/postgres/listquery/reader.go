@@ -2,8 +2,10 @@ package listquery
 
 import (
 	"context"
+	"time"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/samber/lo"
 
@@ -72,4 +74,12 @@ func (r Reader[T, F]) Get(ctx context.Context, id string, expand ...types.Expand
 	}
 
 	return &page.Items[0], nil
+}
+
+func Text[S ~string](s *S) pgtype.Text {
+	return pgtype.Text{String: string(lo.FromPtr(s)), Valid: s != nil}
+}
+
+func Time(t *time.Time) pgtype.Timestamptz {
+	return pgtype.Timestamptz{Time: lo.FromPtr(t), Valid: t != nil}
 }

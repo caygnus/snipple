@@ -467,7 +467,7 @@ func startLane(t *testing.T, env *testdb.Env, userIDs []uuid.UUID) *laneStack {
 
 	common := service.NewParams(cfg, logger, env.Pool, an)
 	repos := repository.NewParams(env.Pool)
-	repo := repository.NewImportRepository(repos)
+	repo, folders := repository.NewImportRepository(repos), repository.NewCollectionRepository(repos)
 
 	inserter, err := river.NewClient(riverpgxv5.New(env.Pool), &river.Config{Schema: "river"})
 	require.NoError(t, err)
@@ -480,13 +480,13 @@ func startLane(t *testing.T, env *testdb.Env, userIDs []uuid.UUID) *laneStack {
 	process := &recordedProcess{pool: env.Pool}
 
 	workers := river.NewWorkers()
-	Register(common, repo, queue, reg, store)(workers)
+	Register(common, repo, folders, queue, reg, store)(workers)
 	fetcher.RegisterFetch(fetchWorker)(workers)
 	river.AddWorker(workers, process)
 
 	rc := startRiver(t, env.Pool, workers)
 
-	return &laneStack{rc: rc, svc: NewImportService(common, repo, queue, reg, store), an: an, ph: ph, process: process, unpause: unpause}
+	return &laneStack{rc: rc, svc: NewImportService(common, repo, folders, queue, reg, store), an: an, ph: ph, process: process, unpause: unpause}
 }
 
 type laneRun struct {

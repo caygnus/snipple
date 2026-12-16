@@ -93,34 +93,26 @@ func (r *Repository) Items(ctx context.Context, f types.BaseFilter) (*types.Page
 }
 
 func (r *Repository) Collections(ctx context.Context) ([]domain.Collection, error) {
-	var out []domain.Collection
+	page, err := collectionspostgres.New(r.pool).List(ctx, collections.ListFilter{Limit: types.NoLimit, SortOrder: types.SortOldest})
+	if err != nil {
+		return nil, err
+	}
 
-	err := db.WithTx(ctx, r.pool, func(tx pgx.Tx) error {
-		page, err := collectionspostgres.List(ctx, tx, collections.ListFilter{Limit: types.NoLimit, SortOrder: types.SortOldest})
-		if err != nil {
-			return err
-		}
-
-		links, err := dbgen.New(tx).ExportCollectionLinks(ctx)
-		if err != nil {
-			return err
-		}
-
-		byCollection := lo.GroupBy(links, func(l dbgen.ExportCollectionLinksRow) string { return l.CollectionID })
-
-		out = lo.Map(page.Items, func(c collections.Collection, _ int) domain.Collection {
-			return domain.Collection{
-				ID: c.ID, Name: c.Name, CreatedAt: c.CreatedAt, PublicSlug: lo.EmptyableToPtr(c.PublicSlug),
-				ItemIDs: lo.Map(byCollection[c.ID], func(l dbgen.ExportCollectionLinksRow, _ int) string {
-					return l.ItemID
-				}),
-			}
-		})
-
-		return nil
+	links, err := db.WithTxReturning(ctx, r.pool, func(tx pgx.Tx) ([]dbgen.ExportCollectionLinksRow, error) {
+		return dbgen.New(tx).ExportCollectionLinks(ctx)
 	})
+	if err != nil {
+		return nil, err
+	}
 
-	return out, err
+	byCollection := lo.GroupBy(links, func(l dbgen.ExportCollectionLinksRow) string { return l.CollectionID })
+
+	return lo.Map(page.Items, func(c collections.Collection, _ int) domain.Collection {
+		return domain.Collection{
+			ID: c.ID, Name: c.Name, CreatedAt: c.CreatedAt, PublicSlug: lo.EmptyableToPtr(c.PublicSlug),
+			ItemIDs: lo.Map(byCollection[c.ID], func(l dbgen.ExportCollectionLinksRow, _ int) string { return l.ItemID }),
+		}
+	}), nil
 }
 
 func (r *Repository) Reminders(ctx context.Context) ([]domain.Reminder, error) {
