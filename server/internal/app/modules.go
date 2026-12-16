@@ -74,11 +74,14 @@ func newPool(lc fx.Lifecycle, cfg *config.Configuration) (*pgxpool.Pool, error) 
 		return nil, err
 	}
 
-	lc.Append(fx.Hook{OnStop: func(context.Context) error {
-		pool.Close()
+	lc.Append(fx.Hook{
+		OnStart: func(ctx context.Context) error { return db.CheckRole(ctx, pool) },
+		OnStop: func(context.Context) error {
+			pool.Close()
 
-		return nil
-	}})
+			return nil
+		},
+	})
 
 	return pool, nil
 }
