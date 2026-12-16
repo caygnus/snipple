@@ -16,6 +16,7 @@ const (
 
 type BaseFilter struct {
 	IDs             []string
+	Statuses        []string
 	IncludeArchived bool
 
 	Limit  int

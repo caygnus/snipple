@@ -27,7 +27,6 @@ func Conds(f domain.Filter) listquery.Conds {
 
 func listConds(f domain.ListFilter) listquery.Conds {
 	conds := Conds(f.Filter)
-	conds.Add(len(f.Statuses) > 0, "d.status = any(?)", f.Statuses)
 	conds.Add(f.Opened != nil, "(d.opened_at is not null) = ?", f.Opened)
 
 	return conds

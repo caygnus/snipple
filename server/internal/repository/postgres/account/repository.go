@@ -12,7 +12,6 @@ import (
 
 	"github.com/omkar273/snipple/server/internal/db"
 	domain "github.com/omkar273/snipple/server/internal/domain/account"
-	"github.com/omkar273/snipple/server/internal/domain/imports"
 	"github.com/omkar273/snipple/server/internal/domain/items"
 	"github.com/omkar273/snipple/server/internal/repository/postgres/account/dbgen"
 	importspostgres "github.com/omkar273/snipple/server/internal/repository/postgres/imports"
@@ -104,7 +103,7 @@ func (r *Repository) MediaOwners(ctx context.Context) (*domain.MediaOwners, erro
 			return err
 		}
 
-		uploaded, err := importspostgres.IDs(ctx, tx, imports.ListFilter{All: true, IncludeArchived: true})
+		uploaded, err := importspostgres.IDs(ctx, tx, types.BaseFilter{All: true, IncludeArchived: true})
 		if err != nil {
 			return err
 		}
