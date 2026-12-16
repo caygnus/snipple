@@ -130,7 +130,7 @@ func (f *FakeAI) Complete(_ context.Context, r ports.CompleteRequest) (ports.Com
 	return scripted(f.Responses, i), nil
 }
 
-func (f *FakeAI) Embed(_ context.Context, texts []string, _ ports.EmbedKind) ([][]float32, error) { //nolint:forbidigo // embedding vectors are floats
+func (f *FakeAI) Embed(_ context.Context, texts []string, _ ports.EmbedKind) ([][]float32, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 
@@ -140,22 +140,22 @@ func (f *FakeAI) Embed(_ context.Context, texts []string, _ ports.EmbedKind) ([]
 		return nil, f.EmbedErr
 	}
 
-	return lo.Map(texts, func(text string, _ int) []float32 { return embedding(text) }), nil //nolint:forbidigo // embedding vectors are floats
+	return lo.Map(texts, func(text string, _ int) []float32 { return embedding(text) }), nil
 }
 
-func embedding(text string) []float32 { //nolint:forbidigo // embedding vectors are floats
-	vec := make([]float32, embedDims) //nolint:forbidigo // embedding vectors are floats
+func embedding(text string) []float32 {
+	vec := make([]float32, embedDims)
 	sum := sha256.Sum256([]byte(text))
 
-	var norm float64 //nolint:forbidigo // a vector length
+	var norm float64
 
 	for i := range vec {
 		block := sha256.Sum256(append(sum[:], byte(i), byte(i>>8)))
-		vec[i] = float32(binary.BigEndian.Uint32(block[:4]))/float32(math.MaxUint32) - 0.5 //nolint:forbidigo // embedding vectors are floats
-		norm += float64(vec[i]) * float64(vec[i])                                          //nolint:forbidigo // a vector length
+		vec[i] = float32(binary.BigEndian.Uint32(block[:4]))/float32(math.MaxUint32) - 0.5
+		norm += float64(vec[i]) * float64(vec[i])
 	}
 
-	scale := float32(1 / math.Sqrt(norm)) //nolint:forbidigo // embedding vectors are floats
+	scale := float32(1 / math.Sqrt(norm))
 	for i := range vec {
 		vec[i] *= scale
 	}

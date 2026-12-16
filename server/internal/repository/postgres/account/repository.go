@@ -73,7 +73,7 @@ func (r *Repository) Update(ctx context.Context, userID uuid.UUID, s domain.Sett
 func (r *Repository) MediaOwners(ctx context.Context, userID uuid.UUID) (domain.MediaOwners, error) {
 	var out domain.MediaOwners
 
-	err := db.WithUser(ctx, r.pool, userID, func(tx pgx.Tx) (err error) { //nolint:nonamedreturns // the closure assigns the outer result
+	err := db.WithUser(ctx, r.pool, userID, func(tx pgx.Tx) (err error) {
 		q := dbgen.New(tx)
 
 		if out.ItemIDs, err = q.ListItemIDs(ctx); err != nil {

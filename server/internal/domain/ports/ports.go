@@ -44,7 +44,7 @@ type EmbedKind string
 
 type AI interface {
 	Complete(ctx context.Context, r CompleteRequest) (CompleteResponse, error)
-	Embed(ctx context.Context, texts []string, kind EmbedKind) ([][]float32, error) //nolint:forbidigo // embedding vectors are 1024 unit-length floats
+	Embed(ctx context.Context, texts []string, kind EmbedKind) ([][]float32, error)
 	Transcribe(ctx context.Context, audioPath string, userID uuid.UUID) (Transcript, error)
 }
 
@@ -70,7 +70,7 @@ type SearchParams struct {
 
 type SearchResult struct {
 	Items             []items.Card
-	Scores            []float64 //nolint:forbidigo // relevance ranks, not exact values
+	Scores            []float64
 	ModeUsed          string
 	FellBackToKeyword bool
 }

@@ -171,6 +171,6 @@ func (c *ctxReader) Read(p []byte) (int, error) {
 
 type Config struct{ Dir string }
 
-func Module() fx.Option { //nolint:ireturn // fx modules are only available as fx.Option
+func Module() fx.Option {
 	return fx.Module("media", fx.Provide(func(c Config) *Store { return New(c.Dir) }))
 }

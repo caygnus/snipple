@@ -60,7 +60,7 @@ func match(ps []parser, name string, head []byte) (string, bool) {
 
 func formatOf(slug string) string { return lo.Ternary(slug == snippleSlug, postFormat, slug+"-export") }
 
-func detect(r io.ReaderAt, size int64, filename string, reg *sources.Registry) (slug, format string, err error) { //nolint:nonamedreturns // the ticket names the results
+func detect(r io.ReaderAt, size int64, filename string, reg *sources.Registry) (slug, format string, err error) {
 	head, err := readHead(r, size, headBytes)
 	if err != nil {
 		return "", "", err

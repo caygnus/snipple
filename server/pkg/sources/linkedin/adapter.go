@@ -27,8 +27,7 @@ func (Adapter) Info() sources.Info {
 
 func (Adapter) Match(u *url.URL) bool { return sources.Host(u) == "linkedin.com" }
 
-//nolint:revive,gocritic // result names would trip nonamedreturns; the order is fixed by Adapter.Canonical
-func (Adapter) Canonical(u *url.URL) (string, string, bool, error) {
+func (Adapter) Canonical(u *url.URL) (externalID, canonical string, needsResolve bool, err error) {
 	urn := ""
 
 	if rest, ok := strings.CutPrefix(u.Path, "/feed/update/"); ok {

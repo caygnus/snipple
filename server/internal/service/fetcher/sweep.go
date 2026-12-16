@@ -64,7 +64,7 @@ func PeriodicJobs() []*river.PeriodicJob {
 	)}
 }
 
-func Module() fx.Option { //nolint:ireturn // fx modules are only available as fx.Option
+func Module() fx.Option {
 	return fx.Module("fetcher", fetch.Module(), fx.Provide(
 		newFetchConfig, func() *http.Client { return &http.Client{Timeout: httpTimeout} }, NewPacing, NewFetchWorker, newSweepWorker,
 	))

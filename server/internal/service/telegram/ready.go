@@ -51,7 +51,7 @@ func (w *readyWorker) Work(ctx context.Context, job *river.Job[jobs.TelegramItem
 
 	var it dbgen.ItemForReplyRow
 
-	err := db.WithUser(ctx, w.pool, uid, func(tx pgx.Tx) (err error) { //nolint:nonamedreturns // the closure assigns the outer result
+	err := db.WithUser(ctx, w.pool, uid, func(tx pgx.Tx) (err error) {
 		it, err = dbgen.New(tx).ItemForReply(ctx, itemID)
 
 		return err

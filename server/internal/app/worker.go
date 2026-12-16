@@ -30,7 +30,7 @@ const (
 
 const gracefulStop = 110 * time.Second
 
-func WorkerModule() fx.Option { //nolint:ireturn // fx modules are only available as fx.Option
+func WorkerModule() fx.Option {
 	return fx.Module("worker", fx.Provide(newWorkerClient), fx.Invoke(runWorker))
 }
 

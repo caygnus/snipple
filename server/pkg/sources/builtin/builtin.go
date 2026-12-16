@@ -20,5 +20,4 @@ func New(cfg sources.Config) *sources.Registry {
 	)
 }
 
-//nolint:ireturn // fx modules are only available as fx.Option
 func Module() fx.Option { return fx.Module("sources", fx.Provide(New)) }

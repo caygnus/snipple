@@ -160,7 +160,7 @@ func placeLabel(p OutcomeItem, _ int) string {
 	return p.Name + ", " + p.Address
 }
 
-func splitQuantity(s string) (qty, name string) { //nolint:nonamedreturns // two strings read ambiguously unnamed
+func splitQuantity(s string) (qty, name string) {
 	m := quantityPattern.FindStringSubmatch(s)
 	if m == nil {
 		return "", strings.TrimSpace(s)

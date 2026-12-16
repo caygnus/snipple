@@ -43,7 +43,7 @@ func (p probeResult) has(codecType string) bool {
 	return lo.SomeBy(p.Streams, func(s probeStream) bool { return s.CodecType == codecType })
 }
 
-func runTool(ctx context.Context, run RunFunc, timeout time.Duration, name string, args ...string) (stdout, stderr []byte, err error) { //nolint:nonamedreturns // the results are documented by name
+func runTool(ctx context.Context, run RunFunc, timeout time.Duration, name string, args ...string) (stdout, stderr []byte, err error) {
 	ctx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
 
@@ -98,7 +98,7 @@ func probe(ctx context.Context, tools Tools, dir, in, entries string) (probeResu
 	return p, nil
 }
 
-func prepareAudio(ctx context.Context, tools Tools, in, out string) (seconds int, truncated bool, err error) { //nolint:nonamedreturns // the results are documented by name
+func prepareAudio(ctx context.Context, tools Tools, in, out string) (seconds int, truncated bool, err error) {
 	p, err := probe(ctx, tools, filepath.Dir(out), in, "format=duration")
 	if err != nil {
 		return 0, false, err
@@ -112,14 +112,14 @@ func prepareAudio(ctx context.Context, tools Tools, in, out string) (seconds int
 	return min(ceilSeconds(p.Format.Duration), maxAudioSeconds), durationOf(p.Format.Duration) > maxAudioSeconds, nil
 }
 
-func extractFrames(ctx context.Context, tools Tools, video, dir string, d float64) ([]string, error) { //nolint:forbidigo // a duration in seconds, not an exact value
+func extractFrames(ctx context.Context, tools Tools, video, dir string, d float64) ([]string, error) {
 	if err := safeInput(dir, video); err != nil {
 		return nil, err
 	}
 
 	frames := make([]string, 0, 3)
 
-	for i, at := range []float64{0.1, 0.5, 0.9} { //nolint:forbidigo // positions within the video, not exact values
+	for i, at := range []float64{0.1, 0.5, 0.9} {
 		out := filepath.Join(dir, fmt.Sprintf("frame-%d.jpg", i+1))
 		args := ffmpegArgs("-ss", fmt.Sprintf("%.3f", at*d), "-i", video, "-frames:v", "1", "-vf", "scale='min(1280,iw)':-2", "-q:v", "3", "-y", out)
 
@@ -135,7 +135,7 @@ func extractFrames(ctx context.Context, tools Tools, video, dir string, d float6
 
 type mediaSources struct {
 	audio, video string
-	videoSeconds float64 //nolint:forbidigo // a duration in seconds, not an exact value
+	videoSeconds float64
 }
 
 func (src *mediaSources) add(file string, p probeResult) {
@@ -176,7 +176,7 @@ func findSources(ctx context.Context, tools Tools, dir string) (mediaSources, er
 	return src, nil
 }
 
-func processDownloads(ctx context.Context, tools Tools, dir string) (audio string, frames []string, err error) { //nolint:nonamedreturns // the results are documented by name
+func processDownloads(ctx context.Context, tools Tools, dir string) (audio string, frames []string, err error) {
 	src, err := findSources(ctx, tools, dir)
 	if err != nil {
 		return "", nil, err

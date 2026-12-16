@@ -63,7 +63,7 @@ import (
 	"github.com/omkar273/snipple/server/pkg/sources"
 )
 
-func ServiceModule() fx.Option { //nolint:ireturn // fx modules are only available as fx.Option
+func ServiceModule() fx.Option {
 	return fx.Module("services", ai.Module(), resend.Module(), resurfacesvc.Providers(), fx.Provide(
 		service.NewParams,
 

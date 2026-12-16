@@ -48,7 +48,7 @@ func realMain() int {
 	return 0
 }
 
-func run(ctx context.Context, base, token string, c int, d time.Duration, client *http.Client, out io.Writer) (requests, errors int) { //nolint:nonamedreturns // two ints read ambiguous unnamed
+func run(ctx context.Context, base, token string, c int, d time.Duration, client *http.Client, out io.Writer) (requests, errors int) {
 	targets := []target{
 		{path: "/healthz"},
 		{path: "/v1/config"},

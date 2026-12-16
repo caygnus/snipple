@@ -107,7 +107,7 @@ func newRig(t *testing.T) *rig {
 	return r
 }
 
-func (r *rig) say(t *testing.T, text string) (reply string, progress int) { //nolint:nonamedreturns // names tell the reply from the progress count
+func (r *rig) say(t *testing.T, text string) (reply string, progress int) {
 	t.Helper()
 
 	reply = r.h.Handle(t.Context(), Incoming{ChatID: r.chat, FromID: r.chat, Private: true, Text: text}, func() { progress++ })

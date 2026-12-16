@@ -4,10 +4,10 @@ import "time"
 
 type Hit struct {
 	ID    string
-	Score float64 //nolint:forbidigo // a relevance rank, not an exact value
+	Score float64
 }
 
 type Target struct {
-	Vector  []float32 //nolint:forbidigo // embedding components are not money or exact values
+	Vector  []float32
 	SavedAt time.Time
 }

@@ -98,4 +98,4 @@ func CapText(s string) string {
 	return s
 }
 
-func Module() fx.Option { return fx.Module("notify-telegram", fx.Provide(New)) } //nolint:ireturn // fx modules are only available as fx.Option
+func Module() fx.Option { return fx.Module("notify-telegram", fx.Provide(New)) }

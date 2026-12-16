@@ -30,7 +30,7 @@ const (
 	idleTimeout       = 60 * time.Second
 )
 
-func HTTPModule() fx.Option { //nolint:ireturn // fx modules are only available as fx.Option
+func HTTPModule() fx.Option {
 	return fx.Module("http",
 		fx.Provide(insertOnly),
 		fx.Provide(newMux),

@@ -29,7 +29,7 @@ func errNotFound() error { return ierr.New(ierr.CodeCollectionNotFound, "collect
 func (r *Repository) List(ctx context.Context, userID uuid.UUID) ([]domain.Collection, error) {
 	var out []domain.Collection
 
-	err := db.WithUser(ctx, r.pool, userID, func(tx pgx.Tx) (err error) { //nolint:nonamedreturns // the closure assigns the outer result
+	err := db.WithUser(ctx, r.pool, userID, func(tx pgx.Tx) (err error) {
 		out, err = list(ctx, tx, pgtype.Text{})
 
 		return err

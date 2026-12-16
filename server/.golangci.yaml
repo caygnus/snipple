@@ -46,7 +46,6 @@ linters:
     - ireturn
     - loggercheck
     - nolintlint
-    - nonamedreturns
     # Slop: dead weight, needless code, code too big to read
     - cyclop
     - dogsled
@@ -390,7 +389,7 @@ linters:
           pkg: ^context$
           msg: take ctx from the caller
     ireturn:
-      allow: [anon, error, empty, stdlib, generic]
+      allow: [anon, error, empty, stdlib, generic, 'go\.uber\.org/fx\.Option$']
     funlen:
       lines: 60
       statements: 40
@@ -457,6 +456,10 @@ linters:
       - path: (internal/(config|testdb)/|_test\.go$)
         linters: [forbidigo]
         text: os\.(Getenv|LookupEnv|Environ)
+      # Relevance scores, embedding vectors and media durations, never money
+      - path: (internal/(service|domain)/(search|resurface)/|internal/domain/ports/|pkg/(fetch|hybridsearch|sources)/)
+        linters: [forbidigo]
+        text: (float(32|64)|math\.|strconv\.)
       - path: cmd/.*/main\.go
         linters: [forbidigo]
         text: (os\.Exit|os\.Std(out|err)|context\.Background)
