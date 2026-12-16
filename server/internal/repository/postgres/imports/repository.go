@@ -91,17 +91,24 @@ func (r *Repository) Lock(ctx context.Context, id string) (*domain.Work, error) 
 }
 
 func (r *Repository) Update(ctx context.Context, id string, c domain.Changes) (*domain.Import, error) {
-	row, err := db.WithTxReturning(ctx, r.Pool, func(tx pgx.Tx) (dbgen.UpdateImportRow, error) {
-		return dbgen.New(tx).UpdateImport(ctx, dbgen.UpdateImportParams{
+	return db.WithTxReturning(ctx, r.Pool, func(tx pgx.Tx) (*domain.Import, error) {
+		q := dbgen.New(tx)
+
+		row, err := q.UpdateImport(ctx, dbgen.UpdateImportParams{
 			ID: id, Status: listquery.Text(c.Status), Error: listquery.Text(c.Error), UploadPath: listquery.Text(c.UploadPath),
 			Total: pgtype.Int4{Int32: int32(lo.FromPtr(c.Total)), Valid: c.Total != nil}, //nolint:gosec // total is at most 20,000
 		})
-	})
-	if err != nil {
-		return nil, r.Table.Missing(err)
-	}
+		if err != nil {
+			return nil, r.Table.Missing(err)
+		}
 
-	return toImport(dbgen.ImportsByIDsRow(row), dbgen.ImportCountsRow{}), nil
+		counts, err := q.ImportCounts(ctx, []string{id})
+		if err != nil {
+			return nil, err
+		}
+
+		return toImport(dbgen.ImportsByIDsRow(row), lo.FirstOrEmpty(counts)), nil
+	})
 }
 
 type itemRow struct {
