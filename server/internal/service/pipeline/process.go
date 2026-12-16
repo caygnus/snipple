@@ -15,9 +15,8 @@ import (
 	"github.com/riverqueue/river"
 	"github.com/riverqueue/river/rivertype"
 	"github.com/samber/lo"
-	"go.uber.org/zap"
-
 	"go.uber.org/fx"
+	"go.uber.org/zap"
 
 	"github.com/omkar273/snipple/server/internal/analytics"
 	"github.com/omkar273/snipple/server/internal/config"
@@ -525,4 +524,92 @@ func (r *run) snooze(ctx context.Context, d time.Duration) error {
 	}
 
 	return river.JobSnooze(max(d, minSnooze))
+}
+
+const reembedBatch = 64
+
+var errEmbedCount = errors.New("embedding count differs from the texts sent")
+
+type reembedWorker struct {
+	river.WorkerDefaults[jobs.Reembed]
+
+	pool  *pgxpool.Pool
+	ai    ports.AI
+	model string
+}
+
+func RegisterReembed(pool *pgxpool.Pool, ai ports.AI, model string) func(*river.Workers) {
+	w := &reembedWorker{pool: pool, ai: ai, model: model}
+
+	return func(ws *river.Workers) { river.AddWorker(ws, w) }
+}
+
+func (w *reembedWorker) Work(ctx context.Context, job *river.Job[jobs.Reembed]) error {
+	a := job.Args
+
+	for after := ""; ; {
+		var batch []domain.Item
+
+		err := db.WithUser(ctx, w.pool, a.UserID, func(tx pgx.Tx) (err error) {
+			batch, err = repo.ReembedItems(ctx, tx, a.UserID, a.ItemIDs, after, reembedBatch)
+
+			return err
+		})
+		if err != nil {
+			return err
+		}
+
+		if len(batch) == 0 {
+			return nil
+		}
+
+		after = batch[len(batch)-1].ID
+
+		if err := w.embed(ctx, a.UserID, batch); err != nil {
+			return snooze(err)
+		}
+	}
+}
+
+func (w *reembedWorker) embed(ctx context.Context, userID uuid.UUID, all []domain.Item) error {
+	text := func(s domain.Item) string {
+		return EmbedText(EmbedFields{
+			Title: s.Title, Summary: s.Summary, SummaryOriginal: s.SummaryOriginal, Tags: s.Tags,
+			Note: s.Note, Caption: s.Caption, OCRText: s.OCRText, Transcript: lo.FromPtr(s.Transcript), PageText: s.PageText,
+		})
+	}
+	batch := lo.Filter(all, func(s domain.Item, _ int) bool { return text(s) != "" })
+
+	if len(batch) == 0 {
+		return nil
+	}
+
+	texts := lo.Map(batch, func(s domain.Item, _ int) string { return text(s) })
+
+	vectors, err := w.ai.Embed(ctx, texts, embedDocument)
+	if err != nil {
+		return err
+	}
+
+	if len(vectors) != len(batch) {
+		return errEmbedCount
+	}
+
+	return db.WithUser(ctx, w.pool, userID, func(tx pgx.Tx) error {
+		for i := range batch {
+			if err := repo.UpsertEmbedding(ctx, tx, userID, batch[i].ID, w.model, vectors[i]); err != nil {
+				return err
+			}
+		}
+
+		return nil
+	})
+}
+
+func snooze(err error) error {
+	if unavailable, ok := errors.AsType[*ports.AIUnavailableError](err); ok {
+		return river.JobSnooze(max(time.Until(unavailable.RetryAt), minSnooze))
+	}
+
+	return err
 }
