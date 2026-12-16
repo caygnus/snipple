@@ -134,7 +134,7 @@ func (r *Repository) LockByCanonicalURL(ctx context.Context, canonicalURL string
 	}
 
 	return &domain.Existing{
-		ID: row.ID, Status: row.Status, RecordStatus: domain.RecordStatus(row.RecordStatus), Title: row.Title.String, HasText: row.HasText,
+		ID: row.ID, Status: row.Status, RecordStatus: types.RecordStatus(row.RecordStatus), Title: row.Title.String, HasText: row.HasText,
 	}, nil
 }
 
@@ -306,7 +306,7 @@ func (r *Repository) MarkDeepenQueued(ctx context.Context, id string) error {
 	return db.WithTx(ctx, r.pool, func(tx pgx.Tx) error { return dbgen.New(tx).MarkDeepenQueued(ctx, id) })
 }
 
-func (r *Repository) SetRecordStatus(ctx context.Context, ids []string, from, to domain.RecordStatus) (int, error) {
+func (r *Repository) SetRecordStatus(ctx context.Context, ids []string, from, to types.RecordStatus) (int, error) {
 	n, err := db.WithTxReturning(ctx, r.pool, func(tx pgx.Tx) (int64, error) {
 		return dbgen.New(tx).SetRecordStatus(ctx, dbgen.SetRecordStatusParams{ToStatus: string(to), Ids: ids, FromStatus: string(from)})
 	})

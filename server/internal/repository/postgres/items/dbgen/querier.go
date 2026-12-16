@@ -10,6 +10,7 @@ import (
 
 type Querier interface {
 	ArchiveItem(ctx context.Context, id string) (int64, error)
+	// reads-archived: the list already decided which rows to return
 	CardsByIDs(ctx context.Context, ids []string) ([]CardsByIDsRow, error)
 	FillItem(ctx context.Context, arg FillItemParams) (FillItemRow, error)
 	HasEmbedding(ctx context.Context, itemID string) (bool, error)

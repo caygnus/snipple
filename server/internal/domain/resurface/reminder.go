@@ -31,13 +31,12 @@ type ReminderFilter struct {
 	State ReminderState
 }
 
-type ReminderRepository interface {
-	List(ctx context.Context, f ReminderFilter) (*types.Page[Reminder], error)
-	Count(ctx context.Context, f ReminderFilter) (int, error)
-	Create(ctx context.Context, id, itemID string, dueAt time.Time) (*Reminder, error)
-	Archive(ctx context.Context, id string) error
-	MarkSent(ctx context.Context, id string) error
+type ReminderChanges struct {
+	SentAt       *time.Time
+	RecordStatus *types.RecordStatus
 }
+
+type ReminderRepository = types.Repository[Reminder, ReminderFilter, ReminderChanges]
 
 type Device struct {
 	ID    uuid.UUID
@@ -45,10 +44,9 @@ type Device struct {
 }
 
 type DeviceRepository interface {
-	List(ctx context.Context, f types.BaseFilter) (*types.Page[Device], error)
-	Count(ctx context.Context, f types.BaseFilter) (int, error)
+	types.Reader[Device, types.BaseFilter]
 	Claim(ctx context.Context, token string) error
-	Archive(ctx context.Context, token string) error
+	Delete(ctx context.Context, token string) error
 }
 
 type Digest struct {
@@ -59,12 +57,6 @@ type Digest struct {
 	Cards    []items.Card
 }
 
-type DigestFilter struct {
-	types.BaseFilter
-
-	SentAfter *time.Time
-}
-
 type DigestCandidate struct {
 	ID      string
 	SavedAt time.Time
@@ -73,11 +65,11 @@ type DigestCandidate struct {
 }
 
 type DigestRepository interface {
-	List(ctx context.Context, f DigestFilter) (*types.Page[Digest], error)
-	Count(ctx context.Context, f DigestFilter) (int, error)
-	UsersDue(ctx context.Context, now time.Time) ([]uuid.UUID, error)
+	types.Reader[Digest, types.BaseFilter]
+	Create(ctx context.Context, d Digest) (*Digest, error)
 	Candidates(ctx context.Context, now time.Time) ([]DigestCandidate, error)
-	Insert(ctx context.Context, id string, itemIDs []string) (*Digest, error)
 	AddChannel(ctx context.Context, id, channel string) error
 	MarkOpened(ctx context.Context, id string) (first bool, sentAt time.Time, err error)
+
+	DueAllUsers(ctx context.Context, now time.Time) ([]uuid.UUID, error)
 }

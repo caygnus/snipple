@@ -12,6 +12,7 @@ type Querier interface {
 	AddCollectionItems(ctx context.Context, arg AddCollectionItemsParams) error
 	ArchiveCollection(ctx context.Context, id string) (int64, error)
 	ArchiveCollectionItem(ctx context.Context, arg ArchiveCollectionItemParams) (int64, error)
+	// reads-archived: the list already decided which rows to return
 	CollectionsByIDs(ctx context.Context, arg CollectionsByIDsParams) ([]CollectionsByIDsRow, error)
 	InsertCollection(ctx context.Context, arg InsertCollectionParams) (InsertCollectionRow, error)
 	OutcomeRows(ctx context.Context, id string) ([]OutcomeRowsRow, error)

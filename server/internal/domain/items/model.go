@@ -18,13 +18,6 @@ const (
 	BulkMove    BulkAction = "move"
 )
 
-type RecordStatus string
-
-const (
-	RecordActive   RecordStatus = "active"
-	RecordArchived RecordStatus = "archived"
-)
-
 type Card struct {
 	ID           string
 	URL          string
@@ -87,7 +80,7 @@ type NewItem struct {
 
 type Existing struct {
 	ID, Status, Title string
-	RecordStatus      RecordStatus
+	RecordStatus      types.RecordStatus
 	HasText           bool
 }
 
@@ -118,13 +111,6 @@ type Folder struct {
 	ID, Name, Origin string
 }
 
-type Filter struct {
-	Platforms    []string
-	Author, Tag  string
-	CollectionID string
-	From, To     *time.Time
-}
-
 type OpenState string
 
 const (
@@ -134,9 +120,11 @@ const (
 
 type ListFilter struct {
 	types.BaseFilter
-	Filter
 
-	OpenState OpenState
+	Platforms    []string
+	Author, Tag  string
+	CollectionID string
+	OpenState    OpenState
 }
 
 type DeepenTarget struct {
@@ -178,7 +166,7 @@ type Repository interface {
 	UpdateNote(ctx context.Context, id, note string) (*Card, error)
 	Open(ctx context.Context, id string) (*Card, error)
 	Archive(ctx context.Context, id string) error
-	SetRecordStatus(ctx context.Context, ids []string, from, to RecordStatus) (int, error)
+	SetRecordStatus(ctx context.Context, ids []string, from, to types.RecordStatus) (int, error)
 	MoveToFolder(ctx context.Context, folderID string, ids []string) (int, error)
 	AddReminders(ctx context.Context, itemIDs []string, dueAt time.Time) (reminderIDs []string, err error)
 

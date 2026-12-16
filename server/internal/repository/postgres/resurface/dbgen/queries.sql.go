@@ -36,18 +36,6 @@ func (q *Queries) ArchiveDevice(ctx context.Context, fcmToken string) error {
 	return err
 }
 
-const archiveReminder = `-- name: ArchiveReminder :execrows
-update app.reminders set record_status = 'archived' where id = $1 and record_status = 'active'
-`
-
-func (q *Queries) ArchiveReminder(ctx context.Context, id string) (int64, error) {
-	result, err := q.db.Exec(ctx, archiveReminder, id)
-	if err != nil {
-		return 0, err
-	}
-	return result.RowsAffected(), nil
-}
-
 const claimDevice = `-- name: ClaimDevice :exec
 select app.claim_device($1::text)
 `
@@ -197,8 +185,9 @@ func (q *Queries) InsertDigest(ctx context.Context, arg InsertDigestParams) (Ins
 	return i, err
 }
 
-const insertReminder = `-- name: InsertReminder :exec
+const insertReminder = `-- name: InsertReminder :one
 insert into app.reminders (id, user_id, item_id, due_at) values ($1, app.current_user_id(), $2, $3)
+returning id, item_id, due_at, sent_at
 `
 
 type InsertReminderParams struct {
@@ -207,9 +196,23 @@ type InsertReminderParams struct {
 	DueAt  pgtype.Timestamptz `json:"due_at"`
 }
 
-func (q *Queries) InsertReminder(ctx context.Context, arg InsertReminderParams) error {
-	_, err := q.db.Exec(ctx, insertReminder, arg.ID, arg.ItemID, arg.DueAt)
-	return err
+type InsertReminderRow struct {
+	ID     string             `json:"id"`
+	ItemID string             `json:"item_id"`
+	DueAt  pgtype.Timestamptz `json:"due_at"`
+	SentAt pgtype.Timestamptz `json:"sent_at"`
+}
+
+func (q *Queries) InsertReminder(ctx context.Context, arg InsertReminderParams) (InsertReminderRow, error) {
+	row := q.db.QueryRow(ctx, insertReminder, arg.ID, arg.ItemID, arg.DueAt)
+	var i InsertReminderRow
+	err := row.Scan(
+		&i.ID,
+		&i.ItemID,
+		&i.DueAt,
+		&i.SentAt,
+	)
+	return i, err
 }
 
 const markDigestOpened = `-- name: MarkDigestOpened :one
@@ -229,15 +232,6 @@ func (q *Queries) MarkDigestOpened(ctx context.Context, id string) (MarkDigestOp
 	var i MarkDigestOpenedRow
 	err := row.Scan(&i.FirstOpen, &i.SentAt)
 	return i, err
-}
-
-const markReminderSent = `-- name: MarkReminderSent :exec
-update app.reminders set sent_at = now() where id = $1 and sent_at is null
-`
-
-func (q *Queries) MarkReminderSent(ctx context.Context, id string) error {
-	_, err := q.db.Exec(ctx, markReminderSent, id)
-	return err
 }
 
 const remindersByIDs = `-- name: RemindersByIDs :many
@@ -275,6 +269,39 @@ func (q *Queries) RemindersByIDs(ctx context.Context, ids []string) ([]Reminders
 		return nil, err
 	}
 	return items, nil
+}
+
+const updateReminder = `-- name: UpdateReminder :one
+update app.reminders set
+  sent_at = coalesce($1, sent_at),
+  record_status = coalesce($2, record_status)
+where id = $3 and record_status = 'active'
+returning id, item_id, due_at, sent_at
+`
+
+type UpdateReminderParams struct {
+	SentAt       pgtype.Timestamptz `json:"sent_at"`
+	RecordStatus pgtype.Text        `json:"record_status"`
+	ID           string             `json:"id"`
+}
+
+type UpdateReminderRow struct {
+	ID     string             `json:"id"`
+	ItemID string             `json:"item_id"`
+	DueAt  pgtype.Timestamptz `json:"due_at"`
+	SentAt pgtype.Timestamptz `json:"sent_at"`
+}
+
+func (q *Queries) UpdateReminder(ctx context.Context, arg UpdateReminderParams) (UpdateReminderRow, error) {
+	row := q.db.QueryRow(ctx, updateReminder, arg.SentAt, arg.RecordStatus, arg.ID)
+	var i UpdateReminderRow
+	err := row.Scan(
+		&i.ID,
+		&i.ItemID,
+		&i.DueAt,
+		&i.SentAt,
+	)
+	return i, err
 }
 
 const usersDueForDigest = `-- name: UsersDueForDigest :many

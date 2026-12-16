@@ -2,8 +2,11 @@ package listquery
 
 import (
 	"context"
+	"errors"
+	"slices"
 	"strconv"
 
+	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/samber/lo"
 
@@ -14,7 +17,8 @@ import (
 
 type Table struct {
 	Name      string
-	SortBy    string
+	Record    string
+	SortBy    []types.SortField
 	NoArchive bool
 }
 
@@ -26,9 +30,35 @@ func (c *Conds) Add(apply bool, sql string, args ...any) {
 	}
 }
 
+func (t Table) sortBy(f types.BaseFilter) (string, error) {
+	field := lo.CoalesceOrEmpty(f.SortBy, t.SortBy[0])
+	if !slices.Contains(t.SortBy, field) {
+		return "", ierr.New(ierr.CodeBadRequest, "this list cannot be sorted by "+string(field))
+	}
+
+	return "d." + string(field), nil
+}
+
+func (t Table) Missing(err error) error {
+	if errors.Is(err, pgx.ErrNoRows) {
+		return ierr.New(ierr.CodeNotFound, t.Record+" not found")
+	}
+
+	return err
+}
+
 func IDs(ctx context.Context, tx pgx.Tx, t Table, f types.BaseFilter, own Conds) (*types.Page[string], error) {
-	conds := matching(ctx, t, f, own)
+	conds, err := owned(ctx, t, f, own)
+	if err != nil {
+		return nil, err
+	}
+
 	if err := conds.addPage(t, f); err != nil {
+		return nil, err
+	}
+
+	sortBy, err := t.sortBy(f)
+	if err != nil {
 		return nil, err
 	}
 
@@ -37,9 +67,9 @@ func IDs(ctx context.Context, tx pgx.Tx, t Table, f types.BaseFilter, own Conds)
 		return nil, err
 	}
 
-	direction := lo.Ternary(f.Sort == types.SortOldest, "asc", "desc")
-	sql := "select d." + t.SortBy + ", d.id::text from " + t.Name + " d where " + where +
-		" order by d." + t.SortBy + " " + direction + ", d.id " + direction + " offset " + strconv.Itoa(f.Offset)
+	direction := lo.Ternary(f.SortOrder == types.SortOldest, "asc", "desc")
+	sql := "select " + sortBy + ", d.id::text from " + t.Name + " d where " + where +
+		" order by " + sortBy + " " + direction + ", d.id " + direction + " offset " + strconv.Itoa(f.Offset)
 
 	limit := lo.Clamp(lo.Ternary(f.Limit > 0, f.Limit, types.DefaultPageSize), 1, types.MaxPageSize)
 	whole := f.Limit == types.NoLimit || f.IDs != nil
@@ -75,7 +105,12 @@ func IDs(ctx context.Context, tx pgx.Tx, t Table, f types.BaseFilter, own Conds)
 }
 
 func Count(ctx context.Context, tx pgx.Tx, t Table, f types.BaseFilter, own Conds) (int, error) {
-	where, args, err := hybridsearch.Where(matching(ctx, t, f, own))
+	conds, err := owned(ctx, t, f, own)
+	if err != nil {
+		return 0, err
+	}
+
+	where, args, err := hybridsearch.Where(conds)
 	if err != nil {
 		return 0, err
 	}
@@ -87,13 +122,35 @@ func Count(ctx context.Context, tx pgx.Tx, t Table, f types.BaseFilter, own Cond
 	return n, err
 }
 
-func matching(ctx context.Context, t Table, f types.BaseFilter, own Conds) Conds {
-	conds := Conds{{SQL: "d.user_id = ?", Args: []any{types.UserID(ctx)}}}
-	conds.Add(f.Records != types.RecordsAny && !t.NoArchive, "d.record_status = 'active'")
+var errNoUser = errors.New("listquery: no user in the context, call types.WithUserID first")
+
+func owned(ctx context.Context, t Table, f types.BaseFilter, own Conds) (Conds, error) {
+	userID := types.UserID(ctx)
+	if userID == uuid.Nil {
+		return nil, errNoUser
+	}
+
+	conds, err := Matching(t, f, own)
+
+	return append(Conds{{SQL: "d.user_id = ?", Args: []any{userID}}}, conds...), err
+}
+
+func Matching(t Table, f types.BaseFilter, own Conds) (Conds, error) {
+	sortBy, err := t.sortBy(f)
+	if err != nil {
+		return nil, err
+	}
+
+	var conds Conds
+
+	conds.Add(len(f.RecordStatuses) == 0 && !t.NoArchive, "d.record_status = 'active'")
+	conds.Add(len(f.RecordStatuses) > 0, "d.record_status = any(?)", f.RecordStatuses)
 	conds.Add(f.IDs != nil, "d.id::text = any(?)", f.IDs)
 	conds.Add(len(f.Statuses) > 0, "d.status = any(?)", f.Statuses)
+	conds.Add(f.From != nil, sortBy+" >= ?", f.From)
+	conds.Add(f.To != nil, sortBy+" < ?", f.To)
 
-	return append(conds, own...)
+	return append(conds, own...), nil
 }
 
 func (c *Conds) addPage(t Table, f types.BaseFilter) error {
@@ -110,7 +167,12 @@ func (c *Conds) addPage(t Table, f types.BaseFilter) error {
 		return err
 	}
 
-	c.Add(true, "(d."+t.SortBy+", d.id) "+lo.Ternary(f.Sort == types.SortOldest, ">", "<")+" (?, ?)", after.At, after.ID)
+	sortBy, err := t.sortBy(f)
+	if err != nil {
+		return err
+	}
+
+	c.Add(true, "("+sortBy+", d.id) "+lo.Ternary(f.SortOrder == types.SortOldest, ">", "<")+" (?, ?)", after.At, after.ID)
 
 	return nil
 }

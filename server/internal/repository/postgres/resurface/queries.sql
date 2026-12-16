@@ -1,17 +1,19 @@
--- name: InsertReminder :exec
-insert into app.reminders (id, user_id, item_id, due_at) values (@id, app.current_user_id(), @item_id, @due_at);
+-- name: InsertReminder :one
+insert into app.reminders (id, user_id, item_id, due_at) values (@id, app.current_user_id(), @item_id, @due_at)
+returning id, item_id, due_at, sent_at;
 
--- name: ArchiveReminder :execrows
-update app.reminders set record_status = 'archived' where id = @id and record_status = 'active';
+-- name: UpdateReminder :one
+update app.reminders set
+  sent_at = coalesce(sqlc.narg(sent_at), sent_at),
+  record_status = coalesce(sqlc.narg(record_status), record_status)
+where id = @id and record_status = 'active'
+returning id, item_id, due_at, sent_at;
 
 -- name: ClaimDevice :exec
 select app.claim_device(@fcm_token::text);
 
 -- name: ArchiveDevice :exec
 update app.devices set record_status = 'archived' where fcm_token = @fcm_token and record_status = 'active';
-
--- name: MarkReminderSent :exec
-update app.reminders set sent_at = now() where id = @id and sent_at is null;
 
 -- name: DigestCandidates :many
 with recent as (

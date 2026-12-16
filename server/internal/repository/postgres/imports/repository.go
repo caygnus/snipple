@@ -23,7 +23,7 @@ type Repository struct{ pool *pgxpool.Pool }
 
 func New(pool *pgxpool.Pool) *Repository { return &Repository{pool: pool} }
 
-var table = listquery.Table{Name: "app.imports", SortBy: "created_at"}
+var table = listquery.Table{Name: "app.imports", Record: "import", SortBy: []types.SortField{types.SortCreatedAt}}
 
 func IDs(ctx context.Context, tx pgx.Tx, f types.BaseFilter) (*types.Page[string], error) {
 	return listquery.IDs(ctx, tx, table, f, nil)

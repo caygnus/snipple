@@ -14,7 +14,9 @@ import (
 
 const root = "internal/service"
 
-var userRoots = []string{"internal/analytics", "internal/domain", "internal/repository", "internal/service", "internal/types"}
+const allUsers = "//lint:all-users "
+
+var userRoots = []string{"internal/analytics", "internal/api", "internal/app", "internal/domain", "internal/repository", "internal/service", "internal/types"}
 
 type declared struct {
 	structs      map[string]token.Position
@@ -84,10 +86,12 @@ func userParams(fset *token.FileSet, dir string) ([]string, error) {
 			return err
 		}
 
-		file, err := parser.ParseFile(fset, path, nil, parser.SkipObjectResolution)
+		file, err := parser.ParseFile(fset, path, nil, parser.SkipObjectResolution|parser.ParseComments)
 		if err != nil {
 			return fmt.Errorf("%s: %w", path, err)
 		}
+
+		failures = append(failures, allUsersCalls(fset, file)...)
 
 		ast.Inspect(file, func(n ast.Node) bool {
 			if spec, ok := n.(*ast.TypeSpec); ok {
@@ -115,6 +119,36 @@ func userParams(fset *token.FileSet, dir string) ([]string, error) {
 	})
 
 	return failures, err
+}
+
+func allUsersCalls(fset *token.FileSet, file *ast.File) []string {
+	allowed := map[int]bool{}
+
+	for _, group := range file.Comments {
+		for _, c := range group.List {
+			if reason, ok := strings.CutPrefix(c.Text, allUsers); ok && strings.TrimSpace(reason) != "" {
+				allowed[fset.Position(c.Pos()).Line+1] = true
+			}
+		}
+	}
+
+	var failures []string
+
+	ast.Inspect(file, func(n ast.Node) bool {
+		call, ok := n.(*ast.CallExpr)
+		if !ok {
+			return true
+		}
+
+		method, ok := call.Fun.(*ast.SelectorExpr)
+		if pos := fset.Position(call.Pos()); ok && strings.HasSuffix(method.Sel.Name, "AllUsers") && !allowed[pos.Line] {
+			failures = append(failures, fmt.Sprintf("%s:%d: %s returns rows of every user: check that nothing from it reaches another user, then put %s<reason> on the line above (decision 82)", filepath.ToSlash(pos.Filename), pos.Line, method.Sel.Name, allUsers))
+		}
+
+		return true
+	})
+
+	return failures
 }
 
 func boolFilterFields(fset *token.FileSet, spec *ast.TypeSpec) []string {

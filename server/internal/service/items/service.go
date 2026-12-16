@@ -225,9 +225,9 @@ func (s *itemService) Bulk(ctx context.Context, req dto.BulkItemsRequest) (*Bulk
 
 	switch req.Action {
 	case domain.BulkArchive:
-		res.Done, err = s.repo.SetRecordStatus(ctx, ids, domain.RecordActive, domain.RecordArchived)
+		res.Done, err = s.repo.SetRecordStatus(ctx, ids, types.RecordActive, types.RecordArchived)
 	case domain.BulkRestore:
-		res.Done, err = s.repo.SetRecordStatus(ctx, ids, domain.RecordArchived, domain.RecordActive)
+		res.Done, err = s.repo.SetRecordStatus(ctx, ids, types.RecordArchived, types.RecordActive)
 	case domain.BulkRemind:
 		res.ReminderIDs, err = s.remind(ctx, ids, time.Now().Add(time.Duration(*req.Days)*day))
 		res.Done = len(res.ReminderIDs)

@@ -20,7 +20,7 @@ import (
 var schema = hybridsearch.Schema{
 	Docs: "app.items", ID: "id", Owner: "user_id", TSV: "search_tsv", Sort: "saved_at",
 	Vecs: "app.item_embeddings", VecDoc: "item_id", VecOwner: "user_id", Vec: "embedding",
-	TSConfig: "simple", DocScope: "d.record_status = 'active'",
+	TSConfig: "simple",
 }
 
 type hit struct {
@@ -33,20 +33,14 @@ type Repository struct{ pool *pgxpool.Pool }
 func New(pool *pgxpool.Pool) *Repository { return &Repository{pool: pool} }
 
 func (r *Repository) Search(ctx context.Context, q domain.Query) (*domain.Result, error) {
-	var out *domain.Result
-
-	err := db.WithTx(ctx, r.pool, func(tx pgx.Tx) (err error) {
-		out, err = rank(ctx, tx, hybridsearch.Query{
-			Mode: q.Mode, Text: q.Text, Vector: q.Vector, Where: itemspostgres.Conds(q.Filter), Limit: q.Limit,
-		})
-
-		return err
-	})
+	where, err := itemspostgres.Matching(q.ListFilter)
 	if err != nil {
 		return nil, err
 	}
 
-	return out, nil
+	return db.WithTxReturning(ctx, r.pool, func(tx pgx.Tx) (*domain.Result, error) {
+		return rank(ctx, tx, hybridsearch.Query{Mode: q.Mode, Text: q.Text, Vector: q.Vector, Where: where, Limit: q.Limit})
+	})
 }
 
 func (r *Repository) Related(ctx context.Context, itemID string, limit int) ([]items.Card, error) {
@@ -62,12 +56,15 @@ func (r *Repository) Related(ctx context.Context, itemID string, limit int) ([]i
 			return err
 		}
 
+		where, err := itemspostgres.Matching(items.ListFilter{To: &target.SavedAt.Time})
+		if err != nil {
+			return err
+		}
+
+		where.Add(true, "d.id <> ?", itemID)
+
 		found, err := rank(ctx, tx, hybridsearch.Query{
-			Mode: hybridsearch.ModeEmbedding, Vector: target.Embedding.Slice(), Limit: limit,
-			Where: []hybridsearch.Cond{
-				{SQL: "d.saved_at < ?", Args: []any{target.SavedAt}},
-				{SQL: "d.id <> ?", Args: []any{itemID}},
-			},
+			Mode: hybridsearch.ModeEmbedding, Vector: target.Embedding.Slice(), Where: where, Limit: limit,
 		})
 		if err != nil {
 			return err

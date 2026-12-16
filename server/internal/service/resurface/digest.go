@@ -58,7 +58,8 @@ func (w *DigestTickWorker) Work(ctx context.Context, _ *river.Job[jobs.DigestTic
 	var due int
 
 	err := db.WithGroupTx(ctx, w.pool, func(ctx context.Context) error {
-		ids, err := w.digests.UsersDue(ctx, w.now())
+		//lint:all-users the tick queues one digest job per user that is due
+		ids, err := w.digests.DueAllUsers(ctx, w.now())
 		if err != nil || len(ids) == 0 {
 			return err
 		}
@@ -198,7 +199,7 @@ func (w *WeeklyDigestWorker) prepare(ctx context.Context, now time.Time) (*domai
 	err := db.WithGroupTx(ctx, w.pool, func(ctx context.Context) error {
 		sentAfter := now.Add(-digestGap)
 
-		recent, err := w.digests.List(ctx, domain.DigestFilter{Limit: 1, SentAfter: &sentAfter})
+		recent, err := w.digests.List(ctx, types.BaseFilter{Limit: 1, From: &sentAfter})
 		if err != nil {
 			return err
 		}
@@ -235,7 +236,7 @@ func (w *WeeklyDigestWorker) create(ctx context.Context, now time.Time) (*domain
 		return nil, nil //nolint:nilnil // nothing to send is not an error
 	}
 
-	return w.digests.Insert(ctx, types.GenerateUIDWithPrefix(types.PrefixDigest), picked)
+	return w.digests.Create(ctx, domain.Digest{ID: types.GenerateUIDWithPrefix(types.PrefixDigest), ItemIDs: picked})
 }
 
 func (w *WeeklyDigestWorker) addChannel(ctx context.Context, digestID string, channel digestChannel) error {
