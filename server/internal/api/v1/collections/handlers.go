@@ -43,7 +43,7 @@ func create(s svc.CollectionService) func(context.Context, *dto.CreateCollection
 
 func update(s svc.CollectionService) func(context.Context, *dto.UpdateCollectionInput) (*dto.UpdateCollectionOutput, error) {
 	return func(ctx context.Context, in *dto.UpdateCollectionInput) (*dto.UpdateCollectionOutput, error) {
-		c, err := s.Rename(ctx, string(in.ID), in.Body)
+		c, err := s.Rename(ctx, dto.UpdateCollectionRequest{ID: in.ID, CollectionName: in.Body})
 		if err != nil {
 			return nil, err
 		}
@@ -60,13 +60,16 @@ func remove(s svc.CollectionService) func(context.Context, *dto.DeleteCollection
 
 func addItems(s svc.CollectionService) func(context.Context, *dto.AddCollectionItemsInput) (*dto.AddCollectionItemsOutput, error) {
 	return func(ctx context.Context, in *dto.AddCollectionItemsInput) (*dto.AddCollectionItemsOutput, error) {
-		return &dto.AddCollectionItemsOutput{}, s.AddItems(ctx, string(in.ID), in.Body)
+		req := in.Body
+		req.ID = in.ID
+
+		return &dto.AddCollectionItemsOutput{}, s.AddItems(ctx, req)
 	}
 }
 
 func removeItem(s svc.CollectionService) func(context.Context, *dto.RemoveCollectionItemInput) (*dto.RemoveCollectionItemOutput, error) {
 	return func(ctx context.Context, in *dto.RemoveCollectionItemInput) (*dto.RemoveCollectionItemOutput, error) {
-		return &dto.RemoveCollectionItemOutput{}, s.RemoveItem(ctx, string(in.ID), string(in.ItemID))
+		return &dto.RemoveCollectionItemOutput{}, s.RemoveItem(ctx, *in)
 	}
 }
 
@@ -94,7 +97,7 @@ func unpublish(s svc.CollectionService) func(context.Context, *dto.UnpublishColl
 
 func outcome(s svc.CollectionService) func(context.Context, *dto.GetFolderOutcomeInput) (*dto.GetFolderOutcomeOutput, error) {
 	return func(ctx context.Context, in *dto.GetFolderOutcomeInput) (*dto.GetFolderOutcomeOutput, error) {
-		o, err := s.Outcome(ctx, string(in.ID), in.Kind)
+		o, err := s.Outcome(ctx, *in)
 		if err != nil {
 			return nil, err
 		}

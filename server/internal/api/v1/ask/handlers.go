@@ -10,7 +10,6 @@ import (
 	v1 "github.com/omkar273/snipple/server/internal/api/v1"
 	domain "github.com/omkar273/snipple/server/internal/domain/ask"
 	"github.com/omkar273/snipple/server/internal/domain/items"
-	"github.com/omkar273/snipple/server/internal/domain/ports"
 	asksvc "github.com/omkar273/snipple/server/internal/service/ask"
 )
 
@@ -20,11 +19,7 @@ func Handlers(s asksvc.AskService) api.Handlers {
 
 func ask(s asksvc.AskService) func(context.Context, *dto.AskInput) (*dto.AskOutput, error) {
 	return func(ctx context.Context, in *dto.AskInput) (*dto.AskOutput, error) {
-		f := lo.FromPtr(in.Body.Filters)
-
-		res, err := s.Ask(ctx, in.Body.Question, ports.SearchParams{
-			Platforms: f.Platforms, Author: f.Author, Tag: f.Tag, CollectionID: string(f.CollectionID), From: f.From, To: f.To,
-		})
+		res, err := s.Ask(ctx, in.Body)
 		if err != nil {
 			return nil, err
 		}
