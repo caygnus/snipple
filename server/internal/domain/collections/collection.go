@@ -30,9 +30,8 @@ type OutcomeRow struct {
 type ListFilter struct {
 	types.BaseFilter
 
-	Names     []string
-	Origins   []string
-	WithItems bool
+	Names   []string
+	Origins []string
 }
 
 type Repository interface {

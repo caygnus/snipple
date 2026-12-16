@@ -2,6 +2,7 @@ package resurface
 
 import (
 	"context"
+	"slices"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -25,7 +26,8 @@ func reminderConds(f domain.ReminderFilter) listquery.Conds {
 	var out listquery.Conds
 
 	out.Add(true, "exists (select 1 from app.items i where i.id = d.item_id and i.record_status = 'active')")
-	out.Add(f.Unsent, "d.sent_at is null")
+	out.Add(f.State == domain.ReminderSent, "d.sent_at is not null")
+	out.Add(f.State == domain.ReminderUnsent, "d.sent_at is null")
 
 	return out
 }
@@ -41,9 +43,9 @@ func ListReminders(ctx context.Context, tx pgx.Tx, f domain.ReminderFilter) (*ty
 		return nil, err
 	}
 
-	cards := map[string]items.Card{}
+	cards, withCards := map[string]items.Card{}, slices.Contains(f.Expand, types.ExpandCards)
 
-	if f.WithCards {
+	if withCards {
 		found, err := itemspostgres.Cards(ctx, tx, lo.Map(rows, func(r dbgen.RemindersByIDsRow, _ int) string { return r.ItemID }))
 		if err != nil {
 			return nil, err
@@ -60,7 +62,7 @@ func ListReminders(ctx context.Context, tx pgx.Tx, f domain.ReminderFilter) (*ty
 
 		return domain.Reminder{
 			ID: r.ID, ItemID: r.ItemID, DueAt: r.DueAt.Time, SentAt: lo.Ternary(r.SentAt.Valid, &r.SentAt.Time, nil), Card: card,
-		}, ok || !f.WithCards
+		}, ok || !withCards
 	})), nil
 }
 
