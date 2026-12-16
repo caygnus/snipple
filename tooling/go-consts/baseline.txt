@@ -1,7 +1,6 @@
 internal/config/check.go:ModeAPI
 internal/domain/jobs/jobs.go:KindProcessItem
 internal/domain/jobs/jobs.go:QueueLive
-internal/domain/jobs/middleware.go:outcomeOK
 internal/service/ai/adapter.go:purposeUnderstand
 internal/service/ask/ask.go:outcomeAnswer
 internal/service/billing/decide.go:planPaid
@@ -11,8 +10,6 @@ internal/service/fetcher/worker.go:depthText
 internal/service/fetcher/worker.go:outcomeOK
 internal/service/fetcher/worker.go:statusQueued
 internal/service/imports/importfile.go:statusParsing
-internal/service/items/bulk.go:BulkArchive
-internal/service/items/bulk.go:itemActive
 internal/service/mcp/tools.go:toolSearch
 internal/service/ops/alerts.go:kindQueueDepth
 internal/service/pipeline/process.go:depthText
