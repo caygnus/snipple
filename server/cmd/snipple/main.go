@@ -53,7 +53,6 @@ import (
 	"github.com/omkar273/snipple/server/internal/service/resurface"
 	"github.com/omkar273/snipple/server/internal/service/search"
 	"github.com/omkar273/snipple/server/internal/service/telegram"
-	"github.com/omkar273/snipple/server/internal/service/waitlist"
 	aigateway "github.com/omkar273/snipple/server/pkg/ai"
 	"github.com/omkar273/snipple/server/pkg/authjwt"
 	fetchclient "github.com/omkar273/snipple/server/pkg/fetch"
@@ -62,7 +61,6 @@ import (
 	"github.com/omkar273/snipple/server/pkg/notifications/fcm"
 	tgnotify "github.com/omkar273/snipple/server/pkg/notifications/telegram"
 	"github.com/omkar273/snipple/server/pkg/payments"
-	"github.com/omkar273/snipple/server/pkg/resend"
 	"github.com/omkar273/snipple/server/pkg/sources"
 	"github.com/omkar273/snipple/server/pkg/sources/builtin"
 )
@@ -167,7 +165,6 @@ func providers() fx.Option { //nolint:funlen // the one list of everything the s
 			mcptools.GatewayConfig,
 			resurface.FCMConfig,
 			func(cfg *config.Configuration) media.Config { return media.Config{Dir: cfg.Media.Dir} },
-			func(cfg *config.Configuration) resend.Config { return resend.Config{APIKey: cfg.Waitlist.ResendAPIKey} },
 			func(cfg *config.Configuration) sources.Config {
 				return sources.Config{YouTubeAPIKey: cfg.YouTube.APIKey}
 			},
@@ -182,7 +179,6 @@ func providers() fx.Option { //nolint:funlen // the one list of everything the s
 		mcpgw.Module(),
 		media.Module(),
 		payments.Module(),
-		resend.Module(),
 		tgnotify.Module(),
 
 		fx.Module("repositories", fx.Provide(
@@ -223,7 +219,6 @@ func providers() fx.Option { //nolint:funlen // the one list of everything the s
 			resurface.NewResurfaceService,
 			search.NewSearchService,
 			fx.Annotate(telegram.NewTelegramService, fx.As(fx.Self()), fx.As(new(ports.TelegramService))),
-			waitlist.NewWaitlistService,
 		)),
 
 		fx.Module("workers", fx.Provide(
@@ -257,7 +252,6 @@ func provideHandlers(
 	resurfaceService resurface.ResurfaceService,
 	searchService ports.SearchService,
 	telegramService telegram.TelegramService,
-	waitlistService waitlist.WaitlistService,
 	mcpGateway *mcpgw.Gateway,
 	publicRepository domainpublic.Repository,
 	riverDashboard http.Handler,
@@ -273,7 +267,6 @@ func provideHandlers(
 		Resurface:      v1.NewResurfaceHandler(resurfaceService),
 		Search:         v1.NewSearchHandler(searchService),
 		Telegram:       v1.NewTelegramHandler(telegramService),
-		Waitlist:       v1.NewWaitlistHandler(waitlistService),
 		MCP:            mcpGateway,
 		AssetLinks:     account.AssetLinks(cfg),
 		PlatformIcons:  importService.IconHandler(),

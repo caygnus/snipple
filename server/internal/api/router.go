@@ -30,7 +30,6 @@ type Handlers struct {
 	Resurface   *v1.ResurfaceHandler
 	Search      *v1.SearchHandler
 	Telegram    *v1.TelegramHandler
-	Waitlist    *v1.WaitlistHandler
 
 	MCP            *mcpgw.Gateway
 	AssetLinks     http.Handler
@@ -73,7 +72,6 @@ func Register(api huma.API, handlers Handlers) {
 	registerBilling(api, handlers.Billing)
 	registerAccount(api, handlers.Account)
 	registerExport(api, handlers.Export)
-	registerWaitlist(api, handlers.Waitlist)
 }
 
 func registerItems(api huma.API, handler *v1.ItemHandler) {
@@ -183,13 +181,6 @@ func registerExport(api huma.API, handler *v1.ExportHandler) {
 	}}
 
 	huma.Register(api, operation, handler.Export)
-}
-
-func registerWaitlist(api huma.API, handler *v1.WaitlistHandler) {
-	huma.Register(api, op("joinWaitlist", http.MethodPost, "/v1/waitlist/ios", "waitlist", "Join the iPhone waitlist",
-		public, status(http.StatusAccepted), maxBody(4*1024),
-		errs("404 `waitlist_disabled`, 429 `rate_limited`, 502 `upstream_failed`",
-			http.StatusNotFound, http.StatusTooManyRequests, http.StatusBadGateway)), handler.JoinIOS)
 }
 
 const contractVersion = "1.0.0"

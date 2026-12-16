@@ -22,7 +22,6 @@ Folders group keys by provider or consumer, as in kip: every environment has the
 | `/ai` | AI Gateway key and the model names | server |
 | `/billing` | Dodo keys, product id, environment | server |
 | `/telegram` | Bot token, bot username, operator chat id | server |
-| `/mail` | Resend key, waitlist segment id | server |
 | `/push` | Firebase project id and service account | server |
 | `/analytics` | PostHog keys and host | server |
 | `/youtube` | YouTube Data API key | server |
@@ -55,9 +54,8 @@ Read by the `api` and `worker` containers. Delivered by Kamal: `.kamal/secrets` 
 | `SNIPPLE_FIREBASE_SERVICE_ACCOUNT_JSON` | `/push` | FCM sender |
 | `SNIPPLE_ADMIN_PASSWORD` | `/app` | River dashboard |
 | `SNIPPLE_POSTHOG_KEY` | `/analytics` | |
-| `SNIPPLE_RESEND_API_KEY` | `/mail` | |
 
-Config values that are not secret sit in the same folder as the key they belong with: `SNIPPLE_SUPABASE_URL` in `/supabase`, `SNIPPLE_DODO_PRODUCT_ID` and `SNIPPLE_DODO_PAYMENTS_ENVIRONMENT` in `/billing`, `SNIPPLE_TELEGRAM_BOT_USERNAME` and `SNIPPLE_OPERATOR_TELEGRAM_CHAT_ID` in `/telegram`, `SNIPPLE_FIREBASE_PROJECT_ID` in `/push`, `SNIPPLE_WAITLIST_IOS_SEGMENT_ID` in `/mail`, `SNIPPLE_PUBLIC_URL`, `SNIPPLE_WEB_APP_URL` and `SNIPPLE_ANDROID_CERT_SHA256` (prod: the upload and Play signing fingerprints) in `/app`, and the rest of `deploy/.env.example` by the same rule. Real hostnames live here, not in git.
+Config values that are not secret sit in the same folder as the key they belong with: `SNIPPLE_SUPABASE_URL` in `/supabase`, `SNIPPLE_DODO_PRODUCT_ID` and `SNIPPLE_DODO_PAYMENTS_ENVIRONMENT` in `/billing`, `SNIPPLE_TELEGRAM_BOT_USERNAME` and `SNIPPLE_OPERATOR_TELEGRAM_CHAT_ID` in `/telegram`, `SNIPPLE_FIREBASE_PROJECT_ID` in `/push`, `SNIPPLE_PUBLIC_URL`, `SNIPPLE_WEB_APP_URL` and `SNIPPLE_ANDROID_CERT_SHA256` (prod: the upload and Play signing fingerprints) in `/app`, and the rest of `deploy/.env.example` by the same rule. Real hostnames live here, not in git.
 
 ## Deploy and CI (`staging` and `prod`)
 
@@ -155,11 +153,11 @@ Set `INFISICAL_PROJECT_ID` in your shell, or run `infisical init` once (it write
 Every key in the tables above is either required or optional, per environment, in one manifest (`tooling/secrets/manifest.ts`).
 
 - **Required:** the server, a deploy or a release cannot work without a real value. `SNIPPLE_ADMIN_PASSWORD` is required even though the server boots without it: a placeholder there would be a password everyone can guess.
-- **Optional:** a feature that is off until you switch it on. A placeholder is acceptable and never fails a check. These are billing (`SNIPPLE_DODO_*`), push (`SNIPPLE_FIREBASE_*`), analytics (`SNIPPLE_POSTHOG_*`), mail (`SNIPPLE_RESEND_API_KEY`, `SNIPPLE_WAITLIST_IOS_SEGMENT_ID`), `SNIPPLE_YOUTUBE_API_KEY`, the Telegram bot token and username, `DEPLOY_SSH_PRIVATE_KEY` (a developer deploying by hand uses their own agent key), the store keys, the benchmark account and the prototype keys.
+- **Optional:** a feature that is off until you switch it on. A placeholder is acceptable and never fails a check. These are billing (`SNIPPLE_DODO_*`), push (`SNIPPLE_FIREBASE_*`), analytics (`SNIPPLE_POSTHOG_*`), `SNIPPLE_YOUTUBE_API_KEY`, the Telegram bot token and username, `DEPLOY_SSH_PRIVATE_KEY` (a developer deploying by hand uses their own agent key), the store keys, the benchmark account and the prototype keys.
 - **Set by hand:** a value with a default, or one the code parses (a URL, a number, a fingerprint). `secrets:init` does not create these, because a placeholder would fail the server's validation or switch a feature on with a bogus value: `SNIPPLE_WEB_APP_URL`, `SNIPPLE_ANDROID_CERT_SHA256`, `SNIPPLE_DODO_PAYMENTS_ENVIRONMENT`, `SNIPPLE_OPERATOR_TELEGRAM_CHAT_ID`, and in `/web` `POSTHOG_HOST`, `SITE_POSTHOG_KEY` and `ANDROID_CERT_SHA256`. `secrets:check` lists the ones not set, as optional. `secrets:import` still files them by name.
 - **Per environment:** live values exist only in `prod`; `dev` and `staging` hold test-mode and sandbox values. `/deploy` and the Cloudflare keys in `/web` exist in `staging` and `prod`; `/android` signing, `/stores` and `/ops` exist in `prod` only (plus the two `/android` values a debug build reads in `dev`); `/prototype` exists in `dev` only.
 
-The placeholder is `__FILL_ME__`. It is not a real value of any kind, passes the secret scanner, and `secrets:check` treats it as unset. A key that `config/deploy.yml` lists reaches the container with whatever value it holds, so an optional key left at the placeholder arrives as that literal text. Today the server reads a non-empty `SNIPPLE_POSTHOG_KEY` as configured (it returns it to clients and sends events with it) and starts the Telegram poller on a non-empty `SNIPPLE_TELEGRAM_BOT_TOKEN`; the Resend and YouTube keys fail their calls. Kamal's `secrets extract` needs the names to exist, so fill these before a production deploy, or have the server treat the placeholder as unset (a follow-up).
+The placeholder is `__FILL_ME__`. It is not a real value of any kind, passes the secret scanner, and `secrets:check` treats it as unset. A key that `config/deploy.yml` lists reaches the container with whatever value it holds, so an optional key left at the placeholder arrives as that literal text. Today the server reads a non-empty `SNIPPLE_POSTHOG_KEY` as configured (it returns it to clients and sends events with it) and starts the Telegram poller on a non-empty `SNIPPLE_TELEGRAM_BOT_TOKEN`; the YouTube key fails its calls. Kamal's `secrets extract` needs the names to exist, so fill these before a production deploy, or have the server treat the placeholder as unset (a follow-up).
 
 ## Owner: one-time setup
 

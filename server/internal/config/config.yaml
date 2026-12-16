@@ -48,5 +48,3 @@ posthog:
   environment: development
 android:
   package_name: com.caygnus.snipple
-waitlist:
-  joins_per_minute: 30

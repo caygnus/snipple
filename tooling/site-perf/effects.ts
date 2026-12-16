@@ -131,7 +131,8 @@ export const effects: Effect[] = [
   {
     id: "cursor-text",
     kind: "pointer",
-    target: "#wl-email",
+    url: "/docs",
+    target: "[data-doc-search]",
     viewports: FINE,
     moves: [
       { x: 0.5, y: 0.5 },
@@ -236,15 +237,6 @@ export const effects: Effect[] = [
     capture: ".acc",
   },
   {
-    id: "waitlist-states",
-    kind: "state",
-    steps: [
-      { do: "click", selector: "#wl-email" },
-      { do: "click", selector: ".wl-form button" },
-    ],
-    capture: ".wl",
-  },
-  {
     id: "footer-scroll",
     kind: "scroll",
     anchor: ".foot",
@@ -290,7 +282,7 @@ export const effects: Effect[] = [
   {
     id: "anchor-scroll",
     kind: "state",
-    steps: [{ do: "click", selector: ".hero-note a" }],
+    steps: [{ do: "click", selector: ".foot a[href='/#how']" }],
     wait: 2000,
   },
   {

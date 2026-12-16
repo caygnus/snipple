@@ -133,8 +133,6 @@ Not covered:
 - No-JS (`data-js` absent) and the tab auto-advance timer in Assistants, which
   depends on wall-clock time; `assistants-loop` reloads first and stays inside
   its first 6 s, and `assistants-tabs` covers click and keyboard selection.
-- Waitlist submission (it would hit the network); `waitlist-states` covers the
-  focus and empty-submit states only.
 - Mid-flight frames of pointer easing (GSAP `quickTo` against a requestAnimationFrame
   loop differ by design); only the settled pose is compared. The Lenis wheel glide is also not
   compared, only where the scroll ends up.
