@@ -99,6 +99,13 @@ func TestAppRWCannotBypassRLS(t *testing.T) {
 	assert.Empty(t, owned)
 }
 
+func TestCheckRoleRefusesRoleThatSkipsRLS(t *testing.T) {
+	env := testdb.New(t)
+
+	require.NoError(t, db.CheckRole(t.Context(), env.Pool))
+	require.ErrorIs(t, db.CheckRole(t.Context(), env.Owner), db.ErrRoleSkipsRLS)
+}
+
 func TestEveryAppTableHasMetadata(t *testing.T) {
 	env := testdb.New(t)
 

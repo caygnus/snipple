@@ -38,6 +38,26 @@ func Open(ctx context.Context, url string) (*pgxpool.Pool, error) {
 	return pool, nil
 }
 
+var ErrRoleSkipsRLS = errors.New("db: the role in SNIPPLE_DATABASE_URL skips row-level security, connect as app_rw")
+
+const roleSkipsRLS = `select r.rolsuper or r.rolbypassrls or exists (
+  select 1 from pg_class c join pg_namespace n on n.oid = c.relnamespace
+  where n.nspname = 'app' and c.relkind = 'r' and pg_has_role(r.oid, c.relowner, 'usage'))
+from pg_roles r where r.rolname = current_user`
+
+func CheckRole(ctx context.Context, pool *pgxpool.Pool) error {
+	var skips bool
+	if err := pool.QueryRow(ctx, roleSkipsRLS).Scan(&skips); err != nil {
+		return fmt.Errorf("check database role: %w", err)
+	}
+
+	if skips {
+		return ErrRoleSkipsRLS
+	}
+
+	return nil
+}
+
 var ErrNoUser = errors.New("db: no user in the context")
 
 func WithUser(ctx context.Context, pool *pgxpool.Pool, fn func(tx pgx.Tx) error) error {
