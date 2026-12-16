@@ -1,5 +1,8 @@
 # Defaults that are not secret. Each key's variable, named in the env tag in
 # config.go, overrides it. Secrets come from the environment only.
+logging:
+  enabled: true
+  level: info
 server:
   port: 8080
   rate_limit_items_per_minute: 30
@@ -31,6 +34,7 @@ telegram:
 push:
   mode: "off"
 posthog:
+  enabled: false
   host: https://eu.i.posthog.com
   environment: development
 android:

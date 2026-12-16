@@ -26,6 +26,7 @@ const unsetPlaceholder = "__FILL_ME__"
 var defaults []byte
 
 type Configuration struct {
+	Logging  Logging  `mapstructure:"logging"`
 	Server   Server   `mapstructure:"server"`
 	Database Database `mapstructure:"database"`
 	Supabase Supabase `mapstructure:"supabase"`
@@ -43,6 +44,11 @@ type Configuration struct {
 
 	v    *viper.Viper
 	envs map[string]string
+}
+
+type Logging struct {
+	Enabled bool   `env:"SNIPPLE_LOG_ENABLED" mapstructure:"enabled"`
+	Level   string `env:"SNIPPLE_LOG_LEVEL" mapstructure:"level" validate:"oneof=debug info warn error"`
 }
 
 type Server struct {
@@ -122,6 +128,7 @@ type Admin struct {
 }
 
 type PostHog struct {
+	Enabled     bool   `env:"SNIPPLE_POSTHOG_ENABLED" mapstructure:"enabled"`
 	Key         string `env:"SNIPPLE_POSTHOG_KEY" mapstructure:"key"`
 	Host        string `env:"SNIPPLE_POSTHOG_HOST" mapstructure:"host" validate:"omitempty,url"`
 	Environment string `env:"SNIPPLE_POSTHOG_ENVIRONMENT" mapstructure:"environment"`

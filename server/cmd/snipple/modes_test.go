@@ -11,9 +11,9 @@ import (
 )
 
 func TestModesResolve(t *testing.T) {
-	for mode, start := range serverModes {
+	for _, mode := range []string{config.ModeAPI, config.ModeWorker, config.ModeFetcher} {
 		t.Run(mode, func(t *testing.T) {
-			require.NoError(t, fx.ValidateApp(fx.NopLogger, fx.Supply(&config.Configuration{}, zap.NewNop()), providers(), start))
+			require.NoError(t, fx.ValidateApp(fx.NopLogger, fx.Supply(&config.Configuration{}, zap.NewNop()), providers(), start(mode)))
 		})
 	}
 }

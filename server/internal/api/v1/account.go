@@ -35,7 +35,7 @@ func serverConfig(cfg *config.Configuration) dto.ServerConfig {
 		Version:             version,
 		PlayURL:             cfg.Android.PlayURL,
 	}
-	if cfg.PostHog.Key != "" {
+	if cfg.PostHog.Enabled {
 		body.PostHogKey, body.PostHogHost = cfg.PostHog.Key, cfg.PostHog.Host
 	}
 

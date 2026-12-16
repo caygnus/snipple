@@ -39,7 +39,7 @@ func Nop() *Client { return &Client{} }
 
 func New(cfg *config.Configuration, optOut UsageOptOut, logger *zap.Logger) *Client {
 	c := &Client{optOut: optOut, logger: logger, cache: map[uuid.UUID]cached{}}
-	if cfg.PostHog.Key == "" {
+	if !cfg.PostHog.Enabled {
 		return c
 	}
 

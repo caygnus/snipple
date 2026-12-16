@@ -20,6 +20,7 @@ import (
 const (
 	readHeaderTimeout = 5 * time.Second
 	writeTimeout      = 200 * time.Second
+	drainTimeout      = 7 * time.Second
 )
 
 type statusWriter struct {
@@ -77,7 +78,12 @@ func StartFetcherServer(lc fx.Lifecycle, cfg *config.Configuration, logger *zap.
 
 			return nil
 		},
-		OnStop: server.Shutdown,
+		OnStop: func(ctx context.Context) error {
+			drainCtx, cancel := context.WithTimeout(ctx, drainTimeout)
+			defer cancel()
+
+			return server.Shutdown(drainCtx)
+		},
 	})
 }
 

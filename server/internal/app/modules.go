@@ -24,6 +24,23 @@ type Background interface {
 	Stop(ctx context.Context) error
 }
 
+func NewLogger(cfg *config.Configuration) (*zap.Logger, error) {
+	if !cfg.Logging.Enabled {
+		return zap.NewNop(), nil
+	}
+
+	level, err := zap.ParseAtomicLevel(cfg.Logging.Level)
+	if err != nil {
+		return nil, err
+	}
+
+	logConfig := zap.NewProductionConfig()
+	logConfig.Level = level
+	logConfig.OutputPaths = []string{"stdout"}
+
+	return logConfig.Build()
+}
+
 func NewPool(lc fx.Lifecycle, cfg *config.Configuration) (*pgxpool.Pool, error) {
 	pool, err := db.Open(context.Background(), cfg.Database.URL)
 	if err != nil {
