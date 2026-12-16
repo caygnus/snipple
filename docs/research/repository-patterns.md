@@ -1,6 +1,6 @@
 # Repository layer: interfaces, a factory and shared filters
 
-Status: approved by the owner on 2026-12-16, with the recommended answer to each question in section 9. The base filter and shared paging were added at the owner's request the same day. Decisions 72 to 74 and 77 in `docs/architecture.md` are the binding form. Decision 75 later made `db.WithTx` the only transaction helper, so where this page says `db.WithUser`, read `db.WithTx`.
+Status: approved by the owner on 2026-12-16, with the recommended answer to each question in section 9. The base filter and shared paging were added at the owner's request the same day. Decisions 72 to 74 and 77 in `docs/architecture.md` are the binding form. Decision 75 later made `db.WithTx` the only function that opens a transaction, so where this page says `db.WithUser`, read `db.WithTx`.
 
 ## The answer
 
@@ -184,7 +184,7 @@ flowchart TB
   main --> factory["repository/factory.go<br/>NewItemRepository(Params)"]
   factory -->|returns| iface["domain/items.Repository<br/>no pgx, no tx"]
   svc["service/items"] --> iface
-  svc --> tx["ports.Transactor<br/>groups steps"]
+  svc --> tx["db.WithGroupTx<br/>groups steps"]
   svc --> queue["ports.JobQueue<br/>inserts jobs"]
   iface -.implemented by.-> pg["repository/postgres/items<br/>dbgen and Conds"]
   pg --> wu["db.WithUser<br/>opens or joins, sets app.user_id"]
@@ -215,7 +215,7 @@ func NewSearchRepository(p Params) search.Repository          { return searchpos
 | --- | --- |
 | One repository call | The repository method |
 | Several queries that answer one question (page keys, then cards) | Still one repository method |
-| Several steps that must all succeed, or a job with a write | The service, with `WithTx` |
+| Several steps that must all succeed, or a job with a write | The service, with `db.WithGroupTx` |
 
 ```mermaid
 sequenceDiagram
@@ -233,21 +233,44 @@ sequenceDiagram
   T->>T: commit, or roll back on error
 ```
 
-The addition to `db` is small, and every existing `WithUser` caller keeps working:
+In `db` the group version is `WithGroupTx`. A service calls it with the pool from `service.Params`:
 
 ```go
-func WithTx(ctx context.Context, pool *pgxpool.Pool, fn func(ctx context.Context) error) error {
-	return WithUser(ctx, pool, func(tx pgx.Tx) error {
+func WithGroupTx(ctx context.Context, pool *pgxpool.Pool, fn func(ctx context.Context) error) error {
+	return WithTx(ctx, pool, func(tx pgx.Tx) error {
 		return fn(context.WithValue(ctx, openTxKey{}, openTx{tx: tx, userID: types.UserID(ctx)}))
 	})
 }
 ```
 
-`WithUser` first looks for an open transaction. If the context's user isn't the one who opened it, it returns `ErrOtherUser`. Without that check, a job that switches user inside a transaction would write as the first user. The prototype confirmed the join, the refusal and `ErrNoUser`.
+`db.WithTx` first looks for an open transaction. If the context's user isn't the one who opened it, it returns `ErrOtherUser`. Without that check, a job that switches user inside a transaction would write as the first user. The prototype confirmed the join, the refusal and `ErrNoUser`.
 
 Jobs that work for no single user, such as the digest tick, keep `db.WithSystem`. It should refuse to run inside a user's transaction, and `JobQueue` has to join it as well.
 
 One trap stays: a step that uses the outer `ctx` runs in its own transaction, so it doesn't roll back with the rest. Naming the inner parameter `ctx` too makes that hard to write by accident.
+
+### Writes return their row
+
+A write never reads its own row back (decision 76). The query returns it, and the repository maps it:
+
+| The write | What the query does | What the repository returns |
+| --- | --- | --- |
+| Creates or changes one record the caller shows | `returning` the record's columns | `*Card`, or not found when no row came back |
+| Needs columns from another table too | `with changed as (update ... returning *) select ... from changed join ...` | the full record |
+| Changes rows nobody shows, such as an archive | `:execrows` | the count, or not found when one row was expected and none changed |
+
+```sql
+-- name: UpdateNote :one
+update app.items set note = @note, updated_at = now()
+where id = @id and record_status = 'active'
+returning id, url, platform, kind, author_name, ..., source_gone_at;
+```
+
+In a `with`, the final `select` sees tables as they were before the write. Take changed values from the `returning` rows, never from the table again.
+
+Reading a **different** row after a write is fine. Two cases look like a read-back but aren't: linking folders by name after `on conflict do nothing`, and loading the items of a new digest. `returning` skips the folders that already existed, so their ids need the lookup.
+
+On `main` one real read-back is left. The fetcher makes sure a pacing row exists (`EnsureFetchPacing`) and then selects it for update (`LockFetchPacing`). One `insert ... on conflict (platform) do update ... returning` does both and still locks the row. The fetcher PR changes it.
 
 ### `items`, before and after
 
@@ -353,7 +376,7 @@ Cursor is the default. Sending both is a 400. No endpoint takes an offset yet.
 **After:**
 
 ```go
-err := s.tx.WithTx(ctx, func(ctx context.Context) (err error) {
+err := db.WithGroupTx(ctx, s.pool, func(ctx context.Context) (err error) {
 	hasEmbedding, err := s.items.UpdateNote(ctx, id, note)
 	if err != nil {
 		return err
@@ -433,7 +456,7 @@ Every PR stands alone and leaves `main` working. All stay far below 100 changed 
 | 9 | fetcher | 12 | Workers fit; the duplicate item queries go |
 | 10 | pipeline | 8 | The savepoint inside a job fits |
 | 11 | billing, quota, AI spend and ops | 20 | No service touches `dbgen` |
-| 12 | `ci`: ban `internal/repository` and pgx in services, delete leftovers | 5 | The shape can't slip back |
+| 12 | Delete leftovers | 5 | No service runs its own query. No lint ban: services keep the pool for transactions (decision 79) |
 
 PRs 5 to 11 each drop the `user_id` conditions from their own queries. PRs 2, 3 and 4 don't depend on each other. After 5, the order is free. If you stop after 5, nothing is half broken: the old functions and the new repositories work side by side.
 

@@ -110,6 +110,7 @@ type GetItemInput struct{ ItemPath }
 type GetItemOutput struct{ Body ItemDetail }
 
 type UpdateItemRequest struct {
+	ID   ItemID `json:"-"`
 	Note string `json:"note" maxLength:"5000"`
 }
 

@@ -22,13 +22,13 @@ type CollectionService interface {
 	PublicURL(slug string) string
 	List(ctx context.Context) ([]domain.Collection, error)
 	Create(ctx context.Context, req dto.CollectionName) (*domain.Collection, error)
-	Rename(ctx context.Context, id string, req dto.CollectionName) (*domain.Collection, error)
+	Rename(ctx context.Context, req dto.UpdateCollectionRequest) (*domain.Collection, error)
 	Delete(ctx context.Context, id string) error
-	AddItems(ctx context.Context, id string, req dto.AddCollectionItemsRequest) error
-	RemoveItem(ctx context.Context, id, itemID string) error
+	AddItems(ctx context.Context, req dto.AddCollectionItemsRequest) error
+	RemoveItem(ctx context.Context, req dto.RemoveCollectionItemInput) error
 	Publish(ctx context.Context, id string) (*domain.Collection, error)
 	Unpublish(ctx context.Context, id string) (*domain.Collection, error)
-	Outcome(ctx context.Context, id, kind string) (*Outcome, error)
+	Outcome(ctx context.Context, req dto.GetFolderOutcomeInput) (*Outcome, error)
 }
 
 type collectionService struct {
@@ -66,24 +66,24 @@ func (s *collectionService) Create(ctx context.Context, req dto.CollectionName) 
 	return s.repo.Create(ctx, types.GenerateUIDWithPrefix(types.PrefixFolder), req.Name)
 }
 
-func (s *collectionService) Rename(ctx context.Context, id string, req dto.CollectionName) (*domain.Collection, error) {
+func (s *collectionService) Rename(ctx context.Context, req dto.UpdateCollectionRequest) (*domain.Collection, error) {
 	if err := req.Validate(); err != nil {
 		return nil, err
 	}
 
-	return s.repo.Rename(ctx, id, req.Name)
+	return s.repo.Rename(ctx, string(req.ID), req.Name)
 }
 
 func (s *collectionService) Delete(ctx context.Context, id string) error {
 	return s.repo.Archive(ctx, id)
 }
 
-func (s *collectionService) AddItems(ctx context.Context, id string, req dto.AddCollectionItemsRequest) error {
-	return s.repo.AddItems(ctx, id, dto.ItemIDStrings(req.ItemIDs))
+func (s *collectionService) AddItems(ctx context.Context, req dto.AddCollectionItemsRequest) error {
+	return s.repo.AddItems(ctx, string(req.ID), dto.ItemIDStrings(req.ItemIDs))
 }
 
-func (s *collectionService) RemoveItem(ctx context.Context, id, itemID string) error {
-	return s.repo.RemoveItem(ctx, id, itemID)
+func (s *collectionService) RemoveItem(ctx context.Context, req dto.RemoveCollectionItemInput) error {
+	return s.repo.RemoveItem(ctx, string(req.ID), string(req.ItemID))
 }
 
 func (s *collectionService) Publish(ctx context.Context, id string) (*domain.Collection, error) {
@@ -120,8 +120,8 @@ type OutcomeItem struct {
 	ItemIDs    []string
 }
 
-func (s *collectionService) Outcome(ctx context.Context, id, kind string) (*Outcome, error) {
-	rows, err := s.repo.OutcomeRows(ctx, id)
+func (s *collectionService) Outcome(ctx context.Context, req dto.GetFolderOutcomeInput) (*Outcome, error) {
+	rows, err := s.repo.OutcomeRows(ctx, string(req.ID))
 	if err != nil {
 		return nil, err
 	}
@@ -141,11 +141,11 @@ func (s *collectionService) Outcome(ctx context.Context, id, kind string) (*Outc
 		})
 	}
 
-	if kind == KindMap {
-		return &Outcome{Kind: kind, Items: places, MapsURLs: mapsURLs(lo.Map(places, placeLabel))}, nil
+	if req.Kind == KindMap {
+		return &Outcome{Kind: req.Kind, Items: places, MapsURLs: mapsURLs(lo.Map(places, placeLabel))}, nil
 	}
 
-	return &Outcome{Kind: kind, Items: list.items, MapsURLs: []string{}}, nil
+	return &Outcome{Kind: req.Kind, Items: list.items, MapsURLs: []string{}}, nil
 }
 
 func outcomeKinds(recipes, places int) []string {

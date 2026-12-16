@@ -656,7 +656,7 @@ export interface components {
         AddCollectionItemsRequest: {
             item_ids: string[] | null;
         };
-        AskInputBody: {
+        AskRequest: {
             filters?: components["schemas"]["Filters"];
             question: string;
         };
@@ -1171,7 +1171,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["AskInputBody"];
+                "application/json": components["schemas"]["AskRequest"];
             };
         };
         responses: {

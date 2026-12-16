@@ -13,6 +13,7 @@ import (
 	"go.uber.org/zap"
 
 	"github.com/omkar273/snipple/server/internal/analytics"
+	"github.com/omkar273/snipple/server/internal/api/dto"
 	domain "github.com/omkar273/snipple/server/internal/domain/ask"
 	"github.com/omkar273/snipple/server/internal/domain/items"
 	"github.com/omkar273/snipple/server/internal/domain/ports"
@@ -32,7 +33,7 @@ const (
 )
 
 type AskService interface {
-	Ask(ctx context.Context, question string, filters ports.SearchParams) (*domain.Answer, error)
+	Ask(ctx context.Context, req dto.AskRequest) (*domain.Answer, error)
 }
 
 type askService struct {
@@ -57,12 +58,12 @@ func NewAskService(p service.Params, repo domain.Repository, search ports.Search
 	}
 }
 
-func (s *askService) Ask(ctx context.Context, question string, filters ports.SearchParams) (*domain.Answer, error) {
+func (s *askService) Ask(ctx context.Context, req dto.AskRequest) (*domain.Answer, error) {
 	userID := types.UserID(ctx)
 
 	start := time.Now()
 
-	r, err := s.run(ctx, question, filters)
+	r, err := s.run(ctx, req)
 	if err != nil {
 		return nil, err
 	}
@@ -75,15 +76,18 @@ func (s *askService) Ask(ctx context.Context, question string, filters ports.Sea
 	return &r.answer, nil
 }
 
-func (s *askService) run(ctx context.Context, question string, filters ports.SearchParams) (result, error) {
-	question = strings.TrimSpace(types.CleanText(question))
+func (s *askService) run(ctx context.Context, req dto.AskRequest) (result, error) {
+	question := strings.TrimSpace(types.CleanText(req.Question))
 	if question == "" {
 		return nothing(), nil
 	}
 
-	filters.Query, filters.Mode, filters.Limit = question, "hybrid", searchLimit
+	f := lo.FromPtr(req.Filters)
 
-	found, err := s.search.Search(ctx, filters)
+	found, err := s.search.Search(ctx, ports.SearchParams{
+		Query: question, Mode: "hybrid", Limit: searchLimit,
+		Platforms: f.Platforms, Author: f.Author, Tag: f.Tag, CollectionID: string(f.CollectionID), From: f.From, To: f.To,
+	})
 	if err != nil {
 		return result{}, err
 	}
