@@ -1,5 +1,11 @@
 package dto
 
+import (
+	"strings"
+
+	ierr "github.com/omkar273/snipple/server/internal/errors"
+)
+
 type SearchInput struct {
 	ItemFilters
 
@@ -31,6 +37,14 @@ type CollectionName struct {
 	Name string `json:"name" minLength:"1" maxLength:"100"`
 }
 
+func (r *CollectionName) Validate() error {
+	if r.Name = strings.TrimSpace(r.Name); r.Name == "" {
+		return ierr.New(ierr.CodeUnprocessable, "a folder needs a name")
+	}
+
+	return nil
+}
+
 type CreateCollectionInput struct{ Body CollectionName }
 
 type CreateCollectionOutput struct{ Body Collection }
@@ -47,12 +61,14 @@ type DeleteCollectionInput struct{ CollectionPath }
 
 type DeleteCollectionOutput struct{}
 
+type AddCollectionItemsRequest struct {
+	ItemIDs []ItemID `json:"item_ids" minItems:"1" maxItems:"200"`
+}
+
 type AddCollectionItemsInput struct {
 	CollectionPath
 
-	Body struct {
-		ItemIDs []ItemID `json:"item_ids" minItems:"1" maxItems:"200"`
-	}
+	Body AddCollectionItemsRequest
 }
 
 type AddCollectionItemsOutput struct{}

@@ -11,10 +11,11 @@ import (
 type Querier interface {
 	ArchiveItem(ctx context.Context, id string) (int64, error)
 	CardsByIDs(ctx context.Context, ids []string) ([]CardsByIDsRow, error)
-	FillItem(ctx context.Context, arg FillItemParams) (bool, error)
+	FillItem(ctx context.Context, arg FillItemParams) (FillItemRow, error)
 	FolderIDsByName(ctx context.Context, arg FolderIDsByNameParams) ([]string, error)
+	HasEmbedding(ctx context.Context, itemID string) (bool, error)
 	InsertFolders(ctx context.Context, arg InsertFoldersParams) error
-	InsertItem(ctx context.Context, arg InsertItemParams) (string, error)
+	InsertItem(ctx context.Context, arg InsertItemParams) (InsertItemRow, error)
 	InsertReminders(ctx context.Context, arg InsertRemindersParams) ([]InsertRemindersRow, error)
 	ItemDetail(ctx context.Context, id string) (ItemDetailRow, error)
 	ItemFolders(ctx context.Context, itemID string) ([]ItemFoldersRow, error)
@@ -28,7 +29,7 @@ type Querier interface {
 	OpenItem(ctx context.Context, id string) (OpenItemRow, error)
 	OwnedFolderExists(ctx context.Context, arg OwnedFolderExistsParams) (bool, error)
 	SetRecordStatus(ctx context.Context, arg SetRecordStatusParams) (int64, error)
-	UpdateNote(ctx context.Context, arg UpdateNoteParams) (bool, error)
+	UpdateNote(ctx context.Context, arg UpdateNoteParams) (UpdateNoteRow, error)
 }
 
 var _ Querier = (*Queries)(nil)

@@ -71,8 +71,9 @@ func (q *Queries) CollectionActive(ctx context.Context, id string) (bool, error)
 	return column_1, err
 }
 
-const insertCollection = `-- name: InsertCollection :exec
+const insertCollection = `-- name: InsertCollection :one
 insert into app.collections (id, user_id, name) values ($1, app.current_user_id(), $2)
+returning id, name, origin, public_slug, created_at, 0::int as item_count, '{}'::text[] as outcomes
 `
 
 type InsertCollectionParams struct {
@@ -80,9 +81,29 @@ type InsertCollectionParams struct {
 	Name string `json:"name"`
 }
 
-func (q *Queries) InsertCollection(ctx context.Context, arg InsertCollectionParams) error {
-	_, err := q.db.Exec(ctx, insertCollection, arg.ID, arg.Name)
-	return err
+type InsertCollectionRow struct {
+	ID         string             `json:"id"`
+	Name       string             `json:"name"`
+	Origin     string             `json:"origin"`
+	PublicSlug pgtype.Text        `json:"public_slug"`
+	CreatedAt  pgtype.Timestamptz `json:"created_at"`
+	ItemCount  int32              `json:"item_count"`
+	Outcomes   []string           `json:"outcomes"`
+}
+
+func (q *Queries) InsertCollection(ctx context.Context, arg InsertCollectionParams) (InsertCollectionRow, error) {
+	row := q.db.QueryRow(ctx, insertCollection, arg.ID, arg.Name)
+	var i InsertCollectionRow
+	err := row.Scan(
+		&i.ID,
+		&i.Name,
+		&i.Origin,
+		&i.PublicSlug,
+		&i.CreatedAt,
+		&i.ItemCount,
+		&i.Outcomes,
+	)
+	return i, err
 }
 
 const listCollections = `-- name: ListCollections :many
@@ -100,7 +121,7 @@ select c.id, c.name, c.origin, c.public_slug, c.created_at,
                         and i.structured->'places' <> '[]'::jsonb) then 'map' end
   ], null)::text[] as outcomes
 from app.collections c
-where c.record_status = 'active' and ($1::text is null or c.id = $1::text)
+where c.record_status = 'active'
 order by c.created_at desc, c.id desc
 `
 
@@ -114,8 +135,8 @@ type ListCollectionsRow struct {
 	Outcomes   []string           `json:"outcomes"`
 }
 
-func (q *Queries) ListCollections(ctx context.Context, id pgtype.Text) ([]ListCollectionsRow, error) {
-	rows, err := q.db.Query(ctx, listCollections, id)
+func (q *Queries) ListCollections(ctx context.Context) ([]ListCollectionsRow, error) {
+	rows, err := q.db.Query(ctx, listCollections)
 	if err != nil {
 		return nil, err
 	}
@@ -188,50 +209,60 @@ func (q *Queries) Ping(ctx context.Context) (int32, error) {
 	return column_1, err
 }
 
-const publishCollection = `-- name: PublishCollection :execrows
-update app.collections
-set public_slug = coalesce(public_slug, $1::text), published_at = coalesce(published_at, now())
-where id = $2 and record_status = 'active'
+const updateCollection = `-- name: UpdateCollection :one
+update app.collections c set
+  name = coalesce($1, c.name),
+  public_slug = case when $2::boolean then null else coalesce(c.public_slug, $3) end,
+  published_at = case when $2::boolean then null when $3 is null then c.published_at else coalesce(c.published_at, now()) end
+where c.id = $4 and c.record_status = 'active'
+returning c.id, c.name, c.origin, c.public_slug, c.created_at,
+  (select count(*) from app.collection_items ci join app.items i on i.id = ci.item_id
+    where ci.collection_id = c.id and ci.record_status = 'active' and i.record_status = 'active')::int as item_count,
+  array_remove(array[
+    case when exists (select 1 from app.collection_items ci join app.items i on i.id = ci.item_id
+                      where ci.collection_id = c.id and ci.record_status = 'active' and i.record_status = 'active'
+                        and jsonb_typeof(i.structured->'recipe'->'ingredients') = 'array'
+                        and i.structured->'recipe'->'ingredients' <> '[]'::jsonb) then 'shopping_list' end,
+    case when exists (select 1 from app.collection_items ci join app.items i on i.id = ci.item_id
+                      where ci.collection_id = c.id and ci.record_status = 'active' and i.record_status = 'active'
+                        and jsonb_typeof(i.structured->'places') = 'array'
+                        and i.structured->'places' <> '[]'::jsonb) then 'map' end
+  ], null)::text[] as outcomes
 `
 
-type PublishCollectionParams struct {
-	Slug string `json:"slug"`
-	ID   string `json:"id"`
+type UpdateCollectionParams struct {
+	Name      pgtype.Text `json:"name"`
+	Unpublish bool        `json:"unpublish"`
+	Slug      pgtype.Text `json:"slug"`
+	ID        string      `json:"id"`
 }
 
-func (q *Queries) PublishCollection(ctx context.Context, arg PublishCollectionParams) (int64, error) {
-	result, err := q.db.Exec(ctx, publishCollection, arg.Slug, arg.ID)
-	if err != nil {
-		return 0, err
-	}
-	return result.RowsAffected(), nil
+type UpdateCollectionRow struct {
+	ID         string             `json:"id"`
+	Name       string             `json:"name"`
+	Origin     string             `json:"origin"`
+	PublicSlug pgtype.Text        `json:"public_slug"`
+	CreatedAt  pgtype.Timestamptz `json:"created_at"`
+	ItemCount  int32              `json:"item_count"`
+	Outcomes   []string           `json:"outcomes"`
 }
 
-const renameCollection = `-- name: RenameCollection :execrows
-update app.collections set name = $1 where id = $2 and record_status = 'active'
-`
-
-type RenameCollectionParams struct {
-	Name string `json:"name"`
-	ID   string `json:"id"`
-}
-
-func (q *Queries) RenameCollection(ctx context.Context, arg RenameCollectionParams) (int64, error) {
-	result, err := q.db.Exec(ctx, renameCollection, arg.Name, arg.ID)
-	if err != nil {
-		return 0, err
-	}
-	return result.RowsAffected(), nil
-}
-
-const unpublishCollection = `-- name: UnpublishCollection :execrows
-update app.collections set public_slug = null, published_at = null where id = $1 and record_status = 'active'
-`
-
-func (q *Queries) UnpublishCollection(ctx context.Context, id string) (int64, error) {
-	result, err := q.db.Exec(ctx, unpublishCollection, id)
-	if err != nil {
-		return 0, err
-	}
-	return result.RowsAffected(), nil
+func (q *Queries) UpdateCollection(ctx context.Context, arg UpdateCollectionParams) (UpdateCollectionRow, error) {
+	row := q.db.QueryRow(ctx, updateCollection,
+		arg.Name,
+		arg.Unpublish,
+		arg.Slug,
+		arg.ID,
+	)
+	var i UpdateCollectionRow
+	err := row.Scan(
+		&i.ID,
+		&i.Name,
+		&i.Origin,
+		&i.PublicSlug,
+		&i.CreatedAt,
+		&i.ItemCount,
+		&i.Outcomes,
+	)
+	return i, err
 }

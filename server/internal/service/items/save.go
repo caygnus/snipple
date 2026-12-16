@@ -12,6 +12,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/danielgtaylor/huma/v2"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/riverqueue/river"
@@ -19,6 +20,7 @@ import (
 	"go.uber.org/zap"
 	"golang.org/x/time/rate"
 
+	"github.com/omkar273/snipple/server/internal/api/dto"
 	"github.com/omkar273/snipple/server/internal/db"
 	domain "github.com/omkar273/snipple/server/internal/domain/items"
 	"github.com/omkar273/snipple/server/internal/domain/jobs"
@@ -33,33 +35,18 @@ import (
 const (
 	maxFolderNames = 20
 	statusQueued   = "queued"
-	sourceApp      = "app"
 )
 
-var (
-	retryable = []string{"failed", "needs_retry", "blocked"}
-	savers    = []string{sourceApp, "extension", "telegram"}
-)
+var retryable = []string{"failed", "needs_retry", "blocked"}
 
-type CreateInput struct {
-	sources.SavedPost
-
-	Source       string
-	ThumbnailURL string
-	CollectionID string
-}
-
-type saveInput struct {
-	CreateInput
-
-	HasAudio   bool
-	Frames     int
-	writeMedia func(itemID string) error
+type upload struct {
+	form      *dto.UploadItemForm
+	frameExts []string
 }
 
 type pending struct {
-	userID  uuid.UUID
-	in      saveInput
+	req     dto.CreateItemRequest
+	upload  *upload
 	item    domain.NewItem
 	names   []string
 	info    sources.Info
@@ -67,60 +54,63 @@ type pending struct {
 	wrote   bool
 }
 
-func (s *itemService) SaveURL(ctx context.Context, r ports.SaveRequest) (*ports.SaveResult, error) {
-	req := CreateInput{SavedPost: r.Post, Source: r.Source, ThumbnailURL: r.ThumbnailURL, CollectionID: lo.FromPtr(r.CollectionID)}
-	req.Note = cmp.Or(r.Note, r.Post.Note)
-
-	return s.save(ctx, saveInput{CreateInput: req})
-}
-
-func (s *itemService) Create(ctx context.Context, req CreateInput) (*domain.Card, *ports.SaveResult, error) {
-	return s.create(ctx, saveInput{CreateInput: req})
-}
-
-func (s *itemService) create(ctx context.Context, in saveInput) (*domain.Card, *ports.SaveResult, error) {
-	userID := types.UserID(ctx)
-
-	if !s.limiter.allow(userID) {
-		return nil, nil, ierr.New(ierr.CodeRateLimited, "too many saves, try again in a minute")
-	}
-
-	res, err := s.save(ctx, in)
-	if err != nil {
-		return nil, nil, err
-	}
-
-	var cards []domain.Card
-
-	err = db.WithTx(ctx, s.pool, func(tx pgx.Tx) (err error) {
-		cards, err = repo.Cards(ctx, tx, []string{res.ItemID})
-
-		return err
-	})
-	if err != nil {
-		return nil, nil, err
-	}
-
-	card, ok := lo.First(cards)
-	if !ok {
-		return nil, nil, ierr.New(ierr.CodeInternal, "saved item not found")
-	}
-
-	return &card, res, nil
-}
-
-func (s *itemService) save(ctx context.Context, in saveInput) (*ports.SaveResult, error) {
-	userID := types.UserID(ctx)
-
-	p, err := s.prepare(userID, in)
-	if err != nil {
+func (s *itemService) SaveURL(ctx context.Context, url, source string) (*ports.SaveResult, error) {
+	req := dto.CreateItemRequest{URL: url, Source: source}
+	if err := req.Validate(); err != nil {
 		return nil, err
 	}
 
-	var res *ports.SaveResult
+	_, res, err := s.save(ctx, req, nil)
+
+	return res, err
+}
+
+func (s *itemService) Create(ctx context.Context, req dto.CreateItemRequest) (*domain.Card, *ports.SaveResult, error) {
+	if err := req.Validate(); err != nil {
+		return nil, nil, err
+	}
+
+	if err := s.limiter.check(types.UserID(ctx)); err != nil {
+		return nil, nil, err
+	}
+
+	return s.save(ctx, req, nil)
+}
+
+func (s *itemService) Upload(ctx context.Context, form *dto.UploadItemForm) (*domain.Card, *ports.SaveResult, error) {
+	req, err := form.Item()
+	if err != nil {
+		return nil, nil, err
+	}
+
+	if err := req.Validate(); err != nil {
+		return nil, nil, err
+	}
+
+	if err := form.Validate(); err != nil {
+		return nil, nil, err
+	}
+
+	frameExts, err := checkMedia(form)
+	if err != nil {
+		return nil, nil, err
+	}
+
+	if err := s.limiter.check(types.UserID(ctx)); err != nil {
+		return nil, nil, err
+	}
+
+	return s.save(ctx, *req, &upload{form: form, frameExts: frameExts})
+}
+
+func (s *itemService) save(ctx context.Context, req dto.CreateItemRequest, up *upload) (card *domain.Card, res *ports.SaveResult, err error) {
+	p, err := s.prepare(types.UserID(ctx), req, up)
+	if err != nil {
+		return nil, nil, err
+	}
 
 	err = db.WithTx(ctx, s.pool, func(tx pgx.Tx) (err error) {
-		res, err = s.saveIn(ctx, tx, p)
+		card, res, err = s.saveIn(ctx, tx, p)
 
 		return err
 	})
@@ -131,7 +121,7 @@ func (s *itemService) save(ctx context.Context, in saveInput) (*ports.SaveResult
 			}
 		}
 
-		return nil, err
+		return nil, nil, err
 	}
 
 	s.logger.Info("item_saved", zap.String("item_id", res.ItemID), zap.String("platform", p.item.Platform),
@@ -142,16 +132,11 @@ func (s *itemService) save(ctx context.Context, in saveInput) (*ports.SaveResult
 		s.analytics.Track(ctx, "item_saved", map[string]any{"platform": p.item.Platform, "source": p.item.Source})
 	}
 
-	return res, nil
+	return card, res, nil
 }
 
-func (s *itemService) prepare(userID uuid.UUID, in saveInput) (*pending, error) {
-	source := cmp.Or(in.Source, sourceApp)
-	if !lo.Contains(savers, source) {
-		return nil, ierr.New(ierr.CodeBadRequest, "source must be app, extension or telegram")
-	}
-
-	post, ref, err := sources.Normalize(in.SavedPost, s.registry)
+func (s *itemService) prepare(userID uuid.UUID, req dto.CreateItemRequest, up *upload) (*pending, error) {
+	post, ref, err := sources.Normalize(req.SavedPost, s.registry)
 	switch {
 	case errors.Is(err, sources.ErrInvalidPlatform):
 		return nil, ierr.Wrap(err, ierr.CodeBadPlatform, "platform must be a lowercase slug")
@@ -160,7 +145,7 @@ func (s *itemService) prepare(userID uuid.UUID, in saveInput) (*pending, error) 
 	}
 
 	cols := domain.ColumnsOf(post)
-	cols.ThumbnailURL = in.ThumbnailURL
+	cols.ThumbnailURL = req.ThumbnailURL
 
 	var info sources.Info
 	if a, known := s.registry.Lookup(post.Platform); known {
@@ -168,11 +153,11 @@ func (s *itemService) prepare(userID uuid.UUID, in saveInput) (*pending, error) 
 	}
 
 	return &pending{
-		userID: userID,
-		in:     in,
+		req:    req,
+		upload: up,
 		item: domain.NewItem{
 			ID: types.GenerateUIDWithPrefix(types.PrefixItem), URL: ref.Original, CanonicalURL: ref.Canonical,
-			Platform: post.Platform, Source: source, UserID: userID, Columns: cols,
+			Platform: post.Platform, Source: req.Source, UserID: userID, Columns: cols,
 		},
 		names:   folderNames(post.Collections),
 		info:    info,
@@ -180,42 +165,39 @@ func (s *itemService) prepare(userID uuid.UUID, in saveInput) (*pending, error) 
 	}, nil
 }
 
-func (s *itemService) saveIn(ctx context.Context, tx pgx.Tx, p *pending) (*ports.SaveResult, error) {
-	folderIDs := lo.Compact([]string{p.in.CollectionID})
+func (s *itemService) saveIn(ctx context.Context, tx pgx.Tx, p *pending) (*domain.Card, *ports.SaveResult, error) {
+	folderIDs := lo.Compact([]string{string(p.req.CollectionID)})
 
 	if err := requireOwned(ctx, tx, folderIDs); err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 
-	inserted, err := repo.InsertItem(ctx, tx, p.item)
+	card, duplicate, err := repo.InsertItem(ctx, tx, p.item)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 
-	res := &ports.SaveResult{ItemID: p.item.ID, Status: statusQueued, Title: p.in.Title}
-	enqueue, hasText := inserted, p.hasText
+	res := &ports.SaveResult{ItemID: p.item.ID, Status: statusQueued, Title: p.req.Title}
 
-	if !inserted {
-		if res, hasText, err = refill(ctx, tx, p); err != nil {
-			return nil, err
+	if duplicate {
+		if card, res, err = refill(ctx, tx, p); err != nil {
+			return nil, nil, err
 		}
-
-		p.item.ID, enqueue = res.ItemID, res.Requeued
 	}
 
-	err = repo.LinkFolders(ctx, tx, p.item.ID, folderIDs, p.names,
+	err = repo.LinkFolders(ctx, tx, res.ItemID, folderIDs, p.names,
 		func() string { return types.GenerateUIDWithPrefix(types.PrefixFolder) })
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 
-	if enqueue {
-		if err := s.enqueue(ctx, tx, p, hasText); err != nil {
-			return nil, err
+	if !duplicate || res.Requeued {
+		if err := s.enqueue(ctx, tx, p); err != nil {
+			return nil, nil, err
 		}
 	}
 
-	return res, nil
+	return card, res, nil
 }
 
 func requireOwned(ctx context.Context, tx pgx.Tx, folderIDs []string) error {
@@ -233,40 +215,42 @@ func requireOwned(ctx context.Context, tx pgx.Tx, folderIDs []string) error {
 	return nil
 }
 
-func refill(ctx context.Context, tx pgx.Tx, p *pending) (res *ports.SaveResult, hasText bool, err error) {
+func refill(ctx context.Context, tx pgx.Tx, p *pending) (*domain.Card, *ports.SaveResult, error) {
 	ex, err := repo.LockItemByCanonicalURL(ctx, tx, p.item.CanonicalURL)
 	if err != nil {
-		return nil, false, err
+		return nil, nil, err
 	}
 
 	requeue, restore := lo.Contains(retryable, ex.Status), ex.RecordStatus == domain.RecordArchived
 
-	hasText, err = repo.FillItem(ctx, tx, ex.ID, p.item.Columns, restore, requeue)
+	card, err := repo.FillItem(ctx, tx, ex.ID, p.item.Columns, restore, requeue)
 	if err != nil {
-		return nil, false, err
+		return nil, nil, err
 	}
 
-	return &ports.SaveResult{
+	p.item.ID, p.hasText = ex.ID, p.hasText || ex.HasText
+
+	return card, &ports.SaveResult{
 		ItemID: ex.ID, Duplicate: true, Requeued: requeue, Restored: restore,
-		Status: lo.Ternary(requeue, statusQueued, ex.Status), Title: cmp.Or(ex.Title, p.in.Title),
-	}, hasText, nil
+		Status: lo.Ternary(requeue, statusQueued, ex.Status), Title: cmp.Or(ex.Title, p.req.Title),
+	}, nil
 }
 
-func (s *itemService) enqueue(ctx context.Context, tx pgx.Tx, p *pending, hasText bool) error {
-	if p.in.writeMedia != nil {
+func (s *itemService) enqueue(ctx context.Context, tx pgx.Tx, p *pending) error {
+	hasAudio, hasFrames := false, false
+
+	if p.upload != nil {
+		hasAudio, hasFrames = p.upload.form.Audio.IsSet, len(p.upload.form.Frames) > 0
 		p.wrote = true
 
-		if err := p.in.writeMedia(p.item.ID); err != nil {
+		if err := s.writeMedia(ctx, p.item.ID, p.upload); err != nil {
 			return err
 		}
 	}
 
-	job := firstJob(p.info, p.userID, p.item.ID, hasText, p.in.HasAudio, p.in.Frames)
-	if _, err := s.riverClient.InsertTx(ctx, tx, job, nil); err != nil {
-		return err
-	}
+	_, err := s.riverClient.InsertTx(ctx, tx, firstJob(p, hasAudio, hasFrames), nil)
 
-	return nil
+	return err
 }
 
 func folderNames(names []string) []string {
@@ -275,11 +259,13 @@ func folderNames(names []string) []string {
 	return lo.Slice(lo.UniqBy(names, strings.ToLower), 0, maxFolderNames)
 }
 
-func firstJob(info sources.Info, userID uuid.UUID, itemID string, hasText, hasAudio bool, frames int) river.JobArgs { //nolint:ireturn // River takes any job args
+func firstJob(p *pending, hasAudio, hasFrames bool) river.JobArgs { //nolint:ireturn // River takes any job args
+	userID, itemID := p.item.UserID, p.item.ID
+
 	switch {
 	case hasAudio:
 		return jobs.FetchItem{UserID: userID, ItemIDs: []string{itemID}, Want: "prepare", Live: true}
-	case frames > 0 || (hasText && !info.HasMedia):
+	case hasFrames || (p.hasText && !p.info.HasMedia):
 		return jobs.ProcessItem{UserID: userID, ItemID: itemID, Depth: "full", Live: true}
 	default:
 		return jobs.FetchItem{UserID: userID, ItemIDs: []string{itemID}, Want: "media", Live: true}
@@ -306,7 +292,7 @@ func newLimiter(perMinute int) *limiter {
 	return &limiter{perMinute: perMinute, users: map[uuid.UUID]*userLimit{}}
 }
 
-func (l *limiter) allow(userID uuid.UUID) bool {
+func (l *limiter) check(userID uuid.UUID) error {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 
@@ -328,62 +314,28 @@ func (l *limiter) allow(userID uuid.UUID) bool {
 
 	u.seen = now
 
-	return u.r.AllowN(now, 1)
+	if !u.r.AllowN(now, 1) {
+		return ierr.New(ierr.CodeRateLimited, "too many saves, try again in a minute")
+	}
+
+	return nil
 }
 
-const (
-	maxFrames     = 3
-	maxAudioBytes = 25 << 20
-	maxFrameBytes = 5 << 20
-	sniffBytes    = 512
-)
+const sniffBytes = 512
 
 var (
 	frameExts  = map[string]string{"image/jpeg": "jpg", "image/png": "png", "image/webp": "webp"}
 	audioTypes = []string{"video/mp4", "video/webm", "application/ogg"}
 )
 
-type Part struct {
-	Body io.ReadSeeker
-	Size int64
-}
-
-type UploadInput struct {
-	CreateInput
-
-	Audio  *Part
-	Frames []Part
-}
-
-func (s *itemService) Upload(ctx context.Context, in UploadInput) (*domain.Card, *ports.SaveResult, error) {
-	exts, err := checkParts(in)
-	if err != nil {
-		return nil, nil, err
-	}
-
-	return s.create(ctx, saveInput{
-		CreateInput: in.CreateInput, HasAudio: in.Audio != nil, Frames: len(in.Frames),
-		writeMedia: func(itemID string) error { return s.writeMedia(ctx, itemID, in, exts) },
-	})
-}
-
-func checkParts(in UploadInput) ([]string, error) {
-	switch {
-	case len(in.Frames) > maxFrames:
-		return nil, ierr.New(ierr.CodeTooManyFrames, "at most 3 frames per upload")
-	case in.Audio != nil && in.Audio.Size > maxAudioBytes:
-		return nil, ierr.New(ierr.CodeAudioTooLarge, "audio is over 25 MB")
-	case lo.ContainsBy(in.Frames, func(f Part) bool { return f.Size > maxFrameBytes }):
-		return nil, ierr.New(ierr.CodeFrameTooLarge, "a frame is over 5 MB")
-	}
-
-	if in.Audio != nil {
-		if err := checkAudio(in.Audio.Body); err != nil {
+func checkMedia(form *dto.UploadItemForm) (frameExts []string, err error) {
+	if form.Audio.IsSet {
+		if err := checkAudio(form.Audio); err != nil {
 			return nil, err
 		}
 	}
 
-	return frameExtensions(in.Frames)
+	return frameExtensions(form.Frames)
 }
 
 func checkAudio(r io.ReadSeeker) error {
@@ -399,11 +351,11 @@ func checkAudio(r io.ReadSeeker) error {
 	return nil
 }
 
-func frameExtensions(frames []Part) ([]string, error) {
+func frameExtensions(frames []huma.FormFile) ([]string, error) {
 	exts := make([]string, 0, len(frames))
 
 	for _, f := range frames {
-		head, err := sniff(f.Body)
+		head, err := sniff(f)
 		if err != nil {
 			return nil, err
 		}
@@ -440,15 +392,15 @@ func isAudio(head []byte) bool {
 	return strings.HasPrefix(t, "audio/") || lo.Contains(audioTypes, t) || (len(head) >= 8 && bytes.Equal(head[4:8], []byte("ftyp")))
 }
 
-func (s *itemService) writeMedia(ctx context.Context, itemID string, in UploadInput, exts []string) error {
-	if in.Audio != nil {
-		if err := s.put(ctx, "items/"+itemID+"/upload-audio", in.Audio.Body, maxAudioBytes, ierr.CodeAudioTooLarge); err != nil {
+func (s *itemService) writeMedia(ctx context.Context, itemID string, up *upload) error {
+	if up.form.Audio.IsSet {
+		if err := s.put(ctx, "items/"+itemID+"/upload-audio", up.form.Audio, dto.MaxAudioBytes, ierr.CodeAudioTooLarge); err != nil {
 			return err
 		}
 	}
 
-	for i, f := range in.Frames {
-		if err := s.put(ctx, fmt.Sprintf("items/%s/frame-%d.%s", itemID, i+1, exts[i]), f.Body, maxFrameBytes, ierr.CodeFrameTooLarge); err != nil {
+	for i, f := range up.form.Frames {
+		if err := s.put(ctx, fmt.Sprintf("items/%s/frame-%d.%s", itemID, i+1, up.frameExts[i]), f, dto.MaxFrameBytes, ierr.CodeFrameTooLarge); err != nil {
 			return err
 		}
 	}

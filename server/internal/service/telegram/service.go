@@ -196,7 +196,7 @@ func (s *telegramService) saveLinks(ctx context.Context, urls []string) string {
 			return "Can't save that link: " + u
 		}
 
-		res, err := s.itemService.SaveURL(ctx, ports.SaveRequest{Post: sources.SavedPost{URL: u}, Source: sourceTG})
+		res, err := s.itemService.SaveURL(ctx, u, sourceTG)
 		if err != nil {
 			s.logger.Warn("telegram_save_failed", zap.String("user_id", uid.String()), zap.Error(err))
 

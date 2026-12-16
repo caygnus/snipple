@@ -653,7 +653,7 @@ export interface components {
             /** Format: int64 */
             status: number;
         };
-        AddCollectionItemsInputBody: {
+        AddCollectionItemsRequest: {
             item_ids: string[] | null;
         };
         AskInputBody: {
@@ -676,7 +676,12 @@ export interface components {
             name?: string;
             url?: string;
         };
-        BulkItemsInputBody: {
+        BulkItemsOutputBody: {
+            /** Format: int64 */
+            done: number;
+            reminder_ids: string[] | null;
+        };
+        BulkItemsRequest: {
             /** @enum {string} */
             action: "archive" | "restore" | "remind" | "move";
             /** @description For move. */
@@ -687,11 +692,6 @@ export interface components {
              */
             days?: number;
             item_ids: string[] | null;
-        };
-        BulkItemsOutputBody: {
-            /** Format: int64 */
-            done: number;
-            reminder_ids: string[] | null;
         };
         CaptionTrack: {
             auto?: boolean;
@@ -1110,16 +1110,16 @@ export interface components {
             /** Format: date-time */
             expires_at: string;
         };
-        TranscribeItemsInputBody: {
-            item_ids: string[] | null;
-        };
         TranscribeItemsOutputBody: {
             /** Format: int64 */
             queued: number;
             /** Format: int64 */
             skipped: number;
         };
-        UpdateItemInputBody: {
+        TranscribeItemsRequest: {
+            item_ids: string[] | null;
+        };
+        UpdateItemRequest: {
             note: string;
         };
         UpdateMeInputBody: {
@@ -1489,7 +1489,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["AddCollectionItemsInputBody"];
+                "application/json": components["schemas"]["AddCollectionItemsRequest"];
             };
         };
         responses: {
@@ -2237,7 +2237,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["BulkItemsInputBody"];
+                "application/json": components["schemas"]["BulkItemsRequest"];
             };
         };
         responses: {
@@ -2270,7 +2270,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["TranscribeItemsInputBody"];
+                "application/json": components["schemas"]["TranscribeItemsRequest"];
             };
         };
         responses: {
@@ -2479,7 +2479,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["UpdateItemInputBody"];
+                "application/json": components["schemas"]["UpdateItemRequest"];
             };
         };
         responses: {

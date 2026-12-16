@@ -5,12 +5,14 @@ import (
 	"encoding/json"
 	"image"
 	"image/jpeg"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"testing"
 	"unicode"
 
+	"github.com/danielgtaylor/huma/v2"
 	"github.com/riverqueue/river"
 	"github.com/riverqueue/river/riverdriver/riverpgxv5"
 	"github.com/riverqueue/river/rivertype"
@@ -23,6 +25,7 @@ import (
 	"go.uber.org/zap/zaptest/observer"
 
 	"github.com/omkar273/snipple/server/internal/analytics"
+	"github.com/omkar273/snipple/server/internal/api/dto"
 	"github.com/omkar273/snipple/server/internal/config"
 	"github.com/omkar273/snipple/server/internal/domain/items"
 	"github.com/omkar273/snipple/server/internal/domain/jobs"
@@ -105,13 +108,18 @@ func newLane(t *testing.T, gatewayURL, gatewayKey string) *lane {
 func (l *lane) upload(t *testing.T, audio, frame []byte) string {
 	t.Helper()
 
-	in := itemsvc.UploadInput{
-		URL:    reelURL,
-		Audio:  &itemsvc.Part{Body: bytes.NewReader(audio), Size: int64(len(audio))},
-		Frames: []itemsvc.Part{{Body: bytes.NewReader(frame), Size: int64(len(frame))}},
+	part := func(body []byte) huma.FormFile {
+		file := struct {
+			*bytes.Reader
+			io.Closer
+		}{bytes.NewReader(body), io.NopCloser(nil)}
+
+		return huma.FormFile{File: file, IsSet: true, Size: int64(len(body))}
 	}
 
-	card, _, err := l.itemService.Upload(types.WithUserID(t.Context(), l.user.ID), in)
+	form := &dto.UploadItemForm{Meta: `{"url": "` + reelURL + `"}`, Audio: part(audio), Frames: []huma.FormFile{part(frame)}}
+
+	card, _, err := l.itemService.Upload(types.WithUserID(t.Context(), l.user.ID), form)
 	require.NoError(t, err)
 
 	return card.ID

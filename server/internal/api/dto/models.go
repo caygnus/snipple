@@ -1,11 +1,14 @@
 package dto
 
 import (
+	"cmp"
+	"slices"
 	"time"
 
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/google/uuid"
 
+	ierr "github.com/omkar273/snipple/server/internal/errors"
 	"github.com/omkar273/snipple/server/internal/types"
 	"github.com/omkar273/snipple/server/pkg/sources"
 )
@@ -109,6 +112,15 @@ type CreateItemRequest struct {
 	Source       string   `json:"source,omitempty" enum:"app,extension,telegram" default:"app"`
 	ThumbnailURL string   `json:"thumbnail_url,omitempty" maxLength:"2048"`
 	CollectionID FolderID `json:"collection_id,omitempty"`
+}
+
+func (r *CreateItemRequest) Validate() error {
+	r.Source = cmp.Or(r.Source, "app")
+	if !slices.Contains([]string{"app", "extension", "telegram"}, r.Source) {
+		return ierr.New(ierr.CodeBadRequest, "source must be app, extension or telegram")
+	}
+
+	return nil
 }
 
 type CreateItemResponse struct {

@@ -19,11 +19,13 @@ select @id, @user_id, @url, @canonical_url, @platform, @source, 'queued',
   c.media_hints, c.caption_hints, c.relations, c.extra
 from jsonb_to_record(@columns::jsonb) as c(external_id text, kind text, subtype text, title text, caption text, text_partial boolean, source_summary text, language text, source_tags text[], author_name text, author_handle text, author_url text, author_ext_id text, author_avatar_url text, community text, site_name text, published_at timestamptz, edited_at timestamptz, saved_at timestamptz, sensitive boolean, note text, transcript text, thumbnail_url text, media_hints jsonb, caption_hints jsonb, relations jsonb, extra jsonb)
 on conflict (user_id, canonical_url) do nothing
-returning id;
+returning id, url, platform, kind, author_name, author_handle, author_url, author_ext_id, author_avatar_url,
+  saved_at, opened_at, title, summary, tags, thumbnail_url, sensitive, status, depth, note, source_gone_at;
 
 -- name: LockItemByCanonicalURL :one
 -- reads-archived: saving an archived URL again reactivates the row
-select id, status, record_status, title
+select id, status, record_status, title,
+  (coalesce(caption, '') <> '' or coalesce(source_summary, '') <> '' or coalesce(transcript, '') <> '')::boolean as has_text
 from app.items
 where user_id = @user_id and canonical_url = @canonical_url
 for update;
@@ -66,7 +68,8 @@ update app.items i set
   updated_at = now()
 from jsonb_to_record(@columns::jsonb) as c(external_id text, kind text, subtype text, title text, caption text, text_partial boolean, source_summary text, language text, source_tags text[], author_name text, author_handle text, author_url text, author_ext_id text, author_avatar_url text, community text, site_name text, published_at timestamptz, edited_at timestamptz, saved_at timestamptz, sensitive boolean, note text, transcript text, thumbnail_url text, media_hints jsonb, caption_hints jsonb, relations jsonb, extra jsonb)
 where i.id = @id and i.user_id = @user_id
-returning (coalesce(i.caption, '') <> '' or coalesce(i.source_summary, '') <> '' or coalesce(i.transcript, '') <> '')::boolean as has_text;
+returning i.id, i.url, i.platform, i.kind, i.author_name, i.author_handle, i.author_url, i.author_ext_id, i.author_avatar_url,
+  i.saved_at, i.opened_at, i.title, i.summary, i.tags, i.thumbnail_url, i.sensitive, i.status, i.depth, i.note, i.source_gone_at;
 
 -- name: OwnedFolderExists :one
 select exists (select 1 from app.collections where id = @id and user_id = @user_id and record_status = 'active')::boolean;
@@ -125,7 +128,11 @@ order by lower(c.name);
 -- name: UpdateNote :one
 update app.items set note = @note, updated_at = now()
 where id = @id and record_status = 'active'
-returning exists (select 1 from app.item_embeddings e where e.item_id = @id)::boolean as has_embedding;
+returning id, url, platform, kind, author_name, author_handle, author_url, author_ext_id, author_avatar_url,
+  saved_at, opened_at, title, summary, tags, thumbnail_url, sensitive, status, depth, note, source_gone_at;
+
+-- name: HasEmbedding :one
+select exists (select 1 from app.item_embeddings where item_id = @item_id)::boolean;
 
 -- name: ArchiveItem :execrows
 update app.items set record_status = 'archived', updated_at = now()
@@ -134,7 +141,8 @@ where id = @id and record_status = 'active';
 -- name: OpenItem :one
 update app.items set opened_at = coalesce(opened_at, now())
 where id = @id and record_status = 'active'
-returning id, platform, depth, status;
+returning id, url, platform, kind, author_name, author_handle, author_url, author_ext_id, author_avatar_url,
+  saved_at, opened_at, title, summary, tags, thumbnail_url, sensitive, status, depth, note, source_gone_at;
 
 -- name: LockDeepenTargets :many
 select id, platform, depth, status
