@@ -17,8 +17,7 @@ func (Adapter) Info() sources.Info { return sources.Info{Slug: "web", Name: "Web
 
 func (Adapter) Match(*url.URL) bool { return true }
 
-//nolint:revive,gocritic // result names would trip nonamedreturns; the order is fixed by Adapter.Canonical
-func (Adapter) Canonical(u *url.URL) (string, string, bool, error) {
+func (Adapter) Canonical(u *url.URL) (externalID, canonical string, needsResolve bool, err error) {
 	return "", Canonicalize(u), false, nil
 }
 

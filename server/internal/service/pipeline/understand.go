@@ -151,7 +151,6 @@ var understandSchema = objSchema(map[string]any{
 	}),
 })
 
-//nolint:nonamedreturns // named results tell system from user
 func buildUnderstandPrompt(in UnderstandInput) (system, user string) {
 	page := clipRunes(in.PageText, maxPageTextRunes)
 	transcript := clipRunes(in.Transcript, maxTranscriptRunes)

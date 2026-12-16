@@ -219,10 +219,10 @@ func nonEmptyString(raw json.RawMessage) bool {
 }
 
 func ceilSeconds(raw json.RawMessage) int {
-	return int(math.Ceil(durationOf(raw))) //nolint:forbidigo // a duration in seconds, not an exact value
+	return int(math.Ceil(durationOf(raw)))
 }
 
-func durationOf(raw json.RawMessage) float64 { //nolint:forbidigo // a duration in seconds, not an exact value
+func durationOf(raw json.RawMessage) float64 {
 	var n json.Number
 	if json.Unmarshal(raw, &n) != nil {
 		return 0
@@ -236,7 +236,7 @@ func durationOf(raw json.RawMessage) float64 { //nolint:forbidigo // a duration 
 	return d
 }
 
-func classify(exit error, stderr string, t Target) (blocked bool, reason BlockReason, code ErrorCode) { //nolint:nonamedreturns // the results are documented by name
+func classify(exit error, stderr string, t Target) (blocked bool, reason BlockReason, code ErrorCode) {
 	if t.Blocked != nil && t.Blocked(stderr) {
 		return true, BlockPlatform, ""
 	}
@@ -264,7 +264,7 @@ func classify(exit error, stderr string, t Target) (blocked bool, reason BlockRe
 	}
 }
 
-func ExecRun(ctx context.Context, name string, args ...string) (stdout, stderr []byte, err error) { //nolint:nonamedreturns // the results are documented by name
+func ExecRun(ctx context.Context, name string, args ...string) (stdout, stderr []byte, err error) {
 	var out, errb bytes.Buffer
 
 	cmd := exec.CommandContext(ctx, name, args...) //nolint:gosec // the caller chooses the tool; Config.Tools holds fixed paths

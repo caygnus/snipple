@@ -127,8 +127,8 @@ func head(res ports.SearchResult, limit int) ports.SearchResult {
 	return res
 }
 
-func positionScores(total int) []float64 { //nolint:forbidigo // relevance ranks, not exact values
-	return lo.Times(total, func(pos int) float64 { //nolint:forbidigo // see above
-		return float64(total-pos) / float64(total) //nolint:forbidigo // see above
+func positionScores(total int) []float64 {
+	return lo.Times(total, func(pos int) float64 {
+		return float64(total-pos) / float64(total)
 	})
 }

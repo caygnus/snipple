@@ -97,7 +97,7 @@ func (s *Service) ReserveTx(ctx context.Context, tx pgx.Tx, userID uuid.UUID, ki
 	return ok, err
 }
 
-func (s *Service) limits(plan types.Plan, kind ports.QuotaKind) (int64, int64, error) { //nolint:revive,gocritic // nonamedreturns bans names, so the order is documented: monthly, daily
+func (s *Service) limits(plan types.Plan, kind ports.QuotaKind) (monthly, daily int64, err error) {
 	monthLim, err := s.monthlyLimit(plan, kind)
 	if err != nil {
 		return 0, 0, err

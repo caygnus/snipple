@@ -32,7 +32,7 @@ const (
 	channelDigest   = "digest"
 )
 
-func Providers() fx.Option { //nolint:ireturn // fx modules are only available as fx.Option
+func Providers() fx.Option {
 	return fx.Provide(fcmConfig, newNotifier, newReminderWorker, newDigestTickWorker, newWeeklyDigestWorker)
 }
 
@@ -85,7 +85,7 @@ func (n *notifier) pushAll(ctx context.Context, userID uuid.UUID, m notification
 
 	var devices []domain.Device
 
-	err := db.WithUser(ctx, n.pool, userID, func(tx pgx.Tx) (err error) { //nolint:nonamedreturns // the closure assigns the outer result
+	err := db.WithUser(ctx, n.pool, userID, func(tx pgx.Tx) (err error) {
 		devices, err = repo.ListActiveDevices(ctx, tx)
 
 		return err //nolint:wrapcheck // repository errors are already classified
@@ -153,7 +153,7 @@ func (w *SendReminderWorker) Work(ctx context.Context, job *river.Job[jobs.SendR
 		found bool
 	)
 
-	err := db.WithUser(ctx, w.pool, userID, func(tx pgx.Tx) (err error) { //nolint:nonamedreturns // the closure assigns the outer results
+	err := db.WithUser(ctx, w.pool, userID, func(tx pgx.Tx) (err error) {
 		due, found, err = repo.GetUnsentReminder(ctx, tx, id)
 
 		return err //nolint:wrapcheck // repository errors are already classified

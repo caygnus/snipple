@@ -58,7 +58,7 @@ type thingData struct {
 	Subreddit           string          `json:"subreddit"`
 	Permalink           string          `json:"permalink"`
 	URLOverriddenByDest string          `json:"url_overridden_by_dest"`
-	CreatedUTC          float64         `json:"created_utc"` //nolint:forbidigo // Reddit sends epoch seconds as a float
+	CreatedUTC          float64         `json:"created_utc"`
 	Edited              json.RawMessage `json:"edited"`
 	Over18              bool            `json:"over_18"`
 	IsSelf              bool            `json:"is_self"`
@@ -66,7 +66,7 @@ type thingData struct {
 	IsGallery           bool            `json:"is_gallery"`
 	Media               struct {
 		RedditVideo struct {
-			Duration float64 `json:"duration"` //nolint:forbidigo // seconds
+			Duration float64 `json:"duration"`
 		} `json:"reddit_video"`
 	} `json:"media"`
 	GalleryData struct {
@@ -212,7 +212,7 @@ func enrich(p sources.SavedPost, pages []listing, isComment bool) (sources.Saved
 	p.PublishedAt = epoch(d.CreatedUTC)
 	p.Sensitive = d.Over18
 
-	var edited float64 //nolint:forbidigo // Reddit sends epoch seconds as a float
+	var edited float64
 
 	if json.Unmarshal(d.Edited, &edited) == nil {
 		p.EditedAt = epoch(edited)
@@ -257,7 +257,7 @@ func firstThing(pages []listing, i int, kind string) (thing, bool) {
 	return pages[i].Data.Children[0], true
 }
 
-func epoch(sec float64) *time.Time { //nolint:forbidigo // Reddit sends epoch seconds as a float
+func epoch(sec float64) *time.Time {
 	if sec <= 0 {
 		return nil
 	}

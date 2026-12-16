@@ -32,7 +32,7 @@ const (
 	unpricedPrefix                    = "unpriced:"
 )
 
-func Module() fx.Option { //nolint:ireturn // fx modules are only available as fx.Option
+func Module() fx.Option {
 	return fx.Module("service-ai", fx.Provide(
 		fx.Annotate(NewClient, fx.As(new(ports.AI))),
 		newGatewayConfig,

@@ -22,7 +22,7 @@ const (
 	writeTimeout      = 200 * time.Second
 )
 
-func ServerModule() fx.Option { //nolint:ireturn // fx modules are only available as fx.Option
+func ServerModule() fx.Option {
 	return fx.Module("fetcher-server", fx.Provide(newFetchConfig, fx.Annotate(newResolver, fx.As(new(fetch.Resolver))), fetch.NewServer), fx.Invoke(serve))
 }
 

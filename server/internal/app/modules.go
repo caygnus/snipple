@@ -35,7 +35,7 @@ type Background interface {
 	Stop(ctx context.Context) error
 }
 
-func ConfigModule(mode string) fx.Option { //nolint:ireturn // fx modules are only available as fx.Option
+func ConfigModule(mode string) fx.Option {
 	return fx.Module("config",
 		fx.Provide(func() (*config.Configuration, error) {
 			cfg, err := config.New()
@@ -56,7 +56,7 @@ func ConfigModule(mode string) fx.Option { //nolint:ireturn // fx modules are on
 	)
 }
 
-func CoreModule() fx.Option { //nolint:ireturn // fx modules are only available as fx.Option
+func CoreModule() fx.Option {
 	return fx.Module("core",
 		fx.Provide(newPool),
 		fx.Provide(NewUsageOptOut),

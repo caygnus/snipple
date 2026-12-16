@@ -51,7 +51,7 @@ type promptItem struct {
 	Text      string       `json:"text"`
 }
 
-func buildPrompt(question string, items []askItem) (system, prompt string) { //nolint:nonamedreturns // two strings of one type need names to be told apart
+func buildPrompt(question string, items []askItem) (system, prompt string) {
 	rows := lo.Map(items, func(it askItem, i int) promptItem {
 		text := strings.Join(lo.Compact([]string{it.Caption, it.OCRText, it.Transcript, it.PageText}), "\n\n")
 
@@ -79,7 +79,7 @@ func capRunes(s string, n int) string {
 	return string([]rune(s)[:n]) + "…"
 }
 
-func parseAnswer(text string, n int) (answer string, cited []int) { //nolint:nonamedreturns // see buildPrompt
+func parseAnswer(text string, n int) (answer string, cited []int) {
 	text = markerPattern.ReplaceAllStringFunc(urlPattern.ReplaceAllString(text, ""), func(m string) string {
 		k, err := strconv.Atoi(m[1 : len(m)-1])
 		if err != nil || k < 1 || k > n {

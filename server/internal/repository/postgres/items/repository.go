@@ -105,7 +105,7 @@ func LockItemByCanonicalURL(ctx context.Context, tx pgx.Tx, userID uuid.UUID, ca
 	return domain.Existing{ID: row.ID, Status: row.Status, RecordStatus: domain.RecordStatus(row.RecordStatus), Title: row.Title.String}, nil
 }
 
-func FillItem(ctx context.Context, tx pgx.Tx, userID uuid.UUID, id string, c domain.PostColumns, restore, requeue bool) (hasText bool, err error) { //nolint:nonamedreturns // names tell the two results apart
+func FillItem(ctx context.Context, tx pgx.Tx, userID uuid.UUID, id string, c domain.PostColumns, restore, requeue bool) (hasText bool, err error) {
 	columns, err := json.Marshal(c)
 	if err != nil {
 		return false, err //nolint:wrapcheck // columns hold only marshalable values
@@ -222,7 +222,7 @@ func decode[T any](raw []byte, into *T) error {
 	return json.Unmarshal(raw, into) //nolint:wrapcheck // a malformed stored column is a generic 500
 }
 
-func UpdateNote(ctx context.Context, tx pgx.Tx, id, note string) (hasEmbedding bool, err error) { //nolint:nonamedreturns // the name says what the bool means
+func UpdateNote(ctx context.Context, tx pgx.Tx, id, note string) (hasEmbedding bool, err error) {
 	return dbgen.New(tx).UpdateNote(ctx, dbgen.UpdateNoteParams{ID: id, Note: pgtype.Text{String: note, Valid: note != ""}}) //nolint:wrapcheck // pgx.ErrNoRows is mapped by the service
 }
 

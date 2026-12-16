@@ -82,7 +82,7 @@ func (w *ImportTickWorker) Work(ctx context.Context, _ *river.Job[jobs.ImportTic
 	return nil
 }
 
-func (w *ImportTickWorker) lists(ctx context.Context, tx pgx.Tx) (meta, paused []string, err error) { //nolint:nonamedreturns // two slices of one type
+func (w *ImportTickWorker) lists(ctx context.Context, tx pgx.Tx) (meta, paused []string, err error) {
 	keys, err := repo.PausedKeys(ctx, tx)
 	if err != nil {
 		return nil, nil, err //nolint:wrapcheck // the job logger records the failure

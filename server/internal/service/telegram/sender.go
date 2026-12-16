@@ -52,7 +52,7 @@ func (s *Sender) SendToUser(ctx context.Context, userID uuid.UUID, text string) 
 
 	var chat pgtype.Int8
 
-	err := db.WithUser(ctx, s.pool, userID, func(tx pgx.Tx) (err error) { //nolint:nonamedreturns // the closure assigns the outer result
+	err := db.WithUser(ctx, s.pool, userID, func(tx pgx.Tx) (err error) {
 		chat, err = dbgen.New(tx).ChatForUser(ctx, userID)
 
 		return err

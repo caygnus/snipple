@@ -75,7 +75,7 @@ func (c *Configuration) WebAppURL() string {
 	return c.Server.PublicURL
 }
 
-func (c *Configuration) PlanLimits(plan types.Plan) (int64, int64, int64) { //nolint:revive,gocritic // nonamedreturns bans names, so the order is documented
+func (c *Configuration) PlanLimits(plan types.Plan) (saves, audioSeconds, asks int64) {
 	if !c.BillingEnabled() {
 		return -1, -1, -1
 	}

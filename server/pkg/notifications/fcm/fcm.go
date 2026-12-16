@@ -199,4 +199,4 @@ func truncate(s string, limit int) string {
 	return string(r[:limit-1]) + "…"
 }
 
-func Module() fx.Option { return fx.Module("notifications/fcm", fx.Provide(New)) } //nolint:ireturn // fx modules are only available as fx.Option
+func Module() fx.Option { return fx.Module("notifications/fcm", fx.Provide(New)) }

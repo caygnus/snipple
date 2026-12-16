@@ -53,7 +53,7 @@ type Cond struct {
 type Query struct {
 	Mode   Mode
 	Text   string
-	Vector []float32 //nolint:forbidigo // embedding components are not money or exact values
+	Vector []float32
 	Owner  any
 	Where  []Cond
 	Limit  int
@@ -76,13 +76,13 @@ func Terms(text string) []string {
 	return lo.Slice(strings.Fields(text), 0, maxTerms)
 }
 
-func (s Schema) Build(q Query) (string, []any, error) { //nolint:gocritic // the spec fixes this signature and nonamedreturns bans naming the results
+func (s Schema) Build(q Query) (sql string, args []any, err error) {
 	if err := s.validate(q); err != nil {
 		return "", nil, err
 	}
 
 	p := plan{pool: lo.Ternary(q.Pool > 0, q.Pool, defaultPool), k: lo.Ternary(q.K > 0, q.K, defaultK), limit: q.Limit}
-	args := []any{q.Owner}
+	args = []any{q.Owner}
 	if q.Mode != ModeEmbedding {
 		p.terms = Terms(q.Text)
 		args = append(args, lo.Map(p.terms, func(t string, _ int) any { return t })...)
@@ -132,8 +132,8 @@ func (s Schema) validate(q Query) error {
 	return nil
 }
 
-func vectorLiteral(v []float32) string { //nolint:forbidigo // embedding components are not money or exact values
-	parts := lo.Map(v, func(f float32, _ int) string { return fmt.Sprint(f) }) //nolint:forbidigo // see above
+func vectorLiteral(v []float32) string {
+	parts := lo.Map(v, func(f float32, _ int) string { return fmt.Sprint(f) })
 
 	return "[" + strings.Join(parts, ",") + "]"
 }

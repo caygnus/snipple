@@ -202,7 +202,7 @@ func VTT(tracks []Track) (string, bool) {
 
 func TrimOrig(lang string) (string, bool) { return strings.CutSuffix(lang, "-orig") }
 
-func number(n json.Number) float64 { //nolint:forbidigo // seconds and pixel counts, not exact values
+func number(n json.Number) float64 {
 	f, err := n.Float64()
 	if err != nil {
 		return 0

@@ -50,7 +50,7 @@ func WithSystem(ctx context.Context, pool *pgxpool.Pool, fn func(tx pgx.Tx) erro
 	return inTx(ctx, pool, fn)
 }
 
-func inTx(ctx context.Context, pool *pgxpool.Pool, fn func(tx pgx.Tx) error) (err error) { //nolint:nonamedreturns // the deferred rollback reads err
+func inTx(ctx context.Context, pool *pgxpool.Pool, fn func(tx pgx.Tx) error) (err error) {
 	tx, err := pool.Begin(ctx)
 	if err != nil {
 		return fmt.Errorf("begin: %w", err)

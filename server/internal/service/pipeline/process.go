@@ -360,7 +360,7 @@ func (r *run) understand(ctx context.Context) (*outcome, error) {
 	return nil, r.saveUnderstood(ctx, capUnderstand(raw), autoFile)
 }
 
-func (r *run) autoFileContext(ctx context.Context) (eligible bool, folders []string, err error) { //nolint:nonamedreturns // named results tell the two apart
+func (r *run) autoFileContext(ctx context.Context) (eligible bool, folders []string, err error) {
 	err = r.tx(ctx, func(tx pgx.Tx) error {
 		if eligible, err = repo.AutoFileEligible(ctx, tx, r.userID, r.itemID); err != nil || !eligible {
 			return err //nolint:wrapcheck // see above

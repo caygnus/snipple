@@ -282,7 +282,7 @@ const (
 
 type candidate = domain.DigestCandidate
 
-type weights struct{ Ka, Ko, Ks float64 } //nolint:forbidigo // sampling coefficients, not money
+type weights struct{ Ka, Ko, Ks float64 }
 
 //nolint:gochecknoglobals // a read-only default
 var defaultWeights = weights{2, 1, 2}
@@ -293,10 +293,10 @@ func parseWeights(s string) weights {
 		return defaultWeights
 	}
 
-	vals := make([]float64, 0, weightParts) //nolint:forbidigo // sampling coefficients, not money
+	vals := make([]float64, 0, weightParts)
 
 	for _, p := range parts {
-		v, err := strconv.ParseFloat(strings.TrimSpace(p), 64) //nolint:forbidigo // coefficients are tuning knobs, not money
+		v, err := strconv.ParseFloat(strings.TrimSpace(p), 64)
 		if err != nil || math.IsNaN(v) || v < 0 || v > maxCoefficient {
 			return defaultWeights
 		}
@@ -307,7 +307,6 @@ func parseWeights(s string) weights {
 	return weights{Ka: vals[0], Ko: vals[1], Ks: vals[2]}
 }
 
-//nolint:forbidigo // a sampling weight, not money
 func weight(c candidate, now time.Time, w weights) float64 {
 	age := min(now.Sub(c.SavedAt).Hours()/24, ageCapDays) / ageCapDays //nolint:mnd // hours per day
 	age = max(age, 0)
@@ -320,11 +319,11 @@ func weight(c candidate, now time.Time, w weights) float64 {
 func pick(cands []candidate, now time.Time, w weights, r *rand.Rand, n int) []string {
 	type keyed struct {
 		id  string
-		key float64 //nolint:forbidigo // sampling key, not money
+		key float64
 	}
 
 	keys := lo.Map(cands, func(c candidate, _ int) keyed {
-		return keyed{id: c.ID, key: math.Pow(1-r.Float64(), 1/weight(c, now, w))} //nolint:forbidigo // sampling key, not money
+		return keyed{id: c.ID, key: math.Pow(1-r.Float64(), 1/weight(c, now, w))}
 	})
 	slices.SortStableFunc(keys, func(a, b keyed) int {
 		switch {

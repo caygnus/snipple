@@ -30,8 +30,7 @@ func (Adapter) Match(u *url.URL) bool {
 	return false
 }
 
-//nolint:revive,gocritic // result names would trip nonamedreturns; the order is fixed by Adapter.Canonical
-func (Adapter) Canonical(u *url.URL) (string, string, bool, error) {
+func (Adapter) Canonical(u *url.URL) (externalID, canonical string, needsResolve bool, err error) {
 	host := sources.Host(u)
 	if host == "vm.tiktok.com" || host == "vt.tiktok.com" {
 		return "", web.Canonicalize(u), true, nil
@@ -55,8 +54,7 @@ func policy() sources.Policy {
 	}
 }
 
-//nolint:revive,gocritic // the pair is fixed by sources.FetchPolicy
-func (Adapter) Pace() (time.Duration, time.Duration) { return policy().Pace() }
+func (Adapter) Pace() (minDelay, maxDelay time.Duration) { return policy().Pace() }
 
 func (Adapter) Blocked(stderr string) bool { return policy().Blocked(stderr) }
 

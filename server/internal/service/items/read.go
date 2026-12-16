@@ -184,7 +184,7 @@ func (s *Service) Delete(ctx context.Context, userID uuid.UUID, id string) error
 	return nil
 }
 
-func (s *Service) Open(ctx context.Context, userID uuid.UUID, id string) (card domain.Card, deepening bool, err error) { //nolint:nonamedreturns // names tell the results apart
+func (s *Service) Open(ctx context.Context, userID uuid.UUID, id string) (card domain.Card, deepening bool, err error) {
 	err = db.WithUser(ctx, s.pool, userID, func(tx pgx.Tx) error {
 		target, err := repo.OpenItem(ctx, tx, id)
 		if err != nil {
@@ -205,7 +205,7 @@ func (s *Service) Open(ctx context.Context, userID uuid.UUID, id string) (card d
 	return card, deepening, err //nolint:wrapcheck // see above
 }
 
-func (s *Service) Transcribe(ctx context.Context, userID uuid.UUID, ids []string) (queued, skipped int, err error) { //nolint:nonamedreturns // names tell the counts apart
+func (s *Service) Transcribe(ctx context.Context, userID uuid.UUID, ids []string) (queued, skipped int, err error) {
 	ids = lo.Uniq(ids)
 
 	err = db.WithUser(ctx, s.pool, userID, func(tx pgx.Tx) error {

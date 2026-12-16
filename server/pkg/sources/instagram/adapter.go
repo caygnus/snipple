@@ -26,8 +26,7 @@ func (Adapter) Info() sources.Info {
 
 func (Adapter) Match(u *url.URL) bool { return sources.Host(u) == "instagram.com" }
 
-//nolint:revive,gocritic // result names would trip nonamedreturns; the order is fixed by Adapter.Canonical
-func (Adapter) Canonical(u *url.URL) (string, string, bool, error) {
+func (Adapter) Canonical(u *url.URL) (externalID, canonical string, needsResolve bool, err error) {
 	seg := strings.Split(strings.Trim(u.Path, "/"), "/")
 	if len(seg) < 2 || !slices.Contains([]string{"p", "reel", "reels", "tv"}, seg[0]) || seg[1] == "" {
 		return "", web.Canonicalize(u), false, nil
@@ -49,8 +48,7 @@ func policy() sources.Policy {
 	}
 }
 
-//nolint:revive,gocritic // the pair is fixed by sources.FetchPolicy
-func (Adapter) Pace() (time.Duration, time.Duration) { return policy().Pace() }
+func (Adapter) Pace() (minDelay, maxDelay time.Duration) { return policy().Pace() }
 
 func (Adapter) Blocked(stderr string) bool { return policy().Blocked(stderr) }
 

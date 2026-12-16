@@ -42,7 +42,7 @@ func (w *reembedWorker) Work(ctx context.Context, job *river.Job[jobs.Reembed]) 
 	for after := ""; ; {
 		var batch []domain.Item
 
-		err := db.WithUser(ctx, w.pool, a.UserID, func(tx pgx.Tx) (err error) { //nolint:nonamedreturns // the closure assigns the batch it reads
+		err := db.WithUser(ctx, w.pool, a.UserID, func(tx pgx.Tx) (err error) {
 			batch, err = repo.ReembedItems(ctx, tx, a.UserID, a.ItemIDs, after, reembedBatch)
 
 			return err //nolint:wrapcheck // the job logger records the failure

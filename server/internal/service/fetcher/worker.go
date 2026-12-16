@@ -133,7 +133,7 @@ func writePost(ctx context.Context, tx pgx.Tx, userID uuid.UUID, itemID string, 
 func (w *FetchWorker) Work(ctx context.Context, job *river.Job[jobs.FetchItem]) error {
 	var loaded []domain.Item
 
-	err := db.WithUser(ctx, w.pool, job.Args.UserID, func(tx pgx.Tx) (err error) { //nolint:nonamedreturns // assigns the outer slice
+	err := db.WithUser(ctx, w.pool, job.Args.UserID, func(tx pgx.Tx) (err error) {
 		loaded, err = repo.LoadItems(ctx, tx, job.Args.UserID, job.Args.ItemIDs)
 
 		return err
@@ -217,7 +217,7 @@ func (w *FetchWorker) fetchOne(ctx context.Context, job *river.Job[jobs.FetchIte
 
 	started := false
 
-	err := r.tx(ctx, func(tx pgx.Tx) (err error) { //nolint:nonamedreturns // assigns the outer values
+	err := r.tx(ctx, func(tx pgx.Tx) (err error) {
 		r.attempts, started, err = repo.StartAttempt(ctx, tx, job.Args.UserID, item.ID)
 
 		return err

@@ -47,7 +47,7 @@ type MediaHint struct {
 	MimeType     string  `json:"mime_type,omitempty" maxLength:"100"`
 	Width        int     `json:"width,omitempty" minimum:"1"`
 	Height       int     `json:"height,omitempty" minimum:"1"`
-	Duration     float64 `json:"duration,omitempty" minimum:"0" doc:"Seconds."` //nolint:forbidigo // the snipple.post.v1 format carries fractional seconds
+	Duration     float64 `json:"duration,omitempty" minimum:"0" doc:"Seconds."`
 	ThumbnailURL string  `json:"thumbnail_url,omitempty" maxLength:"2048"`
 }
 
@@ -171,8 +171,7 @@ type Policy struct {
 	Names              []string
 }
 
-//nolint:revive,gocritic // the pair is fixed by sources.FetchPolicy
-func (p Policy) Pace() (time.Duration, time.Duration) { return p.MinDelay, p.MaxDelay }
+func (p Policy) Pace() (minDelay, maxDelay time.Duration) { return p.MinDelay, p.MaxDelay }
 
 func (p Policy) Extractors() []string { return p.Names }
 

@@ -190,7 +190,7 @@ func classify(status int, note string) error {
 	return nil
 }
 
-func Module() fx.Option { return fx.Module("ai", fx.Provide(New)) } //nolint:ireturn // fx modules are only available as fx.Option
+func Module() fx.Option { return fx.Module("ai", fx.Provide(New)) }
 
 func (c *Client) today() time.Time {
 	return c.cfg.Now().UTC().Truncate(24 * time.Hour)

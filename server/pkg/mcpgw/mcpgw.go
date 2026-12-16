@@ -146,4 +146,4 @@ func (g *Gateway) MetadataHandler() http.Handler {
 	})
 }
 
-func Module() fx.Option { return fx.Module("mcpgw", fx.Provide(New)) } //nolint:ireturn // fx modules are only available as fx.Option
+func Module() fx.Option { return fx.Module("mcpgw", fx.Provide(New)) }

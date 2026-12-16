@@ -38,7 +38,7 @@ func LoadItems(ctx context.Context, tx pgx.Tx, userID uuid.UUID, ids []string) (
 	}), nil
 }
 
-func StartAttempt(ctx context.Context, tx pgx.Tx, userID uuid.UUID, id string) (attempts int, started bool, err error) { //nolint:nonamedreturns // names tell the results apart
+func StartAttempt(ctx context.Context, tx pgx.Tx, userID uuid.UUID, id string) (attempts int, started bool, err error) {
 	n, err := dbgen.New(tx).StartFetchAttempt(ctx, dbgen.StartFetchAttemptParams{ID: id, UserID: userID})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return 0, false, nil
@@ -72,7 +72,7 @@ func IsCanonicalTaken(err error) bool {
 	return errors.As(err, &pgErr) && pgErr.Code == uniqueViolation
 }
 
-func MergeDuplicate(ctx context.Context, tx pgx.Tx, userID uuid.UUID, fromID, canonical string) (intoID string, requeued bool, err error) { //nolint:nonamedreturns // names tell the results apart
+func MergeDuplicate(ctx context.Context, tx pgx.Tx, userID uuid.UUID, fromID, canonical string) (intoID string, requeued bool, err error) {
 	q := dbgen.New(tx)
 
 	into, err := q.LockItemByCanonical(ctx, dbgen.LockItemByCanonicalParams{UserID: userID, CanonicalUrl: canonical})

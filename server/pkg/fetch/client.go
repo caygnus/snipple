@@ -108,7 +108,7 @@ func (c *Client) Caption(ctx context.Context, r CaptionRequest) (CaptionResponse
 	return post[CaptionRequest, CaptionResponse](ctx, c, pathCaption, "", r, nil)
 }
 
-func Module() fx.Option { return fx.Module("fetch", fx.Provide(NewClient)) } //nolint:ireturn // fx modules are only available as fx.Option
+func Module() fx.Option { return fx.Module("fetch", fx.Provide(NewClient)) }
 
 const (
 	InFlightHold  = 200 * time.Second
@@ -144,8 +144,8 @@ func Acquire(s State, g Gap, now time.Time) (State, time.Duration) {
 	return s, 0
 }
 
-func Release(s State, g Gap, now time.Time, u float64) State { //nolint:forbidigo // u is a random fraction in [0,1)
-	s.NextAllowedAt = now.Add(g.Min + time.Duration(u*float64(g.Max-g.Min))) //nolint:forbidigo // scaling a duration by a random fraction
+func Release(s State, g Gap, now time.Time, u float64) State {
+	s.NextAllowedAt = now.Add(g.Min + time.Duration(u*float64(g.Max-g.Min)))
 
 	return s
 }

@@ -31,7 +31,7 @@ type DigestCandidate struct {
 	ID      string
 	SavedAt time.Time
 	Opened  bool
-	Related float64 //nolint:forbidigo // a cosine similarity, not money
+	Related float64
 }
 
 type Digest struct {

@@ -58,12 +58,12 @@ func (s *Searcher) Search(ctx context.Context, userID uuid.UUID, p ports.SearchP
 	mode := resolve(requested)
 	limit := lo.Clamp(lo.Ternary(p.Limit > 0, p.Limit, defaultLimit), 1, maxLimit)
 
-	res := ports.SearchResult{ModeUsed: mode, Items: []items.Card{}, Scores: []float64{}} //nolint:forbidigo // relevance ranks, not exact values
+	res := ports.SearchResult{ModeUsed: mode, Items: []items.Card{}, Scores: []float64{}}
 	if strings.TrimSpace(text) == "" {
 		return res, nil
 	}
 
-	var vector []float32 //nolint:forbidigo // embedding components are not money or exact values
+	var vector []float32
 	if mode != string(hybridsearch.ModeKeyword) {
 		var err error
 
@@ -156,7 +156,7 @@ func resolve(mode string) string {
 	return lo.Ternary(mode == modeRerank, string(hybridsearch.ModeHybrid), mode)
 }
 
-func (s *Searcher) embed(ctx context.Context, text string) ([]float32, error) { //nolint:forbidigo // embedding components are not money or exact values
+func (s *Searcher) embed(ctx context.Context, text string) ([]float32, error) {
 	vecs, err := s.ai.Embed(ctx, []string{text}, "query")
 	if err != nil {
 		return nil, err //nolint:wrapcheck // the caller only classifies it
@@ -188,10 +188,10 @@ func errorClass(err error) string {
 	}
 }
 
-func (s *Searcher) run(ctx context.Context, userID uuid.UUID, sql string, args []any) ([]items.Card, []float64, error) { //nolint:forbidigo // relevance ranks, not exact values
+func (s *Searcher) run(ctx context.Context, userID uuid.UUID, sql string, args []any) ([]items.Card, []float64, error) {
 	var (
 		cards  []items.Card
-		scores []float64 //nolint:forbidigo // see above
+		scores []float64
 	)
 
 	err := db.WithUser(ctx, s.pool, userID, func(tx pgx.Tx) error {
@@ -205,13 +205,13 @@ func (s *Searcher) run(ctx context.Context, userID uuid.UUID, sql string, args [
 			return err //nolint:wrapcheck // see above
 		}
 
-		byID := lo.SliceToMap(hits, func(h domain.Hit) (string, float64) { return h.ID, h.Score }) //nolint:forbidigo // see above
-		scores = lo.Map(cards, func(c items.Card, _ int) float64 { return byID[c.ID] })            //nolint:forbidigo // see above
+		byID := lo.SliceToMap(hits, func(h domain.Hit) (string, float64) { return h.ID, h.Score })
+		scores = lo.Map(cards, func(c items.Card, _ int) float64 { return byID[c.ID] })
 
 		return nil
 	})
 
-	return lo.Ternary(cards == nil, []items.Card{}, cards), lo.Ternary(scores == nil, []float64{}, scores), err //nolint:forbidigo // see above
+	return lo.Ternary(cards == nil, []items.Card{}, cards), lo.Ternary(scores == nil, []float64{}, scores), err
 }
 
 func conds(p ports.SearchParams) []hybridsearch.Cond {

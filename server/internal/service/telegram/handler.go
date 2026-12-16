@@ -121,7 +121,7 @@ func (h *Handler) Handle(ctx context.Context, in Incoming, progress func()) stri
 	return reply
 }
 
-func (h *Handler) route(ctx context.Context, in Incoming, progress func()) (reply, kind string, uid uuid.UUID) { //nolint:nonamedreturns // named results tell reply, kind and user apart
+func (h *Handler) route(ctx context.Context, in Incoming, progress func()) (reply, kind string, uid uuid.UUID) {
 	if !in.Private {
 		return "", kindIgnored, uuid.Nil
 	}
@@ -150,7 +150,7 @@ func (h *Handler) route(ctx context.Context, in Incoming, progress func()) (repl
 	return reply, kind, uid
 }
 
-func (h *Handler) routeLinked(ctx context.Context, uid uuid.UUID, in Incoming, progress func()) (reply, kind string) { //nolint:nonamedreturns // the recover sets both results
+func (h *Handler) routeLinked(ctx context.Context, uid uuid.UUID, in Incoming, progress func()) (reply, kind string) {
 	defer func() {
 		if p := recover(); p != nil {
 			h.logger.Error("telegram_update_failed", zap.String("user_id", uid.String()), zap.Any("panic", p))
@@ -245,7 +245,7 @@ func (h *Handler) addNote(ctx context.Context, uid uuid.UUID, note string) strin
 func (h *Handler) redeem(ctx context.Context, chatID int64, code string) (string, uuid.UUID) {
 	var uid uuid.UUID
 
-	err := db.WithSystem(ctx, h.pool, func(tx pgx.Tx) (err error) { //nolint:nonamedreturns // the closure assigns the outer result
+	err := db.WithSystem(ctx, h.pool, func(tx pgx.Tx) (err error) {
 		uid, err = dbgen.New(tx).RedeemLinkCode(ctx, dbgen.RedeemLinkCodeParams{Code: code, ChatID: chatID})
 
 		return err
@@ -269,7 +269,7 @@ func (h *Handler) redeem(ctx context.Context, chatID int64, code string) (string
 func (h *Handler) userForChat(ctx context.Context, chatID int64) (uuid.UUID, error) {
 	var uid uuid.UUID
 
-	err := db.WithSystem(ctx, h.pool, func(tx pgx.Tx) (err error) { //nolint:nonamedreturns // the closure assigns the outer result
+	err := db.WithSystem(ctx, h.pool, func(tx pgx.Tx) (err error) {
 		uid, err = dbgen.New(tx).UserForChat(ctx, chatID)
 
 		return err
@@ -332,7 +332,6 @@ func extractURLs(text string) []string {
 	}))
 }
 
-//nolint:nonamedreturns // named results tell cmd from arg
 func parseCommand(text string) (cmd, arg string, ok bool) {
 	if !strings.HasPrefix(text, "/") {
 		return "", "", false

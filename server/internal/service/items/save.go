@@ -117,7 +117,7 @@ func (s *Saver) create(ctx context.Context, userID uuid.UUID, in saveInput) (dom
 
 	var cards []domain.Card
 
-	err = db.WithUser(ctx, s.pool, userID, func(tx pgx.Tx) (err error) { //nolint:nonamedreturns // the closure assigns the outer cards
+	err = db.WithUser(ctx, s.pool, userID, func(tx pgx.Tx) (err error) {
 		cards, err = repo.Cards(ctx, tx, []string{res.ItemID})
 
 		return err
@@ -142,7 +142,7 @@ func (s *Saver) save(ctx context.Context, userID uuid.UUID, in saveInput) (ports
 
 	var res ports.SaveResult
 
-	err = db.WithUser(ctx, s.pool, userID, func(tx pgx.Tx) (err error) { //nolint:nonamedreturns // the closure assigns the outer res
+	err = db.WithUser(ctx, s.pool, userID, func(tx pgx.Tx) (err error) {
 		res, err = s.saveIn(ctx, tx, p)
 
 		return err
@@ -254,7 +254,7 @@ func requireOwned(ctx context.Context, tx pgx.Tx, userID uuid.UUID, folderIDs []
 	return nil
 }
 
-func refill(ctx context.Context, tx pgx.Tx, p *pending) (res ports.SaveResult, hasText bool, err error) { //nolint:nonamedreturns // names tell the results apart
+func refill(ctx context.Context, tx pgx.Tx, p *pending) (res ports.SaveResult, hasText bool, err error) {
 	ex, err := repo.LockItemByCanonicalURL(ctx, tx, p.userID, p.item.CanonicalURL)
 	if err != nil {
 		return res, false, err //nolint:wrapcheck // repository errors are already classified
