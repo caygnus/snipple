@@ -5,7 +5,6 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/riverqueue/river"
 
-	"github.com/omkar273/snipple/server/internal/db"
 	"github.com/omkar273/snipple/server/internal/domain/account"
 	"github.com/omkar273/snipple/server/internal/domain/auth"
 	"github.com/omkar273/snipple/server/internal/domain/collections"
@@ -39,8 +38,6 @@ func NewExportRepository(p Params) export.Repository { return exportpostgres.New
 func NewItemRepository(p Params) items.Repository { return itemspostgres.New(p.Pool) }
 
 func NewPublicRepository(p Params) public.Repository { return publicpostgres.New(p.Pool) }
-
-func NewTransactor(p Params) ports.Transactor { return db.NewTransactor(p.Pool) }
 
 func NewJobQueue(p Params, riverClient *river.Client[pgx.Tx]) ports.JobQueue {
 	return jobqueue.New(p.Pool, riverClient)
