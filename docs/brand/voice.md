@@ -109,12 +109,12 @@ Your saves are yours. Nothing is public unless you choose to share a folder. Sni
 Open source
 Anyone can read how Snipple works at github.com/omkar273/snipple.
 
-Free to start, with a monthly limit that's actually usable. Over it, only the transcript waits.
+Free while we're in early access. No card, no monthly limit.
 
 Snipple is made by Caygnus, an independent studio in Bengaluru.
 ```
 
-Before publishing: confirm the Plus limits, and add "Works in Hindi and Marathi" only once that feature ships.
+Before publishing: add "Works in Hindi and Marathi" only once that feature ships.
 
 ### Play Store screenshots (first three)
 

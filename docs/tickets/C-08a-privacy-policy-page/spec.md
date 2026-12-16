@@ -32,7 +32,7 @@ Every store (Play, Chrome, Firefox) needs a public privacy policy URL before it 
   - PostHog;
   - Cloudflare R2 (encrypted nightly backups);
   - the VPS host named in `deploy/README.md` "Host" (C-01).
-- For PostHog say: product analytics and error reports, EU project, tied to a random user id, page views, taps and errors, no cookies, no content, with an opt-out switch (Settings → "Share usage data").
+- For PostHog say: product analytics and error reports, EU project, tied to a random user id, page views, taps and errors, no content, with an opt-out switch (Settings → "Share usage data"). The apps set no cookies; the marketing site sets PostHog cookies only after the visitor accepts.
 - Retention:
   - content is kept until the user deletes it or the account;
   - account deletion erases the account and all rows at once;
