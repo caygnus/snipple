@@ -13,9 +13,9 @@ import (
 	"github.com/riverqueue/river"
 	"github.com/riverqueue/river/rivertype"
 	"github.com/samber/lo"
-	"go.uber.org/fx"
 	"go.uber.org/zap"
 
+	"github.com/omkar273/snipple/server/internal/analytics"
 	"github.com/omkar273/snipple/server/internal/db"
 	domain "github.com/omkar273/snipple/server/internal/domain/items"
 	"github.com/omkar273/snipple/server/internal/domain/jobs"
@@ -34,27 +34,35 @@ const (
 	relatedN    = 3
 )
 
-type Service struct {
+type ItemService interface {
+	ports.ItemService
+	Create(ctx context.Context, userID uuid.UUID, req CreateInput) (domain.Card, ports.SaveResult, error)
+	Upload(ctx context.Context, userID uuid.UUID, in UploadInput) (domain.Card, ports.SaveResult, error)
+	List(ctx context.Context, userID uuid.UUID, f domain.ListFilter, cursor string) (Page, error)
+	Get(ctx context.Context, userID uuid.UUID, id string) (domain.Detail, error)
+	UpdateNote(ctx context.Context, userID uuid.UUID, id, note string) (domain.Card, error)
+	Delete(ctx context.Context, userID uuid.UUID, id string) error
+	Open(ctx context.Context, userID uuid.UUID, id string) (card domain.Card, deepening bool, err error)
+	Transcribe(ctx context.Context, userID uuid.UUID, ids []string) (queued, skipped int, err error)
+	Bulk(ctx context.Context, userID uuid.UUID, in BulkInput) (BulkResult, error)
+}
+
+type itemService struct {
 	pool        *pgxpool.Pool
 	riverClient *river.Client[pgx.Tx]
 	registry    *sources.Registry
 	store       *media.Store
-	searcher    ports.Searcher
+	search      ports.SearchService
+	analytics   *analytics.Client
 	logger      *zap.Logger
+	limiter     *limiter
 }
 
-type Params struct {
-	fx.In
-	service.Params
-
-	RiverClient    *river.Client[pgx.Tx]
-	SourceRegistry *sources.Registry
-	MediaStore     *media.Store
-	Searcher       ports.Searcher
-}
-
-func New(p Params) *Service {
-	return &Service{pool: p.Pool, riverClient: p.RiverClient, registry: p.SourceRegistry, store: p.MediaStore, searcher: p.Searcher, logger: p.Logger}
+func NewItemService(p service.Params, riverClient *river.Client[pgx.Tx], registry *sources.Registry, store *media.Store, search ports.SearchService) ItemService {
+	return &itemService{
+		pool: p.Pool, riverClient: riverClient, registry: registry, store: store, search: search, analytics: p.Analytics, logger: p.Logger,
+		limiter: newLimiter(p.Config.Server.RateLimitItemsPerMinute),
+	}
 }
 
 type Page struct {
@@ -62,7 +70,7 @@ type Page struct {
 	NextCursor string
 }
 
-func (s *Service) List(ctx context.Context, userID uuid.UUID, f domain.ListFilter, cursor string) (Page, error) {
+func (s *itemService) List(ctx context.Context, userID uuid.UUID, f domain.ListFilter, cursor string) (Page, error) {
 	if cursor != "" {
 		after, err := decodeCursor(cursor)
 		if err != nil {
@@ -120,7 +128,7 @@ func decodeCursor(s string) (domain.Cursor, error) {
 	return domain.Cursor{SavedAt: savedAt, ID: id}, nil
 }
 
-func (s *Service) Get(ctx context.Context, userID uuid.UUID, id string) (domain.Detail, error) {
+func (s *itemService) Get(ctx context.Context, userID uuid.UUID, id string) (domain.Detail, error) {
 	var d domain.Detail
 
 	err := db.WithUser(ctx, s.pool, userID, func(tx pgx.Tx) error {
@@ -137,12 +145,12 @@ func (s *Service) Get(ctx context.Context, userID uuid.UUID, id string) (domain.
 		return domain.Detail{}, err
 	}
 
-	d.Related, err = s.searcher.Related(ctx, userID, id, relatedN)
+	d.Related, err = s.search.Related(ctx, userID, id, relatedN)
 
 	return d, err
 }
 
-func (s *Service) UpdateNote(ctx context.Context, userID uuid.UUID, id, note string) (domain.Card, error) {
+func (s *itemService) UpdateNote(ctx context.Context, userID uuid.UUID, id, note string) (domain.Card, error) {
 	var card domain.Card
 
 	err := db.WithUser(ctx, s.pool, userID, func(tx pgx.Tx) error {
@@ -165,7 +173,7 @@ func (s *Service) UpdateNote(ctx context.Context, userID uuid.UUID, id, note str
 	return card, err
 }
 
-func (s *Service) Delete(ctx context.Context, userID uuid.UUID, id string) error {
+func (s *itemService) Delete(ctx context.Context, userID uuid.UUID, id string) error {
 	err := db.WithUser(ctx, s.pool, userID, func(tx pgx.Tx) error {
 		archived, err := repo.ArchiveItem(ctx, tx, id)
 		if err == nil && !archived {
@@ -185,7 +193,7 @@ func (s *Service) Delete(ctx context.Context, userID uuid.UUID, id string) error
 	return nil
 }
 
-func (s *Service) Open(ctx context.Context, userID uuid.UUID, id string) (card domain.Card, deepening bool, err error) {
+func (s *itemService) Open(ctx context.Context, userID uuid.UUID, id string) (card domain.Card, deepening bool, err error) {
 	err = db.WithUser(ctx, s.pool, userID, func(tx pgx.Tx) error {
 		target, err := repo.OpenItem(ctx, tx, id)
 		if err != nil {
@@ -206,7 +214,7 @@ func (s *Service) Open(ctx context.Context, userID uuid.UUID, id string) (card d
 	return card, deepening, err
 }
 
-func (s *Service) Transcribe(ctx context.Context, userID uuid.UUID, ids []string) (queued, skipped int, err error) {
+func (s *itemService) Transcribe(ctx context.Context, userID uuid.UUID, ids []string) (queued, skipped int, err error) {
 	ids = lo.Uniq(ids)
 
 	err = db.WithUser(ctx, s.pool, userID, func(tx pgx.Tx) error {
@@ -320,7 +328,7 @@ type BulkResult struct {
 	ReminderIDs []string
 }
 
-func (s *Service) Bulk(ctx context.Context, userID uuid.UUID, in BulkInput) (BulkResult, error) {
+func (s *itemService) Bulk(ctx context.Context, userID uuid.UUID, in BulkInput) (BulkResult, error) {
 	ids := lo.Uniq(in.IDs)
 	res := BulkResult{ReminderIDs: []string{}}
 
@@ -351,7 +359,7 @@ func (s *Service) Bulk(ctx context.Context, userID uuid.UUID, in BulkInput) (Bul
 	return res, err
 }
 
-func (s *Service) remind(ctx context.Context, tx pgx.Tx, userID uuid.UUID, ids []string, due time.Time) ([]string, error) {
+func (s *itemService) remind(ctx context.Context, tx pgx.Tx, userID uuid.UUID, ids []string, due time.Time) ([]string, error) {
 	fresh := lo.Map(ids, func(_ string, _ int) string { return types.GenerateUIDWithPrefix(types.PrefixReminder) })
 
 	byItem, err := repo.InsertReminders(ctx, tx, userID, ids, fresh, due)

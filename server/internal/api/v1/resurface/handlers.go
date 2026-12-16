@@ -14,7 +14,7 @@ import (
 	svc "github.com/omkar273/snipple/server/internal/service/resurface"
 )
 
-func Handlers(s *svc.Service) api.Handlers {
+func Handlers(s svc.ResurfaceService) api.Handlers {
 	return api.Handlers{
 		CreateReminder: createReminder(s), ListReminders: listReminders(s), DeleteReminder: deleteReminder(s),
 		RegisterDevice: registerDevice(s), UnregisterDevice: unregisterDevice(s),
@@ -22,7 +22,7 @@ func Handlers(s *svc.Service) api.Handlers {
 	}
 }
 
-func createReminder(s *svc.Service) func(context.Context, *dto.CreateReminderInput) (*dto.CreateReminderOutput, error) {
+func createReminder(s svc.ResurfaceService) func(context.Context, *dto.CreateReminderInput) (*dto.CreateReminderOutput, error) {
 	return func(ctx context.Context, in *dto.CreateReminderInput) (*dto.CreateReminderOutput, error) {
 		r, err := s.CreateReminder(ctx, auth.UserID(ctx), string(in.Body.ItemID), in.Body.Days, in.Body.DueAt)
 		if err != nil {
@@ -33,7 +33,7 @@ func createReminder(s *svc.Service) func(context.Context, *dto.CreateReminderInp
 	}
 }
 
-func listReminders(s *svc.Service) func(context.Context, *dto.ListRemindersInput) (*dto.ListRemindersOutput, error) {
+func listReminders(s svc.ResurfaceService) func(context.Context, *dto.ListRemindersInput) (*dto.ListRemindersOutput, error) {
 	return func(ctx context.Context, _ *dto.ListRemindersInput) (*dto.ListRemindersOutput, error) {
 		rows, err := s.ListReminders(ctx, auth.UserID(ctx))
 		if err != nil {
@@ -44,25 +44,25 @@ func listReminders(s *svc.Service) func(context.Context, *dto.ListRemindersInput
 	}
 }
 
-func deleteReminder(s *svc.Service) func(context.Context, *dto.DeleteReminderInput) (*dto.DeleteReminderOutput, error) {
+func deleteReminder(s svc.ResurfaceService) func(context.Context, *dto.DeleteReminderInput) (*dto.DeleteReminderOutput, error) {
 	return func(ctx context.Context, in *dto.DeleteReminderInput) (*dto.DeleteReminderOutput, error) {
 		return &dto.DeleteReminderOutput{}, s.DeleteReminder(ctx, auth.UserID(ctx), string(in.ID))
 	}
 }
 
-func registerDevice(s *svc.Service) func(context.Context, *dto.RegisterDeviceInput) (*dto.RegisterDeviceOutput, error) {
+func registerDevice(s svc.ResurfaceService) func(context.Context, *dto.RegisterDeviceInput) (*dto.RegisterDeviceOutput, error) {
 	return func(ctx context.Context, in *dto.RegisterDeviceInput) (*dto.RegisterDeviceOutput, error) {
 		return &dto.RegisterDeviceOutput{}, s.RegisterDevice(ctx, auth.UserID(ctx), in.Body.FCMToken)
 	}
 }
 
-func unregisterDevice(s *svc.Service) func(context.Context, *dto.UnregisterDeviceInput) (*dto.UnregisterDeviceOutput, error) {
+func unregisterDevice(s svc.ResurfaceService) func(context.Context, *dto.UnregisterDeviceInput) (*dto.UnregisterDeviceOutput, error) {
 	return func(ctx context.Context, in *dto.UnregisterDeviceInput) (*dto.UnregisterDeviceOutput, error) {
 		return &dto.UnregisterDeviceOutput{}, s.UnregisterDevice(ctx, auth.UserID(ctx), in.FCMToken)
 	}
 }
 
-func getLatestDigest(s *svc.Service) func(context.Context, *dto.GetLatestDigestInput) (*dto.GetLatestDigestOutput, error) {
+func getLatestDigest(s svc.ResurfaceService) func(context.Context, *dto.GetLatestDigestInput) (*dto.GetLatestDigestOutput, error) {
 	return func(ctx context.Context, _ *dto.GetLatestDigestInput) (*dto.GetLatestDigestOutput, error) {
 		d, err := s.GetLatestDigest(ctx, auth.UserID(ctx))
 		if err != nil {
@@ -75,7 +75,7 @@ func getLatestDigest(s *svc.Service) func(context.Context, *dto.GetLatestDigestI
 	}
 }
 
-func markDigestOpened(s *svc.Service) func(context.Context, *dto.MarkDigestOpenedInput) (*dto.MarkDigestOpenedOutput, error) {
+func markDigestOpened(s svc.ResurfaceService) func(context.Context, *dto.MarkDigestOpenedInput) (*dto.MarkDigestOpenedOutput, error) {
 	return func(ctx context.Context, in *dto.MarkDigestOpenedInput) (*dto.MarkDigestOpenedOutput, error) {
 		return &dto.MarkDigestOpenedOutput{}, s.MarkDigestOpened(ctx, auth.UserID(ctx), string(in.ID))
 	}

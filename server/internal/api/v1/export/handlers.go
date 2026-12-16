@@ -13,9 +13,9 @@ import (
 	svc "github.com/omkar273/snipple/server/internal/service/export"
 )
 
-func Handlers(s *svc.Service) api.Handlers { return api.Handlers{ExportData: exportData(s)} }
+func Handlers(s svc.ExportService) api.Handlers { return api.Handlers{ExportData: exportData(s)} }
 
-func exportData(s *svc.Service) func(context.Context, *dto.ExportDataInput) (*huma.StreamResponse, error) {
+func exportData(s svc.ExportService) func(context.Context, *dto.ExportDataInput) (*huma.StreamResponse, error) {
 	return func(ctx context.Context, in *dto.ExportDataInput) (*huma.StreamResponse, error) {
 		userID, now := auth.UserID(ctx), time.Now().UTC()
 

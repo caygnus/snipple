@@ -17,7 +17,6 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/riverqueue/river"
 	"github.com/samber/lo"
-	"go.uber.org/fx"
 	"go.uber.org/zap"
 
 	"github.com/omkar273/snipple/server/internal/analytics"
@@ -43,7 +42,15 @@ const (
 //nolint:gochecknoglobals // a var only so a verification can lower the cap
 var maxUpload int64 = 100 << 20
 
-type Service struct {
+type ImportService interface {
+	Create(ctx context.Context, userID uuid.UUID, file Upload, size int64, filename, platformHint string) (domain.Import, error)
+	List(ctx context.Context, userID uuid.UUID) ([]domain.Import, error)
+	Get(ctx context.Context, userID uuid.UUID, id string) (domain.Import, error)
+	Platforms() []Platform
+	IconHandler() http.Handler
+}
+
+type importService struct {
 	pool        *pgxpool.Pool
 	riverClient *river.Client[pgx.Tx]
 	registry    *sources.Registry
@@ -53,18 +60,9 @@ type Service struct {
 	logger      *zap.Logger
 }
 
-type Params struct {
-	fx.In
-	service.Params
-
-	RiverClient    *river.Client[pgx.Tx]
-	SourceRegistry *sources.Registry
-	MediaStore     *media.Store
-}
-
-func New(p Params) *Service {
-	return &Service{
-		pool: p.Pool, riverClient: p.RiverClient, registry: p.SourceRegistry, store: p.MediaStore, cfg: p.Config, analytics: p.Analytics, logger: p.Logger,
+func NewImportService(p service.Params, riverClient *river.Client[pgx.Tx], registry *sources.Registry, store *media.Store) ImportService {
+	return &importService{
+		pool: p.Pool, riverClient: riverClient, registry: registry, store: store, cfg: p.Config, analytics: p.Analytics, logger: p.Logger,
 	}
 }
 
@@ -79,7 +77,7 @@ func storedName(filename string) string {
 	return lo.Ternary(name == "." || name == "/" || name == "", defaultName, name)
 }
 
-func (s *Service) Create(ctx context.Context, userID uuid.UUID, file Upload, size int64, filename, platformHint string) (domain.Import, error) {
+func (s *importService) Create(ctx context.Context, userID uuid.UUID, file Upload, size int64, filename, platformHint string) (domain.Import, error) {
 	head, err := readHead(file, size, sniffBytes)
 	if err != nil {
 		return domain.Import{}, err
@@ -126,7 +124,7 @@ func (s *Service) Create(ctx context.Context, userID uuid.UUID, file Upload, siz
 	return s.Get(ctx, userID, id)
 }
 
-func (s *Service) detectOrHint(file io.ReaderAt, size int64, name, hint string) (string, error) {
+func (s *importService) detectOrHint(file io.ReaderAt, size int64, name, hint string) (string, error) {
 	slug, _, err := detect(file, size, name, s.registry)
 	if !errors.Is(err, ErrUnrecognised) {
 		return slug, err
@@ -139,7 +137,7 @@ func (s *Service) detectOrHint(file io.ReaderAt, size int64, name, hint string) 
 	return "", ierr.Wrap(err, ierr.CodeUnrecognisedExport, "this file is not a supported export")
 }
 
-func (s *Service) checkActive(ctx context.Context, userID uuid.UUID) error {
+func (s *importService) checkActive(ctx context.Context, userID uuid.UUID) error {
 	return db.WithUser(ctx, s.pool, userID, func(tx pgx.Tx) error {
 		n, err := repo.CountActive(ctx, tx)
 		if err != nil {
@@ -154,7 +152,7 @@ func (s *Service) checkActive(ctx context.Context, userID uuid.UUID) error {
 	})
 }
 
-func (s *Service) insert(ctx context.Context, userID uuid.UUID, id, slug, format, name, key string) error {
+func (s *importService) insert(ctx context.Context, userID uuid.UUID, id, slug, format, name, key string) error {
 	return db.WithUser(ctx, s.pool, userID, func(tx pgx.Tx) error {
 		if err := repo.Insert(ctx, tx, id, slug, format, name, key); err != nil {
 			return err
@@ -166,13 +164,13 @@ func (s *Service) insert(ctx context.Context, userID uuid.UUID, id, slug, format
 	})
 }
 
-func (s *Service) discard(dir string) {
+func (s *importService) discard(dir string) {
 	if err := s.store.Delete(dir); err != nil {
 		s.logger.Warn("import_upload_cleanup_failed", zap.String("dir", dir), zap.Error(err))
 	}
 }
 
-func (s *Service) list(ctx context.Context, userID uuid.UUID, id string) ([]domain.Import, error) {
+func (s *importService) list(ctx context.Context, userID uuid.UUID, id string) ([]domain.Import, error) {
 	var out []domain.Import
 
 	err := db.WithUser(ctx, s.pool, userID, func(tx pgx.Tx) error {
@@ -185,11 +183,11 @@ func (s *Service) list(ctx context.Context, userID uuid.UUID, id string) ([]doma
 	return out, err
 }
 
-func (s *Service) List(ctx context.Context, userID uuid.UUID) ([]domain.Import, error) {
+func (s *importService) List(ctx context.Context, userID uuid.UUID) ([]domain.Import, error) {
 	return s.list(ctx, userID, "")
 }
 
-func (s *Service) Get(ctx context.Context, userID uuid.UUID, id string) (domain.Import, error) {
+func (s *importService) Get(ctx context.Context, userID uuid.UUID, id string) (domain.Import, error) {
 	rows, err := s.list(ctx, userID, id)
 	if err != nil {
 		return domain.Import{}, err
@@ -213,7 +211,7 @@ type Platform struct {
 	IconURL string
 }
 
-func (s *Service) Platforms() []Platform {
+func (s *importService) Platforms() []Platform {
 	out := lo.Map(s.registry.All(), func(i sources.Info, _ int) Platform {
 		return Platform{Slug: i.Slug, Name: i.Name, IconURL: s.cfg.Server.PublicURL + iconPath + i.Slug + ".svg"}
 	})
@@ -223,7 +221,7 @@ func (s *Service) Platforms() []Platform {
 	return out
 }
 
-func (s *Service) IconHandler() http.Handler {
+func (s *importService) IconHandler() http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		name := r.PathValue("slug")
 		if !iconName.MatchString(name) {
@@ -362,11 +360,11 @@ const (
 type ImportTickWorker struct {
 	river.WorkerDefaults[jobs.ImportTick]
 
-	service *Service
+	service *importService
 }
 
 func Register(p service.Params, reg *sources.Registry, store *media.Store) func(*river.Workers) {
-	s := &Service{pool: p.Pool, registry: reg, store: store, cfg: p.Config, analytics: p.Analytics, logger: p.Logger}
+	s := &importService{pool: p.Pool, registry: reg, store: store, cfg: p.Config, analytics: p.Analytics, logger: p.Logger}
 
 	return func(ws *river.Workers) {
 		river.AddWorker(ws, &ImportFileWorker{service: s})

@@ -51,7 +51,7 @@ var (
 type ImportFileWorker struct {
 	river.WorkerDefaults[jobs.ImportFile]
 
-	service *Service
+	service *importService
 }
 
 func (*ImportFileWorker) Timeout(*river.Job[jobs.ImportFile]) time.Duration { return fileTimeout }

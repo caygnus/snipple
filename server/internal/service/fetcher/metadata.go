@@ -27,7 +27,6 @@ const metaKeySuffix = ":meta"
 
 func metaGap() fetch.Gap { return fetch.Gap{Min: time.Second, Max: time.Second, Serial: true} }
 
-//nolint:ireturn // the adapter capability is an interface
 func (w *FetchWorker) metaSource(slug string) (sources.MetadataSource, bool) {
 	a, _ := w.registry.Lookup(slug)
 	m, ok := a.(sources.MetadataSource)
@@ -158,18 +157,18 @@ const (
 	releaseTimeout = 10 * time.Second
 )
 
-type Pacing struct {
+type pacing struct {
 	pool *pgxpool.Pool
 	now  func() time.Time
 	mu   sync.Mutex
 	live map[string]time.Time
 }
 
-func NewPacing(pool *pgxpool.Pool) *Pacing {
-	return &Pacing{pool: pool, now: time.Now, live: map[string]time.Time{}}
+func newPacing(pool *pgxpool.Pool) *pacing {
+	return &pacing{pool: pool, now: time.Now, live: map[string]time.Time{}}
 }
 
-func (p *Pacing) Acquire(ctx context.Context, key string, g fetch.Gap, live bool) (func(ok bool), time.Duration, error) {
+func (p *pacing) Acquire(ctx context.Context, key string, g fetch.Gap, live bool) (func(ok bool), time.Duration, error) {
 	noop := func(bool) {}
 	if g == (fetch.Gap{}) {
 		return noop, 0, nil
@@ -227,7 +226,7 @@ func (p *Pacing) Acquire(ctx context.Context, key string, g fetch.Gap, live bool
 	return release, 0, nil
 }
 
-func (p *Pacing) Block(ctx context.Context, key string) (time.Time, time.Duration, error) {
+func (p *pacing) Block(ctx context.Context, key string) (time.Time, time.Duration, error) {
 	var (
 		until   time.Time
 		backoff time.Duration
@@ -246,7 +245,7 @@ func (p *Pacing) Block(ctx context.Context, key string) (time.Time, time.Duratio
 	return until, backoff, nil
 }
 
-func (p *Pacing) Paused(ctx context.Context) (map[string]bool, error) {
+func (p *pacing) Paused(ctx context.Context) (map[string]bool, error) {
 	var keys []string
 
 	err := db.WithSystem(ctx, p.pool, func(tx pgx.Tx) error {
@@ -263,7 +262,7 @@ func (p *Pacing) Paused(ctx context.Context) (map[string]bool, error) {
 	return lo.SliceToMap(keys, func(k string) (string, bool) { return k, true }), nil
 }
 
-func (p *Pacing) apply(ctx context.Context, key string, rule func(fetch.State) fetch.State) error {
+func (p *pacing) apply(ctx context.Context, key string, rule func(fetch.State) fetch.State) error {
 	return db.WithSystem(ctx, p.pool, func(tx pgx.Tx) error {
 		q := dbgen.New(tx)
 

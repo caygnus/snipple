@@ -12,7 +12,6 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/riverqueue/river"
 	"github.com/samber/lo"
-	"go.uber.org/fx"
 	"go.uber.org/zap"
 
 	"github.com/omkar273/snipple/server/internal/analytics"
@@ -37,18 +36,28 @@ const (
 	sourceApp = "app"
 )
 
-type Service struct {
+type ResurfaceService interface {
+	CreateReminder(ctx context.Context, userID uuid.UUID, itemID string, days *int, dueAt *time.Time) (domain.Reminder, error)
+	ListReminders(ctx context.Context, userID uuid.UUID) ([]domain.Reminder, error)
+	DeleteReminder(ctx context.Context, userID uuid.UUID, id string) error
+	RegisterDevice(ctx context.Context, userID uuid.UUID, token string) error
+	UnregisterDevice(ctx context.Context, userID uuid.UUID, token string) error
+	GetLatestDigest(ctx context.Context, userID uuid.UUID) (domain.Digest, error)
+	MarkDigestOpened(ctx context.Context, userID uuid.UUID, id string) error
+}
+
+type resurfaceService struct {
 	pool        *pgxpool.Pool
 	riverClient *river.Client[pgx.Tx]
 	analytics   *analytics.Client
 	logger      *zap.Logger
 }
 
-func New(p service.Params, riverClient *river.Client[pgx.Tx]) *Service {
-	return &Service{pool: p.Pool, riverClient: riverClient, analytics: p.Analytics, logger: p.Logger}
+func NewResurfaceService(p service.Params, riverClient *river.Client[pgx.Tx]) ResurfaceService {
+	return &resurfaceService{pool: p.Pool, riverClient: riverClient, analytics: p.Analytics, logger: p.Logger}
 }
 
-func (s *Service) CreateReminder(ctx context.Context, userID uuid.UUID, itemID string, days *int, dueAt *time.Time) (domain.Reminder, error) {
+func (s *resurfaceService) CreateReminder(ctx context.Context, userID uuid.UUID, itemID string, days *int, dueAt *time.Time) (domain.Reminder, error) {
 	now := time.Now()
 
 	due, err := dueTime(now, days, dueAt)
@@ -106,7 +115,7 @@ func dueTime(now time.Time, days *int, dueAt *time.Time) (time.Time, error) {
 	return *dueAt, nil
 }
 
-func (s *Service) ListReminders(ctx context.Context, userID uuid.UUID) ([]domain.Reminder, error) {
+func (s *resurfaceService) ListReminders(ctx context.Context, userID uuid.UUID) ([]domain.Reminder, error) {
 	var out []domain.Reminder
 
 	err := db.WithUser(ctx, s.pool, userID, func(tx pgx.Tx) error {
@@ -134,7 +143,7 @@ func (s *Service) ListReminders(ctx context.Context, userID uuid.UUID) ([]domain
 	return out, err
 }
 
-func (s *Service) DeleteReminder(ctx context.Context, userID uuid.UUID, id string) error {
+func (s *resurfaceService) DeleteReminder(ctx context.Context, userID uuid.UUID, id string) error {
 	err := db.WithUser(ctx, s.pool, userID, func(tx pgx.Tx) error {
 		archived, err := repo.ArchiveReminder(ctx, tx, id)
 		if err == nil && !archived {
@@ -152,19 +161,19 @@ func (s *Service) DeleteReminder(ctx context.Context, userID uuid.UUID, id strin
 	return nil
 }
 
-func (s *Service) RegisterDevice(ctx context.Context, userID uuid.UUID, token string) error {
+func (s *resurfaceService) RegisterDevice(ctx context.Context, userID uuid.UUID, token string) error {
 	return db.WithUser(ctx, s.pool, userID, func(tx pgx.Tx) error {
 		return repo.ClaimDevice(ctx, tx, token)
 	})
 }
 
-func (s *Service) UnregisterDevice(ctx context.Context, userID uuid.UUID, token string) error {
+func (s *resurfaceService) UnregisterDevice(ctx context.Context, userID uuid.UUID, token string) error {
 	return db.WithUser(ctx, s.pool, userID, func(tx pgx.Tx) error {
 		return repo.ArchiveDevice(ctx, tx, token)
 	})
 }
 
-func (s *Service) GetLatestDigest(ctx context.Context, userID uuid.UUID) (domain.Digest, error) {
+func (s *resurfaceService) GetLatestDigest(ctx context.Context, userID uuid.UUID) (domain.Digest, error) {
 	var d domain.Digest
 
 	err := db.WithUser(ctx, s.pool, userID, func(tx pgx.Tx) error {
@@ -182,7 +191,7 @@ func (s *Service) GetLatestDigest(ctx context.Context, userID uuid.UUID) (domain
 	return d, err
 }
 
-func (s *Service) MarkDigestOpened(ctx context.Context, userID uuid.UUID, id string) error {
+func (s *resurfaceService) MarkDigestOpened(ctx context.Context, userID uuid.UUID, id string) error {
 	var (
 		first  bool
 		sentAt time.Time
@@ -212,11 +221,7 @@ const (
 	channelDigest   = "digest"
 )
 
-func Providers() fx.Option {
-	return fx.Provide(fcmConfig, newNotifier, newReminderWorker, newDigestTickWorker, newWeeklyDigestWorker)
-}
-
-func fcmConfig(cfg *config.Configuration) fcm.Config {
+func FCMConfig(cfg *config.Configuration) fcm.Config {
 	if !cfg.PushEnabled() || cfg.Push.ServiceAccountJSON == "" {
 		return fcm.Config{}
 	}
@@ -226,13 +231,13 @@ func fcmConfig(cfg *config.Configuration) fcm.Config {
 
 type notifier struct {
 	push      notifications.Sender
-	telegram  ports.TelegramSender
+	telegram  ports.TelegramService
 	pool      *pgxpool.Pool
 	analytics *analytics.Client
 	logger    *zap.Logger
 }
 
-func newNotifier(p service.Params, push *fcm.Sender, telegram ports.TelegramSender) *notifier {
+func newNotifier(p service.Params, push *fcm.Sender, telegram ports.TelegramService) *notifier {
 	n := &notifier{telegram: telegram, pool: p.Pool, analytics: p.Analytics, logger: p.Logger}
 	if push != nil {
 		n.push = push
@@ -317,8 +322,8 @@ type SendReminderWorker struct {
 	logger   *zap.Logger
 }
 
-func newReminderWorker(n *notifier, pool *pgxpool.Pool, logger *zap.Logger) *SendReminderWorker {
-	return &SendReminderWorker{notifier: n, pool: pool, logger: logger}
+func NewReminderWorker(p service.Params, push *fcm.Sender, telegram ports.TelegramService) *SendReminderWorker {
+	return &SendReminderWorker{notifier: newNotifier(p, push, telegram), pool: p.Pool, logger: p.Logger}
 }
 
 func RegisterReminder(w *SendReminderWorker) func(*river.Workers) {

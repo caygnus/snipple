@@ -301,7 +301,7 @@ func (w *recordedProcess) processed() []string {
 	return lo.Uniq(w.order)
 }
 
-func importsAPI(t *testing.T, s *Service, userID uuid.UUID) humatest.TestAPI { //nolint:ireturn // humatest returns its interface
+func importsAPI(t *testing.T, s ImportService, userID uuid.UUID) humatest.TestAPI { //nolint:ireturn // humatest returns its interface
 	t.Helper()
 
 	a := api.NewAPI(http.NewServeMux(), analytics.Nop(), zap.NewNop())
@@ -397,7 +397,7 @@ func itemsOf(ctx context.Context, t *testing.T, owner *pgxpool.Pool, userIDs ...
 
 type laneStack struct {
 	rc      *river.Client[pgx.Tx]
-	svc     *Service
+	svc     ImportService
 	an      *analytics.Client
 	ph      *fakePostHog
 	process *recordedProcess
@@ -465,10 +465,7 @@ func startLane(t *testing.T, env *testdb.Env, userIDs []uuid.UUID) *laneStack {
 	store := media.New(t.TempDir())
 
 	common := service.NewParams(cfg, logger, env.Pool, an)
-	fetchWorker := fetcher.NewFetchWorker(fetcher.FetchWorkerParams{
-		Params: common, Client: fetch.NewClient(fetch.Config{ServiceURL: fakeFetcher(t).URL}), MediaStore: store, SourceRegistry: reg,
-		Pacing: fetcher.NewPacing(env.Pool), HTTPClient: &http.Client{Timeout: 10 * time.Second},
-	})
+	fetchWorker := fetcher.NewFetchWorker(common, fetch.NewClient(fetch.Config{ServiceURL: fakeFetcher(t).URL}), store, reg, &http.Client{Timeout: 10 * time.Second})
 	fetchWorker.GapFor = func(string) fetch.Gap { return fetch.Gap{Max: time.Nanosecond} }
 
 	process := &recordedProcess{pool: env.Pool}
@@ -480,7 +477,7 @@ func startLane(t *testing.T, env *testdb.Env, userIDs []uuid.UUID) *laneStack {
 
 	rc := startRiver(t, env.Pool, workers)
 
-	return &laneStack{rc: rc, svc: New(Params{Params: common, RiverClient: rc, SourceRegistry: reg, MediaStore: store}), an: an, ph: ph, process: process, unpause: unpause}
+	return &laneStack{rc: rc, svc: NewImportService(common, rc, reg, store), an: an, ph: ph, process: process, unpause: unpause}
 }
 
 type laneRun struct {

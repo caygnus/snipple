@@ -12,7 +12,7 @@ import (
 	svc "github.com/omkar273/snipple/server/internal/service/collections"
 )
 
-func Handlers(s *svc.Service) api.Handlers {
+func Handlers(s svc.CollectionService) api.Handlers {
 	return api.Handlers{
 		ListCollections: list(s), CreateCollection: create(s), UpdateCollection: update(s), DeleteCollection: remove(s),
 		AddCollectionItems: addItems(s), RemoveCollectionItem: removeItem(s),
@@ -20,7 +20,7 @@ func Handlers(s *svc.Service) api.Handlers {
 	}
 }
 
-func list(s *svc.Service) func(context.Context, *dto.ListCollectionsInput) (*dto.ListCollectionsOutput, error) {
+func list(s svc.CollectionService) func(context.Context, *dto.ListCollectionsInput) (*dto.ListCollectionsOutput, error) {
 	return func(ctx context.Context, _ *dto.ListCollectionsInput) (*dto.ListCollectionsOutput, error) {
 		rows, err := s.List(ctx, auth.UserID(ctx))
 		if err != nil {
@@ -31,7 +31,7 @@ func list(s *svc.Service) func(context.Context, *dto.ListCollectionsInput) (*dto
 	}
 }
 
-func create(s *svc.Service) func(context.Context, *dto.CreateCollectionInput) (*dto.CreateCollectionOutput, error) {
+func create(s svc.CollectionService) func(context.Context, *dto.CreateCollectionInput) (*dto.CreateCollectionOutput, error) {
 	return func(ctx context.Context, in *dto.CreateCollectionInput) (*dto.CreateCollectionOutput, error) {
 		c, err := s.Create(ctx, auth.UserID(ctx), in.Body.Name)
 		if err != nil {
@@ -42,7 +42,7 @@ func create(s *svc.Service) func(context.Context, *dto.CreateCollectionInput) (*
 	}
 }
 
-func update(s *svc.Service) func(context.Context, *dto.UpdateCollectionInput) (*dto.UpdateCollectionOutput, error) {
+func update(s svc.CollectionService) func(context.Context, *dto.UpdateCollectionInput) (*dto.UpdateCollectionOutput, error) {
 	return func(ctx context.Context, in *dto.UpdateCollectionInput) (*dto.UpdateCollectionOutput, error) {
 		c, err := s.Rename(ctx, auth.UserID(ctx), string(in.ID), in.Body.Name)
 		if err != nil {
@@ -53,13 +53,13 @@ func update(s *svc.Service) func(context.Context, *dto.UpdateCollectionInput) (*
 	}
 }
 
-func remove(s *svc.Service) func(context.Context, *dto.DeleteCollectionInput) (*dto.DeleteCollectionOutput, error) {
+func remove(s svc.CollectionService) func(context.Context, *dto.DeleteCollectionInput) (*dto.DeleteCollectionOutput, error) {
 	return func(ctx context.Context, in *dto.DeleteCollectionInput) (*dto.DeleteCollectionOutput, error) {
 		return &dto.DeleteCollectionOutput{}, s.Delete(ctx, auth.UserID(ctx), string(in.ID))
 	}
 }
 
-func addItems(s *svc.Service) func(context.Context, *dto.AddCollectionItemsInput) (*dto.AddCollectionItemsOutput, error) {
+func addItems(s svc.CollectionService) func(context.Context, *dto.AddCollectionItemsInput) (*dto.AddCollectionItemsOutput, error) {
 	return func(ctx context.Context, in *dto.AddCollectionItemsInput) (*dto.AddCollectionItemsOutput, error) {
 		ids := lo.Map(in.Body.ItemIDs, func(id dto.ItemID, _ int) string { return string(id) })
 
@@ -67,13 +67,13 @@ func addItems(s *svc.Service) func(context.Context, *dto.AddCollectionItemsInput
 	}
 }
 
-func removeItem(s *svc.Service) func(context.Context, *dto.RemoveCollectionItemInput) (*dto.RemoveCollectionItemOutput, error) {
+func removeItem(s svc.CollectionService) func(context.Context, *dto.RemoveCollectionItemInput) (*dto.RemoveCollectionItemOutput, error) {
 	return func(ctx context.Context, in *dto.RemoveCollectionItemInput) (*dto.RemoveCollectionItemOutput, error) {
 		return &dto.RemoveCollectionItemOutput{}, s.RemoveItem(ctx, auth.UserID(ctx), string(in.ID), string(in.ItemID))
 	}
 }
 
-func publish(s *svc.Service) func(context.Context, *dto.PublishCollectionInput) (*dto.PublishCollectionOutput, error) {
+func publish(s svc.CollectionService) func(context.Context, *dto.PublishCollectionInput) (*dto.PublishCollectionOutput, error) {
 	return func(ctx context.Context, in *dto.PublishCollectionInput) (*dto.PublishCollectionOutput, error) {
 		c, err := s.Publish(ctx, auth.UserID(ctx), string(in.ID))
 		if err != nil {
@@ -84,7 +84,7 @@ func publish(s *svc.Service) func(context.Context, *dto.PublishCollectionInput) 
 	}
 }
 
-func unpublish(s *svc.Service) func(context.Context, *dto.UnpublishCollectionInput) (*dto.UnpublishCollectionOutput, error) {
+func unpublish(s svc.CollectionService) func(context.Context, *dto.UnpublishCollectionInput) (*dto.UnpublishCollectionOutput, error) {
 	return func(ctx context.Context, in *dto.UnpublishCollectionInput) (*dto.UnpublishCollectionOutput, error) {
 		c, err := s.Unpublish(ctx, auth.UserID(ctx), string(in.ID))
 		if err != nil {
@@ -95,7 +95,7 @@ func unpublish(s *svc.Service) func(context.Context, *dto.UnpublishCollectionInp
 	}
 }
 
-func outcome(s *svc.Service) func(context.Context, *dto.GetFolderOutcomeInput) (*dto.GetFolderOutcomeOutput, error) {
+func outcome(s svc.CollectionService) func(context.Context, *dto.GetFolderOutcomeInput) (*dto.GetFolderOutcomeOutput, error) {
 	return func(ctx context.Context, in *dto.GetFolderOutcomeInput) (*dto.GetFolderOutcomeOutput, error) {
 		o, err := s.Outcome(ctx, auth.UserID(ctx), string(in.ID), in.Kind)
 		if err != nil {
@@ -116,7 +116,7 @@ func outcome(s *svc.Service) func(context.Context, *dto.GetFolderOutcomeInput) (
 	}
 }
 
-func collection(s *svc.Service, c domain.Collection) dto.Collection {
+func collection(s svc.CollectionService, c domain.Collection) dto.Collection {
 	return dto.Collection{
 		ID: dto.FolderID(c.ID), Name: c.Name, Origin: c.Origin, ItemCount: c.ItemCount, Outcomes: c.Outcomes,
 		PublicSlug: c.PublicSlug, PublicURL: s.PublicURL(c.PublicSlug), CreatedAt: c.CreatedAt,

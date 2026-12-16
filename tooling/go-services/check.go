@@ -1,0 +1,153 @@
+package main
+
+import (
+	"fmt"
+	"go/ast"
+	"go/parser"
+	"go/token"
+	"io/fs"
+	"os"
+	"path/filepath"
+	"sort"
+	"strings"
+)
+
+const root = "internal/service"
+
+type declared struct {
+	structs      map[string]token.Position
+	methods      map[string][]string
+	constructors map[string]ast.Expr
+}
+
+func main() {
+	packages := map[string]*declared{}
+	fset := token.NewFileSet()
+
+	err := filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
+		if err != nil || d.IsDir() || !strings.HasSuffix(path, ".go") || strings.HasSuffix(path, "_test.go") {
+			return err
+		}
+
+		file, err := parser.ParseFile(fset, path, nil, parser.SkipObjectResolution)
+		if err != nil {
+			return fmt.Errorf("%s: %w", path, err)
+		}
+
+		dir := filepath.Dir(path)
+		if packages[dir] == nil {
+			packages[dir] = &declared{structs: map[string]token.Position{}, methods: map[string][]string{}, constructors: map[string]ast.Expr{}}
+		}
+
+		packages[dir].read(fset, file)
+
+		return nil
+	})
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(2)
+	}
+
+	var failures []string
+
+	for dir, pkg := range packages {
+		failures = append(failures, pkg.check(dir)...)
+	}
+
+	if len(failures) == 0 {
+		return
+	}
+
+	sort.Strings(failures)
+	fmt.Fprintln(os.Stderr, strings.Join(failures, "\n"))
+	fmt.Fprintln(os.Stderr, "Each service package has one service: type ItemService interface, type itemService struct, func NewItemService(...) ItemService (decision 69).")
+	os.Exit(1)
+}
+
+func (p *declared) read(fset *token.FileSet, file *ast.File) {
+	for _, decl := range file.Decls {
+		switch d := decl.(type) {
+		case *ast.GenDecl:
+			for _, spec := range d.Specs {
+				ts, ok := spec.(*ast.TypeSpec)
+				if !ok {
+					continue
+				}
+
+				if _, ok := ts.Type.(*ast.StructType); ok {
+					p.structs[ts.Name.Name] = fset.Position(ts.Pos())
+				}
+			}
+		case *ast.FuncDecl:
+			if d.Recv != nil {
+				p.methods[typeName(d.Recv.List[0].Type)] = append(p.methods[typeName(d.Recv.List[0].Type)], d.Name.Name)
+			} else if d.Type.Results != nil {
+				p.constructors[d.Name.Name] = d.Type.Results.List[0].Type
+			}
+		}
+	}
+}
+
+func (p *declared) check(dir string) []string {
+	var failures, services []string
+
+	for name, pos := range p.structs {
+		at := fmt.Sprintf("%s:%d", filepath.ToSlash(pos.Filename), pos.Line)
+
+		if ast.IsExported(name) && p.exposesMethods(name) {
+			failures = append(failures, fmt.Sprintf("%s: %s is an exported struct with methods: make it private and expose an interface", at, name))
+		}
+
+		if strings.HasSuffix(name, "Service") {
+			services = append(services, name)
+
+			if !p.constructed(name) {
+				failures = append(failures, fmt.Sprintf("%s: %s needs a constructor New%s%s that returns its interface", at, name, strings.ToUpper(name[:1]), name[1:]))
+			}
+		}
+	}
+
+	if len(services) > 1 {
+		sort.Strings(services)
+		failures = append(failures, fmt.Sprintf("%s: %d services in one package (%s): merge them, or make the extra ones helpers", filepath.ToSlash(dir), len(services), strings.Join(services, ", ")))
+	}
+
+	return failures
+}
+
+func (p *declared) constructed(service string) bool {
+	for name, result := range p.constructors {
+		if _, pointer := result.(*ast.StarExpr); !pointer && strings.EqualFold(name, "New"+service) {
+			return true
+		}
+	}
+
+	return false
+}
+
+func (p *declared) exposesMethods(name string) bool {
+	exposed := false
+
+	for _, method := range p.methods[name] {
+		if method == "Work" {
+			return false
+		}
+
+		exposed = exposed || ast.IsExported(method)
+	}
+
+	return exposed
+}
+
+func typeName(expr ast.Expr) string {
+	switch t := expr.(type) {
+	case *ast.StarExpr:
+		return typeName(t.X)
+	case *ast.IndexExpr:
+		return typeName(t.X)
+	case *ast.Ident:
+		return t.Name
+	default:
+		return ""
+	}
+}

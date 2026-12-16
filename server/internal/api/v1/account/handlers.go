@@ -12,7 +12,7 @@ import (
 	svc "github.com/omkar273/snipple/server/internal/service/account"
 )
 
-func Handlers(s *svc.Service, cfg *config.Configuration) api.Handlers {
+func Handlers(s svc.AccountService, cfg *config.Configuration) api.Handlers {
 	return api.Handlers{GetConfig: getConfig(cfg), GetMe: getMe(s), UpdateMe: updateMe(s), DeleteMe: deleteMe(s)}
 }
 
@@ -43,7 +43,7 @@ func getConfig(cfg *config.Configuration) func(context.Context, *dto.GetConfigIn
 	}
 }
 
-func getMe(s *svc.Service) func(context.Context, *dto.GetMeInput) (*dto.GetMeOutput, error) {
+func getMe(s svc.AccountService) func(context.Context, *dto.GetMeInput) (*dto.GetMeOutput, error) {
 	return func(ctx context.Context, _ *dto.GetMeInput) (*dto.GetMeOutput, error) {
 		a, err := s.Me(ctx, auth.UserID(ctx))
 		if err != nil {
@@ -54,7 +54,7 @@ func getMe(s *svc.Service) func(context.Context, *dto.GetMeInput) (*dto.GetMeOut
 	}
 }
 
-func updateMe(s *svc.Service) func(context.Context, *dto.UpdateMeInput) (*dto.UpdateMeOutput, error) {
+func updateMe(s svc.AccountService) func(context.Context, *dto.UpdateMeInput) (*dto.UpdateMeOutput, error) {
 	return func(ctx context.Context, in *dto.UpdateMeInput) (*dto.UpdateMeOutput, error) {
 		set := domain.Settings{
 			Timezone: in.Body.Timezone, ShareUsageData: in.Body.ShareUsageData, AutoFile: in.Body.AutoFile,
@@ -72,7 +72,7 @@ func updateMe(s *svc.Service) func(context.Context, *dto.UpdateMeInput) (*dto.Up
 	}
 }
 
-func deleteMe(s *svc.Service) func(context.Context, *dto.DeleteMeInput) (*dto.DeleteMeOutput, error) {
+func deleteMe(s svc.AccountService) func(context.Context, *dto.DeleteMeInput) (*dto.DeleteMeOutput, error) {
 	return func(ctx context.Context, _ *dto.DeleteMeInput) (*dto.DeleteMeOutput, error) {
 		if err := s.Delete(ctx, auth.UserID(ctx)); err != nil {
 			return nil, err

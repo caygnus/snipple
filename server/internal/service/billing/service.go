@@ -14,13 +14,13 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/riverqueue/river"
 	"github.com/samber/lo"
-	"go.uber.org/fx"
 	"go.uber.org/zap"
 
 	"github.com/omkar273/snipple/server/internal/analytics"
 	"github.com/omkar273/snipple/server/internal/config"
 	"github.com/omkar273/snipple/server/internal/db"
 	"github.com/omkar273/snipple/server/internal/domain/jobs"
+	"github.com/omkar273/snipple/server/internal/domain/ports"
 	ierr "github.com/omkar273/snipple/server/internal/errors"
 	"github.com/omkar273/snipple/server/internal/repository/postgres/billing/dbgen"
 	"github.com/omkar273/snipple/server/internal/service"
@@ -28,7 +28,16 @@ import (
 	"github.com/omkar273/snipple/server/pkg/payments"
 )
 
-type Service struct {
+type BillingService interface {
+	ports.BillingService
+	Checkout(ctx context.Context, userID uuid.UUID) (string, error)
+	Portal(ctx context.Context, userID uuid.UUID) (string, error)
+	Webhook(ctx context.Context, rc *river.Client[pgx.Tx], in WebhookInput) error
+	MonthlyReset(ctx context.Context, rc *river.Client[pgx.Tx]) error
+	Requeue(ctx context.Context, rc *river.Client[pgx.Tx], userID uuid.UUID) error
+}
+
+type billingService struct {
 	pool            *pgxpool.Pool
 	cfg             *config.Configuration
 	paymentProvider payments.Provider
@@ -40,18 +49,11 @@ type Service struct {
 	afterBatch func()
 }
 
-type Params struct {
-	fx.In
-	service.Params
-
-	PaymentProvider payments.Provider
-}
-
-func New(p Params) *Service {
-	return &Service{
+func NewBillingService(p service.Params, paymentProvider payments.Provider) BillingService {
+	return &billingService{
 		pool:            p.Pool,
 		cfg:             p.Config,
-		paymentProvider: p.PaymentProvider,
+		paymentProvider: paymentProvider,
 		analytics:       p.Analytics,
 		logger:          p.Logger,
 		now:             time.Now,
@@ -69,7 +71,7 @@ func PaymentsConfig(c *config.Configuration) payments.Config {
 
 var endedStatuses = []payments.Status{payments.StatusCancelled, payments.StatusExpired, payments.StatusFailed} //nolint:gochecknoglobals // read-only list
 
-func (s *Service) CancelSubscription(ctx context.Context, userID uuid.UUID) error {
+func (s *billingService) CancelSubscription(ctx context.Context, userID uuid.UUID) error {
 	if !s.cfg.BillingEnabled() {
 		return nil
 	}
@@ -107,7 +109,7 @@ func (s *Service) CancelSubscription(ctx context.Context, userID uuid.UUID) erro
 	return nil
 }
 
-func (s *Service) IsPaid(ctx context.Context, userID uuid.UUID) (bool, error) {
+func (s *billingService) IsPaid(ctx context.Context, userID uuid.UUID) (bool, error) {
 	if !s.cfg.BillingEnabled() {
 		return true, nil
 	}
@@ -122,9 +124,9 @@ func (s *Service) IsPaid(ctx context.Context, userID uuid.UUID) (bool, error) {
 
 const statusActive = "active"
 
-func (s *Service) returnURL() string { return s.cfg.WebAppURL() + "/settings?billing=return" }
+func (s *billingService) returnURL() string { return s.cfg.WebAppURL() + "/settings?billing=return" }
 
-func (s *Service) billingUser(ctx context.Context, userID uuid.UUID) (dbgen.GetBillingUserRow, error) {
+func (s *billingService) billingUser(ctx context.Context, userID uuid.UUID) (dbgen.GetBillingUserRow, error) {
 	var u dbgen.GetBillingUserRow
 
 	err := db.WithUser(ctx, s.pool, userID, func(tx pgx.Tx) error {
@@ -141,13 +143,13 @@ func (s *Service) billingUser(ctx context.Context, userID uuid.UUID) (dbgen.GetB
 	return u, nil
 }
 
-func (s *Service) providerFailed(op string, err error) error {
+func (s *billingService) providerFailed(op string, err error) error {
 	s.logger.Error("billing_provider_failed", zap.String("op", op), zap.Error(err))
 
 	return fmt.Errorf("billing provider %s: %w", op, err)
 }
 
-func (s *Service) Checkout(ctx context.Context, userID uuid.UUID) (string, error) {
+func (s *billingService) Checkout(ctx context.Context, userID uuid.UUID) (string, error) {
 	if !s.cfg.BillingEnabled() {
 		return "", ierr.New(ierr.CodeBillingDisabled, "billing is off")
 	}
@@ -183,7 +185,7 @@ func (s *Service) Checkout(ctx context.Context, userID uuid.UUID) (string, error
 	return url, nil
 }
 
-func (s *Service) Portal(ctx context.Context, userID uuid.UUID) (string, error) {
+func (s *billingService) Portal(ctx context.Context, userID uuid.UUID) (string, error) {
 	if !s.cfg.BillingEnabled() {
 		return "", ierr.New(ierr.CodeBillingDisabled, "billing is off")
 	}
@@ -196,7 +198,7 @@ func (s *Service) Portal(ctx context.Context, userID uuid.UUID) (string, error) 
 	return s.portal(ctx, u)
 }
 
-func (s *Service) portal(ctx context.Context, u dbgen.GetBillingUserRow) (string, error) {
+func (s *billingService) portal(ctx context.Context, u dbgen.GetBillingUserRow) (string, error) {
 	if !u.DodoCustomerID.Valid {
 		return "", ierr.New(ierr.CodeNoCustomer, "there is no billing account yet")
 	}
@@ -209,7 +211,7 @@ func (s *Service) portal(ctx context.Context, u dbgen.GetBillingUserRow) (string
 	return url, nil
 }
 
-func (s *Service) ensureCustomer(ctx context.Context, userID uuid.UUID, u dbgen.GetBillingUserRow) (string, error) {
+func (s *billingService) ensureCustomer(ctx context.Context, userID uuid.UUID, u dbgen.GetBillingUserRow) (string, error) {
 	if u.DodoCustomerID.Valid {
 		return u.DodoCustomerID.String, nil
 	}
@@ -251,7 +253,7 @@ type WebhookInput struct {
 	Body      []byte
 }
 
-func (s *Service) Webhook(ctx context.Context, rc *river.Client[pgx.Tx], in WebhookInput) error {
+func (s *billingService) Webhook(ctx context.Context, rc *river.Client[pgx.Tx], in WebhookInput) error {
 	if !s.cfg.BillingEnabled() {
 		return ierr.New(ierr.CodeNotFound, "not found")
 	}
@@ -282,7 +284,7 @@ func (s *Service) Webhook(ctx context.Context, rc *river.Client[pgx.Tx], in Webh
 	return nil
 }
 
-func (s *Service) processEvent(ctx context.Context, rc *river.Client[pgx.Tx], ev payments.Event) (map[uuid.UUID][2]string, error) {
+func (s *billingService) processEvent(ctx context.Context, rc *river.Client[pgx.Tx], ev payments.Event) (map[uuid.UUID][2]string, error) {
 	var seen bool
 
 	err := db.WithSystem(ctx, s.pool, func(tx pgx.Tx) error {
@@ -330,7 +332,7 @@ func (s *Service) processEvent(ctx context.Context, rc *river.Client[pgx.Tx], ev
 	return changes, nil
 }
 
-func (s *Service) applyEvent(ctx context.Context, tx pgx.Tx, rc *river.Client[pgx.Tx], ev payments.Event, userID uuid.UUID, subs []string, changes map[uuid.UUID][2]string) error {
+func (s *billingService) applyEvent(ctx context.Context, tx pgx.Tx, rc *river.Client[pgx.Tx], ev payments.Event, userID uuid.UUID, subs []string, changes map[uuid.UUID][2]string) error {
 	q := dbgen.New(tx)
 
 	n, err := q.InsertPaymentEvent(ctx, dbgen.InsertPaymentEventParams{WebhookID: ev.ID, Type: ev.Type})
@@ -376,7 +378,7 @@ func (s *Service) applyEvent(ctx context.Context, tx pgx.Tx, rc *river.Client[pg
 	return nil
 }
 
-func (s *Service) webhookUser(ctx context.Context, ev payments.Event) (uuid.UUID, bool, error) {
+func (s *billingService) webhookUser(ctx context.Context, ev payments.Event) (uuid.UUID, bool, error) {
 	if ev.CustomerID != "" {
 		var id uuid.UUID
 
@@ -401,7 +403,7 @@ func (s *Service) webhookUser(ctx context.Context, ev payments.Event) (uuid.UUID
 	return id, err == nil, nil
 }
 
-func (s *Service) recordEvent(ctx context.Context, ev payments.Event) error {
+func (s *billingService) recordEvent(ctx context.Context, ev payments.Event) error {
 	err := db.WithSystem(ctx, s.pool, func(tx pgx.Tx) error {
 		_, err := dbgen.New(tx).InsertPaymentEvent(ctx, dbgen.InsertPaymentEventParams{WebhookID: ev.ID, Type: ev.Type})
 
@@ -421,7 +423,7 @@ func isStaleSubscription(u dbgen.GetBillingUserForUpdateRow, sub payments.Subscr
 		u.SubscriptionStatus.String == statusActive && sub.Status != payments.StatusActive
 }
 
-func (s *Service) applySubscription(ctx context.Context, tx pgx.Tx, rc *river.Client[pgx.Tx], userID uuid.UUID, u dbgen.GetBillingUserForUpdateRow, sub payments.Subscription) (*[2]string, error) {
+func (s *billingService) applySubscription(ctx context.Context, tx pgx.Tx, rc *river.Client[pgx.Tx], userID uuid.UUID, u dbgen.GetBillingUserForUpdateRow, sub payments.Subscription) (*[2]string, error) {
 	if u.DodoCustomerID.Valid && u.DodoCustomerID.String != sub.CustomerID {
 		s.logger.Error("billing_customer_mismatch", zap.String("user_id", userID.String()), zap.String("subscription_id", sub.ID))
 		s.analytics.CaptureError(ctx, errCustomerMismatch, map[string]string{"op": "apply_subscription", "subscription_id": sub.ID})

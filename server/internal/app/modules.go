@@ -59,6 +59,7 @@ func ConfigModule(mode string) fx.Option {
 func CoreModule() fx.Option {
 	return fx.Module("core",
 		fx.Provide(newPool),
+		fx.Provide(newInsertClient),
 		fx.Provide(NewUsageOptOut),
 		fx.Provide(newAnalytics),
 		fx.Provide(auth.JWTConfig),
@@ -89,7 +90,7 @@ func newAnalytics(lc fx.Lifecycle, cfg *config.Configuration, optOut analytics.U
 	return client
 }
 
-func insertOnly(pool *pgxpool.Pool) (*river.Client[pgx.Tx], error) {
+func newInsertClient(pool *pgxpool.Pool) (*river.Client[pgx.Tx], error) {
 	return river.NewClient(riverpgxv5.New(pool), &river.Config{Schema: "river"})
 }
 

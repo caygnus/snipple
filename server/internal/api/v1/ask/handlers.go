@@ -15,11 +15,11 @@ import (
 	asksvc "github.com/omkar273/snipple/server/internal/service/ask"
 )
 
-func Handlers(s *asksvc.Service) api.Handlers {
+func Handlers(s asksvc.AskService) api.Handlers {
 	return api.Handlers{Ask: ask(s)}
 }
 
-func ask(s *asksvc.Service) func(context.Context, *dto.AskInput) (*dto.AskOutput, error) {
+func ask(s asksvc.AskService) func(context.Context, *dto.AskInput) (*dto.AskOutput, error) {
 	return func(ctx context.Context, in *dto.AskInput) (*dto.AskOutput, error) {
 		f := lo.FromPtr(in.Body.Filters)
 

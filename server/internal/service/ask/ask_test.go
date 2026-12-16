@@ -24,7 +24,7 @@ import (
 const noodleTitle = "Garlic noodles"
 
 type rig struct {
-	svc    *ask.Service
+	svc    ask.AskService
 	search *portstest.FakeSearcher
 	ai     *portstest.FakeAI
 	quota  *portstest.FakeQuota
@@ -40,7 +40,7 @@ func newRig(t *testing.T) rig {
 	cfg.AI.Models.Ask = "ask-model"
 
 	r := rig{search: &portstest.FakeSearcher{}, ai: &portstest.FakeAI{}, quota: &portstest.FakeQuota{}, user: env.NewUser(t).ID, env: env}
-	r.svc = ask.New(ask.Params{Params: service.NewParams(cfg, zap.NewNop(), env.Pool, analytics.Nop()), Searcher: r.search, AI: r.ai, Quota: r.quota})
+	r.svc = ask.NewAskService(service.NewParams(cfg, zap.NewNop(), env.Pool, analytics.Nop()), r.search, r.ai, r.quota)
 
 	return r
 }

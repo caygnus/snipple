@@ -13,7 +13,6 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/samber/lo"
-	"go.uber.org/fx"
 	"go.uber.org/zap"
 
 	"github.com/omkar273/snipple/server/internal/analytics"
@@ -37,11 +36,15 @@ const (
 	outcomeNothing                 = "no_results"
 )
 
-type Service struct {
+type AskService interface {
+	Ask(ctx context.Context, userID uuid.UUID, question string, filters ports.SearchParams) (domain.Answer, error)
+}
+
+type askService struct {
 	pool      *pgxpool.Pool
-	search    ports.Searcher
-	ai        ports.AI
-	quota     ports.Quota
+	search    ports.SearchService
+	ai        ports.AIService
+	quota     ports.QuotaService
 	model     string
 	analytics *analytics.Client
 	logger    *zap.Logger
@@ -53,22 +56,13 @@ type result struct {
 	results int
 }
 
-type Params struct {
-	fx.In
-	service.Params
-
-	Searcher ports.Searcher
-	AI       ports.AI
-	Quota    ports.Quota
-}
-
-func New(p Params) *Service {
-	return &Service{
-		pool: p.Pool, search: p.Searcher, ai: p.AI, quota: p.Quota, model: p.Config.AI.Models.Ask, analytics: p.Analytics, logger: p.Logger,
+func NewAskService(p service.Params, search ports.SearchService, ai ports.AIService, quota ports.QuotaService) AskService {
+	return &askService{
+		pool: p.Pool, search: search, ai: ai, quota: quota, model: p.Config.AI.Models.Ask, analytics: p.Analytics, logger: p.Logger,
 	}
 }
 
-func (s *Service) Ask(ctx context.Context, userID uuid.UUID, question string, filters ports.SearchParams) (domain.Answer, error) {
+func (s *askService) Ask(ctx context.Context, userID uuid.UUID, question string, filters ports.SearchParams) (domain.Answer, error) {
 	start := time.Now()
 
 	r, err := s.run(ctx, userID, question, filters)
@@ -84,7 +78,7 @@ func (s *Service) Ask(ctx context.Context, userID uuid.UUID, question string, fi
 	return r.answer, nil
 }
 
-func (s *Service) run(ctx context.Context, userID uuid.UUID, question string, filters ports.SearchParams) (result, error) {
+func (s *askService) run(ctx context.Context, userID uuid.UUID, question string, filters ports.SearchParams) (result, error) {
 	question = strings.TrimSpace(types.CleanText(question))
 	if question == "" {
 		return nothing(), nil
@@ -122,7 +116,7 @@ func (s *Service) run(ctx context.Context, userID uuid.UUID, question string, fi
 	return s.complete(ctx, userID, question, cards, rows), nil
 }
 
-func (s *Service) complete(ctx context.Context, userID uuid.UUID, question string, cards []items.Card, rows []askItem) result {
+func (s *askService) complete(ctx context.Context, userID uuid.UUID, question string, cards []items.Card, rows []askItem) result {
 	system, prompt := buildPrompt(question, rows)
 
 	aiCtx, cancel := context.WithTimeout(ctx, aiTimeout)
@@ -145,7 +139,7 @@ func (s *Service) complete(ctx context.Context, userID uuid.UUID, question strin
 	}
 }
 
-func (s *Service) load(ctx context.Context, userID uuid.UUID, cards []items.Card) ([]items.Card, []askItem, error) {
+func (s *askService) load(ctx context.Context, userID uuid.UUID, cards []items.Card) ([]items.Card, []askItem, error) {
 	var rows []askItem
 
 	err := db.WithUser(ctx, s.pool, userID, func(tx pgx.Tx) error {

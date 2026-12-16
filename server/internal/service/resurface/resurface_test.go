@@ -99,7 +99,7 @@ func (f *fcmServer) sent() []pushed {
 
 type rig struct {
 	env      *testdb.Env
-	svc      *Service
+	svc      ResurfaceService
 	n        *notifier
 	push     *fcmServer
 	tg       *portstest.FakeTelegram
@@ -124,11 +124,12 @@ func newRig(t *testing.T) rig {
 
 	logger := zap.NewNop()
 	tg := &portstest.FakeTelegram{}
-	n := &notifier{push: sender, telegram: tg, pool: env.Pool, analytics: analytics.Nop(), logger: logger}
+	common := service.NewParams(&config.Configuration{}, logger, env.Pool, analytics.Nop())
+	reminder := NewReminderWorker(common, sender, tg)
 
 	return rig{
-		env: env, svc: New(service.NewParams(&config.Configuration{}, logger, env.Pool, analytics.Nop()), rc), n: n, push: push, tg: tg, user: env.NewUser(t).ID,
-		reminder: newReminderWorker(n, env.Pool, logger), digest: newWeeklyDigestWorker(n, env.Pool, logger),
+		env: env, svc: NewResurfaceService(common, rc), n: reminder.notifier, push: push, tg: tg, user: env.NewUser(t).ID,
+		reminder: reminder, digest: NewWeeklyDigestWorker(common, sender, tg),
 	}
 }
 

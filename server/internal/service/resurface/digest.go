@@ -22,9 +22,12 @@ import (
 
 	"github.com/omkar273/snipple/server/internal/db"
 	"github.com/omkar273/snipple/server/internal/domain/jobs"
+	"github.com/omkar273/snipple/server/internal/domain/ports"
 	domain "github.com/omkar273/snipple/server/internal/domain/resurface"
 	repo "github.com/omkar273/snipple/server/internal/repository/postgres/resurface"
+	"github.com/omkar273/snipple/server/internal/service"
 	"github.com/omkar273/snipple/server/internal/types"
+	"github.com/omkar273/snipple/server/pkg/notifications/fcm"
 )
 
 type hourly struct{}
@@ -42,7 +45,7 @@ type DigestTickWorker struct {
 	logger *zap.Logger
 }
 
-func newDigestTickWorker(pool *pgxpool.Pool, logger *zap.Logger) *DigestTickWorker {
+func NewDigestTickWorker(pool *pgxpool.Pool, logger *zap.Logger) *DigestTickWorker {
 	return &DigestTickWorker{pool: pool, now: time.Now, logger: logger}
 }
 
@@ -94,8 +97,8 @@ type WeeklyDigestWorker struct {
 	logger   *zap.Logger
 }
 
-func newWeeklyDigestWorker(n *notifier, pool *pgxpool.Pool, logger *zap.Logger) *WeeklyDigestWorker {
-	return &WeeklyDigestWorker{notifier: n, pool: pool, now: time.Now, logger: logger}
+func NewWeeklyDigestWorker(p service.Params, push *fcm.Sender, telegram ports.TelegramService) *WeeklyDigestWorker {
+	return &WeeklyDigestWorker{notifier: newNotifier(p, push, telegram), pool: p.Pool, now: time.Now, logger: p.Logger}
 }
 
 func RegisterWeeklyDigest(w *WeeklyDigestWorker) func(*river.Workers) {

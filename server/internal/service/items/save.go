@@ -14,51 +14,21 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/riverqueue/river"
 	"github.com/samber/lo"
-	"go.uber.org/fx"
 	"go.uber.org/zap"
 	"golang.org/x/time/rate"
 
-	"github.com/omkar273/snipple/server/internal/analytics"
 	"github.com/omkar273/snipple/server/internal/db"
 	domain "github.com/omkar273/snipple/server/internal/domain/items"
 	"github.com/omkar273/snipple/server/internal/domain/jobs"
 	"github.com/omkar273/snipple/server/internal/domain/ports"
 	ierr "github.com/omkar273/snipple/server/internal/errors"
 	repo "github.com/omkar273/snipple/server/internal/repository/postgres/items"
-	"github.com/omkar273/snipple/server/internal/service"
 	"github.com/omkar273/snipple/server/internal/types"
 	"github.com/omkar273/snipple/server/pkg/media"
 	"github.com/omkar273/snipple/server/pkg/sources"
 )
-
-type Saver struct {
-	pool        *pgxpool.Pool
-	riverClient *river.Client[pgx.Tx]
-	registry    *sources.Registry
-	store       *media.Store
-	analytics   *analytics.Client
-	logger      *zap.Logger
-	limiter     *limiter
-}
-
-type SaverParams struct {
-	fx.In
-	service.Params
-
-	RiverClient    *river.Client[pgx.Tx]
-	SourceRegistry *sources.Registry
-	MediaStore     *media.Store
-}
-
-func NewSaver(p SaverParams) *Saver {
-	return &Saver{
-		pool: p.Pool, riverClient: p.RiverClient, registry: p.SourceRegistry, store: p.MediaStore, analytics: p.Analytics, logger: p.Logger,
-		limiter: newLimiter(p.Config.Server.RateLimitItemsPerMinute),
-	}
-}
 
 const (
 	maxFolderNames = 20
@@ -98,18 +68,18 @@ type pending struct {
 	wrote   bool
 }
 
-func (s *Saver) SaveURL(ctx context.Context, userID uuid.UUID, r ports.SaveRequest) (ports.SaveResult, error) {
+func (s *itemService) SaveURL(ctx context.Context, userID uuid.UUID, r ports.SaveRequest) (ports.SaveResult, error) {
 	req := CreateInput{SavedPost: r.Post, Source: r.Source, ThumbnailURL: r.ThumbnailURL, CollectionID: lo.FromPtr(r.CollectionID)}
 	req.Note = cmp.Or(r.Note, r.Post.Note)
 
 	return s.save(ctx, userID, saveInput{CreateInput: req})
 }
 
-func (s *Saver) Create(ctx context.Context, userID uuid.UUID, req CreateInput) (domain.Card, ports.SaveResult, error) {
+func (s *itemService) Create(ctx context.Context, userID uuid.UUID, req CreateInput) (domain.Card, ports.SaveResult, error) {
 	return s.create(ctx, userID, saveInput{CreateInput: req})
 }
 
-func (s *Saver) create(ctx context.Context, userID uuid.UUID, in saveInput) (domain.Card, ports.SaveResult, error) {
+func (s *itemService) create(ctx context.Context, userID uuid.UUID, in saveInput) (domain.Card, ports.SaveResult, error) {
 	if !s.limiter.allow(userID) {
 		return domain.Card{}, ports.SaveResult{}, ierr.New(ierr.CodeRateLimited, "too many saves, try again in a minute")
 	}
@@ -138,7 +108,7 @@ func (s *Saver) create(ctx context.Context, userID uuid.UUID, in saveInput) (dom
 	return card, res, nil
 }
 
-func (s *Saver) save(ctx context.Context, userID uuid.UUID, in saveInput) (ports.SaveResult, error) {
+func (s *itemService) save(ctx context.Context, userID uuid.UUID, in saveInput) (ports.SaveResult, error) {
 	p, err := s.prepare(userID, in)
 	if err != nil {
 		return ports.SaveResult{}, err
@@ -172,7 +142,7 @@ func (s *Saver) save(ctx context.Context, userID uuid.UUID, in saveInput) (ports
 	return res, nil
 }
 
-func (s *Saver) prepare(userID uuid.UUID, in saveInput) (*pending, error) {
+func (s *itemService) prepare(userID uuid.UUID, in saveInput) (*pending, error) {
 	source := cmp.Or(in.Source, sourceApp)
 	if !lo.Contains(savers, source) {
 		return nil, ierr.New(ierr.CodeBadRequest, "source must be app, extension or telegram")
@@ -207,7 +177,7 @@ func (s *Saver) prepare(userID uuid.UUID, in saveInput) (*pending, error) {
 	}, nil
 }
 
-func (s *Saver) saveIn(ctx context.Context, tx pgx.Tx, p *pending) (ports.SaveResult, error) {
+func (s *itemService) saveIn(ctx context.Context, tx pgx.Tx, p *pending) (ports.SaveResult, error) {
 	folderIDs := lo.Compact([]string{p.in.CollectionID})
 
 	if err := requireOwned(ctx, tx, p.userID, folderIDs); err != nil {
@@ -277,7 +247,7 @@ func refill(ctx context.Context, tx pgx.Tx, p *pending) (res ports.SaveResult, h
 	}, hasText, nil
 }
 
-func (s *Saver) enqueue(ctx context.Context, tx pgx.Tx, p *pending, hasText bool) error {
+func (s *itemService) enqueue(ctx context.Context, tx pgx.Tx, p *pending, hasText bool) error {
 	if p.in.writeMedia != nil {
 		p.wrote = true
 
@@ -381,7 +351,7 @@ type UploadInput struct {
 	Frames []Part
 }
 
-func (s *Saver) Upload(ctx context.Context, userID uuid.UUID, in UploadInput) (domain.Card, ports.SaveResult, error) {
+func (s *itemService) Upload(ctx context.Context, userID uuid.UUID, in UploadInput) (domain.Card, ports.SaveResult, error) {
 	exts, err := checkParts(in)
 	if err != nil {
 		return domain.Card{}, ports.SaveResult{}, err
@@ -466,7 +436,7 @@ func isAudio(head []byte) bool {
 	return strings.HasPrefix(t, "audio/") || lo.Contains(audioTypes, t) || (len(head) >= 8 && bytes.Equal(head[4:8], []byte("ftyp")))
 }
 
-func (s *Saver) writeMedia(ctx context.Context, itemID string, in UploadInput, exts []string) error {
+func (s *itemService) writeMedia(ctx context.Context, itemID string, in UploadInput, exts []string) error {
 	if in.Audio != nil {
 		if err := s.put(ctx, "items/"+itemID+"/upload-audio", in.Audio.Body, maxAudioBytes, ierr.CodeAudioTooLarge); err != nil {
 			return err
@@ -482,7 +452,7 @@ func (s *Saver) writeMedia(ctx context.Context, itemID string, in UploadInput, e
 	return nil
 }
 
-func (s *Saver) put(ctx context.Context, key string, r io.Reader, maxBytes int64, tooLarge ierr.Code) error {
+func (s *itemService) put(ctx context.Context, key string, r io.Reader, maxBytes int64, tooLarge ierr.Code) error {
 	_, err := s.store.Put(ctx, key, r, maxBytes)
 	if errors.Is(err, media.ErrTooLarge) {
 		return ierr.Wrap(err, tooLarge, "upload is too large")

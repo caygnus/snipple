@@ -40,7 +40,7 @@ const (
 type laneStack struct {
 	env      *testdb.Env
 	user     testdb.User
-	s        *svc.Service
+	s        svc.BillingService
 	fake     *dodotest.Server
 	rc       *river.Client[pgx.Tx]
 	ta       humatest.TestAPI
@@ -70,7 +70,7 @@ func newLaneStack(t *testing.T) *laneStack {
 	cfg.Billing.Dodo.ProductID = "pdt_lane_done"
 	cfg.Server.PublicURL = "https://app.example.test"
 
-	s := svc.New(svc.Params{Params: service.NewParams(cfg, zap.NewNop(), env.Pool, analytics.Nop()), PaymentProvider: pay})
+	s := svc.NewBillingService(service.NewParams(cfg, zap.NewNop(), env.Pool, analytics.Nop()), pay)
 
 	rc, err := river.NewClient(riverpgxv5.New(env.Pool), &river.Config{Schema: riverSchema})
 	require.NoError(t, err)
