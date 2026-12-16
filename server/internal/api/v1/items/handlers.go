@@ -107,7 +107,10 @@ func getItem(svc itemsvc.ItemService) func(context.Context, *dto.GetItemInput) (
 
 func updateItem(svc itemsvc.ItemService) func(context.Context, *dto.UpdateItemInput) (*dto.UpdateItemOutput, error) {
 	return func(ctx context.Context, in *dto.UpdateItemInput) (*dto.UpdateItemOutput, error) {
-		card, err := svc.Update(ctx, string(in.ID), in.Body)
+		req := in.Body
+		req.ID = in.ID
+
+		card, err := svc.Update(ctx, req)
 		if err != nil {
 			return nil, err
 		}

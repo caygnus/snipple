@@ -57,7 +57,7 @@ func TestAddCollectionItemsIsolation(t *testing.T) {
 	mine, theirs := r.env.NewItem(t, r.user, testdb.Item{Title: "mine"}), r.env.NewItem(t, other, testdb.Item{Title: "theirs"})
 	folder := r.folder(t)
 
-	require.NoError(t, r.svc.AddItems(types.WithUserID(t.Context(), r.user), folder.ID, dto.AddCollectionItemsRequest{ItemIDs: []dto.ItemID{dto.ItemID(mine), dto.ItemID(theirs)}}))
+	require.NoError(t, r.svc.AddItems(types.WithUserID(t.Context(), r.user), dto.AddCollectionItemsRequest{ID: dto.FolderID(folder.ID), ItemIDs: []dto.ItemID{dto.ItemID(mine), dto.ItemID(theirs)}}))
 
 	got, ok := r.find(t, r.user, folder.ID)
 	require.True(t, ok)
@@ -67,7 +67,7 @@ func TestAddCollectionItemsIsolation(t *testing.T) {
 	require.NoError(t, r.env.Owner.QueryRow(t.Context(), `select count(*) from app.collection_items where item_id = $1`, theirs).Scan(&foreign))
 	assert.Zero(t, foreign)
 
-	err := r.svc.AddItems(types.WithUserID(t.Context(), other), folder.ID, dto.AddCollectionItemsRequest{ItemIDs: []dto.ItemID{dto.ItemID(theirs)}})
+	err := r.svc.AddItems(types.WithUserID(t.Context(), other), dto.AddCollectionItemsRequest{ID: dto.FolderID(folder.ID), ItemIDs: []dto.ItemID{dto.ItemID(theirs)}})
 	assert.True(t, ierr.Is(err, ierr.CodeCollectionNotFound))
 
 	_, visible := r.find(t, other, folder.ID)
@@ -84,8 +84,8 @@ func TestCollectionsArchived(t *testing.T) {
 	archivedItem := r.env.NewItem(t, r.user, testdb.Item{Title: "archived", Archived: true})
 	kept, deleted := r.folder(t), r.folder(t)
 
-	require.NoError(t, r.svc.AddItems(types.WithUserID(t.Context(), r.user), kept.ID, dto.AddCollectionItemsRequest{ItemIDs: []dto.ItemID{dto.ItemID(item), dto.ItemID(archivedItem)}}))
-	require.NoError(t, r.svc.AddItems(types.WithUserID(t.Context(), r.user), deleted.ID, dto.AddCollectionItemsRequest{ItemIDs: []dto.ItemID{dto.ItemID(item)}}))
+	require.NoError(t, r.svc.AddItems(types.WithUserID(t.Context(), r.user), dto.AddCollectionItemsRequest{ID: dto.FolderID(kept.ID), ItemIDs: []dto.ItemID{dto.ItemID(item), dto.ItemID(archivedItem)}}))
+	require.NoError(t, r.svc.AddItems(types.WithUserID(t.Context(), r.user), dto.AddCollectionItemsRequest{ID: dto.FolderID(deleted.ID), ItemIDs: []dto.ItemID{dto.ItemID(item)}}))
 	require.NoError(t, r.svc.Delete(types.WithUserID(t.Context(), r.user), deleted.ID))
 
 	got, ok := r.find(t, r.user, kept.ID)
@@ -95,11 +95,11 @@ func TestCollectionsArchived(t *testing.T) {
 	_, ok = r.find(t, r.user, deleted.ID)
 	assert.False(t, ok)
 
-	assert.True(t, ierr.Is(r.svc.AddItems(types.WithUserID(t.Context(), r.user), deleted.ID, dto.AddCollectionItemsRequest{ItemIDs: []dto.ItemID{dto.ItemID(item)}}), ierr.CodeCollectionNotFound))
+	assert.True(t, ierr.Is(r.svc.AddItems(types.WithUserID(t.Context(), r.user), dto.AddCollectionItemsRequest{ID: dto.FolderID(deleted.ID), ItemIDs: []dto.ItemID{dto.ItemID(item)}}), ierr.CodeCollectionNotFound))
 	assert.True(t, ierr.Is(r.svc.Delete(types.WithUserID(t.Context(), r.user), deleted.ID), ierr.CodeCollectionNotFound))
 
-	require.NoError(t, r.svc.RemoveItem(types.WithUserID(t.Context(), r.user), kept.ID, item))
-	assert.True(t, ierr.Is(r.svc.RemoveItem(types.WithUserID(t.Context(), r.user), kept.ID, item), ierr.CodeCollectionNotFound))
+	require.NoError(t, r.svc.RemoveItem(types.WithUserID(t.Context(), r.user), dto.RemoveCollectionItemInput{ID: dto.FolderID(kept.ID), ItemID: dto.ItemID(item)}))
+	assert.True(t, ierr.Is(r.svc.RemoveItem(types.WithUserID(t.Context(), r.user), dto.RemoveCollectionItemInput{ID: dto.FolderID(kept.ID), ItemID: dto.ItemID(item)}), ierr.CodeCollectionNotFound))
 
 	got, _ = r.find(t, r.user, kept.ID)
 	assert.Zero(t, got.ItemCount)
