@@ -74,6 +74,10 @@ func (s Signer) Verifier(t *testing.T, audiences ...string) *authjwt.Verifier {
 		t.Fatalf("authjwttest: verifier: %v", err)
 	}
 
+	if err := v.Ready(t.Context()); err != nil {
+		t.Fatalf("authjwttest: ready: %v", err)
+	}
+
 	return v
 }
 

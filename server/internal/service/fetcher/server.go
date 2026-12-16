@@ -82,7 +82,13 @@ func StartFetcherServer(lc fx.Lifecycle, cfg *config.Configuration, logger *zap.
 			drainCtx, cancel := context.WithTimeout(ctx, drainTimeout)
 			defer cancel()
 
-			return server.Shutdown(drainCtx)
+			if err := server.Shutdown(drainCtx); err != nil {
+				logger.Warn("fetcher_drain_timed_out", zap.Error(err))
+
+				return server.Close()
+			}
+
+			return nil
 		},
 	})
 }

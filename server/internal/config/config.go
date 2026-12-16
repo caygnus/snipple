@@ -26,24 +26,29 @@ const unsetPlaceholder = "__FILL_ME__"
 var defaults []byte
 
 type Configuration struct {
-	Logging  Logging  `mapstructure:"logging"`
-	Server   Server   `mapstructure:"server"`
-	Database Database `mapstructure:"database"`
-	Supabase Supabase `mapstructure:"supabase"`
-	Media    Media    `mapstructure:"media"`
-	Fetcher  Fetcher  `mapstructure:"fetcher"`
-	AI       AI       `mapstructure:"ai"`
-	Search   Search   `mapstructure:"search"`
-	Limits   Limits   `mapstructure:"limits"`
-	Telegram Telegram `mapstructure:"telegram"`
-	YouTube  YouTube  `mapstructure:"youtube"`
-	Push     Push     `mapstructure:"push"`
-	Admin    Admin    `mapstructure:"admin"`
-	PostHog  PostHog  `mapstructure:"posthog"`
-	Android  Android  `mapstructure:"android"`
+	Deployment Deployment `mapstructure:"deployment"`
+	Logging    Logging    `mapstructure:"logging"`
+	Server     Server     `mapstructure:"server"`
+	Database   Database   `mapstructure:"database"`
+	Supabase   Supabase   `mapstructure:"supabase"`
+	Media      Media      `mapstructure:"media"`
+	Fetcher    Fetcher    `mapstructure:"fetcher"`
+	AI         AI         `mapstructure:"ai"`
+	Search     Search     `mapstructure:"search"`
+	Limits     Limits     `mapstructure:"limits"`
+	Telegram   Telegram   `mapstructure:"telegram"`
+	YouTube    YouTube    `mapstructure:"youtube"`
+	Push       Push       `mapstructure:"push"`
+	Admin      Admin      `mapstructure:"admin"`
+	PostHog    PostHog    `mapstructure:"posthog"`
+	Android    Android    `mapstructure:"android"`
 
 	v    *viper.Viper
 	envs map[string]string
+}
+
+type Deployment struct {
+	Mode Mode `env:"SNIPPLE_DEPLOYMENT_MODE" mapstructure:"mode" validate:"oneof=local api worker"`
 }
 
 type Logging struct {
@@ -138,6 +143,19 @@ type Android struct {
 	PackageName string `env:"SNIPPLE_ANDROID_PACKAGE_NAME" mapstructure:"package_name"`
 	CertSHA256  string `env:"SNIPPLE_ANDROID_CERT_SHA256" mapstructure:"cert_sha256"`
 	PlayURL     string `env:"SNIPPLE_ANDROID_PLAY_URL" mapstructure:"play_url" validate:"omitempty,url"`
+}
+
+func NewValidated() (*Configuration, error) {
+	cfg, err := New()
+	if err != nil {
+		return nil, err
+	}
+
+	if err := cfg.Check(); err != nil {
+		return nil, err
+	}
+
+	return cfg, nil
 }
 
 func New() (*Configuration, error) {

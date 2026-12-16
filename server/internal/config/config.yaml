@@ -1,5 +1,7 @@
 # Defaults that are not secret. Each key's variable, named in the env tag in
 # config.go, overrides it. Secrets come from the environment only.
+deployment:
+  mode: local
 logging:
   enabled: true
   level: info

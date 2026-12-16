@@ -39,7 +39,9 @@ type Handlers struct {
 
 const RiverDashboardPath = "/admin/river"
 
-func NewRouter(cfg *config.Configuration, logger *zap.Logger, analyticsClient *analytics.Client, verifier *auth.Verifier, handlers Handlers) http.Handler {
+type Router struct{ http.Handler }
+
+func NewRouter(cfg *config.Configuration, logger *zap.Logger, analyticsClient *analytics.Client, verifier *auth.Verifier, handlers Handlers) *Router {
 	mux := http.NewServeMux()
 
 	api := NewAPI(mux, analyticsClient, logger)
@@ -56,7 +58,7 @@ func NewRouter(cfg *config.Configuration, logger *zap.Logger, analyticsClient *a
 	mux.Handle(RiverDashboardPath+"/", handlers.RiverDashboard)
 	mux.HandleFunc("/", notFound)
 
-	return middleware.RequestLog(logger)(middleware.Recover(analyticsClient, logger)(middleware.CORS(webOrigin(cfg), mux)))
+	return &Router{Handler: middleware.RequestLog(logger)(middleware.Recover(analyticsClient, logger)(middleware.CORS(webOrigin(cfg), mux)))}
 }
 
 func Register(api huma.API, handlers Handlers) {

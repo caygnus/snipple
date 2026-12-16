@@ -4,7 +4,7 @@ WORKDIR /src
 COPY server/go.mod server/go.sum server/
 RUN cd server && go mod download
 COPY server server
-RUN cd server && GOARCH=$TARGETARCH CGO_ENABLED=0 go build -trimpath -ldflags "-s -w" -o /snipple ./cmd/snipple
+RUN cd server && GOARCH=$TARGETARCH CGO_ENABLED=0 go build -trimpath -ldflags "-s -w" -o /fetcher ./cmd/fetcher
 
 FROM debian:bookworm-slim@sha256:e67eeead736ff7bbe258ef088bff683635c561b1fcfefad0806c1df4ab49ce0e AS tools
 ARG TARGETARCH
@@ -54,11 +54,10 @@ COPY --from=tools /out/yt-dlp /opt/yt-dlp
 COPY --from=tools /out/ffmpeg /opt/ffmpeg
 COPY --from=tools /out/bin/deno /usr/local/bin/deno
 RUN ln -s /opt/yt-dlp/yt-dlp /usr/local/bin/yt-dlp
-COPY --from=build /snipple /snipple
+COPY --from=build /fetcher /fetcher
 ENV HOME=/tmp XDG_CACHE_HOME=/tmp/cache DENO_DIR=/tmp/deno PATH=/usr/local/bin:/usr/bin:/bin
 USER 65532:65532
-ENTRYPOINT ["/snipple"]
-CMD ["fetcher"]
+ENTRYPOINT ["/fetcher"]
 
 FROM build AS ssrf-build
 RUN cd server \

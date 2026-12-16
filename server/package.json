@@ -2,10 +2,10 @@
   "name": "server",
   "private": true,
   "scripts": {
-    "dev": "infisical run --env=dev --recursive -- go run ./cmd/snipple api",
+    "dev": "SNIPPLE_DEPLOYMENT_MODE=api infisical run --env=dev --recursive -- go run ./cmd/snipple",
     "check-types": "go mod tidy -diff && golangci-lint run && bun ../tooling/go-comments/check.ts && go run ../tooling/go-tests/check.go && go run ../tooling/go-consts/check.go && go run ../tooling/go-services/check.go",
     "test": "go test ./...",
-    "gen": "go tool sqlc generate && go run ./cmd/snipple openapi",
-    "migrate:local": "SNIPPLE_MIGRATE_DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:54322/postgres SNIPPLE_APP_RW_PASSWORD=app_rw_local go run ./cmd/snipple migrate"
+    "gen": "go tool sqlc generate && go run ./cmd/openapi",
+    "migrate:local": "SNIPPLE_MIGRATE_DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:54322/postgres SNIPPLE_APP_RW_PASSWORD=app_rw_local go run ./cmd/migrate"
   }
 }

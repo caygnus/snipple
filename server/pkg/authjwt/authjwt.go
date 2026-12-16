@@ -35,8 +35,9 @@ type Claims struct {
 }
 
 type Verifier struct {
-	cfg Config
-	set jwk.Set
+	cfg   Config
+	cache *jwk.Cache
+	set   jwk.Set
 }
 
 func New(ctx context.Context, cfg Config) (*Verifier, error) {
@@ -45,7 +46,7 @@ func New(ctx context.Context, cfg Config) (*Verifier, error) {
 		return nil, fmt.Errorf("jwks cache: %w", err)
 	}
 
-	if err := cache.Register(ctx, cfg.JWKSURL, jwk.WithConstantInterval(cfg.Refresh)); err != nil {
+	if err := cache.Register(ctx, cfg.JWKSURL, jwk.WithConstantInterval(cfg.Refresh), jwk.WithWaitReady(false)); err != nil {
 		return nil, fmt.Errorf("register jwks %s: %w", cfg.JWKSURL, err)
 	}
 
@@ -54,7 +55,20 @@ func New(ctx context.Context, cfg Config) (*Verifier, error) {
 		return nil, fmt.Errorf("cached jwks: %w", err)
 	}
 
-	return &Verifier{cfg: cfg, set: set}, nil
+	return &Verifier{cfg: cfg, cache: cache, set: set}, nil
+}
+
+func (v *Verifier) Ready(ctx context.Context) error {
+	resource, err := v.cache.LookupResource(ctx, v.cfg.JWKSURL)
+	if err != nil {
+		return fmt.Errorf("lookup jwks: %w", err)
+	}
+
+	if err := resource.Ready(ctx); err != nil {
+		return fmt.Errorf("fetch jwks %s: %w", v.cfg.JWKSURL, err)
+	}
+
+	return nil
 }
 
 func (v *Verifier) Verify(_ context.Context, token string) (Claims, error) {
