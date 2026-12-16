@@ -69,7 +69,7 @@ func (s *billingService) MonthlyReset(ctx context.Context, rc *river.Client[pgx.
 
 	if s.now().UTC().Day() == 1 {
 		errs = append(errs, s.eachUser(ctx, "billing_requeue_failed", (*dbgen.Queries).UsersWithLiveOverQuota, func(id uuid.UUID) error {
-			return s.requeueUser(types.WithUserID(ctx, id), rc, true)
+			return s.Requeue(types.WithUserID(ctx, id), rc, true)
 		})...)
 	}
 
@@ -186,14 +186,10 @@ func RegisterRequeue(s BillingService) func(*river.Workers) {
 }
 
 func (w *requeueWorker) Work(ctx context.Context, job *river.Job[jobs.RequeueOverQuota]) error {
-	return w.service.Requeue(types.WithUserID(ctx, job.Args.UserID), river.ClientFromContext[pgx.Tx](ctx))
+	return w.service.Requeue(types.WithUserID(ctx, job.Args.UserID), river.ClientFromContext[pgx.Tx](ctx), false)
 }
 
-func (s *billingService) Requeue(ctx context.Context, rc *river.Client[pgx.Tx]) error {
-	return s.requeueUser(ctx, rc, false)
-}
-
-func (s *billingService) requeueUser(ctx context.Context, rc *river.Client[pgx.Tx], liveOnly bool) error {
+func (s *billingService) Requeue(ctx context.Context, rc *river.Client[pgx.Tx], liveOnly bool) error {
 	userID := types.UserID(ctx)
 
 	total := 0

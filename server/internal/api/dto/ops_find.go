@@ -16,12 +16,12 @@ type SearchInput struct {
 
 type SearchOutput struct{ Body SearchResponse }
 
-type AskInput struct {
-	Body struct {
-		Question string   `json:"question" minLength:"1" maxLength:"500"`
-		Filters  *Filters `json:"filters,omitempty"`
-	}
+type AskRequest struct {
+	Question string   `json:"question" minLength:"1" maxLength:"500"`
+	Filters  *Filters `json:"filters,omitempty"`
 }
+
+type AskInput struct{ Body AskRequest }
 
 type AskOutput struct{ Body AskResponse }
 
@@ -49,6 +49,12 @@ type CreateCollectionInput struct{ Body CollectionName }
 
 type CreateCollectionOutput struct{ Body Collection }
 
+type UpdateCollectionRequest struct {
+	CollectionName
+
+	ID FolderID
+}
+
 type UpdateCollectionInput struct {
 	CollectionPath
 
@@ -62,6 +68,7 @@ type DeleteCollectionInput struct{ CollectionPath }
 type DeleteCollectionOutput struct{}
 
 type AddCollectionItemsRequest struct {
+	ID      FolderID `json:"-"`
 	ItemIDs []ItemID `json:"item_ids" minItems:"1" maxItems:"200"`
 }
 
