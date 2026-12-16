@@ -50,7 +50,7 @@ func (s *collectionService) PublicURL(slug string) string {
 }
 
 func (s *collectionService) List(ctx context.Context) ([]domain.Collection, error) {
-	page, err := s.repo.List(ctx, domain.ListFilter{All: true, WithItems: true})
+	page, err := s.repo.List(ctx, domain.ListFilter{Limit: types.NoLimit, Expand: []types.Expand{types.ExpandItems}})
 	if err != nil {
 		return nil, err
 	}
@@ -63,7 +63,7 @@ func (s *collectionService) Create(ctx context.Context, req dto.CollectionName) 
 		return nil, err
 	}
 
-	return s.repo.Create(ctx, types.GenerateUIDWithPrefix(types.PrefixFolder), req.Name)
+	return s.repo.Create(ctx, domain.Collection{ID: types.GenerateUIDWithPrefix(types.PrefixFolder), Name: req.Name})
 }
 
 func (s *collectionService) Rename(ctx context.Context, req dto.UpdateCollectionRequest) (*domain.Collection, error) {
@@ -71,15 +71,17 @@ func (s *collectionService) Rename(ctx context.Context, req dto.UpdateCollection
 		return nil, err
 	}
 
-	return s.repo.Rename(ctx, string(req.ID), req.Name)
+	return s.repo.Update(ctx, string(req.ID), domain.Changes{Name: &req.Name})
 }
 
 func (s *collectionService) Delete(ctx context.Context, id string) error {
-	return s.repo.Archive(ctx, id)
+	return s.repo.Delete(ctx, id)
 }
 
 func (s *collectionService) AddItems(ctx context.Context, req dto.AddCollectionItemsRequest) error {
-	return s.repo.AddItems(ctx, string(req.ID), dto.ItemIDStrings(req.ItemIDs))
+	_, err := s.repo.AddItems(ctx, string(req.ID), dto.ItemIDStrings(req.ItemIDs))
+
+	return err
 }
 
 func (s *collectionService) RemoveItem(ctx context.Context, req dto.RemoveCollectionItemInput) error {
@@ -87,11 +89,11 @@ func (s *collectionService) RemoveItem(ctx context.Context, req dto.RemoveCollec
 }
 
 func (s *collectionService) Publish(ctx context.Context, id string) (*domain.Collection, error) {
-	return s.repo.Publish(ctx, id, strings.ToLower(rand.Text()))
+	return s.repo.Update(ctx, id, domain.Changes{PublicSlug: new(strings.ToLower(rand.Text()))})
 }
 
 func (s *collectionService) Unpublish(ctx context.Context, id string) (*domain.Collection, error) {
-	return s.repo.Unpublish(ctx, id)
+	return s.repo.Update(ctx, id, domain.Changes{PublicSlug: new("")})
 }
 
 const (

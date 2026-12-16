@@ -15,6 +15,7 @@ import (
 	"go.uber.org/zap"
 
 	"github.com/omkar273/snipple/server/internal/db"
+	"github.com/omkar273/snipple/server/internal/domain/collections"
 	domain "github.com/omkar273/snipple/server/internal/domain/imports"
 	"github.com/omkar273/snipple/server/internal/domain/items"
 	"github.com/omkar273/snipple/server/internal/domain/jobs"
@@ -116,7 +117,9 @@ func (w *ImportFileWorker) claim(ctx context.Context, a jobs.ImportFile) (*domai
 
 		work = *loaded
 
-		return w.service.repo.SetStatus(ctx, a.ImportID, statusParsing, "")
+		_, err = w.service.repo.Update(ctx, a.ImportID, domain.Changes{Status: new(statusParsing), Error: new("")})
+
+		return err
 	})
 	if err != nil {
 		return nil, err
@@ -126,7 +129,7 @@ func (w *ImportFileWorker) claim(ctx context.Context, a jobs.ImportFile) (*domai
 }
 
 func (w *ImportFileWorker) fail(ctx context.Context, a jobs.ImportFile, work domain.Work, message string) error {
-	if err := w.service.repo.SetStatus(ctx, a.ImportID, statusFailed, message); err != nil {
+	if _, err := w.service.repo.Update(ctx, a.ImportID, domain.Changes{Status: new(statusFailed), Error: &message}); err != nil {
 		return err
 	}
 
@@ -324,7 +327,9 @@ func (w *ImportFileWorker) persist(ctx context.Context, a jobs.ImportFile, entri
 			return err
 		}
 
-		return w.service.repo.MarkRunning(ctx, a.ImportID, t.inserted)
+		_, err := w.service.repo.Update(ctx, a.ImportID, domain.Changes{Status: new(statusRunning), Total: &t.inserted})
+
+		return err
 	})
 
 	return t, err
@@ -368,8 +373,7 @@ func (w *ImportFileWorker) fileFolders(ctx context.Context, entries []entry, t *
 	)
 	t.collections = len(names)
 
-	newIDs := lo.Map(names, func(_ string, _ int) string { return types.GenerateUIDWithPrefix(types.PrefixFolder) })
-	if err := w.service.repo.AddFolders(ctx, newIDs, names); err != nil {
+	if err := w.service.folders.CreateMissing(ctx, names, collections.AddedByImport); err != nil {
 		return err
 	}
 
@@ -387,7 +391,7 @@ func (w *ImportFileWorker) cleanup(ctx context.Context, a jobs.ImportFile) {
 		w.service.logger.Warn("import_upload_cleanup_failed", zap.String("import_id", a.ImportID), zap.Error(err))
 	}
 
-	if err := w.service.repo.ClearUpload(ctx, a.ImportID); err != nil {
+	if _, err := w.service.repo.Update(ctx, a.ImportID, domain.Changes{UploadPath: new("")}); err != nil {
 		w.service.logger.Warn("import_upload_clear_failed", zap.String("import_id", a.ImportID), zap.Error(err))
 	}
 }

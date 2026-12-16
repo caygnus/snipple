@@ -50,22 +50,6 @@ func item(r dbgen.LoadItemsRow) domain.Item {
 	}
 }
 
-func (r *Repository) SetProcessing(ctx context.Context, itemID string) error {
-	return db.WithTx(ctx, r.pool, func(tx pgx.Tx) error { return dbgen.New(tx).SetProcessing(ctx, itemID) })
-}
-
-func (r *Repository) RequeueProcessing(ctx context.Context, itemID string) error {
-	return db.WithTx(ctx, r.pool, func(tx pgx.Tx) error { return dbgen.New(tx).RequeueProcessing(ctx, itemID) })
-}
-
-func (r *Repository) MarkSavesCharged(ctx context.Context, itemID string) error {
-	return db.WithTx(ctx, r.pool, func(tx pgx.Tx) error { return dbgen.New(tx).MarkSavesCharged(ctx, itemID) })
-}
-
-func (r *Repository) MarkAudioCharged(ctx context.Context, itemID string) error {
-	return db.WithTx(ctx, r.pool, func(tx pgx.Tx) error { return dbgen.New(tx).MarkAudioCharged(ctx, itemID) })
-}
-
 func (r *Repository) SaveTranscript(ctx context.Context, itemID string, t domain.Transcript) error {
 	return db.WithTx(ctx, r.pool, func(tx pgx.Tx) error {
 		return dbgen.New(tx).SaveTranscript(ctx, dbgen.SaveTranscriptParams{
@@ -107,14 +91,6 @@ func (r *Repository) SaveEmbeddings(ctx context.Context, model string, embedding
 	})
 }
 
-func (r *Repository) Finalize(ctx context.Context, itemID, status, reason, depth string) error {
-	return db.WithTx(ctx, r.pool, func(tx pgx.Tx) error {
-		return dbgen.New(tx).FinaliseItem(ctx, dbgen.FinaliseItemParams{
-			ID: itemID, Status: status, Error: pgtype.Text{String: reason, Valid: reason != ""}, Depth: depth,
-		})
-	})
-}
-
 func (r *Repository) AutoFileEligible(ctx context.Context, itemID string) (bool, error) {
 	eligible, err := db.WithTxReturning(ctx, r.pool, func(tx pgx.Tx) (bool, error) { return dbgen.New(tx).AutoFileEligible(ctx, itemID) })
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -122,18 +98,4 @@ func (r *Repository) AutoFileEligible(ctx context.Context, itemID string) (bool,
 	}
 
 	return eligible, err
-}
-
-func (r *Repository) LinkAutoFolder(ctx context.Context, itemID, name string) (bool, error) {
-	n, err := db.WithTxReturning(ctx, r.pool, func(tx pgx.Tx) (int64, error) {
-		return dbgen.New(tx).LinkAutoFolder(ctx, dbgen.LinkAutoFolderParams{ItemID: itemID, Name: name})
-	})
-
-	return n > 0, err
-}
-
-func (r *Repository) AddAutoFolder(ctx context.Context, id, name string) error {
-	return db.WithTx(ctx, r.pool, func(tx pgx.Tx) error {
-		return dbgen.New(tx).InsertAutoFolder(ctx, dbgen.InsertAutoFolderParams{ID: id, Name: name})
-	})
 }

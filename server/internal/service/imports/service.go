@@ -21,6 +21,7 @@ import (
 	"github.com/omkar273/snipple/server/internal/api/dto"
 	"github.com/omkar273/snipple/server/internal/config"
 	"github.com/omkar273/snipple/server/internal/db"
+	"github.com/omkar273/snipple/server/internal/domain/collections"
 	domain "github.com/omkar273/snipple/server/internal/domain/imports"
 	"github.com/omkar273/snipple/server/internal/domain/jobs"
 	"github.com/omkar273/snipple/server/internal/domain/ports"
@@ -52,6 +53,7 @@ type ImportService interface {
 type importService struct {
 	pool      *pgxpool.Pool
 	repo      domain.Repository
+	folders   collections.Repository
 	queue     ports.JobQueue
 	registry  *sources.Registry
 	store     *media.Store
@@ -61,14 +63,14 @@ type importService struct {
 }
 
 func NewImportService(
-	p service.Params, repo domain.Repository, queue ports.JobQueue, registry *sources.Registry, store *media.Store,
+	p service.Params, repo domain.Repository, folders collections.Repository, queue ports.JobQueue, registry *sources.Registry, store *media.Store,
 ) ImportService {
-	return newImportService(p, repo, queue, registry, store)
+	return newImportService(p, repo, folders, queue, registry, store)
 }
 
-func newImportService(p service.Params, repo domain.Repository, queue ports.JobQueue, registry *sources.Registry, store *media.Store) *importService {
+func newImportService(p service.Params, repo domain.Repository, folders collections.Repository, queue ports.JobQueue, registry *sources.Registry, store *media.Store) *importService {
 	return &importService{
-		pool: p.Pool, repo: repo, queue: queue, registry: registry, store: store, cfg: p.Config, analytics: p.Analytics, logger: p.Logger,
+		pool: p.Pool, repo: repo, folders: folders, queue: queue, registry: registry, store: store, cfg: p.Config, analytics: p.Analytics, logger: p.Logger,
 	}
 }
 
@@ -171,17 +173,7 @@ func (s *importService) List(ctx context.Context) ([]domain.Import, error) {
 }
 
 func (s *importService) Get(ctx context.Context, id string) (*domain.Import, error) {
-	page, err := s.repo.List(ctx, types.BaseFilter{IDs: []string{id}})
-	if err != nil {
-		return nil, err
-	}
-
-	found, ok := lo.First(page.Items)
-	if !ok {
-		return nil, ierr.New(ierr.CodeNotFound, "import not found")
-	}
-
-	return &found, nil
+	return s.repo.Get(ctx, id)
 }
 
 const iconPath = "/platform-icons/"
@@ -347,9 +339,9 @@ type ImportTickWorker struct {
 }
 
 func Register(
-	p service.Params, repo domain.Repository, queue ports.JobQueue, registry *sources.Registry, store *media.Store,
+	p service.Params, repo domain.Repository, folders collections.Repository, queue ports.JobQueue, registry *sources.Registry, store *media.Store,
 ) func(*river.Workers) {
-	s := newImportService(p, repo, queue, registry, store)
+	s := newImportService(p, repo, folders, queue, registry, store)
 
 	return func(ws *river.Workers) {
 		river.AddWorker(ws, &ImportFileWorker{service: s})
@@ -376,7 +368,8 @@ func (w *ImportTickWorker) Work(ctx context.Context, _ *river.Job[jobs.ImportTic
 			return err
 		}
 
-		finished, err = w.service.repo.FinishImports(ctx)
+		//lint:all-users the tick closes finished imports and tracks each one for its own user
+		finished, err = w.service.repo.FinishAllUsers(ctx)
 
 		return err
 	})
@@ -418,17 +411,20 @@ func (w *ImportTickWorker) enqueue(ctx context.Context) (int, error) {
 		return 0, err
 	}
 
-	captions, err := w.service.repo.PickItems(ctx, domain.PickParams{PerUser: captionPerUser, Total: captionTotal, Exclude: []string{}, WithCaption: true})
+	//lint:all-users each picked post becomes a job for its own user
+	captions, err := w.service.repo.PickItemsAllUsers(ctx, domain.PickParams{PerUser: captionPerUser, Total: captionTotal, Exclude: []string{}, WithCaption: true})
 	if err != nil {
 		return 0, err
 	}
 
-	batched, err := w.service.repo.PickItems(ctx, domain.PickParams{PerUser: batchPerUser, Total: batchTotal, Include: meta, Exclude: paused})
+	//lint:all-users each picked post becomes a job for its own user
+	batched, err := w.service.repo.PickItemsAllUsers(ctx, domain.PickParams{PerUser: batchPerUser, Total: batchTotal, Include: meta, Exclude: paused})
 	if err != nil {
 		return 0, err
 	}
 
-	singles, err := w.service.repo.PickItems(ctx, domain.PickParams{PerUser: singlePerUser, Total: singleTotal, Exclude: lo.Union(meta, paused)})
+	//lint:all-users each picked post becomes a job for its own user
+	singles, err := w.service.repo.PickItemsAllUsers(ctx, domain.PickParams{PerUser: singlePerUser, Total: singleTotal, Exclude: lo.Union(meta, paused)})
 	if err != nil {
 		return 0, err
 	}

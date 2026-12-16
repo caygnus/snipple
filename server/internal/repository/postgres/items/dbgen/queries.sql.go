@@ -11,24 +11,11 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
-const archiveItem = `-- name: ArchiveItem :execrows
-update app.items set record_status = 'archived', updated_at = now()
-where id = $1 and record_status = 'active'
-`
-
-func (q *Queries) ArchiveItem(ctx context.Context, id string) (int64, error) {
-	result, err := q.db.Exec(ctx, archiveItem, id)
-	if err != nil {
-		return 0, err
-	}
-	return result.RowsAffected(), nil
-}
-
 const cardsByIDs = `-- name: CardsByIDs :many
 select id, url, platform, kind, author_name, author_handle, author_url, author_ext_id, author_avatar_url,
        saved_at, opened_at, title, summary, tags, thumbnail_url, sensitive, status, depth, note, source_gone_at
 from app.items
-where id = any($1::text[]) and record_status = 'active'
+where id = any($1::text[])
 `
 
 type CardsByIDsRow struct {
@@ -54,6 +41,7 @@ type CardsByIDsRow struct {
 	SourceGoneAt    pgtype.Timestamptz `json:"source_gone_at"`
 }
 
+// reads-archived: the list already decided which rows to return
 func (q *Queries) CardsByIDs(ctx context.Context, ids []string) ([]CardsByIDsRow, error) {
 	rows, err := q.db.Query(ctx, cardsByIDs, ids)
 	if err != nil {
@@ -211,22 +199,6 @@ func (q *Queries) HasEmbedding(ctx context.Context, itemID string) (bool, error)
 	return column_1, err
 }
 
-const insertFolders = `-- name: InsertFolders :exec
-insert into app.collections (id, user_id, name)
-select unnest($1::text[]), app.current_user_id(), unnest($2::text[])
-on conflict (user_id, lower(name)) where record_status = 'active' do nothing
-`
-
-type InsertFoldersParams struct {
-	Ids   []string `json:"ids"`
-	Names []string `json:"names"`
-}
-
-func (q *Queries) InsertFolders(ctx context.Context, arg InsertFoldersParams) error {
-	_, err := q.db.Exec(ctx, insertFolders, arg.Ids, arg.Names)
-	return err
-}
-
 const insertItem = `-- name: InsertItem :one
 insert into app.items (
   id, user_id, url, canonical_url, platform, source, status,
@@ -311,47 +283,6 @@ func (q *Queries) InsertItem(ctx context.Context, arg InsertItemParams) (InsertI
 		&i.SourceGoneAt,
 	)
 	return i, err
-}
-
-const insertReminders = `-- name: InsertReminders :many
-insert into app.reminders (id, user_id, item_id, due_at)
-select r.id, app.current_user_id(), i.id, $1::timestamptz
-from unnest($2::text[]) with ordinality as r(id, n)
-join unnest($3::text[]) with ordinality as t(item_id, n) on t.n = r.n
-join app.items i on i.id = t.item_id
-where i.record_status = 'active'
-returning id, item_id
-`
-
-type InsertRemindersParams struct {
-	DueAt       pgtype.Timestamptz `json:"due_at"`
-	ReminderIds []string           `json:"reminder_ids"`
-	ItemIds     []string           `json:"item_ids"`
-}
-
-type InsertRemindersRow struct {
-	ID     string `json:"id"`
-	ItemID string `json:"item_id"`
-}
-
-func (q *Queries) InsertReminders(ctx context.Context, arg InsertRemindersParams) ([]InsertRemindersRow, error) {
-	rows, err := q.db.Query(ctx, insertReminders, arg.DueAt, arg.ReminderIds, arg.ItemIds)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	items := []InsertRemindersRow{}
-	for rows.Next() {
-		var i InsertRemindersRow
-		if err := rows.Scan(&i.ID, &i.ItemID); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
 }
 
 const itemDetail = `-- name: ItemDetail :one
@@ -457,22 +388,6 @@ func (q *Queries) ItemFolders(ctx context.Context, itemID string) ([]ItemFolders
 	return items, nil
 }
 
-const linkFolders = `-- name: LinkFolders :exec
-insert into app.collection_items (collection_id, item_id, user_id)
-select unnest($1::text[]), $2, app.current_user_id()
-on conflict (collection_id, item_id) do update set record_status = 'active'
-`
-
-type LinkFoldersParams struct {
-	FolderIds []string `json:"folder_ids"`
-	ItemID    string   `json:"item_id"`
-}
-
-func (q *Queries) LinkFolders(ctx context.Context, arg LinkFoldersParams) error {
-	_, err := q.db.Exec(ctx, linkFolders, arg.FolderIds, arg.ItemID)
-	return err
-}
-
 const lockDeepenTargets = `-- name: LockDeepenTargets :many
 select id, platform, depth, status
 from app.items
@@ -543,45 +458,46 @@ func (q *Queries) LockItemByCanonicalURL(ctx context.Context, canonicalUrl strin
 	return i, err
 }
 
-const markDeepenQueued = `-- name: MarkDeepenQueued :exec
-update app.items set status = 'queued', error = null, updated_at = now()
-where id = $1 and record_status = 'active'
-`
-
-func (q *Queries) MarkDeepenQueued(ctx context.Context, id string) error {
-	_, err := q.db.Exec(ctx, markDeepenQueued, id)
-	return err
-}
-
-const moveToFolder = `-- name: MoveToFolder :execrows
-insert into app.collection_items (collection_id, item_id, user_id, added_by)
-select $1::text, i.id, i.user_id, 'user'
-from app.items i
-where i.id = any($2::text[]) and i.record_status = 'active'
-on conflict (collection_id, item_id) do update set record_status = 'active'
-`
-
-type MoveToFolderParams struct {
-	CollectionID string   `json:"collection_id"`
-	Ids          []string `json:"ids"`
-}
-
-func (q *Queries) MoveToFolder(ctx context.Context, arg MoveToFolderParams) (int64, error) {
-	result, err := q.db.Exec(ctx, moveToFolder, arg.CollectionID, arg.Ids)
-	if err != nil {
-		return 0, err
-	}
-	return result.RowsAffected(), nil
-}
-
-const openItem = `-- name: OpenItem :one
-update app.items set opened_at = coalesce(opened_at, now())
-where id = $1 and record_status = 'active'
+const updateItems = `-- name: UpdateItems :many
+update app.items set
+  record_status = coalesce($1, record_status),
+  status = coalesce($2, status),
+  error = case when $3::text is null then error else nullif($3::text, '') end,
+  depth = coalesce($4, depth),
+  note = case when $5::text is null then note else nullif($5::text, '') end,
+  canonical_url = coalesce($6, canonical_url),
+  external_id = coalesce($7, external_id),
+  opened_at = coalesce(opened_at, $8),
+  processed_at = coalesce(processed_at, $9),
+  source_gone_at = coalesce(source_gone_at, $10),
+  saves_charged_at = coalesce(saves_charged_at, $11),
+  audio_charged_at = coalesce(audio_charged_at, $12),
+  updated_at = now()
+where id = any($13::text[]) and record_status = any($14::text[])
+  and (cardinality($15::text[]) = 0 or status = any($15::text[]))
 returning id, url, platform, kind, author_name, author_handle, author_url, author_ext_id, author_avatar_url,
   saved_at, opened_at, title, summary, tags, thumbnail_url, sensitive, status, depth, note, source_gone_at
 `
 
-type OpenItemRow struct {
+type UpdateItemsParams struct {
+	RecordStatus   pgtype.Text        `json:"record_status"`
+	Status         pgtype.Text        `json:"status"`
+	Error          pgtype.Text        `json:"error"`
+	Depth          pgtype.Text        `json:"depth"`
+	Note           pgtype.Text        `json:"note"`
+	CanonicalUrl   pgtype.Text        `json:"canonical_url"`
+	ExternalID     pgtype.Text        `json:"external_id"`
+	OpenedAt       pgtype.Timestamptz `json:"opened_at"`
+	ProcessedAt    pgtype.Timestamptz `json:"processed_at"`
+	SourceGoneAt   pgtype.Timestamptz `json:"source_gone_at"`
+	SavesChargedAt pgtype.Timestamptz `json:"saves_charged_at"`
+	AudioChargedAt pgtype.Timestamptz `json:"audio_charged_at"`
+	Ids            []string           `json:"ids"`
+	RecordStatuses []string           `json:"record_statuses"`
+	Statuses       []string           `json:"statuses"`
+}
+
+type UpdateItemsRow struct {
 	ID              string             `json:"id"`
 	Url             string             `json:"url"`
 	Platform        string             `json:"platform"`
@@ -604,112 +520,59 @@ type OpenItemRow struct {
 	SourceGoneAt    pgtype.Timestamptz `json:"source_gone_at"`
 }
 
-func (q *Queries) OpenItem(ctx context.Context, id string) (OpenItemRow, error) {
-	row := q.db.QueryRow(ctx, openItem, id)
-	var i OpenItemRow
-	err := row.Scan(
-		&i.ID,
-		&i.Url,
-		&i.Platform,
-		&i.Kind,
-		&i.AuthorName,
-		&i.AuthorHandle,
-		&i.AuthorUrl,
-		&i.AuthorExtID,
-		&i.AuthorAvatarUrl,
-		&i.SavedAt,
-		&i.OpenedAt,
-		&i.Title,
-		&i.Summary,
-		&i.Tags,
-		&i.ThumbnailUrl,
-		&i.Sensitive,
-		&i.Status,
-		&i.Depth,
-		&i.Note,
-		&i.SourceGoneAt,
+func (q *Queries) UpdateItems(ctx context.Context, arg UpdateItemsParams) ([]UpdateItemsRow, error) {
+	rows, err := q.db.Query(ctx, updateItems,
+		arg.RecordStatus,
+		arg.Status,
+		arg.Error,
+		arg.Depth,
+		arg.Note,
+		arg.CanonicalUrl,
+		arg.ExternalID,
+		arg.OpenedAt,
+		arg.ProcessedAt,
+		arg.SourceGoneAt,
+		arg.SavesChargedAt,
+		arg.AudioChargedAt,
+		arg.Ids,
+		arg.RecordStatuses,
+		arg.Statuses,
 	)
-	return i, err
-}
-
-const setRecordStatus = `-- name: SetRecordStatus :execrows
-update app.items set record_status = $1::text, updated_at = now()
-where id = any($2::text[]) and record_status = $3::text
-`
-
-type SetRecordStatusParams struct {
-	ToStatus   string   `json:"to_status"`
-	Ids        []string `json:"ids"`
-	FromStatus string   `json:"from_status"`
-}
-
-func (q *Queries) SetRecordStatus(ctx context.Context, arg SetRecordStatusParams) (int64, error) {
-	result, err := q.db.Exec(ctx, setRecordStatus, arg.ToStatus, arg.Ids, arg.FromStatus)
 	if err != nil {
-		return 0, err
+		return nil, err
 	}
-	return result.RowsAffected(), nil
-}
-
-const updateNote = `-- name: UpdateNote :one
-update app.items set note = $1, updated_at = now()
-where id = $2 and record_status = 'active'
-returning id, url, platform, kind, author_name, author_handle, author_url, author_ext_id, author_avatar_url,
-  saved_at, opened_at, title, summary, tags, thumbnail_url, sensitive, status, depth, note, source_gone_at
-`
-
-type UpdateNoteParams struct {
-	Note pgtype.Text `json:"note"`
-	ID   string      `json:"id"`
-}
-
-type UpdateNoteRow struct {
-	ID              string             `json:"id"`
-	Url             string             `json:"url"`
-	Platform        string             `json:"platform"`
-	Kind            pgtype.Text        `json:"kind"`
-	AuthorName      pgtype.Text        `json:"author_name"`
-	AuthorHandle    pgtype.Text        `json:"author_handle"`
-	AuthorUrl       pgtype.Text        `json:"author_url"`
-	AuthorExtID     pgtype.Text        `json:"author_ext_id"`
-	AuthorAvatarUrl pgtype.Text        `json:"author_avatar_url"`
-	SavedAt         pgtype.Timestamptz `json:"saved_at"`
-	OpenedAt        pgtype.Timestamptz `json:"opened_at"`
-	Title           pgtype.Text        `json:"title"`
-	Summary         pgtype.Text        `json:"summary"`
-	Tags            []string           `json:"tags"`
-	ThumbnailUrl    pgtype.Text        `json:"thumbnail_url"`
-	Sensitive       bool               `json:"sensitive"`
-	Status          string             `json:"status"`
-	Depth           string             `json:"depth"`
-	Note            pgtype.Text        `json:"note"`
-	SourceGoneAt    pgtype.Timestamptz `json:"source_gone_at"`
-}
-
-func (q *Queries) UpdateNote(ctx context.Context, arg UpdateNoteParams) (UpdateNoteRow, error) {
-	row := q.db.QueryRow(ctx, updateNote, arg.Note, arg.ID)
-	var i UpdateNoteRow
-	err := row.Scan(
-		&i.ID,
-		&i.Url,
-		&i.Platform,
-		&i.Kind,
-		&i.AuthorName,
-		&i.AuthorHandle,
-		&i.AuthorUrl,
-		&i.AuthorExtID,
-		&i.AuthorAvatarUrl,
-		&i.SavedAt,
-		&i.OpenedAt,
-		&i.Title,
-		&i.Summary,
-		&i.Tags,
-		&i.ThumbnailUrl,
-		&i.Sensitive,
-		&i.Status,
-		&i.Depth,
-		&i.Note,
-		&i.SourceGoneAt,
-	)
-	return i, err
+	defer rows.Close()
+	items := []UpdateItemsRow{}
+	for rows.Next() {
+		var i UpdateItemsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Url,
+			&i.Platform,
+			&i.Kind,
+			&i.AuthorName,
+			&i.AuthorHandle,
+			&i.AuthorUrl,
+			&i.AuthorExtID,
+			&i.AuthorAvatarUrl,
+			&i.SavedAt,
+			&i.OpenedAt,
+			&i.Title,
+			&i.Summary,
+			&i.Tags,
+			&i.ThumbnailUrl,
+			&i.Sensitive,
+			&i.Status,
+			&i.Depth,
+			&i.Note,
+			&i.SourceGoneAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }

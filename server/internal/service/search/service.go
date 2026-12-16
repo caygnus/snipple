@@ -64,9 +64,10 @@ func (s *searchService) Search(ctx context.Context, p ports.SearchParams) (*port
 		}
 	}
 
+	p.Limit = lo.Ternary(requested == modeRerank, max(limit, rerankN), limit)
+
 	found, err := s.repo.Search(ctx, domain.Query{
-		Filter: p.Filter, Mode: hybridsearch.Mode(res.ModeUsed), Text: text, Vector: vector,
-		Limit: lo.Ternary(requested == modeRerank, max(limit, rerankN), limit),
+		ListFilter: p.ListFilter, Mode: hybridsearch.Mode(res.ModeUsed), Text: text, Vector: vector,
 	})
 	if err != nil {
 		return nil, err

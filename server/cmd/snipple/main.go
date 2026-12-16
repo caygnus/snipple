@@ -284,11 +284,11 @@ func provideWorkers(
 	return []app.WorkerReg{
 		ops.Register(params, alerts),
 		items.RegisterDeepen(params.Pool, itemRepository, queue, registry),
-		pipeline.Register(params, pipelineRepository, collectionRepository, queue, aiService, quotaService, store, registry),
+		pipeline.Register(params, pipelineRepository, itemRepository, collectionRepository, queue, aiService, quotaService, store, registry),
 		pipeline.RegisterReembed(pipelineRepository, itemRepository, aiService, params.Config.AI.Models.Embed),
 		billing.RegisterRequeue(billingService), billing.RegisterMonthlyReset(billingService),
 		resurface.RegisterReminder(reminder), resurface.RegisterDigestTick(digestTick), resurface.RegisterWeeklyDigest(weeklyDigest),
-		imports.Register(params, importRepository, queue, registry, store),
+		imports.Register(params, importRepository, collectionRepository, queue, registry, store),
 		fetcher.RegisterFetch(fetch), fetcher.RegisterSweep(sweep),
 		telegram.RegisterReady(params, itemRepository, telegramService, searchService),
 	}

@@ -11,16 +11,6 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
-const clearImportUpload = `-- name: ClearImportUpload :exec
-update app.imports set upload_path = null
-where id = $1
-`
-
-func (q *Queries) ClearImportUpload(ctx context.Context, id string) error {
-	_, err := q.db.Exec(ctx, clearImportUpload, id)
-	return err
-}
-
 const importCounts = `-- name: ImportCounts :many
 select import_id::text as import_id, count(*)::int as total,
   (count(*) filter (where processed_at is not null))::int as searchable,
@@ -154,22 +144,6 @@ func (q *Queries) InsertImport(ctx context.Context, arg InsertImportParams) (Ins
 	return i, err
 }
 
-const insertImportFolders = `-- name: InsertImportFolders :exec
-insert into app.collections (id, user_id, name, origin)
-select unnest($1::text[]), app.current_user_id(), unnest($2::text[]), 'import'
-on conflict (user_id, lower(name)) where record_status = 'active' do nothing
-`
-
-type InsertImportFoldersParams struct {
-	Ids   []string `json:"ids"`
-	Names []string `json:"names"`
-}
-
-func (q *Queries) InsertImportFolders(ctx context.Context, arg InsertImportFoldersParams) error {
-	_, err := q.db.Exec(ctx, insertImportFolders, arg.Ids, arg.Names)
-	return err
-}
-
 const insertImportItems = `-- name: InsertImportItems :many
 insert into app.items (
   id, user_id, import_id, url, canonical_url, platform, source, status,
@@ -268,21 +242,6 @@ func (q *Queries) LoadImportForWork(ctx context.Context, id string) (LoadImportF
 	return i, err
 }
 
-const markImportRunning = `-- name: MarkImportRunning :exec
-update app.imports set status = 'running', total = $1::int
-where id = $2
-`
-
-type MarkImportRunningParams struct {
-	Total int32  `json:"total"`
-	ID    string `json:"id"`
-}
-
-func (q *Queries) MarkImportRunning(ctx context.Context, arg MarkImportRunningParams) error {
-	_, err := q.db.Exec(ctx, markImportRunning, arg.Total, arg.ID)
-	return err
-}
-
 const pausedFetchKeys = `-- name: PausedFetchKeys :many
 select platform from app.fetch_pacing where paused_until > now()
 `
@@ -307,19 +266,54 @@ func (q *Queries) PausedFetchKeys(ctx context.Context) ([]string, error) {
 	return items, nil
 }
 
-const setImportStatus = `-- name: SetImportStatus :exec
-update app.imports
-set status = $1::text, error = $2, finished_at = case when $1::text = 'failed' then now() else finished_at end
-where id = $3
+const updateImport = `-- name: UpdateImport :one
+update app.imports set
+  status = coalesce($1, status),
+  error = case when $2::text is null then error else nullif($2::text, '') end,
+  total = coalesce($3, total),
+  upload_path = case when $4::text is null then upload_path else nullif($4::text, '') end,
+  finished_at = case when $1::text = 'failed' then now() else finished_at end
+where id = $5 and record_status = 'active'
+returning id, platform, format, filename, status, error, created_at, finished_at
 `
 
-type SetImportStatusParams struct {
-	Status string      `json:"status"`
-	Error  pgtype.Text `json:"error"`
-	ID     string      `json:"id"`
+type UpdateImportParams struct {
+	Status     pgtype.Text `json:"status"`
+	Error      pgtype.Text `json:"error"`
+	Total      pgtype.Int4 `json:"total"`
+	UploadPath pgtype.Text `json:"upload_path"`
+	ID         string      `json:"id"`
 }
 
-func (q *Queries) SetImportStatus(ctx context.Context, arg SetImportStatusParams) error {
-	_, err := q.db.Exec(ctx, setImportStatus, arg.Status, arg.Error, arg.ID)
-	return err
+type UpdateImportRow struct {
+	ID         string             `json:"id"`
+	Platform   string             `json:"platform"`
+	Format     string             `json:"format"`
+	Filename   string             `json:"filename"`
+	Status     string             `json:"status"`
+	Error      pgtype.Text        `json:"error"`
+	CreatedAt  pgtype.Timestamptz `json:"created_at"`
+	FinishedAt pgtype.Timestamptz `json:"finished_at"`
+}
+
+func (q *Queries) UpdateImport(ctx context.Context, arg UpdateImportParams) (UpdateImportRow, error) {
+	row := q.db.QueryRow(ctx, updateImport,
+		arg.Status,
+		arg.Error,
+		arg.Total,
+		arg.UploadPath,
+		arg.ID,
+	)
+	var i UpdateImportRow
+	err := row.Scan(
+		&i.ID,
+		&i.Platform,
+		&i.Format,
+		&i.Filename,
+		&i.Status,
+		&i.Error,
+		&i.CreatedAt,
+		&i.FinishedAt,
+	)
+	return i, err
 }

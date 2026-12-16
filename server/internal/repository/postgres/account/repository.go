@@ -97,13 +97,15 @@ func withUsage(ctx context.Context, q *dbgen.Queries, u dbgen.GetAccountRow, mon
 func (r *Repository) MediaOwners(ctx context.Context) (*domain.MediaOwners, error) {
 	var out domain.MediaOwners
 
+	everything := types.BaseFilter{Limit: types.NoLimit, RecordStatuses: types.AnyRecord}
+
 	err := db.WithTx(ctx, r.pool, func(tx pgx.Tx) error {
-		owned, err := itemspostgres.IDs(ctx, tx, items.ListFilter{All: true, IncludeArchived: true})
+		owned, err := itemspostgres.IDs(ctx, tx, items.ListFilter{BaseFilter: everything})
 		if err != nil {
 			return err
 		}
 
-		uploaded, err := importspostgres.IDs(ctx, tx, types.BaseFilter{All: true, IncludeArchived: true})
+		uploaded, err := importspostgres.IDs(ctx, tx, everything)
 		if err != nil {
 			return err
 		}

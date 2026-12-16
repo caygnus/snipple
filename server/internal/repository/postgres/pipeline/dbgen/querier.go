@@ -11,16 +11,9 @@ import (
 type Querier interface {
 	// reads-archived: an item the owner removed from a folder is never auto-filed again
 	AutoFileEligible(ctx context.Context, itemID string) (bool, error)
-	FinaliseItem(ctx context.Context, arg FinaliseItemParams) error
-	InsertAutoFolder(ctx context.Context, arg InsertAutoFolderParams) error
-	LinkAutoFolder(ctx context.Context, arg LinkAutoFolderParams) (int64, error)
 	LoadItems(ctx context.Context, ids []string) ([]LoadItemsRow, error)
-	MarkAudioCharged(ctx context.Context, id string) error
-	MarkSavesCharged(ctx context.Context, id string) error
-	RequeueProcessing(ctx context.Context, id string) error
 	SaveTranscript(ctx context.Context, arg SaveTranscriptParams) error
 	SaveUnderstood(ctx context.Context, arg SaveUnderstoodParams) (SaveUnderstoodRow, error)
-	SetProcessing(ctx context.Context, id string) error
 	UpsertEmbedding(ctx context.Context, arg UpsertEmbeddingParams) error
 }
 

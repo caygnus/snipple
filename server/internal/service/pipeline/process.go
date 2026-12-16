@@ -40,6 +40,8 @@ const (
 	statusFailed     = "failed"
 	statusOverQuota  = "over_quota"
 	statusNeedsRetry = "needs_retry"
+	statusQueued     = "queued"
+	statusProcessing = "processing"
 
 	reasonNoContent     = "no_content"
 	reasonRefusal       = "refusal"
@@ -52,7 +54,6 @@ const (
 
 	maxAutoFolders     = 50
 	promptFolders      = 200
-	originAuto         = "auto"
 	maxFrames          = 3
 	frameFilePrefix    = "frame-"
 	audioFile          = "audio.m4a"
@@ -72,6 +73,7 @@ type processWorker struct {
 
 	pool      *pgxpool.Pool
 	repo      domain.Repository
+	items     items.Repository
 	folders   collections.Repository
 	queue     ports.JobQueue
 	ai        ports.AIService
@@ -84,20 +86,20 @@ type processWorker struct {
 }
 
 func newProcessWorker(
-	p service.Params, repo domain.Repository, folders collections.Repository, queue ports.JobQueue,
+	p service.Params, repo domain.Repository, itemRepository items.Repository, folders collections.Repository, queue ports.JobQueue,
 	ai ports.AIService, quotas ports.QuotaService, store *media.Store, registry *sources.Registry,
 ) *processWorker {
 	return &processWorker{
-		pool: p.Pool, repo: repo, folders: folders, queue: queue, ai: ai, quota: quotas, store: store, registry: registry,
+		pool: p.Pool, repo: repo, items: itemRepository, folders: folders, queue: queue, ai: ai, quota: quotas, store: store, registry: registry,
 		cfg: p.Config, analytics: p.Analytics, logger: p.Logger,
 	}
 }
 
 func Register(
-	p service.Params, repo domain.Repository, folders collections.Repository, queue ports.JobQueue,
+	p service.Params, repo domain.Repository, itemRepository items.Repository, folders collections.Repository, queue ports.JobQueue,
 	ai ports.AIService, quotas ports.QuotaService, store *media.Store, registry *sources.Registry,
 ) func(*river.Workers) {
-	w := newProcessWorker(p, repo, folders, queue, ai, quotas, store, registry)
+	w := newProcessWorker(p, repo, itemRepository, folders, queue, ai, quotas, store, registry)
 
 	return func(ws *river.Workers) { river.AddWorker(ws, w) }
 }
@@ -166,7 +168,7 @@ func (r *run) ready() outcome {
 }
 
 func (r *run) load(ctx context.Context) error {
-	err := db.WithGroupTx(ctx, r.w.pool, func(ctx context.Context) error {
+	return db.WithGroupTx(ctx, r.w.pool, func(ctx context.Context) error {
 		found, err := r.w.repo.Items(ctx, []string{r.itemID})
 		if err != nil {
 			return err
@@ -177,11 +179,19 @@ func (r *run) load(ctx context.Context) error {
 		}
 
 		r.item = found[0]
+		r.wasBlocked = r.item.Status == statusBlocked
 
-		return r.w.repo.SetProcessing(ctx, r.itemID)
+		if r.wasBlocked {
+			return nil
+		}
+
+		return r.change(ctx, items.Changes{Status: new(statusProcessing)})
 	})
+}
 
-	r.wasBlocked = r.item.Status == statusBlocked
+func (r *run) change(ctx context.Context, c items.Changes) error {
+	c.Only.RecordStatuses = types.AnyRecord
+	_, err := r.w.items.UpdateMany(ctx, []string{r.itemID}, c)
 
 	return err
 }
@@ -253,13 +263,13 @@ func (r *run) hasContent() bool {
 		(r.item.Transcript != nil && *r.item.Transcript != "")
 }
 
-func (r *run) reserve(ctx context.Context, kind ports.QuotaKind, n int64, mark func(context.Context, string) error) (ok bool, err error) {
+func (r *run) reserve(ctx context.Context, kind ports.QuotaKind, n int64, charged items.Changes) (ok bool, err error) {
 	err = db.WithGroupTx(ctx, r.w.pool, func(ctx context.Context) (err error) {
 		if ok, err = r.w.quota.Reserve(ctx, kind, n); err != nil || !ok {
 			return err
 		}
 
-		return mark(ctx, r.itemID)
+		return r.change(ctx, charged)
 	})
 
 	return ok, err
@@ -270,7 +280,7 @@ func (r *run) chargeSave(ctx context.Context) (*outcome, error) {
 		return nil, nil //nolint:nilnil // no outcome means the next step runs
 	}
 
-	ok, err := r.reserve(ctx, quotaSaves, 1, r.w.repo.MarkSavesCharged)
+	ok, err := r.reserve(ctx, quotaSaves, 1, items.Changes{SavesChargedAt: new(time.Now())})
 	if err != nil || !ok {
 		return lo.Ternary(ok, nil, &outcome{status: statusOverQuota}), err
 	}
@@ -293,7 +303,7 @@ func (r *run) transcribe(ctx context.Context) (*outcome, error) {
 			seconds = int64(*r.item.AudioSeconds)
 		}
 
-		ok, err := r.reserve(ctx, quotaAudioSeconds, seconds, r.w.repo.MarkAudioCharged)
+		ok, err := r.reserve(ctx, quotaAudioSeconds, seconds, items.Changes{AudioChargedAt: new(time.Now())})
 		if err != nil || !ok {
 			return lo.Ternary(ok, nil, &outcome{status: statusOverQuota}), err
 		}
@@ -371,20 +381,20 @@ func (r *run) fileInto(ctx context.Context, name string) error {
 		return err
 	}
 
-	if linked, err := r.w.repo.LinkAutoFolder(ctx, r.itemID, name); err != nil || linked {
+	if added, err := r.w.folders.AddItemByName(ctx, r.itemID, []string{name}, collections.AddedByAuto); err != nil || added > 0 {
 		return err
 	}
 
-	n, err := r.w.folders.Count(ctx, collections.ListFilter{Origins: []string{originAuto}})
+	n, err := r.w.folders.Count(ctx, collections.ListFilter{Origins: []string{string(collections.AddedByAuto)}})
 	if err != nil || n >= maxAutoFolders {
 		return err
 	}
 
-	if err := r.w.repo.AddAutoFolder(ctx, types.GenerateUIDWithPrefix(types.PrefixFolder), name); err != nil {
+	if err := r.w.folders.CreateMissing(ctx, []string{name}, collections.AddedByAuto); err != nil {
 		return err
 	}
 
-	_, err = r.w.repo.LinkAutoFolder(ctx, r.itemID, name)
+	_, err = r.w.folders.AddItemByName(ctx, r.itemID, []string{name}, collections.AddedByAuto)
 
 	return err
 }
@@ -444,14 +454,18 @@ func (r *run) embed(ctx context.Context) (outcome, error) {
 }
 
 func (r *run) finish(ctx context.Context, out outcome) error {
+	final := items.Changes{Status: &out.status, Depth: &r.depth, ProcessedAt: new(time.Now())}
+	if out.status != statusBlocked {
+		final.Error = &out.reason
+	}
+
 	err := db.WithGroupTx(ctx, r.w.pool, func(ctx context.Context) error {
 		if r.vec != nil {
 			if err := r.w.repo.SaveEmbeddings(ctx, r.w.cfg.AI.Models.Embed, []domain.Embedding{{ItemID: r.itemID, Vector: r.vec}}); err != nil {
 				return err
 			}
 		}
-
-		if err := r.w.repo.Finalize(ctx, r.itemID, out.status, out.reason, r.depth); err != nil {
+		if err := r.change(ctx, final); err != nil {
 			return err
 		}
 
@@ -501,7 +515,7 @@ func (r *run) settle(ctx context.Context, job *river.Job[jobs.ProcessItem], err 
 }
 
 func (r *run) snooze(ctx context.Context, d time.Duration) error {
-	if err := r.w.repo.RequeueProcessing(ctx, r.itemID); err != nil {
+	if err := r.change(ctx, items.Changes{Only: types.Only{Statuses: []string{statusProcessing}}, Status: new(statusQueued)}); err != nil {
 		return err
 	}
 

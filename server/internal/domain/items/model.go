@@ -3,6 +3,7 @@ package items
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"time"
 
 	"github.com/omkar273/snipple/server/internal/types"
@@ -16,13 +17,6 @@ const (
 	BulkRestore BulkAction = "restore"
 	BulkRemind  BulkAction = "remind"
 	BulkMove    BulkAction = "move"
-)
-
-type RecordStatus string
-
-const (
-	RecordActive   RecordStatus = "active"
-	RecordArchived RecordStatus = "archived"
 )
 
 type Card struct {
@@ -87,7 +81,7 @@ type NewItem struct {
 
 type Existing struct {
 	ID, Status, Title string
-	RecordStatus      RecordStatus
+	RecordStatus      types.RecordStatus
 	HasText           bool
 }
 
@@ -118,18 +112,21 @@ type Folder struct {
 	ID, Name, Origin string
 }
 
-type Filter struct {
-	Platforms    []string
-	Author, Tag  string
-	CollectionID string
-	From, To     *time.Time
-}
+type OpenState string
+
+const (
+	Opened   OpenState = "opened"
+	Unopened OpenState = "unopened"
+)
 
 type ListFilter struct {
 	types.BaseFilter
-	Filter
 
-	Opened           *bool
+	Platforms    []string
+	Author, Tag  string
+	CollectionID string
+	OpenState    OpenState
+
 	UnderstoodDepths []string
 }
 
@@ -157,25 +154,30 @@ func ColumnsOf(p sources.SavedPost) PostColumns {
 	return c
 }
 
+type Changes struct {
+	Only types.Only
+
+	RecordStatus                   *types.RecordStatus
+	Status, Error, Depth, Note     *string
+	CanonicalURL, ExternalID       *string
+	OpenedAt, ProcessedAt          *time.Time
+	SourceGoneAt                   *time.Time
+	SavesChargedAt, AudioChargedAt *time.Time
+}
+
+var ErrURLTaken = errors.New("items: another item has this url")
+
 type Repository interface {
-	List(ctx context.Context, f ListFilter) (*types.Page[Card], error)
-	Count(ctx context.Context, f ListFilter) (int, error)
+	types.Reader[Card, ListFilter]
 	Detail(ctx context.Context, id string) (*Detail, error)
 	HasEmbedding(ctx context.Context, id string) (bool, error)
 
-	Insert(ctx context.Context, n NewItem) (inserted *Card, duplicate bool, err error)
+	Create(ctx context.Context, n NewItem) (created *Card, duplicate bool, err error)
+	Update(ctx context.Context, id string, c Changes) (*Card, error)
+	UpdateMany(ctx context.Context, ids []string, c Changes) (updated int, err error)
+	Delete(ctx context.Context, id string) error
+
 	LockByCanonicalURL(ctx context.Context, canonicalURL string) (*Existing, error)
-	Fill(ctx context.Context, id string, c PostColumns, restore, requeue bool) (*Card, error)
-	RequireFolder(ctx context.Context, id string) error
-	LinkFolders(ctx context.Context, itemID string, folderIDs, names []string) error
-
-	UpdateNote(ctx context.Context, id, note string) (*Card, error)
-	Open(ctx context.Context, id string) (*Card, error)
-	Archive(ctx context.Context, id string) error
-	SetRecordStatus(ctx context.Context, ids []string, from, to RecordStatus) (int, error)
-	MoveToFolder(ctx context.Context, folderID string, ids []string) (int, error)
-	AddReminders(ctx context.Context, itemIDs []string, dueAt time.Time) (reminderIDs []string, err error)
-
 	LockDeepenTargets(ctx context.Context, ids []string) ([]DeepenTarget, error)
-	MarkDeepenQueued(ctx context.Context, id string) error
+	Fill(ctx context.Context, id string, c PostColumns, restore, requeue bool) (*Card, error)
 }

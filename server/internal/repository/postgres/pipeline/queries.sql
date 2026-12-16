@@ -5,20 +5,6 @@ select id, platform, source, status, depth, title, language, caption, source_sum
 from app.items
 where id = any(@ids::text[]) and record_status = 'active';
 
--- name: SetProcessing :exec
-update app.items set status = 'processing', updated_at = now()
-where id = @id and status <> 'blocked';
-
--- name: RequeueProcessing :exec
-update app.items set status = 'queued', updated_at = now()
-where id = @id and status = 'processing';
-
--- name: MarkSavesCharged :exec
-update app.items set saves_charged_at = now() where id = @id;
-
--- name: MarkAudioCharged :exec
-update app.items set audio_charged_at = now() where id = @id;
-
 -- name: SaveTranscript :exec
 update app.items set
   transcript = @transcript,
@@ -48,29 +34,8 @@ insert into app.item_embeddings (item_id, user_id, model, embedding)
 values (@item_id, app.current_user_id(), @model, @embedding)
 on conflict (item_id) do update set model = excluded.model, embedding = excluded.embedding, created_at = now();
 
--- name: FinaliseItem :exec
-update app.items set
-  status = @status,
-  error = case when @status::text = 'blocked' then error else @error end,
-  depth = @depth,
-  processed_at = coalesce(processed_at, now()),
-  updated_at = now()
-where id = @id;
-
 -- name: AutoFileEligible :one
 -- reads-archived: an item the owner removed from a folder is never auto-filed again
 select (u.auto_file and not exists (select 1 from app.collection_items ci where ci.item_id = @item_id::text))::boolean
 from app.users u
 where u.id = app.current_user_id();
-
--- name: LinkAutoFolder :execrows
-insert into app.collection_items (collection_id, item_id, user_id, added_by)
-select c.id, @item_id::text, app.current_user_id(), 'auto'
-from app.collections c
-where c.record_status = 'active' and lower(c.name) = lower(@name::text)
-on conflict do nothing;
-
--- name: InsertAutoFolder :exec
-insert into app.collections (id, user_id, name, origin)
-values (@id::text, app.current_user_id(), @name::text, 'auto')
-on conflict (user_id, lower(name)) where record_status = 'active' do nothing;

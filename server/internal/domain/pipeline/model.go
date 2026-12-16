@@ -42,16 +42,8 @@ type Embedding struct {
 
 type Repository interface {
 	Items(ctx context.Context, ids []string) ([]Item, error)
-	SetProcessing(ctx context.Context, itemID string) error
-	RequeueProcessing(ctx context.Context, itemID string) error
-	MarkSavesCharged(ctx context.Context, itemID string) error
-	MarkAudioCharged(ctx context.Context, itemID string) error
 	SaveTranscript(ctx context.Context, itemID string, t Transcript) error
 	SaveUnderstood(ctx context.Context, itemID string, u Understood) (*Saved, error)
 	SaveEmbeddings(ctx context.Context, model string, embeddings []Embedding) error
-	Finalize(ctx context.Context, itemID, status, reason, depth string) error
-
 	AutoFileEligible(ctx context.Context, itemID string) (bool, error)
-	AddAutoFolder(ctx context.Context, id, name string) error
-	LinkAutoFolder(ctx context.Context, itemID, name string) (linked bool, err error)
 }

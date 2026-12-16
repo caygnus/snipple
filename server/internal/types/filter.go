@@ -1,29 +1,92 @@
 package types
 
 import (
+	"context"
 	"encoding/base64"
 	"errors"
 	"strings"
 	"time"
 
+	"github.com/samber/lo"
+
 	ierr "github.com/omkar273/snipple/server/internal/errors"
 )
 
 const (
+	NoLimit         = -1
 	DefaultPageSize = 30
 	MaxPageSize     = 500
 )
 
-type BaseFilter struct {
-	IDs             []string
-	Statuses        []string
-	IncludeArchived bool
+type SortOrder string
 
-	Limit  int
-	All    bool
-	Cursor string
-	Offset int
-	Oldest bool
+const (
+	SortNewest SortOrder = "newest"
+	SortOldest SortOrder = "oldest"
+)
+
+type SortField string
+
+const (
+	SortCreatedAt SortField = "created_at"
+	SortSavedAt   SortField = "saved_at"
+	SortDueAt     SortField = "due_at"
+	SortSentAt    SortField = "sent_at"
+)
+
+type RecordStatus string
+
+const (
+	RecordActive   RecordStatus = "active"
+	RecordArchived RecordStatus = "archived"
+)
+
+var AnyRecord = []RecordStatus{RecordActive, RecordArchived}
+
+type Only struct {
+	RecordStatuses []RecordStatus
+	Statuses       []string
+}
+
+func (o Only) Records() []string {
+	return lo.Map(lo.Ternary(len(o.RecordStatuses) > 0, o.RecordStatuses, AnyRecord[:1]), func(s RecordStatus, _ int) string { return string(s) })
+}
+
+type Expand string
+
+const (
+	ExpandItems Expand = "items"
+	ExpandCards Expand = "cards"
+)
+
+type BaseFilter struct {
+	IDs            []string
+	RecordStatuses []RecordStatus
+	Statuses       []string
+	From, To       *time.Time
+
+	SortBy    SortField
+	SortOrder SortOrder
+	Limit     int
+	Cursor    string
+	Offset    int
+
+	Expand []Expand
+}
+
+func (f BaseFilter) Base() BaseFilter { return f }
+
+type Reader[T, F any] interface {
+	Get(ctx context.Context, id string, expand ...Expand) (*T, error)
+	List(ctx context.Context, f F) (*Page[T], error)
+	Count(ctx context.Context, f F) (int, error)
+}
+
+type Repository[T, F, C any] interface {
+	Reader[T, F]
+	Create(ctx context.Context, record T) (*T, error)
+	Update(ctx context.Context, id string, changes C) (*T, error)
+	Delete(ctx context.Context, id string) error
 }
 
 type Page[T any] struct {

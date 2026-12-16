@@ -14,18 +14,18 @@ import (
 type Querier interface {
 	AddDigestChannel(ctx context.Context, arg AddDigestChannelParams) error
 	ArchiveDevice(ctx context.Context, fcmToken string) error
-	ArchiveReminder(ctx context.Context, id string) (int64, error)
 	ClaimDevice(ctx context.Context, fcmToken string) error
 	// reads-archived: the list already decided which rows to return
 	DevicesByIDs(ctx context.Context, ids []string) ([]DevicesByIDsRow, error)
 	DigestCandidates(ctx context.Context, now pgtype.Timestamptz) ([]DigestCandidatesRow, error)
 	DigestsByIDs(ctx context.Context, ids []string) ([]DigestsByIDsRow, error)
 	InsertDigest(ctx context.Context, arg InsertDigestParams) (InsertDigestRow, error)
-	InsertReminder(ctx context.Context, arg InsertReminderParams) error
+	InsertReminder(ctx context.Context, arg InsertReminderParams) (InsertReminderRow, error)
+	InsertReminders(ctx context.Context, arg InsertRemindersParams) ([]InsertRemindersRow, error)
 	MarkDigestOpened(ctx context.Context, id string) (MarkDigestOpenedRow, error)
-	MarkReminderSent(ctx context.Context, id string) error
 	// reads-archived: the list already decided which rows to return
 	RemindersByIDs(ctx context.Context, ids []string) ([]RemindersByIDsRow, error)
+	UpdateReminder(ctx context.Context, arg UpdateReminderParams) (UpdateReminderRow, error)
 	UsersDueForDigest(ctx context.Context, now pgtype.Timestamptz) ([]uuid.UUID, error)
 }
 

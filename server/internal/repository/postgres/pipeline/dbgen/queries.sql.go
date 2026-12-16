@@ -26,70 +26,6 @@ func (q *Queries) AutoFileEligible(ctx context.Context, itemID string) (bool, er
 	return column_1, err
 }
 
-const finaliseItem = `-- name: FinaliseItem :exec
-update app.items set
-  status = $1,
-  error = case when $1::text = 'blocked' then error else $2 end,
-  depth = $3,
-  processed_at = coalesce(processed_at, now()),
-  updated_at = now()
-where id = $4
-`
-
-type FinaliseItemParams struct {
-	Status string      `json:"status"`
-	Error  pgtype.Text `json:"error"`
-	Depth  string      `json:"depth"`
-	ID     string      `json:"id"`
-}
-
-func (q *Queries) FinaliseItem(ctx context.Context, arg FinaliseItemParams) error {
-	_, err := q.db.Exec(ctx, finaliseItem,
-		arg.Status,
-		arg.Error,
-		arg.Depth,
-		arg.ID,
-	)
-	return err
-}
-
-const insertAutoFolder = `-- name: InsertAutoFolder :exec
-insert into app.collections (id, user_id, name, origin)
-values ($1::text, app.current_user_id(), $2::text, 'auto')
-on conflict (user_id, lower(name)) where record_status = 'active' do nothing
-`
-
-type InsertAutoFolderParams struct {
-	ID   string `json:"id"`
-	Name string `json:"name"`
-}
-
-func (q *Queries) InsertAutoFolder(ctx context.Context, arg InsertAutoFolderParams) error {
-	_, err := q.db.Exec(ctx, insertAutoFolder, arg.ID, arg.Name)
-	return err
-}
-
-const linkAutoFolder = `-- name: LinkAutoFolder :execrows
-insert into app.collection_items (collection_id, item_id, user_id, added_by)
-select c.id, $1::text, app.current_user_id(), 'auto'
-from app.collections c
-where c.record_status = 'active' and lower(c.name) = lower($2::text)
-on conflict do nothing
-`
-
-type LinkAutoFolderParams struct {
-	ItemID string `json:"item_id"`
-	Name   string `json:"name"`
-}
-
-func (q *Queries) LinkAutoFolder(ctx context.Context, arg LinkAutoFolderParams) (int64, error) {
-	result, err := q.db.Exec(ctx, linkAutoFolder, arg.ItemID, arg.Name)
-	if err != nil {
-		return 0, err
-	}
-	return result.RowsAffected(), nil
-}
-
 const loadItems = `-- name: LoadItems :many
 select id, platform, source, status, depth, title, language, caption, source_summary, page_text, transcript,
        audio_seconds, understood_depth, saves_charged_at, audio_charged_at, author_name, author_handle, community,
@@ -170,34 +106,6 @@ func (q *Queries) LoadItems(ctx context.Context, ids []string) ([]LoadItemsRow, 
 		return nil, err
 	}
 	return items, nil
-}
-
-const markAudioCharged = `-- name: MarkAudioCharged :exec
-update app.items set audio_charged_at = now() where id = $1
-`
-
-func (q *Queries) MarkAudioCharged(ctx context.Context, id string) error {
-	_, err := q.db.Exec(ctx, markAudioCharged, id)
-	return err
-}
-
-const markSavesCharged = `-- name: MarkSavesCharged :exec
-update app.items set saves_charged_at = now() where id = $1
-`
-
-func (q *Queries) MarkSavesCharged(ctx context.Context, id string) error {
-	_, err := q.db.Exec(ctx, markSavesCharged, id)
-	return err
-}
-
-const requeueProcessing = `-- name: RequeueProcessing :exec
-update app.items set status = 'queued', updated_at = now()
-where id = $1 and status = 'processing'
-`
-
-func (q *Queries) RequeueProcessing(ctx context.Context, id string) error {
-	_, err := q.db.Exec(ctx, requeueProcessing, id)
-	return err
 }
 
 const saveTranscript = `-- name: SaveTranscript :exec
@@ -288,16 +196,6 @@ func (q *Queries) SaveUnderstood(ctx context.Context, arg SaveUnderstoodParams) 
 		&i.OcrText,
 	)
 	return i, err
-}
-
-const setProcessing = `-- name: SetProcessing :exec
-update app.items set status = 'processing', updated_at = now()
-where id = $1 and status <> 'blocked'
-`
-
-func (q *Queries) SetProcessing(ctx context.Context, id string) error {
-	_, err := q.db.Exec(ctx, setProcessing, id)
-	return err
 }
 
 const upsertEmbedding = `-- name: UpsertEmbedding :exec

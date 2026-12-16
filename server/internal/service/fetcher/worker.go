@@ -290,8 +290,10 @@ func (r *run) resolve(ctx context.Context) (result, error) {
 		return failed(fetch.ErrUnsupported), nil //nolint:nilerr // a link that stays unresolved is an unsupported outcome
 	}
 
-	taken, err := r.w.repo.SetResolved(ctx, r.item.ID, final.Canonical, final.ExternalID)
-	if taken {
+	_, err = r.w.items.UpdateMany(ctx, []string{r.item.ID}, items.Changes{
+		Only: types.Only{RecordStatuses: types.AnyRecord}, CanonicalURL: &final.Canonical, ExternalID: &final.ExternalID,
+	})
+	if errors.Is(err, items.ErrURLTaken) {
 		return result{}, r.merge(ctx, final.Canonical)
 	}
 
@@ -313,11 +315,13 @@ func (r *run) merge(ctx context.Context, canonical string) error {
 			return err
 		}
 
-		if err := r.w.items.Archive(ctx, r.item.ID); err != nil && !ierr.Is(err, ierr.CodeNotFound) {
+		if err := r.w.items.Delete(ctx, r.item.ID); err != nil && !ierr.Is(err, ierr.CodeNotFound) {
 			return err
 		}
 
-		requeued, err := r.w.repo.Requeue(ctx, []string{into.ID}, []string{statusFailed, statusNeedsRetry, statusBlocked})
+		requeued, err := r.w.items.UpdateMany(ctx, []string{into.ID}, items.Changes{
+			Only: types.Only{Statuses: []string{statusFailed, statusNeedsRetry, statusBlocked}}, Status: new(statusQueued), Error: new(""),
+		})
 		if err != nil || requeued == 0 {
 			return err
 		}
@@ -482,16 +486,20 @@ func (r *run) conclude(ctx context.Context, res result) error {
 		return river.JobSnooze(res.snooze)
 	}
 
-	out := domain.Outcome{Status: res.status, Gone: res.gone}
+	outcome := items.Changes{Only: types.Only{RecordStatuses: types.AnyRecord}, Status: &res.status, Error: new("")}
 
 	switch res.status {
 	case statusFailed:
-		out.Error = res.code
+		outcome.Error = &res.code
 	case statusBlocked:
-		out.Error = "blocked: " + res.reason
+		outcome.Error = new("blocked: " + res.reason)
 	}
 
-	err := db.WithGroupTx(ctx, r.w.pool, func(ctx context.Context) error { return r.persist(ctx, res, out) })
+	if res.gone {
+		outcome.SourceGoneAt = new(time.Now())
+	}
+
+	err := db.WithGroupTx(ctx, r.w.pool, func(ctx context.Context) error { return r.persist(ctx, res, outcome) })
 	if err != nil {
 		return err
 	}
@@ -509,7 +517,7 @@ func (r *run) conclude(ctx context.Context, res result) error {
 	return nil
 }
 
-func (r *run) persist(ctx context.Context, res result, out domain.Outcome) error {
+func (r *run) persist(ctx context.Context, res result, outcome items.Changes) error {
 	args := r.job.Args
 
 	if res.save != nil {
@@ -518,7 +526,7 @@ func (r *run) persist(ctx context.Context, res result, out domain.Outcome) error
 		}
 	}
 
-	if err := r.w.repo.SetOutcome(ctx, r.item.ID, out); err != nil {
+	if _, err := r.w.items.UpdateMany(ctx, []string{r.item.ID}, outcome); err != nil {
 		return err
 	}
 
