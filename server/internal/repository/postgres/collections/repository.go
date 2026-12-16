@@ -28,7 +28,7 @@ func errNotFound() error { return ierr.New(ierr.CodeCollectionNotFound, "collect
 func (r *Repository) List(ctx context.Context) ([]domain.Collection, error) {
 	var out []domain.Collection
 
-	err := db.WithUser(ctx, r.pool, func(tx pgx.Tx) (err error) {
+	err := db.WithTx(ctx, r.pool, func(tx pgx.Tx) (err error) {
 		out, err = list(ctx, tx, pgtype.Text{})
 
 		return err
@@ -162,7 +162,7 @@ func jsonList[T any](raw string) []T {
 }
 
 func (r *Repository) exec(ctx context.Context, fn func(q *dbgen.Queries) error) error {
-	return db.WithUser(ctx, r.pool, func(tx pgx.Tx) error {
+	return db.WithTx(ctx, r.pool, func(tx pgx.Tx) error {
 		return fn(dbgen.New(tx))
 	})
 }
@@ -170,7 +170,7 @@ func (r *Repository) exec(ctx context.Context, fn func(q *dbgen.Queries) error) 
 func (r *Repository) write(ctx context.Context, id string, fn func(q *dbgen.Queries) error) (*domain.Collection, error) {
 	var out domain.Collection
 
-	err := db.WithUser(ctx, r.pool, func(tx pgx.Tx) error {
+	err := db.WithTx(ctx, r.pool, func(tx pgx.Tx) error {
 		if err := fn(dbgen.New(tx)); err != nil {
 			return err
 		}

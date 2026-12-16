@@ -147,7 +147,7 @@ func (s *askService) complete(ctx context.Context, question string, cards []item
 func (s *askService) load(ctx context.Context, cards []items.Card) ([]items.Card, []askItem, error) {
 	var rows []askItem
 
-	err := db.WithUser(ctx, s.pool, func(tx pgx.Tx) error {
+	err := db.WithTx(ctx, s.pool, func(tx pgx.Tx) error {
 		var err error
 
 		rows, err = repo.Items(ctx, tx, lo.Map(cards, func(c items.Card, _ int) string { return c.ID }))

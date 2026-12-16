@@ -27,7 +27,7 @@ func (r *Repository) Get(ctx context.Context, month time.Time) (*domain.Account,
 
 	var out domain.Account
 
-	err := db.WithUser(ctx, r.pool, func(tx pgx.Tx) error {
+	err := db.WithTx(ctx, r.pool, func(tx pgx.Tx) error {
 		q := dbgen.New(tx)
 
 		u, err := q.GetAccount(ctx, userID)
@@ -64,7 +64,7 @@ func (r *Repository) Get(ctx context.Context, month time.Time) (*domain.Account,
 func (r *Repository) Update(ctx context.Context, s domain.Settings) error {
 	userID := types.UserID(ctx)
 
-	return db.WithUser(ctx, r.pool, func(tx pgx.Tx) error {
+	return db.WithTx(ctx, r.pool, func(tx pgx.Tx) error {
 		return dbgen.New(tx).UpdateSettings(ctx, dbgen.UpdateSettingsParams{
 			ID:             userID,
 			Timezone:       pgtype.Text{String: lo.FromPtr(s.Timezone), Valid: s.Timezone != nil},
@@ -80,7 +80,7 @@ func (r *Repository) Update(ctx context.Context, s domain.Settings) error {
 func (r *Repository) MediaOwners(ctx context.Context) (*domain.MediaOwners, error) {
 	var out domain.MediaOwners
 
-	err := db.WithUser(ctx, r.pool, func(tx pgx.Tx) (err error) {
+	err := db.WithTx(ctx, r.pool, func(tx pgx.Tx) (err error) {
 		q := dbgen.New(tx)
 
 		if out.ItemIDs, err = q.ListItemIDs(ctx); err != nil {

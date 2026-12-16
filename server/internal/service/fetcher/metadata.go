@@ -89,7 +89,7 @@ func (w *FetchWorker) fetchMeta(ctx context.Context, job *river.Job[jobs.FetchIt
 func (w *FetchWorker) startRuns(ctx context.Context, job *river.Job[jobs.FetchItem], group []domain.Item) ([]*run, error) {
 	var runs []*run
 
-	err := db.WithUser(ctx, w.pool, func(tx pgx.Tx) error {
+	err := db.WithTx(ctx, w.pool, func(tx pgx.Tx) error {
 		for i := range group {
 			attempts, started, err := repo.StartAttempt(ctx, tx, group[i].ID)
 			if err != nil {
@@ -130,7 +130,7 @@ func (w *FetchWorker) metaFallback(ctx context.Context, job *river.Job[jobs.Fetc
 	args := job.Args
 	inline := len(args.ItemIDs) == 1
 
-	err := db.WithUser(ctx, w.pool, func(tx pgx.Tx) error {
+	err := db.WithTx(ctx, w.pool, func(tx pgx.Tx) error {
 		if err := repo.RequeueForFetcher(ctx, tx, lo.Map(runs, func(r *run, _ int) string { return r.item.ID })); err != nil {
 			return err
 		}
@@ -248,7 +248,7 @@ func (p *pacing) Block(ctx context.Context, key string) (time.Time, time.Duratio
 func (p *pacing) Paused(ctx context.Context) (map[string]bool, error) {
 	var keys []string
 
-	err := db.WithSystem(ctx, p.pool, func(tx pgx.Tx) error {
+	err := db.WithTx(ctx, p.pool, func(tx pgx.Tx) error {
 		var err error
 
 		keys, err = dbgen.New(tx).PausedFetchKeys(ctx)
@@ -263,7 +263,7 @@ func (p *pacing) Paused(ctx context.Context) (map[string]bool, error) {
 }
 
 func (p *pacing) apply(ctx context.Context, key string, rule func(fetch.State) fetch.State) error {
-	return db.WithSystem(ctx, p.pool, func(tx pgx.Tx) error {
+	return db.WithTx(ctx, p.pool, func(tx pgx.Tx) error {
 		q := dbgen.New(tx)
 
 		if err := q.EnsureFetchPacing(ctx, key); err != nil {

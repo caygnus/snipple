@@ -246,7 +246,7 @@ func (t *tools) get(ctx context.Context, in GetSaveIn) (GetSaveOut, error) {
 		found bool
 	)
 
-	err := db.WithUser(ctx, t.pool, func(tx pgx.Tx) error {
+	err := db.WithTx(ctx, t.pool, func(tx pgx.Tx) error {
 		var err error
 		save, found, err = repo.GetSave(ctx, tx, in.ID)
 

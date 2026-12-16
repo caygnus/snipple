@@ -301,7 +301,7 @@ func (w *readyWorker) Work(ctx context.Context, job *river.Job[jobs.TelegramItem
 
 	var it dbgen.ItemForReplyRow
 
-	err := db.WithUser(ctx, w.pool, func(tx pgx.Tx) (err error) {
+	err := db.WithTx(ctx, w.pool, func(tx pgx.Tx) (err error) {
 		it, err = dbgen.New(tx).ItemForReply(ctx, itemID)
 
 		return err
@@ -406,7 +406,7 @@ func (s *telegramService) SendToUser(ctx context.Context, text string) (bool, er
 
 	var chat pgtype.Int8
 
-	err := db.WithUser(ctx, s.pool, func(tx pgx.Tx) (err error) {
+	err := db.WithTx(ctx, s.pool, func(tx pgx.Tx) (err error) {
 		chat, err = dbgen.New(tx).ChatForUser(ctx, userID)
 
 		return err
@@ -457,7 +457,7 @@ func (s *telegramService) sendToChat(ctx context.Context, chatID int64, text str
 func (s *telegramService) clearChat(ctx context.Context) error {
 	userID := types.UserID(ctx)
 
-	err := db.WithUser(ctx, s.pool, func(tx pgx.Tx) error {
+	err := db.WithTx(ctx, s.pool, func(tx pgx.Tx) error {
 		return dbgen.New(tx).ClearChat(ctx, userID)
 	})
 	if err != nil {

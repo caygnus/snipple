@@ -129,7 +129,7 @@ func (s *billingService) returnURL() string { return s.cfg.WebAppURL() + "/setti
 func (s *billingService) billingUser(ctx context.Context) (dbgen.GetBillingUserRow, error) {
 	var u dbgen.GetBillingUserRow
 
-	err := db.WithUser(ctx, s.pool, func(tx pgx.Tx) error {
+	err := db.WithTx(ctx, s.pool, func(tx pgx.Tx) error {
 		var err error
 
 		u, err = dbgen.New(tx).GetBillingUser(ctx)
@@ -231,7 +231,7 @@ func (s *billingService) ensureCustomer(ctx context.Context, u dbgen.GetBillingU
 
 	var stored string
 
-	err = db.WithUser(ctx, s.pool, func(tx pgx.Tx) error {
+	err = db.WithTx(ctx, s.pool, func(tx pgx.Tx) error {
 		id, err := dbgen.New(tx).SetCustomerIfNull(ctx, created)
 		if err != nil {
 			return err
@@ -289,7 +289,7 @@ func (s *billingService) Webhook(ctx context.Context, rc *river.Client[pgx.Tx], 
 func (s *billingService) processEvent(ctx context.Context, rc *river.Client[pgx.Tx], ev payments.Event) (map[uuid.UUID][2]string, error) {
 	var seen bool
 
-	err := db.WithSystem(ctx, s.pool, func(tx pgx.Tx) error {
+	err := db.WithTx(ctx, s.pool, func(tx pgx.Tx) error {
 		var err error
 
 		seen, err = dbgen.New(tx).PaymentEventSeen(ctx, ev.ID)
@@ -325,7 +325,7 @@ func (s *billingService) processEvent(ctx context.Context, rc *river.Client[pgx.
 	ctx = types.WithUserID(ctx, userID)
 	changes := map[uuid.UUID][2]string{}
 
-	err = db.WithUser(ctx, s.pool, func(tx pgx.Tx) error {
+	err = db.WithTx(ctx, s.pool, func(tx pgx.Tx) error {
 		return s.applyEvent(ctx, tx, rc, ev, subs, changes)
 	})
 	if err != nil {
@@ -387,7 +387,7 @@ func (s *billingService) webhookUser(ctx context.Context, ev payments.Event) (uu
 	if ev.CustomerID != "" {
 		var id uuid.UUID
 
-		err := db.WithSystem(ctx, s.pool, func(tx pgx.Tx) error {
+		err := db.WithTx(ctx, s.pool, func(tx pgx.Tx) error {
 			var err error
 
 			id, err = dbgen.New(tx).UserForDodoCustomer(ctx, ev.CustomerID)
@@ -409,7 +409,7 @@ func (s *billingService) webhookUser(ctx context.Context, ev payments.Event) (uu
 }
 
 func (s *billingService) recordEvent(ctx context.Context, ev payments.Event) error {
-	err := db.WithSystem(ctx, s.pool, func(tx pgx.Tx) error {
+	err := db.WithTx(ctx, s.pool, func(tx pgx.Tx) error {
 		_, err := dbgen.New(tx).InsertPaymentEvent(ctx, dbgen.InsertPaymentEventParams{WebhookID: ev.ID, Type: ev.Type})
 
 		return err

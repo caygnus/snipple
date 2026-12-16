@@ -117,7 +117,7 @@ func (s *searchService) Related(ctx context.Context, itemID string, n int) ([]it
 		return cards, nil
 	}
 
-	err := db.WithUser(ctx, s.pool, func(tx pgx.Tx) error {
+	err := db.WithTx(ctx, s.pool, func(tx pgx.Tx) error {
 		target, found, err := repo.RelatedTarget(ctx, tx, itemID)
 		if err != nil || !found {
 			return err
@@ -199,7 +199,7 @@ func (s *searchService) run(ctx context.Context, sql string, args []any) ([]item
 		scores []float64
 	)
 
-	err := db.WithUser(ctx, s.pool, func(tx pgx.Tx) error {
+	err := db.WithTx(ctx, s.pool, func(tx pgx.Tx) error {
 		hits, err := repo.Rank(ctx, tx, sql, args)
 		if err != nil {
 			return err

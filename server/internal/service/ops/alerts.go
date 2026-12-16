@@ -56,7 +56,7 @@ type tracker interface {
 func readMetrics(ctx context.Context, pool *pgxpool.Pool) (metrics, error) {
 	var m metrics
 
-	err := db.WithSystem(ctx, pool, func(tx pgx.Tx) error {
+	err := db.WithTx(ctx, pool, func(tx pgx.Tx) error {
 		err := tx.QueryRow(ctx, `select
 			count(*) filter (where state = 'available'),
 			count(*) filter (where state in ('completed','discarded') and finalized_at > now() - interval '1 hour'),

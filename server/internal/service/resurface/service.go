@@ -69,7 +69,7 @@ func (s *resurfaceService) CreateReminder(ctx context.Context, itemID string, da
 
 	r := domain.Reminder{ID: types.GenerateUIDWithPrefix(types.PrefixReminder), ItemID: itemID, DueAt: due}
 
-	err = db.WithUser(ctx, s.pool, func(tx pgx.Tx) error {
+	err = db.WithTx(ctx, s.pool, func(tx pgx.Tx) error {
 		cards, err := itemsrepo.Cards(ctx, tx, []string{itemID})
 		if err != nil {
 			return err
@@ -120,7 +120,7 @@ func dueTime(now time.Time, days *int, dueAt *time.Time) (time.Time, error) {
 func (s *resurfaceService) ListReminders(ctx context.Context) ([]domain.Reminder, error) {
 	var out []domain.Reminder
 
-	err := db.WithUser(ctx, s.pool, func(tx pgx.Tx) error {
+	err := db.WithTx(ctx, s.pool, func(tx pgx.Tx) error {
 		rows, err := repo.ListReminders(ctx, tx)
 		if err != nil {
 			return err
@@ -146,7 +146,7 @@ func (s *resurfaceService) ListReminders(ctx context.Context) ([]domain.Reminder
 }
 
 func (s *resurfaceService) DeleteReminder(ctx context.Context, id string) error {
-	err := db.WithUser(ctx, s.pool, func(tx pgx.Tx) error {
+	err := db.WithTx(ctx, s.pool, func(tx pgx.Tx) error {
 		archived, err := repo.ArchiveReminder(ctx, tx, id)
 		if err == nil && !archived {
 			err = ierr.New(ierr.CodeNotFound, "reminder not found")
@@ -164,13 +164,13 @@ func (s *resurfaceService) DeleteReminder(ctx context.Context, id string) error 
 }
 
 func (s *resurfaceService) RegisterDevice(ctx context.Context, token string) error {
-	return db.WithUser(ctx, s.pool, func(tx pgx.Tx) error {
+	return db.WithTx(ctx, s.pool, func(tx pgx.Tx) error {
 		return repo.ClaimDevice(ctx, tx, token)
 	})
 }
 
 func (s *resurfaceService) UnregisterDevice(ctx context.Context, token string) error {
-	return db.WithUser(ctx, s.pool, func(tx pgx.Tx) error {
+	return db.WithTx(ctx, s.pool, func(tx pgx.Tx) error {
 		return repo.ArchiveDevice(ctx, tx, token)
 	})
 }
@@ -178,7 +178,7 @@ func (s *resurfaceService) UnregisterDevice(ctx context.Context, token string) e
 func (s *resurfaceService) GetLatestDigest(ctx context.Context) (*domain.Digest, error) {
 	var d *domain.Digest
 
-	err := db.WithUser(ctx, s.pool, func(tx pgx.Tx) error {
+	err := db.WithTx(ctx, s.pool, func(tx pgx.Tx) error {
 		var err error
 
 		if d, err = repo.LatestDigest(ctx, tx); err != nil {
@@ -199,7 +199,7 @@ func (s *resurfaceService) MarkDigestOpened(ctx context.Context, id string) erro
 		sentAt time.Time
 	)
 
-	err := db.WithUser(ctx, s.pool, func(tx pgx.Tx) error {
+	err := db.WithTx(ctx, s.pool, func(tx pgx.Tx) error {
 		var err error
 
 		first, sentAt, err = repo.MarkDigestOpened(ctx, tx, id)
@@ -272,7 +272,7 @@ func (n *notifier) pushAll(ctx context.Context, m notifications.Message) (int, e
 
 	var devices []domain.Device
 
-	err := db.WithUser(ctx, n.pool, func(tx pgx.Tx) (err error) {
+	err := db.WithTx(ctx, n.pool, func(tx pgx.Tx) (err error) {
 		devices, err = repo.ListActiveDevices(ctx, tx)
 
 		return err
@@ -303,7 +303,7 @@ func (n *notifier) pushAll(ctx context.Context, m notifications.Message) (int, e
 }
 
 func (n *notifier) archiveDevice(ctx context.Context, deviceID uuid.UUID) error {
-	err := db.WithUser(ctx, n.pool, func(tx pgx.Tx) error {
+	err := db.WithTx(ctx, n.pool, func(tx pgx.Tx) error {
 		return repo.ArchiveDeviceByID(ctx, tx, deviceID)
 	})
 	if err != nil {
@@ -341,7 +341,7 @@ func (w *SendReminderWorker) Work(ctx context.Context, job *river.Job[jobs.SendR
 		found bool
 	)
 
-	err := db.WithUser(ctx, w.pool, func(tx pgx.Tx) (err error) {
+	err := db.WithTx(ctx, w.pool, func(tx pgx.Tx) (err error) {
 		due, found, err = repo.GetUnsentReminder(ctx, tx, id)
 
 		return err
@@ -369,7 +369,7 @@ func (w *SendReminderWorker) Work(ctx context.Context, job *river.Job[jobs.SendR
 		w.logger.Error("reminder_send_failed", zap.String("reminder_id", id), zap.Error(sendErr))
 	}
 
-	err = db.WithUser(ctx, w.pool, func(tx pgx.Tx) error {
+	err = db.WithTx(ctx, w.pool, func(tx pgx.Tx) error {
 		return repo.MarkReminderSent(ctx, tx, id)
 	})
 	if err != nil {

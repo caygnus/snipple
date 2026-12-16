@@ -79,7 +79,7 @@ func (s *billingService) MonthlyReset(ctx context.Context, rc *river.Client[pgx.
 func (s *billingService) eachUser(ctx context.Context, event string, list func(*dbgen.Queries, context.Context) ([]uuid.UUID, error), do func(uuid.UUID) error) []error {
 	var ids []uuid.UUID
 
-	err := db.WithSystem(ctx, s.pool, func(tx pgx.Tx) error {
+	err := db.WithTx(ctx, s.pool, func(tx pgx.Tx) error {
 		var err error
 
 		ids, err = list(dbgen.New(tx), ctx)
@@ -103,7 +103,7 @@ func (s *billingService) eachUser(ctx context.Context, event string, list func(*
 func (s *billingService) syncUser(ctx context.Context, rc *river.Client[pgx.Tx]) error {
 	var change *[2]string
 
-	err := db.WithUser(ctx, s.pool, func(tx pgx.Tx) error {
+	err := db.WithTx(ctx, s.pool, func(tx pgx.Tx) error {
 		var err error
 
 		change, err = s.syncLocked(ctx, tx, rc)
@@ -201,7 +201,7 @@ func (s *billingService) requeueUser(ctx context.Context, rc *river.Client[pgx.T
 	for after := ""; ; {
 		var ids []string
 
-		err := db.WithUser(ctx, s.pool, func(tx pgx.Tx) error {
+		err := db.WithTx(ctx, s.pool, func(tx pgx.Tx) error {
 			q := dbgen.New(tx)
 
 			var err error

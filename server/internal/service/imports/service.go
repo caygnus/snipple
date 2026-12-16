@@ -136,7 +136,7 @@ func (s *importService) detectOrHint(file io.ReaderAt, size int64, name, hint st
 }
 
 func (s *importService) checkActive(ctx context.Context) error {
-	return db.WithUser(ctx, s.pool, func(tx pgx.Tx) error {
+	return db.WithTx(ctx, s.pool, func(tx pgx.Tx) error {
 		n, err := repo.CountActive(ctx, tx)
 		if err != nil {
 			return err
@@ -153,7 +153,7 @@ func (s *importService) checkActive(ctx context.Context) error {
 func (s *importService) insert(ctx context.Context, id, slug, format, name, key string) error {
 	userID := types.UserID(ctx)
 
-	return db.WithUser(ctx, s.pool, func(tx pgx.Tx) error {
+	return db.WithTx(ctx, s.pool, func(tx pgx.Tx) error {
 		if err := repo.Insert(ctx, tx, id, slug, format, name, key); err != nil {
 			return err
 		}
@@ -173,7 +173,7 @@ func (s *importService) discard(dir string) {
 func (s *importService) list(ctx context.Context, id string) ([]domain.Import, error) {
 	var out []domain.Import
 
-	err := db.WithUser(ctx, s.pool, func(tx pgx.Tx) error {
+	err := db.WithTx(ctx, s.pool, func(tx pgx.Tx) error {
 		rows, err := repo.List(ctx, tx, id)
 		out = rows
 
@@ -386,7 +386,7 @@ func (w *ImportTickWorker) Work(ctx context.Context, _ *river.Job[jobs.ImportTic
 		finished []domain.Finished
 	)
 
-	err := db.WithSystem(ctx, w.service.pool, func(tx pgx.Tx) error {
+	err := db.WithTx(ctx, w.service.pool, func(tx pgx.Tx) error {
 		var err error
 
 		if queued, err = w.enqueue(ctx, tx); err != nil {

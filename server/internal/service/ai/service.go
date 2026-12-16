@@ -198,7 +198,7 @@ func NewSpendStore(pool *pgxpool.Pool) aigw.SpendStore {
 func (s *spendStore) SpentOn(ctx context.Context, day time.Time) (int64, error) {
 	var micros int64
 
-	err := db.WithSystem(ctx, s.pool, func(tx pgx.Tx) error {
+	err := db.WithTx(ctx, s.pool, func(tx pgx.Tx) error {
 		var err error
 
 		micros, err = dbgen.New(tx).SpentOn(ctx, pgtype.Date{Time: day, Valid: true})
@@ -216,7 +216,7 @@ func (s *spendStore) SpentOn(ctx context.Context, day time.Time) (int64, error) 
 }
 
 func (s *spendStore) Add(ctx context.Context, day time.Time, usdMicros int64) error {
-	err := db.WithSystem(ctx, s.pool, func(tx pgx.Tx) error {
+	err := db.WithTx(ctx, s.pool, func(tx pgx.Tx) error {
 		return dbgen.New(tx).AddSpend(ctx, dbgen.AddSpendParams{Day: pgtype.Date{Time: day, Valid: true}, Micros: usdMicros})
 	})
 	if err != nil {

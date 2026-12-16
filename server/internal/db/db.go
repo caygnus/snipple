@@ -38,28 +38,7 @@ func Open(ctx context.Context, url string) (*pgxpool.Pool, error) {
 	return pool, nil
 }
 
-var ErrNoUser = errors.New("db: no user in the context")
-
-func WithUser(ctx context.Context, pool *pgxpool.Pool, fn func(tx pgx.Tx) error) error {
-	userID := types.UserID(ctx)
-	if userID == uuid.Nil {
-		return ErrNoUser
-	}
-
-	return inTx(ctx, pool, func(tx pgx.Tx) error {
-		if _, err := tx.Exec(ctx, "select set_config('app.user_id', $1, true)", userID.String()); err != nil {
-			return fmt.Errorf("set app.user_id: %w", err)
-		}
-
-		return fn(tx)
-	})
-}
-
-func WithSystem(ctx context.Context, pool *pgxpool.Pool, fn func(tx pgx.Tx) error) error {
-	return inTx(ctx, pool, fn)
-}
-
-func inTx(ctx context.Context, pool *pgxpool.Pool, fn func(tx pgx.Tx) error) (err error) {
+func WithTx(ctx context.Context, pool *pgxpool.Pool, fn func(tx pgx.Tx) error) (err error) {
 	tx, err := pool.Begin(ctx)
 	if err != nil {
 		return fmt.Errorf("begin: %w", err)
@@ -69,9 +48,17 @@ func inTx(ctx context.Context, pool *pgxpool.Pool, fn func(tx pgx.Tx) error) (er
 		if p := recover(); p != nil {
 			_ = tx.Rollback(ctx)
 
-			panic(p) //nolint:forbidigo // re-panic after the rollback, as WithUser promises
+			panic(p) //nolint:forbidigo // re-panic after the rollback, so no panic leaves a transaction open
 		}
 	}()
+
+	if userID := types.UserID(ctx); userID != uuid.Nil {
+		if _, err = tx.Exec(ctx, "select set_config('app.user_id', $1, true)", userID.String()); err != nil {
+			_ = tx.Rollback(ctx)
+
+			return fmt.Errorf("set app.user_id: %w", err)
+		}
+	}
 
 	if err = fn(tx); err != nil {
 		_ = tx.Rollback(ctx)

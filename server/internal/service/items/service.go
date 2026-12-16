@@ -83,7 +83,7 @@ func (s *itemService) List(ctx context.Context, f domain.ListFilter, cursor stri
 	f.Limit = limit + 1
 	page := Page{Items: []domain.Card{}}
 
-	err := db.WithUser(ctx, s.pool, func(tx pgx.Tx) error {
+	err := db.WithTx(ctx, s.pool, func(tx pgx.Tx) error {
 		keys, err := repo.ListItemIDs(ctx, tx, f)
 		if err != nil {
 			return err
@@ -133,7 +133,7 @@ func decodeCursor(s string) (domain.Cursor, error) {
 func (s *itemService) Get(ctx context.Context, id string) (*domain.Detail, error) {
 	var d *domain.Detail
 
-	err := db.WithUser(ctx, s.pool, func(tx pgx.Tx) error {
+	err := db.WithTx(ctx, s.pool, func(tx pgx.Tx) error {
 		card, err := oneCard(ctx, tx, id)
 		if err != nil {
 			return err
@@ -160,7 +160,7 @@ func (s *itemService) UpdateNote(ctx context.Context, id, note string) (*domain.
 
 	var card *domain.Card
 
-	err := db.WithUser(ctx, s.pool, func(tx pgx.Tx) error {
+	err := db.WithTx(ctx, s.pool, func(tx pgx.Tx) error {
 		hasEmbedding, err := repo.UpdateNote(ctx, tx, id, note)
 		if err != nil {
 			return notFound(err)
@@ -181,7 +181,7 @@ func (s *itemService) UpdateNote(ctx context.Context, id, note string) (*domain.
 }
 
 func (s *itemService) Delete(ctx context.Context, id string) error {
-	err := db.WithUser(ctx, s.pool, func(tx pgx.Tx) error {
+	err := db.WithTx(ctx, s.pool, func(tx pgx.Tx) error {
 		archived, err := repo.ArchiveItem(ctx, tx, id)
 		if err == nil && !archived {
 			err = errNotFound()
@@ -203,7 +203,7 @@ func (s *itemService) Delete(ctx context.Context, id string) error {
 func (s *itemService) Open(ctx context.Context, id string) (card *domain.Card, deepening bool, err error) {
 	userID := types.UserID(ctx)
 
-	err = db.WithUser(ctx, s.pool, func(tx pgx.Tx) error {
+	err = db.WithTx(ctx, s.pool, func(tx pgx.Tx) error {
 		target, err := repo.OpenItem(ctx, tx, id)
 		if err != nil {
 			return notFound(err)
@@ -228,7 +228,7 @@ func (s *itemService) Transcribe(ctx context.Context, ids []string) (queued, ski
 
 	ids = lo.Uniq(ids)
 
-	err = db.WithUser(ctx, s.pool, func(tx pgx.Tx) error {
+	err = db.WithTx(ctx, s.pool, func(tx pgx.Tx) error {
 		targets, err := repo.LockDeepenTargets(ctx, tx, ids)
 		if err != nil {
 			return err
@@ -301,7 +301,7 @@ func (w *deepenWorker) Work(ctx context.Context, job *river.Job[jobs.DeepenItem]
 	a := job.Args
 	ctx = types.WithUserID(ctx, a.UserID)
 
-	return db.WithUser(ctx, w.pool, func(tx pgx.Tx) error {
+	return db.WithTx(ctx, w.pool, func(tx pgx.Tx) error {
 		targets, err := repo.LockDeepenTargets(ctx, tx, []string{a.ItemID})
 		if err != nil {
 			return err
@@ -347,7 +347,7 @@ func (s *itemService) Bulk(ctx context.Context, in BulkInput) (*BulkResult, erro
 
 	res := BulkResult{ReminderIDs: []string{}}
 
-	err := db.WithUser(ctx, s.pool, func(tx pgx.Tx) error { return s.applyBulk(ctx, tx, in, &res) })
+	err := db.WithTx(ctx, s.pool, func(tx pgx.Tx) error { return s.applyBulk(ctx, tx, in, &res) })
 	if err != nil {
 		return nil, err
 	}

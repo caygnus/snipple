@@ -278,7 +278,7 @@ type recordedProcess struct {
 }
 
 func (w *recordedProcess) Work(ctx context.Context, job *river.Job[jobs.ProcessItem]) error {
-	err := db.WithUser(types.WithUserID(ctx, job.Args.UserID), w.pool, func(tx pgx.Tx) error {
+	err := db.WithTx(types.WithUserID(ctx, job.Args.UserID), w.pool, func(tx pgx.Tx) error {
 		_, err := tx.Exec(ctx, "update app.items set processed_at = now(), status = case when status = 'blocked' then status else 'ready' end where id = $1", job.Args.ItemID)
 
 		return err
