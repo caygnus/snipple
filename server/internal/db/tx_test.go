@@ -15,28 +15,28 @@ import (
 	"github.com/omkar273/snipple/server/internal/types"
 )
 
-func TestWithTxJoinsAndRollsBackTogether(t *testing.T) {
+func TestWithGroupTxJoinsAndRollsBackTogether(t *testing.T) {
 	env := testdb.New(t)
 	user := env.NewUser(t).ID
 	ctx := types.WithUserID(t.Context(), user)
 	errLater := errors.New("a later step failed")
 
 	save := func(ctx context.Context) error {
-		return db.WithUser(ctx, env.Pool, func(tx pgx.Tx) error {
+		return db.WithTx(ctx, env.Pool, func(tx pgx.Tx) error {
 			_, err := insertItem(ctx, tx, user)
 
 			return err
 		})
 	}
 	saved := func(ctx context.Context) (n int) {
-		require.NoError(t, db.WithUser(ctx, env.Pool, func(tx pgx.Tx) error {
+		require.NoError(t, db.WithTx(ctx, env.Pool, func(tx pgx.Tx) error {
 			return tx.QueryRow(ctx, "select count(*) from app.items").Scan(&n)
 		}))
 
 		return n
 	}
 
-	err := db.WithTx(ctx, env.Pool, func(ctx context.Context) error {
+	err := db.WithGroupTx(ctx, env.Pool, func(ctx context.Context) error {
 		require.NoError(t, save(ctx))
 		require.NoError(t, save(ctx))
 		assert.Equal(t, 2, saved(ctx))
@@ -46,11 +46,11 @@ func TestWithTxJoinsAndRollsBackTogether(t *testing.T) {
 	require.ErrorIs(t, err, errLater)
 	assert.Zero(t, saved(ctx))
 
-	require.NoError(t, db.WithTx(ctx, env.Pool, save))
+	require.NoError(t, db.WithGroupTx(ctx, env.Pool, save))
 	assert.Equal(t, 1, saved(ctx))
 }
 
-func TestWithTxRefusesAnotherUserAndSystemWork(t *testing.T) {
+func TestWithGroupTxRefusesAnotherUser(t *testing.T) {
 	env := testdb.New(t)
 	ctx := types.WithUserID(t.Context(), env.NewUser(t).ID)
 	never := func(pgx.Tx) error {
@@ -59,9 +59,8 @@ func TestWithTxRefusesAnotherUserAndSystemWork(t *testing.T) {
 		return nil
 	}
 
-	err := db.WithTx(ctx, env.Pool, func(ctx context.Context) error {
-		require.ErrorIs(t, db.WithUser(types.WithUserID(ctx, uuid.New()), env.Pool, never), db.ErrOtherUser)
-		require.ErrorIs(t, db.WithSystem(ctx, env.Pool, never), db.ErrInUserTx)
+	err := db.WithGroupTx(ctx, env.Pool, func(ctx context.Context) error {
+		require.ErrorIs(t, db.WithTx(types.WithUserID(ctx, uuid.New()), env.Pool, never), db.ErrOtherUser)
 
 		return nil
 	})

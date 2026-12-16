@@ -101,7 +101,7 @@ func NewUsageOptOut(pool *pgxpool.Pool) analytics.UsageOptOut {
 	return func(ctx context.Context) (bool, error) {
 		var optedOut bool
 
-		err := db.WithUser(ctx, pool, func(tx pgx.Tx) error {
+		err := db.WithTx(ctx, pool, func(tx pgx.Tx) error {
 			err := tx.QueryRow(ctx, "select not share_usage_data from app.users where id = $1", types.UserID(ctx)).Scan(&optedOut)
 			if errors.Is(err, pgx.ErrNoRows) {
 				return nil

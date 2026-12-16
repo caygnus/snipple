@@ -56,7 +56,7 @@ func RegisterDigestTick(w *DigestTickWorker) func(*river.Workers) {
 func (w *DigestTickWorker) Work(ctx context.Context, _ *river.Job[jobs.DigestTick]) error {
 	var due int
 
-	err := db.WithSystem(ctx, w.pool, func(tx pgx.Tx) error {
+	err := db.WithTx(ctx, w.pool, func(tx pgx.Tx) error {
 		ids, err := repo.UsersDueForDigest(ctx, tx, w.now())
 		if err != nil || len(ids) == 0 {
 			return err
@@ -193,7 +193,7 @@ func (w *WeeklyDigestWorker) prepare(ctx context.Context, now time.Time) (*domai
 		items []domain.DigestItem
 	)
 
-	err := db.WithUser(ctx, w.pool, func(tx pgx.Tx) error {
+	err := db.WithTx(ctx, w.pool, func(tx pgx.Tx) error {
 		var found bool
 
 		var err error
@@ -243,7 +243,7 @@ func (w *WeeklyDigestWorker) prepare(ctx context.Context, now time.Time) (*domai
 }
 
 func (w *WeeklyDigestWorker) addChannel(ctx context.Context, digestID string, channel digestChannel) error {
-	err := db.WithUser(ctx, w.pool, func(tx pgx.Tx) error {
+	err := db.WithTx(ctx, w.pool, func(tx pgx.Tx) error {
 		return repo.AddDigestChannel(ctx, tx, digestID, string(channel))
 	})
 	if err != nil {

@@ -219,7 +219,7 @@ func (s *telegramService) addNote(ctx context.Context, note string) string {
 
 	reply := noSavesText
 
-	err := db.WithUser(ctx, s.pool, func(tx pgx.Tx) error {
+	err := db.WithTx(ctx, s.pool, func(tx pgx.Tx) error {
 		q := dbgen.New(tx)
 
 		last, err := q.LastItem(ctx)
@@ -256,7 +256,7 @@ func (s *telegramService) addNote(ctx context.Context, note string) string {
 func (s *telegramService) redeem(ctx context.Context, chatID int64, code string) (string, uuid.UUID) {
 	var uid uuid.UUID
 
-	err := db.WithSystem(ctx, s.pool, func(tx pgx.Tx) (err error) {
+	err := db.WithTx(ctx, s.pool, func(tx pgx.Tx) (err error) {
 		uid, err = dbgen.New(tx).RedeemLinkCode(ctx, dbgen.RedeemLinkCodeParams{Code: code, ChatID: chatID})
 
 		return err
@@ -280,7 +280,7 @@ func (s *telegramService) redeem(ctx context.Context, chatID int64, code string)
 func (s *telegramService) userForChat(ctx context.Context, chatID int64) (uuid.UUID, error) {
 	var uid uuid.UUID
 
-	err := db.WithSystem(ctx, s.pool, func(tx pgx.Tx) (err error) {
+	err := db.WithTx(ctx, s.pool, func(tx pgx.Tx) (err error) {
 		uid, err = dbgen.New(tx).UserForChat(ctx, chatID)
 
 		return err
@@ -373,7 +373,7 @@ func (s *telegramService) remind(ctx context.Context, arg string) string {
 	dueAt := s.now().Add(time.Duration(days) * 24 * time.Hour)
 	reply, set := noSavesText, false
 
-	err = db.WithUser(ctx, s.pool, func(tx pgx.Tx) error {
+	err = db.WithTx(ctx, s.pool, func(tx pgx.Tx) error {
 		q := dbgen.New(tx)
 
 		last, err := q.LastItem(ctx)
@@ -506,7 +506,7 @@ func (s *telegramService) issue(ctx context.Context) (string, time.Time, error) 
 
 	expires := time.Now().Add(codeTTL)
 
-	err = db.WithUser(ctx, s.pool, func(tx pgx.Tx) error {
+	err = db.WithTx(ctx, s.pool, func(tx pgx.Tx) error {
 		q := dbgen.New(tx)
 
 		if err := q.DeleteMyLinkCodes(ctx, userID); err != nil {
@@ -528,7 +528,7 @@ func (s *telegramService) issue(ctx context.Context) (string, time.Time, error) 
 func (s *telegramService) Unlink(ctx context.Context) error {
 	userID := types.UserID(ctx)
 
-	err := db.WithUser(ctx, s.pool, func(tx pgx.Tx) error {
+	err := db.WithTx(ctx, s.pool, func(tx pgx.Tx) error {
 		return dbgen.New(tx).ClearChat(ctx, userID)
 	})
 	if err != nil {

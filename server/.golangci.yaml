@@ -54,9 +54,9 @@ linters:
           files: ["**/pkg/**"]
           deny:
             - pkg: github.com/jackc/pgx
-              desc: blocks need no Snipple database; SQL lives in internal/ behind db.WithUser
+              desc: blocks need no Snipple database; SQL lives in internal/ behind db.WithTx
             - pkg: github.com/pgvector/pgvector-go
-              desc: blocks need no Snipple database; SQL lives in internal/ behind db.WithUser
+              desc: blocks need no Snipple database; SQL lives in internal/ behind db.WithTx
         goose-only-in-db:
           files: ["$all", "!**/internal/db/**"]
           deny:

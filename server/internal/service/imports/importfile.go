@@ -103,7 +103,7 @@ func failMessage(err error) string {
 func (w *ImportFileWorker) claim(ctx context.Context, a jobs.ImportFile) (*domain.Work, error) {
 	var work domain.Work
 
-	err := db.WithUser(ctx, w.service.pool, func(tx pgx.Tx) error {
+	err := db.WithTx(ctx, w.service.pool, func(tx pgx.Tx) error {
 		loaded, err := repo.Load(ctx, tx, a.ImportID)
 		if err != nil {
 			return err
@@ -125,7 +125,7 @@ func (w *ImportFileWorker) claim(ctx context.Context, a jobs.ImportFile) (*domai
 }
 
 func (w *ImportFileWorker) fail(ctx context.Context, a jobs.ImportFile, work domain.Work, message string) error {
-	err := db.WithUser(ctx, w.service.pool, func(tx pgx.Tx) error {
+	err := db.WithTx(ctx, w.service.pool, func(tx pgx.Tx) error {
 		return repo.SetStatus(ctx, tx, a.ImportID, statusFailed, message)
 	})
 	if err != nil {
@@ -315,7 +315,7 @@ func clampPost(p sources.SavedPost) sources.SavedPost {
 func (w *ImportFileWorker) persist(ctx context.Context, a jobs.ImportFile, entries []entry) (tally, error) {
 	var t tally
 
-	err := db.WithUser(ctx, w.service.pool, func(tx pgx.Tx) error {
+	err := db.WithTx(ctx, w.service.pool, func(tx pgx.Tx) error {
 		t = tally{}
 
 		if err := insertItems(ctx, tx, a, entries, &t); err != nil {
@@ -410,7 +410,7 @@ func (w *ImportFileWorker) cleanup(ctx context.Context, a jobs.ImportFile) {
 		w.service.logger.Warn("import_upload_cleanup_failed", zap.String("import_id", a.ImportID), zap.Error(err))
 	}
 
-	err := db.WithUser(ctx, w.service.pool, func(tx pgx.Tx) error { return repo.ClearUpload(ctx, tx, a.ImportID) })
+	err := db.WithTx(ctx, w.service.pool, func(tx pgx.Tx) error { return repo.ClearUpload(ctx, tx, a.ImportID) })
 	if err != nil {
 		w.service.logger.Warn("import_upload_clear_failed", zap.String("import_id", a.ImportID), zap.Error(err))
 	}

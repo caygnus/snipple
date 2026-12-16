@@ -121,7 +121,7 @@ func (w *FetchWorker) Work(ctx context.Context, job *river.Job[jobs.FetchItem]) 
 
 	var loaded []domain.Item
 
-	err := db.WithUser(ctx, w.pool, func(tx pgx.Tx) (err error) {
+	err := db.WithTx(ctx, w.pool, func(tx pgx.Tx) (err error) {
 		loaded, err = repo.LoadItems(ctx, tx, job.Args.ItemIDs)
 
 		return err
@@ -182,7 +182,7 @@ type run struct {
 }
 
 func (r *run) tx(ctx context.Context, fn func(tx pgx.Tx) error) error {
-	return db.WithUser(ctx, r.w.pool, fn)
+	return db.WithTx(ctx, r.w.pool, fn)
 }
 
 func (w *FetchWorker) fetchOne(ctx context.Context, job *river.Job[jobs.FetchItem], item domain.Item) error {

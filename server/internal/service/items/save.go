@@ -92,7 +92,7 @@ func (s *itemService) create(ctx context.Context, in saveInput) (*domain.Card, *
 
 	var cards []domain.Card
 
-	err = db.WithUser(ctx, s.pool, func(tx pgx.Tx) (err error) {
+	err = db.WithTx(ctx, s.pool, func(tx pgx.Tx) (err error) {
 		cards, err = repo.Cards(ctx, tx, []string{res.ItemID})
 
 		return err
@@ -119,7 +119,7 @@ func (s *itemService) save(ctx context.Context, in saveInput) (*ports.SaveResult
 
 	var res *ports.SaveResult
 
-	err = db.WithUser(ctx, s.pool, func(tx pgx.Tx) (err error) {
+	err = db.WithTx(ctx, s.pool, func(tx pgx.Tx) (err error) {
 		res, err = s.saveIn(ctx, tx, p)
 
 		return err

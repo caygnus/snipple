@@ -28,7 +28,7 @@ func (r *Repository) User(ctx context.Context) (*domain.User, error) {
 
 	var out domain.User
 
-	err := db.WithUser(ctx, r.pool, func(tx pgx.Tx) error {
+	err := db.WithTx(ctx, r.pool, func(tx pgx.Tx) error {
 		u, err := dbgen.New(tx).ExportUser(ctx, userID)
 		out = domain.User{
 			Timezone: u.Timezone, DigestEnabled: u.DigestEnabled, DigestDay: int(u.DigestDow), DigestHour: int(u.DigestHour), Plan: u.Plan,
@@ -48,7 +48,7 @@ func (r *Repository) Items(ctx context.Context, after *items.Cursor, limit int) 
 
 	var out []items.Detail
 
-	err := db.WithUser(ctx, r.pool, func(tx pgx.Tx) error {
+	err := db.WithTx(ctx, r.pool, func(tx pgx.Tx) error {
 		q := dbgen.New(tx)
 		p := dbgen.ExportItemsParams{UserID: userID, RowLimit: int32(limit)} //nolint:gosec // the caller passes a small page size
 
@@ -94,7 +94,7 @@ func (r *Repository) Collections(ctx context.Context) ([]domain.Collection, erro
 
 	var out []domain.Collection
 
-	err := db.WithUser(ctx, r.pool, func(tx pgx.Tx) error {
+	err := db.WithTx(ctx, r.pool, func(tx pgx.Tx) error {
 		q := dbgen.New(tx)
 
 		rows, err := q.ExportCollections(ctx, userID)
@@ -130,7 +130,7 @@ func (r *Repository) Reminders(ctx context.Context) ([]domain.Reminder, error) {
 
 	var out []domain.Reminder
 
-	err := db.WithUser(ctx, r.pool, func(tx pgx.Tx) error {
+	err := db.WithTx(ctx, r.pool, func(tx pgx.Tx) error {
 		rows, err := dbgen.New(tx).ExportReminders(ctx, userID)
 		out = lo.Map(rows, func(m dbgen.ExportRemindersRow, _ int) domain.Reminder {
 			return domain.Reminder{ID: m.ID, ItemID: m.ItemID, DueAt: m.DueAt.Time, SentAt: optionalTime(m.SentAt)}

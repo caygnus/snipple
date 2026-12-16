@@ -121,7 +121,7 @@ type run struct {
 }
 
 func (r *run) tx(ctx context.Context, fn func(tx pgx.Tx) error) error {
-	return db.WithUser(ctx, r.w.pool, fn)
+	return db.WithTx(ctx, r.w.pool, fn)
 }
 
 func (r *run) key(name string) string { return "items/" + r.itemID + "/" + name }
@@ -546,7 +546,7 @@ func (w *reembedWorker) Work(ctx context.Context, job *river.Job[jobs.Reembed]) 
 	for after := ""; ; {
 		var batch []domain.Item
 
-		err := db.WithUser(ctx, w.pool, func(tx pgx.Tx) (err error) {
+		err := db.WithTx(ctx, w.pool, func(tx pgx.Tx) (err error) {
 			batch, err = repo.ReembedItems(ctx, tx, a.ItemIDs, after, reembedBatch)
 
 			return err
@@ -591,7 +591,7 @@ func (w *reembedWorker) embed(ctx context.Context, all []domain.Item) error {
 		return errEmbedCount
 	}
 
-	return db.WithUser(ctx, w.pool, func(tx pgx.Tx) error {
+	return db.WithTx(ctx, w.pool, func(tx pgx.Tx) error {
 		for i := range batch {
 			if err := repo.UpsertEmbedding(ctx, tx, batch[i].ID, w.model, vectors[i]); err != nil {
 				return err
