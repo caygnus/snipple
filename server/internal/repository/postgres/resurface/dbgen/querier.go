@@ -16,6 +16,7 @@ type Querier interface {
 	ArchiveDevice(ctx context.Context, fcmToken string) error
 	ArchiveReminder(ctx context.Context, id string) (int64, error)
 	ClaimDevice(ctx context.Context, fcmToken string) error
+	// reads-archived: the list already decided which rows to return
 	DevicesByIDs(ctx context.Context, ids []string) ([]DevicesByIDsRow, error)
 	DigestCandidates(ctx context.Context, now pgtype.Timestamptz) ([]DigestCandidatesRow, error)
 	DigestsByIDs(ctx context.Context, ids []string) ([]DigestsByIDsRow, error)
@@ -23,6 +24,7 @@ type Querier interface {
 	InsertReminder(ctx context.Context, arg InsertReminderParams) error
 	MarkDigestOpened(ctx context.Context, id string) (MarkDigestOpenedRow, error)
 	MarkReminderSent(ctx context.Context, id string) error
+	// reads-archived: the list already decided which rows to return
 	RemindersByIDs(ctx context.Context, ids []string) ([]RemindersByIDsRow, error)
 	UsersDueForDigest(ctx context.Context, now pgtype.Timestamptz) ([]uuid.UUID, error)
 }

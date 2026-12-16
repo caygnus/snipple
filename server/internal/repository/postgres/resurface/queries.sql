@@ -43,10 +43,12 @@ update app.digest_events set channels = array_append(channels, @channel::text)
 where id = @id and not (@channel::text = any(channels));
 
 -- name: RemindersByIDs :many
-select id, item_id, due_at, sent_at from app.reminders where id = any(@ids::text[]) and record_status = 'active';
+-- reads-archived: the list already decided which rows to return
+select id, item_id, due_at, sent_at from app.reminders where id = any(@ids::text[]);
 
 -- name: DevicesByIDs :many
-select id, fcm_token from app.devices where id::text = any(@ids::text[]) and record_status = 'active';
+-- reads-archived: the list already decided which rows to return
+select id, fcm_token from app.devices where id::text = any(@ids::text[]);
 
 -- name: DigestsByIDs :many
 select id, sent_at, item_ids, channels from app.digest_events where id = any(@ids::text[]);

@@ -58,7 +58,7 @@ func (q *Queries) ClaimDevice(ctx context.Context, fcmToken string) error {
 }
 
 const devicesByIDs = `-- name: DevicesByIDs :many
-select id, fcm_token from app.devices where id::text = any($1::text[]) and record_status = 'active'
+select id, fcm_token from app.devices where id::text = any($1::text[])
 `
 
 type DevicesByIDsRow struct {
@@ -66,6 +66,7 @@ type DevicesByIDsRow struct {
 	FcmToken string    `json:"fcm_token"`
 }
 
+// reads-archived: the list already decided which rows to return
 func (q *Queries) DevicesByIDs(ctx context.Context, ids []string) ([]DevicesByIDsRow, error) {
 	rows, err := q.db.Query(ctx, devicesByIDs, ids)
 	if err != nil {
@@ -240,7 +241,7 @@ func (q *Queries) MarkReminderSent(ctx context.Context, id string) error {
 }
 
 const remindersByIDs = `-- name: RemindersByIDs :many
-select id, item_id, due_at, sent_at from app.reminders where id = any($1::text[]) and record_status = 'active'
+select id, item_id, due_at, sent_at from app.reminders where id = any($1::text[])
 `
 
 type RemindersByIDsRow struct {
@@ -250,6 +251,7 @@ type RemindersByIDsRow struct {
 	SentAt pgtype.Timestamptz `json:"sent_at"`
 }
 
+// reads-archived: the list already decided which rows to return
 func (q *Queries) RemindersByIDs(ctx context.Context, ids []string) ([]RemindersByIDsRow, error) {
 	rows, err := q.db.Query(ctx, remindersByIDs, ids)
 	if err != nil {
