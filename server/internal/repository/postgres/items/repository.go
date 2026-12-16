@@ -178,7 +178,7 @@ func (r *Repository) LinkFolders(ctx context.Context, itemID string, folderIDs, 
 				return err
 			}
 
-			named, err := collectionspostgres.IDs(ctx, tx, collections.ListFilter{All: true, Names: names})
+			named, err := collectionspostgres.IDs(ctx, tx, collections.ListFilter{Limit: types.NoLimit, Names: names})
 			if err != nil {
 				return err
 			}

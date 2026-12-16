@@ -18,11 +18,17 @@ type Reminder struct {
 	Card   items.Card
 }
 
+type ReminderState string
+
+const (
+	ReminderSent   ReminderState = "sent"
+	ReminderUnsent ReminderState = "unsent"
+)
+
 type ReminderFilter struct {
 	types.BaseFilter
 
-	Unsent    bool
-	WithCards bool
+	State ReminderState
 }
 
 type ReminderRepository interface {

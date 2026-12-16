@@ -125,11 +125,18 @@ type Filter struct {
 	From, To     *time.Time
 }
 
+type OpenState string
+
+const (
+	Opened   OpenState = "opened"
+	Unopened OpenState = "unopened"
+)
+
 type ListFilter struct {
 	types.BaseFilter
 	Filter
 
-	Opened *bool
+	OpenState OpenState
 }
 
 type DeepenTarget struct {

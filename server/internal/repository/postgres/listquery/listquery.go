@@ -37,12 +37,12 @@ func IDs(ctx context.Context, tx pgx.Tx, t Table, f types.BaseFilter, own Conds)
 		return nil, err
 	}
 
-	direction := lo.Ternary(f.Oldest, "asc", "desc")
+	direction := lo.Ternary(f.Sort == types.SortOldest, "asc", "desc")
 	sql := "select d." + t.SortBy + ", d.id::text from " + t.Name + " d where " + where +
 		" order by d." + t.SortBy + " " + direction + ", d.id " + direction + " offset " + strconv.Itoa(f.Offset)
 
 	limit := lo.Clamp(lo.Ternary(f.Limit > 0, f.Limit, types.DefaultPageSize), 1, types.MaxPageSize)
-	whole := f.All || f.IDs != nil
+	whole := f.Limit == types.NoLimit || f.IDs != nil
 
 	if !whole {
 		sql += " limit " + strconv.Itoa(limit+1)
@@ -89,7 +89,7 @@ func Count(ctx context.Context, tx pgx.Tx, t Table, f types.BaseFilter, own Cond
 
 func matching(ctx context.Context, t Table, f types.BaseFilter, own Conds) Conds {
 	conds := Conds{{SQL: "d.user_id = ?", Args: []any{types.UserID(ctx)}}}
-	conds.Add(!f.IncludeArchived && !t.NoArchive, "d.record_status = 'active'")
+	conds.Add(f.Records != types.RecordsAny && !t.NoArchive, "d.record_status = 'active'")
 	conds.Add(f.IDs != nil, "d.id::text = any(?)", f.IDs)
 	conds.Add(len(f.Statuses) > 0, "d.status = any(?)", f.Statuses)
 
@@ -110,7 +110,7 @@ func (c *Conds) addPage(t Table, f types.BaseFilter) error {
 		return err
 	}
 
-	c.Add(true, "(d."+t.SortBy+", d.id) "+lo.Ternary(f.Oldest, ">", "<")+" (?, ?)", after.At, after.ID)
+	c.Add(true, "(d."+t.SortBy+", d.id) "+lo.Ternary(f.Sort == types.SortOldest, ">", "<")+" (?, ?)", after.At, after.ID)
 
 	return nil
 }
