@@ -768,7 +768,7 @@ export interface components {
             requeued: boolean;
             restored: boolean;
         };
-        CreateReminderInputBody: {
+        CreateReminderRequest: {
             /** Format: int64 */
             days?: number;
             /** Format: date-time */
@@ -799,13 +799,6 @@ export interface components {
             enabled: boolean;
             /** Format: int64 */
             hour: number;
-        };
-        DigestStruct: {
-            /** Format: int64 */
-            day?: number;
-            enabled?: boolean;
-            /** Format: int64 */
-            hour?: number;
         };
         Filters: {
             /** @description Matches an author's name or handle. */
@@ -956,7 +949,7 @@ export interface components {
             transcript?: string;
             url: string;
         };
-        JoinWaitlistInputBody: {
+        JoinWaitlistRequest: {
             /**
              * Format: email
              * @description Where to send word when the iPhone app is ready.
@@ -1055,7 +1048,7 @@ export interface components {
             transcript?: string;
             url: string;
         };
-        RegisterDeviceInputBody: {
+        RegisterDeviceRequest: {
             fcm_token: string;
         };
         Reminder: {
@@ -1122,12 +1115,19 @@ export interface components {
         UpdateItemRequest: {
             note: string;
         };
-        UpdateMeInputBody: {
+        UpdateMeRequest: {
             auto_file?: boolean;
-            digest?: components["schemas"]["DigestStruct"];
+            digest?: components["schemas"]["UpdateMeRequestDigestStruct"];
             share_usage_data?: boolean;
             /** @description An IANA zone. */
             timezone?: string;
+        };
+        UpdateMeRequestDigestStruct: {
+            /** Format: int64 */
+            day?: number;
+            enabled?: boolean;
+            /** Format: int64 */
+            hour?: number;
         };
         UrlResponse: {
             url: string;
@@ -1773,7 +1773,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["RegisterDeviceInputBody"];
+                "application/json": components["schemas"]["RegisterDeviceRequest"];
             };
         };
         responses: {
@@ -2608,7 +2608,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["UpdateMeInputBody"];
+                "application/json": components["schemas"]["UpdateMeRequest"];
             };
         };
         responses: {
@@ -2810,7 +2810,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["CreateReminderInputBody"];
+                "application/json": components["schemas"]["CreateReminderRequest"];
             };
         };
         responses: {
@@ -3014,7 +3014,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["JoinWaitlistInputBody"];
+                "application/json": components["schemas"]["JoinWaitlistRequest"];
             };
         };
         responses: {

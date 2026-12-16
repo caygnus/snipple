@@ -357,7 +357,7 @@ components:
         - requeued
         - restored
       type: object
-    CreateReminderInputBody:
+    CreateReminderRequest:
       additionalProperties: false
       properties:
         days:
@@ -433,22 +433,6 @@ components:
         - enabled
         - day
         - hour
-      type: object
-    DigestStruct:
-      additionalProperties: false
-      properties:
-        day:
-          format: int64
-          maximum: 6
-          minimum: 0
-          type: integer
-        enabled:
-          type: boolean
-        hour:
-          format: int64
-          maximum: 23
-          minimum: 0
-          type: integer
       type: object
     Filters:
       additionalProperties: false
@@ -842,7 +826,7 @@ components:
         - status
         - depth
       type: object
-    JoinWaitlistInputBody:
+    JoinWaitlistRequest:
       additionalProperties: false
       properties:
         email:
@@ -1103,7 +1087,7 @@ components:
       required:
         - url
       type: object
-    RegisterDeviceInputBody:
+    RegisterDeviceRequest:
       additionalProperties: false
       properties:
         fcm_token:
@@ -1311,18 +1295,34 @@ components:
       required:
         - note
       type: object
-    UpdateMeInputBody:
+    UpdateMeRequest:
       additionalProperties: false
       properties:
         auto_file:
           type: boolean
         digest:
-          $ref: "#/components/schemas/DigestStruct"
+          $ref: "#/components/schemas/UpdateMeRequestDigestStruct"
         share_usage_data:
           type: boolean
         timezone:
           description: An IANA zone.
           type: string
+      type: object
+    UpdateMeRequestDigestStruct:
+      additionalProperties: false
+      properties:
+        day:
+          format: int64
+          maximum: 6
+          minimum: 0
+          type: integer
+        enabled:
+          type: boolean
+        hour:
+          format: int64
+          maximum: 23
+          minimum: 0
+          type: integer
       type: object
     UrlResponse:
       additionalProperties: false
@@ -1908,7 +1908,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/RegisterDeviceInputBody"
+              $ref: "#/components/schemas/RegisterDeviceRequest"
         required: true
       responses:
         "204":
@@ -2658,7 +2658,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/UpdateMeInputBody"
+              $ref: "#/components/schemas/UpdateMeRequest"
         required: true
       responses:
         "200":
@@ -2824,7 +2824,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/CreateReminderInputBody"
+              $ref: "#/components/schemas/CreateReminderRequest"
         required: true
       responses:
         "201":
@@ -3036,7 +3036,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/JoinWaitlistInputBody"
+              $ref: "#/components/schemas/JoinWaitlistRequest"
         required: true
       responses:
         "202":
