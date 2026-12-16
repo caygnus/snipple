@@ -11,6 +11,7 @@ import (
 	"slices"
 	"strings"
 	"unicode"
+	"unicode/utf8"
 
 	"github.com/samber/lo"
 
@@ -361,4 +362,22 @@ func postFromToken(token string) (sources.SavedPost, bool) {
 	}
 
 	return basePost("https://" + u.Host + u.Path), true
+}
+
+func fixMojibake(s string) string {
+	b := make([]byte, 0, len(s))
+
+	for _, r := range s {
+		if r > 0xFF {
+			return s
+		}
+
+		b = append(b, byte(r&0xFF))
+	}
+
+	if fixed := string(b); fixed != s && utf8.Valid(b) {
+		return fixed
+	}
+
+	return s
 }

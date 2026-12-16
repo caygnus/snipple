@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/samber/lo"
+	"go.uber.org/fx"
 	"golang.org/x/oauth2"
 	"golang.org/x/oauth2/google"
 
@@ -197,3 +198,5 @@ func truncate(s string, limit int) string {
 
 	return string(r[:limit-1]) + "…"
 }
+
+func Module() fx.Option { return fx.Module("notifications/fcm", fx.Provide(New)) } //nolint:ireturn // fx modules are only available as fx.Option

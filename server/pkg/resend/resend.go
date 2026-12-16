@@ -11,6 +11,8 @@ import (
 	"net/url"
 	"strings"
 	"time"
+
+	"go.uber.org/fx"
 )
 
 const (
@@ -112,3 +114,5 @@ func (c *Client) post(ctx context.Context, path string, body []byte) (int, error
 
 	return res.StatusCode, nil
 }
+
+func Module() fx.Option { return fx.Module("resend", fx.Provide(New)) } //nolint:ireturn // fx modules are only available as fx.Option
