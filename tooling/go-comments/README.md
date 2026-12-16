@@ -1,13 +1,16 @@
 # Go comments
 
-Keeps each Go comment to at most 2 lines, so a comment states the contract or
-the why and nothing more.
+Keeps Go files free of comments, and fails a `//nolint` that does nothing.
 
-golangci-lint has no linter that counts comment lines, so `check.ts` does. It
-reads every `.go` file under the current folder and fails on a run of `//` lines
-longer than 2. It skips text in raw strings. Directives such as `//go:embed` and
-`//nolint:x`, and gofmt's blank `//` before them, do not count. It skips a file
-with Go's `// Code generated ... DO NOT EDIT.` header, as golangci-lint does.
+`check.ts` reads every `.go` file under the current folder, except generated
+ones (`// Code generated ... DO NOT EDIT.`), and fails on:
+
+- **Any comment that is not a directive.** `//nolint:<linter> // <reason>`,
+  `//go:...` and `//lint:...` stay. Text in strings does not count.
+- **A `//nolint` for a linter that is off.** golangci-lint's `nolintlint`
+  reports unused bypasses only for linters that run, so bypasses of a linter
+  that is off pile up unseen. The enabled set comes from
+  `golangci-lint linters`.
 
 ## Use it
 
@@ -15,18 +18,5 @@ with Go's `// Code generated ... DO NOT EDIT.` header, as golangci-lint does.
 cd server && bun ../tooling/go-comments/check.ts
 ```
 
-- `server`'s `check-types` runs it after golangci-lint, so `bun run ci` and the
-  pre-push hook fail on a long comment.
-- Bypass only when the extra lines are extremely important, such as a wire
-  format: put `//lint:long-comment <reason>` inside the comment. The reason is
-  required. gofmt moves the directive to the end of a doc comment.
-- What a comment may say is in
-  [go-comments](../../.claude/rules/go-comments.md).
-
-## Decisions
-
-- A Go comment has at most 2 lines; a longer one needs a reason in the code.
-  (founder, 2026-12-10)
-- A Bun script, not a golangci-lint plugin: a module plugin needs a custom
-  golangci-lint build in mise and CI. Comments are found line by line, so a
-  `/* */` block comment is not counted. (agent, 2026-12-10)
+`server`'s `check-types` runs it after golangci-lint, so `bun run ci` and the
+pre-push hook fail on either one.

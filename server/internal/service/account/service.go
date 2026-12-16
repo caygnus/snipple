@@ -58,7 +58,7 @@ func (s *Service) Me(ctx context.Context, userID uuid.UUID) (domain.Account, err
 
 	a, err := s.repo.Get(ctx, userID, time.Date(now.Year(), now.Month(), 1, 0, 0, 0, 0, time.UTC))
 	if err != nil {
-		return domain.Account{}, err //nolint:wrapcheck // the repository classifies its errors
+		return domain.Account{}, err
 	}
 
 	a.Limits.Saves, a.Limits.AudioSeconds, a.Limits.Asks = s.cfg.PlanLimits(types.Plan(a.Plan))
@@ -74,7 +74,7 @@ func (s *Service) UpdateMe(ctx context.Context, userID uuid.UUID, in domain.Sett
 	}
 
 	if err := s.repo.Update(ctx, userID, in); err != nil {
-		return domain.Account{}, err //nolint:wrapcheck // the repository classifies its errors
+		return domain.Account{}, err
 	}
 
 	return s.Me(ctx, userID)
@@ -83,7 +83,7 @@ func (s *Service) UpdateMe(ctx context.Context, userID uuid.UUID, in domain.Sett
 func (s *Service) Delete(ctx context.Context, userID uuid.UUID) error {
 	owners, err := s.repo.MediaOwners(ctx, userID)
 	if err != nil {
-		return err //nolint:wrapcheck // the repository classifies its errors
+		return err
 	}
 
 	if err := s.billing.CancelSubscription(ctx, userID); err != nil {

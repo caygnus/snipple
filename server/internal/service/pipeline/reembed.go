@@ -45,10 +45,10 @@ func (w *reembedWorker) Work(ctx context.Context, job *river.Job[jobs.Reembed]) 
 		err := db.WithUser(ctx, w.pool, a.UserID, func(tx pgx.Tx) (err error) {
 			batch, err = repo.ReembedItems(ctx, tx, a.UserID, a.ItemIDs, after, reembedBatch)
 
-			return err //nolint:wrapcheck // the job logger records the failure
+			return err
 		})
 		if err != nil {
-			return err //nolint:wrapcheck // see above
+			return err
 		}
 
 		if len(batch) == 0 {
@@ -80,17 +80,17 @@ func (w *reembedWorker) embed(ctx context.Context, userID uuid.UUID, all []domai
 
 	vectors, err := w.ai.Embed(ctx, texts, embedDocument)
 	if err != nil {
-		return err //nolint:wrapcheck // see Work
+		return err
 	}
 
 	if len(vectors) != len(batch) {
 		return errEmbedCount
 	}
 
-	return db.WithUser(ctx, w.pool, userID, func(tx pgx.Tx) error { //nolint:wrapcheck // see Work
+	return db.WithUser(ctx, w.pool, userID, func(tx pgx.Tx) error {
 		for i := range batch {
 			if err := repo.UpsertEmbedding(ctx, tx, userID, batch[i].ID, w.model, vectors[i]); err != nil {
-				return err //nolint:wrapcheck // see Work
+				return err
 			}
 		}
 

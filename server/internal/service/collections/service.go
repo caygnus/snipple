@@ -33,7 +33,7 @@ func (s *Service) PublicURL(slug string) string {
 }
 
 func (s *Service) List(ctx context.Context, userID uuid.UUID) ([]domain.Collection, error) {
-	return s.repo.List(ctx, userID) //nolint:wrapcheck // repository errors are already classified
+	return s.repo.List(ctx, userID)
 }
 
 func (s *Service) Create(ctx context.Context, userID uuid.UUID, name string) (domain.Collection, error) {
@@ -42,7 +42,7 @@ func (s *Service) Create(ctx context.Context, userID uuid.UUID, name string) (do
 		return domain.Collection{}, err
 	}
 
-	return s.repo.Create(ctx, userID, types.GenerateUIDWithPrefix(types.PrefixFolder), name) //nolint:wrapcheck // repository errors are already classified
+	return s.repo.Create(ctx, userID, types.GenerateUIDWithPrefix(types.PrefixFolder), name)
 }
 
 func (s *Service) Rename(ctx context.Context, userID uuid.UUID, id, name string) (domain.Collection, error) {
@@ -51,27 +51,27 @@ func (s *Service) Rename(ctx context.Context, userID uuid.UUID, id, name string)
 		return domain.Collection{}, err
 	}
 
-	return s.repo.Rename(ctx, userID, id, name) //nolint:wrapcheck // repository errors are already classified
+	return s.repo.Rename(ctx, userID, id, name)
 }
 
 func (s *Service) Delete(ctx context.Context, userID uuid.UUID, id string) error {
-	return s.repo.Archive(ctx, userID, id) //nolint:wrapcheck // repository errors are already classified
+	return s.repo.Archive(ctx, userID, id)
 }
 
 func (s *Service) AddItems(ctx context.Context, userID uuid.UUID, id string, itemIDs []string) error {
-	return s.repo.AddItems(ctx, userID, id, itemIDs) //nolint:wrapcheck // repository errors are already classified
+	return s.repo.AddItems(ctx, userID, id, itemIDs)
 }
 
 func (s *Service) RemoveItem(ctx context.Context, userID uuid.UUID, id, itemID string) error {
-	return s.repo.RemoveItem(ctx, userID, id, itemID) //nolint:wrapcheck // repository errors are already classified
+	return s.repo.RemoveItem(ctx, userID, id, itemID)
 }
 
 func (s *Service) Publish(ctx context.Context, userID uuid.UUID, id string) (domain.Collection, error) {
-	return s.repo.Publish(ctx, userID, id, strings.ToLower(rand.Text())) //nolint:wrapcheck // repository errors are already classified
+	return s.repo.Publish(ctx, userID, id, strings.ToLower(rand.Text()))
 }
 
 func (s *Service) Unpublish(ctx context.Context, userID uuid.UUID, id string) (domain.Collection, error) {
-	return s.repo.Unpublish(ctx, userID, id) //nolint:wrapcheck // repository errors are already classified
+	return s.repo.Unpublish(ctx, userID, id)
 }
 
 func cleanName(name string) (string, error) {

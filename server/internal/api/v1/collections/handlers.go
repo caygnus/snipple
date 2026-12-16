@@ -24,7 +24,7 @@ func list(s *svc.Service) func(context.Context, *dto.ListCollectionsInput) (*dto
 	return func(ctx context.Context, _ *dto.ListCollectionsInput) (*dto.ListCollectionsOutput, error) {
 		rows, err := s.List(ctx, auth.UserID(ctx))
 		if err != nil {
-			return nil, err //nolint:wrapcheck // service errors are already classified
+			return nil, err
 		}
 
 		return &dto.ListCollectionsOutput{Body: lo.Map(rows, func(c domain.Collection, _ int) dto.Collection { return collection(s, c) })}, nil
@@ -35,7 +35,7 @@ func create(s *svc.Service) func(context.Context, *dto.CreateCollectionInput) (*
 	return func(ctx context.Context, in *dto.CreateCollectionInput) (*dto.CreateCollectionOutput, error) {
 		c, err := s.Create(ctx, auth.UserID(ctx), in.Body.Name)
 		if err != nil {
-			return nil, err //nolint:wrapcheck // service errors are already classified
+			return nil, err
 		}
 
 		return &dto.CreateCollectionOutput{Body: collection(s, c)}, nil
@@ -46,7 +46,7 @@ func update(s *svc.Service) func(context.Context, *dto.UpdateCollectionInput) (*
 	return func(ctx context.Context, in *dto.UpdateCollectionInput) (*dto.UpdateCollectionOutput, error) {
 		c, err := s.Rename(ctx, auth.UserID(ctx), string(in.ID), in.Body.Name)
 		if err != nil {
-			return nil, err //nolint:wrapcheck // service errors are already classified
+			return nil, err
 		}
 
 		return &dto.UpdateCollectionOutput{Body: collection(s, c)}, nil
@@ -55,7 +55,7 @@ func update(s *svc.Service) func(context.Context, *dto.UpdateCollectionInput) (*
 
 func remove(s *svc.Service) func(context.Context, *dto.DeleteCollectionInput) (*dto.DeleteCollectionOutput, error) {
 	return func(ctx context.Context, in *dto.DeleteCollectionInput) (*dto.DeleteCollectionOutput, error) {
-		return &dto.DeleteCollectionOutput{}, s.Delete(ctx, auth.UserID(ctx), string(in.ID)) //nolint:wrapcheck // service errors are already classified
+		return &dto.DeleteCollectionOutput{}, s.Delete(ctx, auth.UserID(ctx), string(in.ID))
 	}
 }
 
@@ -63,13 +63,13 @@ func addItems(s *svc.Service) func(context.Context, *dto.AddCollectionItemsInput
 	return func(ctx context.Context, in *dto.AddCollectionItemsInput) (*dto.AddCollectionItemsOutput, error) {
 		ids := lo.Map(in.Body.ItemIDs, func(id dto.ItemID, _ int) string { return string(id) })
 
-		return &dto.AddCollectionItemsOutput{}, s.AddItems(ctx, auth.UserID(ctx), string(in.ID), ids) //nolint:wrapcheck // service errors are already classified
+		return &dto.AddCollectionItemsOutput{}, s.AddItems(ctx, auth.UserID(ctx), string(in.ID), ids)
 	}
 }
 
 func removeItem(s *svc.Service) func(context.Context, *dto.RemoveCollectionItemInput) (*dto.RemoveCollectionItemOutput, error) {
 	return func(ctx context.Context, in *dto.RemoveCollectionItemInput) (*dto.RemoveCollectionItemOutput, error) {
-		return &dto.RemoveCollectionItemOutput{}, s.RemoveItem(ctx, auth.UserID(ctx), string(in.ID), string(in.ItemID)) //nolint:wrapcheck // service errors are already classified
+		return &dto.RemoveCollectionItemOutput{}, s.RemoveItem(ctx, auth.UserID(ctx), string(in.ID), string(in.ItemID))
 	}
 }
 
@@ -77,7 +77,7 @@ func publish(s *svc.Service) func(context.Context, *dto.PublishCollectionInput) 
 	return func(ctx context.Context, in *dto.PublishCollectionInput) (*dto.PublishCollectionOutput, error) {
 		c, err := s.Publish(ctx, auth.UserID(ctx), string(in.ID))
 		if err != nil {
-			return nil, err //nolint:wrapcheck // service errors are already classified
+			return nil, err
 		}
 
 		return &dto.PublishCollectionOutput{Body: collection(s, c)}, nil
@@ -88,7 +88,7 @@ func unpublish(s *svc.Service) func(context.Context, *dto.UnpublishCollectionInp
 	return func(ctx context.Context, in *dto.UnpublishCollectionInput) (*dto.UnpublishCollectionOutput, error) {
 		c, err := s.Unpublish(ctx, auth.UserID(ctx), string(in.ID))
 		if err != nil {
-			return nil, err //nolint:wrapcheck // service errors are already classified
+			return nil, err
 		}
 
 		return &dto.UnpublishCollectionOutput{Body: collection(s, c)}, nil
@@ -99,7 +99,7 @@ func outcome(s *svc.Service) func(context.Context, *dto.GetFolderOutcomeInput) (
 	return func(ctx context.Context, in *dto.GetFolderOutcomeInput) (*dto.GetFolderOutcomeOutput, error) {
 		o, err := s.Outcome(ctx, auth.UserID(ctx), string(in.ID), in.Kind)
 		if err != nil {
-			return nil, err //nolint:wrapcheck // service errors are already classified
+			return nil, err
 		}
 
 		return &dto.GetFolderOutcomeOutput{Body: dto.FolderOutcome{

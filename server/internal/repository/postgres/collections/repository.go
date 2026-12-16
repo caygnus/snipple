@@ -35,7 +35,7 @@ func (r *Repository) List(ctx context.Context, userID uuid.UUID) ([]domain.Colle
 		return err
 	})
 
-	return out, err //nolint:wrapcheck // errors are classified where they arise
+	return out, err
 }
 
 func (r *Repository) Create(ctx context.Context, userID uuid.UUID, id, name string) (domain.Collection, error) {
@@ -59,7 +59,7 @@ func (r *Repository) Publish(ctx context.Context, userID uuid.UUID, id, slug str
 	return r.write(ctx, userID, id, func(q *dbgen.Queries) error {
 		n, err := q.PublishCollection(ctx, dbgen.PublishCollectionParams{ID: id, Slug: slug})
 		if err != nil {
-			return err //nolint:wrapcheck // an unclassified database error is a generic 500
+			return err
 		}
 
 		return foundOne(n)
@@ -70,7 +70,7 @@ func (r *Repository) Unpublish(ctx context.Context, userID uuid.UUID, id string)
 	return r.write(ctx, userID, id, func(q *dbgen.Queries) error {
 		n, err := q.UnpublishCollection(ctx, id)
 		if err != nil {
-			return err //nolint:wrapcheck // an unclassified database error is a generic 500
+			return err
 		}
 
 		return foundOne(n)
@@ -81,7 +81,7 @@ func (r *Repository) Archive(ctx context.Context, userID uuid.UUID, id string) e
 	return r.exec(ctx, userID, func(q *dbgen.Queries) error {
 		n, err := q.ArchiveCollection(ctx, id)
 		if err != nil {
-			return err //nolint:wrapcheck // an unclassified database error is a generic 500
+			return err
 		}
 
 		return foundOne(n)
@@ -92,14 +92,14 @@ func (r *Repository) AddItems(ctx context.Context, userID uuid.UUID, id string, 
 	return r.exec(ctx, userID, func(q *dbgen.Queries) error {
 		active, err := q.CollectionActive(ctx, id)
 		if err != nil {
-			return err //nolint:wrapcheck // an unclassified database error is a generic 500
+			return err
 		}
 
 		if !active {
 			return errNotFound()
 		}
 
-		return q.AddCollectionItems(ctx, dbgen.AddCollectionItemsParams{CollectionID: id, ItemIds: itemIDs}) //nolint:wrapcheck // an unclassified database error is a generic 500
+		return q.AddCollectionItems(ctx, dbgen.AddCollectionItemsParams{CollectionID: id, ItemIds: itemIDs})
 	})
 }
 
@@ -107,7 +107,7 @@ func (r *Repository) RemoveItem(ctx context.Context, userID uuid.UUID, id, itemI
 	return r.exec(ctx, userID, func(q *dbgen.Queries) error {
 		n, err := q.ArchiveCollectionItem(ctx, dbgen.ArchiveCollectionItemParams{CollectionID: id, ItemID: itemID})
 		if err != nil {
-			return err //nolint:wrapcheck // an unclassified database error is a generic 500
+			return err
 		}
 
 		return foundOne(n)
@@ -120,7 +120,7 @@ func (r *Repository) OutcomeRows(ctx context.Context, userID uuid.UUID, id strin
 	err := r.exec(ctx, userID, func(q *dbgen.Queries) error {
 		active, err := q.CollectionActive(ctx, id)
 		if err != nil {
-			return err //nolint:wrapcheck // an unclassified database error is a generic 500
+			return err
 		}
 
 		if !active {
@@ -129,7 +129,7 @@ func (r *Repository) OutcomeRows(ctx context.Context, userID uuid.UUID, id strin
 
 		rows, err := q.OutcomeRows(ctx, id)
 		if err != nil {
-			return err //nolint:wrapcheck // an unclassified database error is a generic 500
+			return err
 		}
 
 		out = lo.Map(rows, func(r dbgen.OutcomeRowsRow, _ int) domain.OutcomeRow {
@@ -139,7 +139,7 @@ func (r *Repository) OutcomeRows(ctx context.Context, userID uuid.UUID, id strin
 		return nil
 	})
 
-	return out, err //nolint:wrapcheck // errors are classified where they arise
+	return out, err
 }
 
 type placeJSON struct {
@@ -163,7 +163,7 @@ func jsonList[T any](raw string) []T {
 }
 
 func (r *Repository) exec(ctx context.Context, userID uuid.UUID, fn func(q *dbgen.Queries) error) error {
-	return db.WithUser(ctx, r.pool, userID, func(tx pgx.Tx) error { //nolint:wrapcheck // errors are classified where they arise
+	return db.WithUser(ctx, r.pool, userID, func(tx pgx.Tx) error {
 		return fn(dbgen.New(tx))
 	})
 }
@@ -186,13 +186,13 @@ func (r *Repository) write(ctx context.Context, userID uuid.UUID, id string, fn 
 		return nil
 	})
 
-	return out, err //nolint:wrapcheck // errors are classified where they arise
+	return out, err
 }
 
 func list(ctx context.Context, tx pgx.Tx, id pgtype.Text) ([]domain.Collection, error) {
 	rows, err := dbgen.New(tx).ListCollections(ctx, id)
 	if err != nil {
-		return nil, err //nolint:wrapcheck // an unclassified database error is a generic 500
+		return nil, err
 	}
 
 	return lo.Map(rows, func(c dbgen.ListCollectionsRow, _ int) domain.Collection {

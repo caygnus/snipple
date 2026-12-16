@@ -58,7 +58,7 @@ func newHumaAPI(p humaParams) (huma.API, error) { //nolint:ireturn // huma.API i
 
 	merged, err := api.Merge(p.Handlers)
 	if err != nil {
-		return nil, err //nolint:wrapcheck // Merge names the operation set twice
+		return nil, err
 	}
 
 	api.Register(a, merged)
@@ -117,7 +117,7 @@ func serve(p serveParams) {
 		OnStart: func(ctx context.Context) error {
 			listener, err := (&net.ListenConfig{}).Listen(ctx, "tcp", server.Addr)
 			if err != nil {
-				return err //nolint:wrapcheck // the address is in the error
+				return err
 			}
 
 			go func() {

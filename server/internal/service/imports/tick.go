@@ -67,10 +67,10 @@ func (w *ImportTickWorker) Work(ctx context.Context, _ *river.Job[jobs.ImportTic
 
 		finished, err = repo.FinishImports(ctx, tx)
 
-		return err //nolint:wrapcheck // the job logger records the failure
+		return err
 	})
 	if err != nil {
-		return err //nolint:wrapcheck // the job logger records the failure
+		return err
 	}
 
 	for _, f := range finished {
@@ -85,7 +85,7 @@ func (w *ImportTickWorker) Work(ctx context.Context, _ *river.Job[jobs.ImportTic
 func (w *ImportTickWorker) lists(ctx context.Context, tx pgx.Tx) (meta, paused []string, err error) {
 	keys, err := repo.PausedKeys(ctx, tx)
 	if err != nil {
-		return nil, nil, err //nolint:wrapcheck // the job logger records the failure
+		return nil, nil, err
 	}
 
 	slugs := lo.Map(w.service.registry.All(), func(i sources.Info, _ int) string { return i.Slug })
@@ -109,17 +109,17 @@ func (w *ImportTickWorker) enqueue(ctx context.Context, tx pgx.Tx) (int, error) 
 
 	captions, err := repo.NextItems(ctx, tx, captionPerUser, captionTotal, nil, []string{}, true)
 	if err != nil {
-		return 0, err //nolint:wrapcheck // the job logger records the failure
+		return 0, err
 	}
 
 	batched, err := repo.NextItems(ctx, tx, batchPerUser, batchTotal, meta, paused, false)
 	if err != nil {
-		return 0, err //nolint:wrapcheck // the job logger records the failure
+		return 0, err
 	}
 
 	singles, err := repo.NextItems(ctx, tx, singlePerUser, singleTotal, nil, lo.Uniq(append(append([]string{}, meta...), paused...)), false)
 	if err != nil {
-		return 0, err //nolint:wrapcheck // the job logger records the failure
+		return 0, err
 	}
 
 	params := lo.Map(captions, func(p domain.Picked, _ int) river.InsertManyParams {
@@ -146,5 +146,5 @@ func (w *ImportTickWorker) enqueue(ctx context.Context, tx pgx.Tx) (int, error) 
 
 	_, err = river.ClientFromContext[pgx.Tx](ctx).InsertManyTx(ctx, tx, params)
 
-	return len(params), err //nolint:wrapcheck // the job logger records the failure
+	return len(params), err
 }

@@ -127,7 +127,7 @@ func writePost(ctx context.Context, tx pgx.Tx, userID uuid.UUID, itemID string, 
 
 	_, err := itemsrepo.FillItem(ctx, tx, userID, itemID, c, false, false)
 
-	return err //nolint:wrapcheck // the job logger records the failure
+	return err
 }
 
 func (w *FetchWorker) Work(ctx context.Context, job *river.Job[jobs.FetchItem]) error {
@@ -139,7 +139,7 @@ func (w *FetchWorker) Work(ctx context.Context, job *river.Job[jobs.FetchItem]) 
 		return err
 	})
 	if err != nil {
-		return err //nolint:wrapcheck // the job logger records the failure
+		return err
 	}
 
 	pending := lo.Filter(loaded, func(i domain.Item, _ int) bool { return i.Status == statusQueued || i.Status == "fetching" })
@@ -194,7 +194,7 @@ type run struct {
 }
 
 func (r *run) tx(ctx context.Context, fn func(tx pgx.Tx) error) error {
-	return db.WithUser(ctx, r.w.pool, r.job.Args.UserID, fn) //nolint:wrapcheck // the job logger records the failure
+	return db.WithUser(ctx, r.w.pool, r.job.Args.UserID, fn)
 }
 
 func (w *FetchWorker) fetchOne(ctx context.Context, job *river.Job[jobs.FetchItem], item domain.Item) error {
@@ -301,7 +301,7 @@ func (r *run) resolve(ctx context.Context) (result, error) {
 
 	resp, err := r.w.client.Resolve(ctx, fetch.ResolveRequest{URL: r.item.URL})
 	if err != nil || resp.Error != "" {
-		return r.coded(resp.Error), err //nolint:wrapcheck // the job logger records the failure
+		return r.coded(resp.Error), err
 	}
 
 	final, err := r.w.registry.Parse(resp.FinalURL)
@@ -318,7 +318,7 @@ func (r *run) resolve(ctx context.Context) (result, error) {
 
 	r.url, r.item.ExternalID = final.Canonical, final.ExternalID
 
-	return result{}, err //nolint:wrapcheck // the job logger records the failure
+	return result{}, err
 }
 
 func (r *run) merge(ctx context.Context, canonical string) error {
@@ -327,14 +327,14 @@ func (r *run) merge(ctx context.Context, canonical string) error {
 	err := r.tx(ctx, func(tx pgx.Tx) error {
 		intoID, requeued, err := repo.MergeDuplicate(ctx, tx, args.UserID, r.item.ID, canonical)
 		if err != nil || !requeued {
-			return err //nolint:wrapcheck // see above
+			return err
 		}
 
 		_, err = river.ClientFromContext[pgx.Tx](ctx).InsertTx(ctx, tx, jobs.FetchItem{
 			UserID: args.UserID, ItemIDs: []string{intoID}, Want: args.Want, Live: args.Live,
 		}, nil)
 
-		return err //nolint:wrapcheck // see above
+		return err
 	})
 	if err != nil {
 		return err
@@ -348,7 +348,7 @@ func (r *run) merge(ctx context.Context, canonical string) error {
 func (r *run) prepare(ctx context.Context) (result, error) {
 	resp, err := r.w.client.Prepare(ctx, fetch.PrepareRequest{ItemID: r.item.ID})
 	if err != nil || resp.Error != "" {
-		return r.coded(resp.Error), err //nolint:wrapcheck // the job logger records the failure
+		return r.coded(resp.Error), err
 	}
 
 	seconds := min(resp.DurationSeconds, audioCapSecond)
@@ -373,7 +373,7 @@ func (r *run) wantFor() fetch.Want {
 func (r *run) fetch(ctx context.Context) (result, error) {
 	resp, err := r.w.client.Fetch(ctx, fetch.FetchRequest{URL: r.url, Want: r.wantFor(), ItemID: r.item.ID})
 	if err != nil {
-		return result{}, err //nolint:wrapcheck // the job logger records the failure
+		return result{}, err
 	}
 
 	switch {
@@ -452,7 +452,7 @@ func (r *run) post(resp fetch.FetchResponse) (sources.SavedPost, error) {
 	}
 
 	if m, ok := r.w.mapper(r.item.Platform); ok {
-		return m.MapFetch(base, resp.Entries) //nolint:wrapcheck // the caller treats any error as a failed fetch
+		return m.MapFetch(base, resp.Entries)
 	}
 
 	return base, nil
@@ -531,7 +531,7 @@ func (r *run) persist(ctx context.Context, tx pgx.Tx, res result, out domain.Out
 	}
 
 	if err := repo.SetOutcome(ctx, tx, args.UserID, r.item.ID, out); err != nil {
-		return err //nolint:wrapcheck // the job logger records the failure
+		return err
 	}
 
 	var next river.JobArgs
@@ -547,7 +547,7 @@ func (r *run) persist(ctx context.Context, tx pgx.Tx, res result, out domain.Out
 
 	_, err := river.ClientFromContext[pgx.Tx](ctx).InsertTx(ctx, tx, next, nil)
 
-	return err //nolint:wrapcheck // see above
+	return err
 }
 
 func (r *run) finish(ctx context.Context, res result) {

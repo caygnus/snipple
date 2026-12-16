@@ -28,7 +28,7 @@ func (s *Service) billingUser(ctx context.Context, userID uuid.UUID) (dbgen.GetB
 
 		u, err = dbgen.New(tx).GetBillingUser(ctx)
 
-		return err //nolint:wrapcheck // wrapped below
+		return err
 	})
 	if err != nil {
 		return u, fmt.Errorf("read billing user: %w", err)
@@ -126,7 +126,7 @@ func (s *Service) ensureCustomer(ctx context.Context, userID uuid.UUID, u dbgen.
 	err = db.WithUser(ctx, s.pool, userID, func(tx pgx.Tx) error {
 		id, err := dbgen.New(tx).SetCustomerIfNull(ctx, created)
 		if err != nil {
-			return err //nolint:wrapcheck // wrapped below
+			return err
 		}
 
 		stored = id.String

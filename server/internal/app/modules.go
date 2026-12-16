@@ -40,11 +40,11 @@ func ConfigModule(mode string) fx.Option {
 		fx.Provide(func() (*config.Configuration, error) {
 			cfg, err := config.New()
 			if err != nil {
-				return nil, err //nolint:wrapcheck // the config error names the variable
+				return nil, err
 			}
 
 			if err := cfg.Check(mode); err != nil {
-				return nil, err //nolint:wrapcheck // the check names the variable
+				return nil, err
 			}
 
 			return cfg, nil
@@ -70,7 +70,7 @@ func CoreModule() fx.Option {
 func newPool(lc fx.Lifecycle, cfg *config.Configuration) (*pgxpool.Pool, error) {
 	pool, err := db.Open(context.Background(), cfg.Database.URL) //nolint:forbidigo // the pool is opened before the app's start context exists
 	if err != nil {
-		return nil, err //nolint:wrapcheck // db.Open names the step
+		return nil, err
 	}
 
 	lc.Append(fx.Hook{OnStop: func(context.Context) error {
@@ -90,7 +90,7 @@ func newAnalytics(lc fx.Lifecycle, cfg *config.Configuration, optOut analytics.U
 }
 
 func insertOnly(pool *pgxpool.Pool) (*river.Client[pgx.Tx], error) {
-	return river.NewClient(riverpgxv5.New(pool), &river.Config{Schema: "river"}) //nolint:wrapcheck // River names the failure
+	return river.NewClient(riverpgxv5.New(pool), &river.Config{Schema: "river"})
 }
 
 func NewUsageOptOut(pool *pgxpool.Pool) analytics.UsageOptOut {
@@ -103,9 +103,9 @@ func NewUsageOptOut(pool *pgxpool.Pool) analytics.UsageOptOut {
 				return nil
 			}
 
-			return err //nolint:wrapcheck // the caller logs it
+			return err
 		})
 
-		return optedOut, err //nolint:wrapcheck // the caller logs it
+		return optedOut, err
 	}
 }

@@ -331,7 +331,7 @@ func (r rig) dueUsers(t *testing.T, now time.Time) []uuid.UUID {
 	require.NoError(t, db.WithSystem(t.Context(), r.env.Pool, func(tx pgx.Tx) (err error) {
 		ids, err = repo.UsersDueForDigest(t.Context(), tx, now)
 
-		return err //nolint:wrapcheck // a test helper
+		return err
 	}))
 
 	return ids

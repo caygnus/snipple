@@ -28,7 +28,7 @@ func ask(s *asksvc.Service) func(context.Context, *dto.AskInput) (*dto.AskOutput
 			CollectionID: lo.Ternary(f.CollectionID == "", nil, new(string(f.CollectionID))),
 		})
 		if err != nil {
-			return nil, err //nolint:wrapcheck // service errors are already classified
+			return nil, err
 		}
 
 		return &dto.AskOutput{Body: dto.AskResponse{

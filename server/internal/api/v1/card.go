@@ -22,7 +22,7 @@ func Item(d items.Detail) (dto.Item, error) {
 	var structured *dto.Structured
 	if len(d.Structured) > 0 {
 		if err := json.Unmarshal(d.Structured, &structured); err != nil {
-			return dto.Item{}, err //nolint:wrapcheck // a malformed stored column is a generic 500
+			return dto.Item{}, err
 		}
 	}
 

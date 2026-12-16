@@ -26,7 +26,7 @@ func readHead(r io.ReaderAt, size int64, n int) ([]byte, error) {
 
 	read, err := r.ReadAt(head, 0)
 	if err != nil && !errors.Is(err, io.EOF) {
-		return nil, err //nolint:wrapcheck // an unclassified read error is a generic 500
+		return nil, err
 	}
 
 	return head[:read], nil

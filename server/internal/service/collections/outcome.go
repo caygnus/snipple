@@ -43,7 +43,7 @@ type OutcomeItem struct {
 func (s *Service) Outcome(ctx context.Context, userID uuid.UUID, id, kind string) (Outcome, error) {
 	rows, err := s.repo.OutcomeRows(ctx, userID, id)
 	if err != nil {
-		return Outcome{}, err //nolint:wrapcheck // repository errors are already classified
+		return Outcome{}, err
 	}
 
 	list := shoppingList(rows)

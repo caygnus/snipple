@@ -98,5 +98,5 @@ func run(args []string) error {
 
 	server := &http.Server{Addr: *addr, Handler: handler, ReadHeaderTimeout: readHeaderTimeout}
 
-	return server.ListenAndServe() //nolint:wrapcheck // the listen error names the address
+	return server.ListenAndServe()
 }

@@ -33,11 +33,11 @@ func (s *Service) Export(ctx context.Context, userID uuid.UUID, sink domain.Sink
 func (s *Service) stream(ctx context.Context, userID uuid.UUID, sink domain.Sink) error {
 	u, err := s.repo.User(ctx, userID)
 	if err != nil {
-		return err //nolint:wrapcheck // repository errors are logged by Export
+		return err
 	}
 
 	if err := sink.Start(u); err != nil {
-		return err //nolint:wrapcheck // see above
+		return err
 	}
 
 	var after *items.Cursor
@@ -45,11 +45,11 @@ func (s *Service) stream(ctx context.Context, userID uuid.UUID, sink domain.Sink
 	for {
 		page, err := s.repo.Items(ctx, userID, after, PageSize)
 		if err != nil {
-			return err //nolint:wrapcheck // see above
+			return err
 		}
 
 		if err := sink.Page(page); err != nil {
-			return err //nolint:wrapcheck // see above
+			return err
 		}
 
 		if len(page) < PageSize {
@@ -62,13 +62,13 @@ func (s *Service) stream(ctx context.Context, userID uuid.UUID, sink domain.Sink
 
 	collections, err := s.repo.Collections(ctx, userID)
 	if err != nil {
-		return err //nolint:wrapcheck // see above
+		return err
 	}
 
 	reminders, err := s.repo.Reminders(ctx, userID)
 	if err != nil {
-		return err //nolint:wrapcheck // see above
+		return err
 	}
 
-	return sink.Finish(collections, reminders) //nolint:wrapcheck // see above
+	return sink.Finish(collections, reminders)
 }

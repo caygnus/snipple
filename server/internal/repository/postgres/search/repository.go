@@ -14,7 +14,7 @@ import (
 func Rank(ctx context.Context, tx pgx.Tx, sql string, args []any) ([]domain.Hit, error) {
 	rows, err := tx.Query(ctx, sql, args...)
 	if err != nil {
-		return nil, err //nolint:wrapcheck // an unclassified database error is a generic 500
+		return nil, err
 	}
 	defer rows.Close()
 
@@ -23,13 +23,13 @@ func Rank(ctx context.Context, tx pgx.Tx, sql string, args []any) ([]domain.Hit,
 	for rows.Next() {
 		var h domain.Hit
 		if err := rows.Scan(&h.ID, &h.Score); err != nil {
-			return nil, err //nolint:wrapcheck // see above
+			return nil, err
 		}
 
 		hits = append(hits, h)
 	}
 
-	return hits, rows.Err() //nolint:wrapcheck // see above
+	return hits, rows.Err()
 }
 
 func RelatedTarget(ctx context.Context, tx pgx.Tx, userID uuid.UUID, itemID string) (domain.Target, bool, error) {
@@ -39,7 +39,7 @@ func RelatedTarget(ctx context.Context, tx pgx.Tx, userID uuid.UUID, itemID stri
 	}
 
 	if err != nil {
-		return domain.Target{}, false, err //nolint:wrapcheck // see Rank
+		return domain.Target{}, false, err
 	}
 
 	return domain.Target{Vector: row.Embedding.Slice(), SavedAt: row.SavedAt.Time}, true, nil

@@ -56,7 +56,7 @@ func (w *DigestTickWorker) Work(ctx context.Context, _ *river.Job[jobs.DigestTic
 	err := db.WithSystem(ctx, w.pool, func(tx pgx.Tx) error {
 		ids, err := repo.UsersDueForDigest(ctx, tx, w.now())
 		if err != nil || len(ids) == 0 {
-			return err //nolint:wrapcheck // repository errors are already classified
+			return err
 		}
 
 		due = len(ids)
@@ -66,7 +66,7 @@ func (w *DigestTickWorker) Work(ctx context.Context, _ *river.Job[jobs.DigestTic
 			return river.InsertManyParams{Args: jobs.WeeklyDigest{UserID: id}, InsertOpts: opts}
 		}))
 
-		return err //nolint:wrapcheck // an unclassified queue error is a generic 500
+		return err
 	})
 	if err != nil {
 		return fmt.Errorf("digest tick: %w", err)
@@ -193,7 +193,7 @@ func (w *WeeklyDigestWorker) prepare(ctx context.Context, userID uuid.UUID, now 
 		var err error
 
 		if rec, found, err = repo.RecentDigest(ctx, tx, now); err != nil {
-			return err //nolint:wrapcheck // repository errors are already classified
+			return err
 		}
 
 		if !found {
@@ -201,7 +201,7 @@ func (w *WeeklyDigestWorker) prepare(ctx context.Context, userID uuid.UUID, now 
 
 			cands, err = repo.DigestCandidates(ctx, tx, now)
 			if err != nil {
-				return err //nolint:wrapcheck // repository errors are already classified
+				return err
 			}
 
 			weights := parseWeights(w.notifier.analytics.FlagString(ctx, "digest_weights", userID, weightsFlagDefault))
@@ -212,7 +212,7 @@ func (w *WeeklyDigestWorker) prepare(ctx context.Context, userID uuid.UUID, now 
 			}
 
 			if rec, err = repo.InsertDigest(ctx, tx, types.GenerateUIDWithPrefix(types.PrefixDigest), picked); err != nil {
-				return err //nolint:wrapcheck // repository errors are already classified
+				return err
 			}
 		}
 
@@ -220,7 +220,7 @@ func (w *WeeklyDigestWorker) prepare(ctx context.Context, userID uuid.UUID, now 
 
 		rows, err = repo.DigestItems(ctx, tx, rec.ItemIDs)
 		if err != nil {
-			return err //nolint:wrapcheck // repository errors are already classified
+			return err
 		}
 
 		byID := lo.KeyBy(rows, func(i domain.DigestItem) string { return i.ID })
@@ -233,12 +233,12 @@ func (w *WeeklyDigestWorker) prepare(ctx context.Context, userID uuid.UUID, now 
 		return nil
 	})
 
-	return rec, items, err //nolint:wrapcheck // wrapped by the caller
+	return rec, items, err
 }
 
 func (w *WeeklyDigestWorker) addChannel(ctx context.Context, userID uuid.UUID, digestID string, channel digestChannel) error {
 	err := db.WithUser(ctx, w.pool, userID, func(tx pgx.Tx) error {
-		return repo.AddDigestChannel(ctx, tx, digestID, string(channel)) //nolint:wrapcheck // repository errors are already classified
+		return repo.AddDigestChannel(ctx, tx, digestID, string(channel))
 	})
 	if err != nil {
 		return fmt.Errorf("add digest channel: %w", err)
@@ -308,7 +308,7 @@ func parseWeights(s string) weights {
 }
 
 func weight(c candidate, now time.Time, w weights) float64 {
-	age := min(now.Sub(c.SavedAt).Hours()/24, ageCapDays) / ageCapDays //nolint:mnd // hours per day
+	age := min(now.Sub(c.SavedAt).Hours()/24, ageCapDays) / ageCapDays
 	age = max(age, 0)
 	opened := lo.Ternary(c.Opened, 0.0, 1.0)
 	related := min(max((c.Related-relatedFloor)/relatedSpan, 0), 1)

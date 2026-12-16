@@ -50,7 +50,7 @@ func newWorkerClient(p workerParams) (*river.Client[pgx.Tx], error) {
 		register(workers)
 	}
 
-	return river.NewClient(riverpgxv5.New(p.Pool), &river.Config{ //nolint:wrapcheck // River names the failure
+	return river.NewClient(riverpgxv5.New(p.Pool), &river.Config{
 		Schema: "river",
 		Queues: map[string]river.QueueConfig{
 			jobs.QueueLive:     {MaxWorkers: liveWorkers},
@@ -81,7 +81,7 @@ func runWorker(p runParams) {
 		OnStart: func(ctx context.Context) error {
 			for _, b := range p.Background {
 				if err := b.Start(ctx); err != nil {
-					return err //nolint:wrapcheck // the service names itself
+					return err
 				}
 			}
 
@@ -97,7 +97,7 @@ func runWorker(p runParams) {
 			if err := p.Client.Start(runCtx); err != nil {
 				cancel()
 
-				return err //nolint:wrapcheck // River names the failure
+				return err
 			}
 
 			return nil

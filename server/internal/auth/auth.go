@@ -52,7 +52,7 @@ func NewVerifier(lc fx.Lifecycle, cfg *config.Configuration, users domain.Reposi
 	if err != nil {
 		cancel()
 
-		return nil, err //nolint:wrapcheck // authjwt names the failing step
+		return nil, err
 	}
 
 	return &Verifier{jwt: jwt, users: users, logger: logger, publicURL: cfg.Server.PublicURL}, nil
@@ -92,7 +92,7 @@ func (v *Verifier) ensureUser(ctx context.Context, userID uuid.UUID, email strin
 	}
 
 	if _, err := v.users.EnsureUser(ctx, domain.User{ID: userID, Email: email}); err != nil {
-		return err //nolint:wrapcheck // the repository classifies its errors
+		return err
 	}
 
 	v.seen.Store(userID, struct{}{})

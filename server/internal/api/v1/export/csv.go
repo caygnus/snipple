@@ -27,13 +27,13 @@ type csvSink struct{ w *csv.Writer }
 
 func newCSV(w io.Writer) *csvSink { return &csvSink{w: csv.NewWriter(w)} }
 
-func (s *csvSink) Start(domain.User) error { return s.w.Write(csvHeader()) } //nolint:wrapcheck // the service logs it
+func (s *csvSink) Start(domain.User) error { return s.w.Write(csvHeader()) }
 
 func (s *csvSink) Page(page []items.Detail) error {
 	for i := range page {
 		item, err := v1.Item(page[i])
 		if err != nil {
-			return err //nolint:wrapcheck // see above
+			return err
 		}
 
 		row, err := csvRow(item)
@@ -42,19 +42,19 @@ func (s *csvSink) Page(page []items.Detail) error {
 		}
 
 		if err := s.w.Write(lo.Map(row, func(c string, _ int) string { return escapeFormula(c) })); err != nil {
-			return err //nolint:wrapcheck // see above
+			return err
 		}
 	}
 
 	s.w.Flush()
 
-	return s.w.Error() //nolint:wrapcheck // see above
+	return s.w.Error()
 }
 
 func (s *csvSink) Finish([]domain.Collection, []domain.Reminder) error {
 	s.w.Flush()
 
-	return s.w.Error() //nolint:wrapcheck // see above
+	return s.w.Error()
 }
 
 func csvRow(it dto.Item) ([]string, error) {
@@ -63,7 +63,7 @@ func csvRow(it dto.Item) ([]string, error) {
 	if len(it.Extra) > 0 {
 		var err error
 		if extra, err = json.Marshal(it.Extra); err != nil {
-			return nil, err //nolint:wrapcheck // see above
+			return nil, err
 		}
 	}
 

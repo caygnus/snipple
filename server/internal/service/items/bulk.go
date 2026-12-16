@@ -59,7 +59,7 @@ func (s *Service) Bulk(ctx context.Context, userID uuid.UUID, in BulkInput) (Bul
 		return err
 	})
 
-	return res, err //nolint:wrapcheck // see above
+	return res, err
 }
 
 func (s *Service) remind(ctx context.Context, tx pgx.Tx, userID uuid.UUID, ids []string, due time.Time) ([]string, error) {
@@ -67,7 +67,7 @@ func (s *Service) remind(ctx context.Context, tx pgx.Tx, userID uuid.UUID, ids [
 
 	byItem, err := repo.InsertReminders(ctx, tx, userID, ids, fresh, due)
 	if err != nil {
-		return nil, err //nolint:wrapcheck // repository errors are already classified
+		return nil, err
 	}
 
 	reminderIDs := lo.FilterMap(ids, func(id string, _ int) (string, bool) {
@@ -86,7 +86,7 @@ func (s *Service) remind(ctx context.Context, tx pgx.Tx, userID uuid.UUID, ids [
 		}
 	}))
 
-	return reminderIDs, err //nolint:wrapcheck // an unclassified queue error is a generic 500
+	return reminderIDs, err
 }
 
 func moveToFolder(ctx context.Context, tx pgx.Tx, userID uuid.UUID, folderID string, ids []string) (int, error) {

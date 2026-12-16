@@ -69,7 +69,7 @@ func serve(lc fx.Lifecycle, cfg *config.Configuration, logger *zap.Logger, s *fe
 		OnStart: func(ctx context.Context) error {
 			listener, err := (&net.ListenConfig{}).Listen(ctx, "tcp", server.Addr)
 			if err != nil {
-				return err //nolint:wrapcheck // the address is in the error
+				return err
 			}
 
 			go func() {
@@ -97,7 +97,7 @@ func newResolver(reg *sources.Registry) registryResolver { return registryResolv
 func (r registryResolver) Target(raw string) (fetch.Target, error) {
 	ref, err := r.reg.Parse(raw)
 	if err != nil {
-		return fetch.Target{}, err //nolint:wrapcheck // the registry error names the refusal
+		return fetch.Target{}, err
 	}
 
 	a, _ := r.reg.Lookup(ref.Platform)

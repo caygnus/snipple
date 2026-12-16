@@ -32,10 +32,10 @@ func (r *Repository) User(ctx context.Context, userID uuid.UUID) (domain.User, e
 			Timezone: u.Timezone, DigestEnabled: u.DigestEnabled, DigestDay: int(u.DigestDow), DigestHour: int(u.DigestHour), Plan: u.Plan,
 		}
 
-		return err //nolint:wrapcheck // an unclassified database error is a generic 500
+		return err
 	})
 
-	return out, err //nolint:wrapcheck // see above
+	return out, err
 }
 
 func (r *Repository) Items(ctx context.Context, userID uuid.UUID, after *items.Cursor, limit int) ([]items.Detail, error) {
@@ -51,14 +51,14 @@ func (r *Repository) Items(ctx context.Context, userID uuid.UUID, after *items.C
 
 		rows, err := q.ExportItems(ctx, p)
 		if err != nil {
-			return err //nolint:wrapcheck // an unclassified database error is a generic 500
+			return err
 		}
 
 		folders, err := q.ExportItemFolders(ctx, dbgen.ExportItemFoldersParams{
 			ItemIds: lo.Map(rows, func(r dbgen.ExportItemsRow, _ int) string { return r.ID }), UserID: userID,
 		})
 		if err != nil {
-			return err //nolint:wrapcheck // see above
+			return err
 		}
 
 		byItem := lo.GroupBy(folders, func(f dbgen.ExportItemFoldersRow) string { return f.ItemID })
@@ -79,7 +79,7 @@ func (r *Repository) Items(ctx context.Context, userID uuid.UUID, after *items.C
 		return nil
 	})
 
-	return out, err //nolint:wrapcheck // see above
+	return out, err
 }
 
 func (r *Repository) Collections(ctx context.Context, userID uuid.UUID) ([]domain.Collection, error) {
@@ -90,12 +90,12 @@ func (r *Repository) Collections(ctx context.Context, userID uuid.UUID) ([]domai
 
 		rows, err := q.ExportCollections(ctx, userID)
 		if err != nil {
-			return err //nolint:wrapcheck // an unclassified database error is a generic 500
+			return err
 		}
 
 		links, err := q.ExportCollectionLinks(ctx, userID)
 		if err != nil {
-			return err //nolint:wrapcheck // see above
+			return err
 		}
 
 		byCollection := lo.GroupBy(links, func(l dbgen.ExportCollectionLinksRow) string { return l.CollectionID })
@@ -113,7 +113,7 @@ func (r *Repository) Collections(ctx context.Context, userID uuid.UUID) ([]domai
 		return nil
 	})
 
-	return out, err //nolint:wrapcheck // see above
+	return out, err
 }
 
 func (r *Repository) Reminders(ctx context.Context, userID uuid.UUID) ([]domain.Reminder, error) {
@@ -125,10 +125,10 @@ func (r *Repository) Reminders(ctx context.Context, userID uuid.UUID) ([]domain.
 			return domain.Reminder{ID: m.ID, ItemID: m.ItemID, DueAt: m.DueAt.Time, SentAt: optionalTime(m.SentAt)}
 		})
 
-		return err //nolint:wrapcheck // an unclassified database error is a generic 500
+		return err
 	})
 
-	return out, err //nolint:wrapcheck // see above
+	return out, err
 }
 
 func detail(r *dbgen.ExportItemsRow, folders []items.Folder) (items.Detail, error) {
@@ -170,5 +170,5 @@ func decode[T any](raw []byte, into *T) error {
 		return nil
 	}
 
-	return json.Unmarshal(raw, into) //nolint:wrapcheck // a malformed stored column is a generic 500
+	return json.Unmarshal(raw, into)
 }

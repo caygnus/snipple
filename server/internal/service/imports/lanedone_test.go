@@ -281,10 +281,10 @@ func (w *recordedProcess) Work(ctx context.Context, job *river.Job[jobs.ProcessI
 	err := db.WithUser(ctx, w.pool, job.Args.UserID, func(tx pgx.Tx) error {
 		_, err := tx.Exec(ctx, "update app.items set processed_at = now(), status = case when status = 'blocked' then status else 'ready' end where id = $1", job.Args.ItemID)
 
-		return err //nolint:wrapcheck // the job logger records the failure
+		return err
 	})
 	if err != nil {
-		return err //nolint:wrapcheck // the job logger records the failure
+		return err
 	}
 
 	w.mu.Lock()
@@ -388,7 +388,7 @@ func itemsOf(ctx context.Context, t *testing.T, owner *pgxpool.Pool, userIDs ...
 
 		err := row.Scan(&r.ID, &r.UserID, &r.URL, &r.Status, &r.Error, &r.Attempts)
 
-		return r, err //nolint:wrapcheck // the test reports the failure
+		return r, err
 	})
 	require.NoError(t, err)
 

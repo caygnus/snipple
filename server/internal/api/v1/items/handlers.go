@@ -32,7 +32,7 @@ func createItem(s *itemsvc.Saver) func(context.Context, *dto.CreateItemInput) (*
 	return func(ctx context.Context, in *dto.CreateItemInput) (*dto.CreateItemOutput, error) {
 		card, res, err := s.Create(ctx, auth.UserID(ctx), createInput(in.Body))
 		if err != nil {
-			return nil, err //nolint:wrapcheck // service errors are already classified
+			return nil, err
 		}
 
 		return created(card, res), nil
@@ -63,7 +63,7 @@ func uploadItem(s *itemsvc.Saver) func(context.Context, *dto.UploadItemInput) (*
 
 		card, res, err := s.Upload(ctx, auth.UserID(ctx), up)
 		if err != nil {
-			return nil, err //nolint:wrapcheck // service errors are already classified
+			return nil, err
 		}
 
 		return created(card, res), nil
@@ -122,7 +122,7 @@ func listItems(svc *itemsvc.Service) func(context.Context, *dto.ListItemsInput) 
 			Oldest: in.Sort == "oldest", Limit: in.Limit,
 		}, in.Cursor)
 		if err != nil {
-			return nil, err //nolint:wrapcheck // service errors are already classified
+			return nil, err
 		}
 
 		out := &dto.ListItemsOutput{}
@@ -136,12 +136,12 @@ func getItem(svc *itemsvc.Service) func(context.Context, *dto.GetItemInput) (*dt
 	return func(ctx context.Context, in *dto.GetItemInput) (*dto.GetItemOutput, error) {
 		d, err := svc.Get(ctx, auth.UserID(ctx), string(in.ID))
 		if err != nil {
-			return nil, err //nolint:wrapcheck // service errors are already classified
+			return nil, err
 		}
 
 		item, err := v1.Item(d)
 		if err != nil {
-			return nil, err //nolint:wrapcheck // a malformed stored column is a generic 500
+			return nil, err
 		}
 
 		return &dto.GetItemOutput{Body: dto.ItemDetail{
@@ -155,7 +155,7 @@ func updateItem(svc *itemsvc.Service) func(context.Context, *dto.UpdateItemInput
 	return func(ctx context.Context, in *dto.UpdateItemInput) (*dto.UpdateItemOutput, error) {
 		card, err := svc.UpdateNote(ctx, auth.UserID(ctx), string(in.ID), in.Body.Note)
 		if err != nil {
-			return nil, err //nolint:wrapcheck // service errors are already classified
+			return nil, err
 		}
 
 		return &dto.UpdateItemOutput{Body: v1.ItemCard(card)}, nil
@@ -164,7 +164,7 @@ func updateItem(svc *itemsvc.Service) func(context.Context, *dto.UpdateItemInput
 
 func deleteItem(svc *itemsvc.Service) func(context.Context, *dto.DeleteItemInput) (*dto.DeleteItemOutput, error) {
 	return func(ctx context.Context, in *dto.DeleteItemInput) (*dto.DeleteItemOutput, error) {
-		return &dto.DeleteItemOutput{}, svc.Delete(ctx, auth.UserID(ctx), string(in.ID)) //nolint:wrapcheck // service errors are already classified
+		return &dto.DeleteItemOutput{}, svc.Delete(ctx, auth.UserID(ctx), string(in.ID))
 	}
 }
 
@@ -172,7 +172,7 @@ func openItem(svc *itemsvc.Service) func(context.Context, *dto.OpenItemInput) (*
 	return func(ctx context.Context, in *dto.OpenItemInput) (*dto.OpenItemOutput, error) {
 		card, deepening, err := svc.Open(ctx, auth.UserID(ctx), string(in.ID))
 		if err != nil {
-			return nil, err //nolint:wrapcheck // service errors are already classified
+			return nil, err
 		}
 
 		out := &dto.OpenItemOutput{}
@@ -188,7 +188,7 @@ func transcribeItems(svc *itemsvc.Service) func(context.Context, *dto.Transcribe
 
 		queued, skipped, err := svc.Transcribe(ctx, auth.UserID(ctx), ids)
 		if err != nil {
-			return nil, err //nolint:wrapcheck // service errors are already classified
+			return nil, err
 		}
 
 		out := &dto.TranscribeItemsOutput{}
@@ -207,7 +207,7 @@ func bulkItems(svc *itemsvc.Service) func(context.Context, *dto.BulkItemsInput) 
 			CollectionID: string(in.Body.CollectionID),
 		})
 		if err != nil {
-			return nil, err //nolint:wrapcheck // service errors are already classified
+			return nil, err
 		}
 
 		out := &dto.BulkItemsOutput{}

@@ -42,7 +42,7 @@ func openZip(r io.ReaderAt, size int64) (*zip.Reader, error) {
 		tail := make([]byte, min(size, eocdMaxBack))
 
 		if _, err := r.ReadAt(tail, size-int64(len(tail))); err != nil && !errors.Is(err, io.EOF) {
-			return nil, err //nolint:wrapcheck // an unclassified read error is a generic failure
+			return nil, err
 		}
 
 		if n := entryCount(tail); n == zip64Count || n > maxZipEntries {
@@ -50,7 +50,7 @@ func openZip(r io.ReaderAt, size int64) (*zip.Reader, error) {
 		}
 	}
 
-	return zip.NewReader(r, size) //nolint:wrapcheck // a malformed zip is reported by the caller as unreadable
+	return zip.NewReader(r, size)
 }
 
 func entryCount(tail []byte) int {
@@ -89,7 +89,7 @@ func (l *limitFS) Open(name string) (fs.File, error) {
 
 	info, err := f.Stat()
 	if err != nil || info.IsDir() {
-		return f, err //nolint:wrapcheck // the file's own stat error
+		return f, err
 	}
 
 	l.opens++
@@ -105,7 +105,7 @@ func (l *limitFS) Open(name string) (fs.File, error) {
 
 func (l *limitFS) open(name string) (fs.File, error) {
 	if l.zip != nil {
-		return l.zip.Open(name) //nolint:wrapcheck // fs errors pass through unchanged
+		return l.zip.Open(name)
 	}
 
 	switch name {
@@ -134,7 +134,7 @@ func (g *guardedFile) Read(p []byte) (int, error) {
 		return 0, errExportTooLarge
 	}
 
-	return n, err //nolint:wrapcheck // the underlying reader's own error, including io.EOF
+	return n, err
 }
 
 type fileInfo struct {
