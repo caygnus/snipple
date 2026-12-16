@@ -14,6 +14,7 @@ import (
 	domain "github.com/omkar273/snipple/server/internal/domain/account"
 	"github.com/omkar273/snipple/server/internal/domain/items"
 	"github.com/omkar273/snipple/server/internal/repository/postgres/account/dbgen"
+	importspostgres "github.com/omkar273/snipple/server/internal/repository/postgres/imports"
 	itemspostgres "github.com/omkar273/snipple/server/internal/repository/postgres/items"
 	"github.com/omkar273/snipple/server/internal/types"
 )
@@ -96,21 +97,22 @@ func withUsage(ctx context.Context, q *dbgen.Queries, u dbgen.GetAccountRow, mon
 func (r *Repository) MediaOwners(ctx context.Context) (*domain.MediaOwners, error) {
 	var out domain.MediaOwners
 
-	err := db.WithTx(ctx, r.pool, func(tx pgx.Tx) (err error) {
-		q := dbgen.New(tx)
+	everything := types.BaseFilter{Limit: types.NoLimit, RecordStatuses: []types.RecordStatus{types.RecordActive, types.RecordArchived}}
 
-		owned, err := itemspostgres.IDs(ctx, tx, items.ListFilter{
-			Limit: types.NoLimit, RecordStatuses: []types.RecordStatus{types.RecordActive, types.RecordArchived},
-		})
+	err := db.WithTx(ctx, r.pool, func(tx pgx.Tx) error {
+		owned, err := itemspostgres.IDs(ctx, tx, items.ListFilter{BaseFilter: everything})
 		if err != nil {
 			return err
 		}
 
-		out.ItemIDs = owned.Items
+		uploaded, err := importspostgres.IDs(ctx, tx, everything)
+		if err != nil {
+			return err
+		}
 
-		out.ImportIDs, err = q.ListImportIDs(ctx)
+		out.ItemIDs, out.ImportIDs = owned.Items, uploaded.Items
 
-		return err
+		return nil
 	})
 	if err != nil {
 		return nil, err

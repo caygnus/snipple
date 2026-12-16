@@ -12,7 +12,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/riverqueue/river"
 	"github.com/samber/lo"
@@ -24,8 +23,8 @@ import (
 	"github.com/omkar273/snipple/server/internal/db"
 	domain "github.com/omkar273/snipple/server/internal/domain/imports"
 	"github.com/omkar273/snipple/server/internal/domain/jobs"
+	"github.com/omkar273/snipple/server/internal/domain/ports"
 	ierr "github.com/omkar273/snipple/server/internal/errors"
-	repo "github.com/omkar273/snipple/server/internal/repository/postgres/imports"
 	"github.com/omkar273/snipple/server/internal/service"
 	"github.com/omkar273/snipple/server/internal/types"
 	"github.com/omkar273/snipple/server/pkg/fetch"
@@ -36,6 +35,7 @@ import (
 const (
 	maxActive   = 3
 	maxFilename = 200
+	listLimit   = 50
 	defaultName = "export"
 )
 
@@ -50,18 +50,25 @@ type ImportService interface {
 }
 
 type importService struct {
-	pool        *pgxpool.Pool
-	riverClient *river.Client[pgx.Tx]
-	registry    *sources.Registry
-	store       *media.Store
-	cfg         *config.Configuration
-	analytics   *analytics.Client
-	logger      *zap.Logger
+	pool      *pgxpool.Pool
+	repo      domain.Repository
+	queue     ports.JobQueue
+	registry  *sources.Registry
+	store     *media.Store
+	cfg       *config.Configuration
+	analytics *analytics.Client
+	logger    *zap.Logger
 }
 
-func NewImportService(p service.Params, riverClient *river.Client[pgx.Tx], registry *sources.Registry, store *media.Store) ImportService {
+func NewImportService(
+	p service.Params, repo domain.Repository, queue ports.JobQueue, registry *sources.Registry, store *media.Store,
+) ImportService {
+	return newImportService(p, repo, queue, registry, store)
+}
+
+func newImportService(p service.Params, repo domain.Repository, queue ports.JobQueue, registry *sources.Registry, store *media.Store) *importService {
 	return &importService{
-		pool: p.Pool, riverClient: riverClient, registry: registry, store: store, cfg: p.Config, analytics: p.Analytics, logger: p.Logger,
+		pool: p.Pool, repo: repo, queue: queue, registry: registry, store: store, cfg: p.Config, analytics: p.Analytics, logger: p.Logger,
 	}
 }
 
@@ -74,15 +81,6 @@ func storedName(filename string) string {
 func (s *importService) Create(ctx context.Context, form *dto.CreateImportForm) (*domain.Import, error) {
 	file, size := form.File, form.File.Size
 
-	head, err := readHead(file, size, sniffBytes)
-	if err != nil {
-		return nil, err
-	}
-
-	if !supportedType(head) {
-		return nil, ierr.New(ierr.CodeUnsupportedFile, "upload a .zip, .json, .ndjson or .csv file")
-	}
-
 	name := storedName(file.Filename)
 
 	slug, err := s.detectOrHint(file, size, name, form.Platform)
@@ -92,8 +90,13 @@ func (s *importService) Create(ctx context.Context, form *dto.CreateImportForm) 
 
 	format := formatOf(slug)
 
-	if err := s.checkActive(ctx); err != nil {
+	active, err := s.repo.Count(ctx, types.BaseFilter{Statuses: activeStatuses})
+	if err != nil {
 		return nil, err
+	}
+
+	if active >= maxActive {
+		return nil, ierr.New(ierr.CodeTooManyImports, "finish or wait for your current imports before starting another")
 	}
 
 	id := types.GenerateUIDWithPrefix(types.PrefixImport)
@@ -111,14 +114,13 @@ func (s *importService) Create(ctx context.Context, form *dto.CreateImportForm) 
 
 	var created *domain.Import
 
-	err = db.WithTx(ctx, s.pool, func(tx pgx.Tx) (err error) {
-		if created, err = repo.Insert(ctx, tx, id, slug, format, name, key); err != nil {
+	err = db.WithGroupTx(ctx, s.pool, func(ctx context.Context) (err error) {
+		created, err = s.repo.Create(ctx, domain.NewImport{ID: id, Platform: slug, Format: format, Filename: name, UploadPath: key})
+		if err != nil {
 			return err
 		}
 
-		_, err = s.riverClient.InsertTx(ctx, tx, jobs.ImportFile{UserID: types.UserID(ctx), ImportID: id}, nil)
-
-		return err
+		return s.queue.Insert(ctx, jobs.ImportFile{UserID: types.UserID(ctx), ImportID: id}, nil)
 	})
 	if err != nil {
 		s.discard(dir)
@@ -132,6 +134,15 @@ func (s *importService) Create(ctx context.Context, form *dto.CreateImportForm) 
 }
 
 func (s *importService) detectOrHint(file io.ReaderAt, size int64, name, hint string) (string, error) {
+	head, err := readHead(file, size, sniffBytes)
+	if err != nil {
+		return "", err
+	}
+
+	if !supportedType(head) {
+		return "", ierr.New(ierr.CodeUnsupportedFile, "upload a .zip, .json, .ndjson or .csv file")
+	}
+
 	slug, _, err := detect(file, size, name, s.registry)
 	if !errors.Is(err, ErrUnrecognised) {
 		return slug, err
@@ -144,56 +155,33 @@ func (s *importService) detectOrHint(file io.ReaderAt, size int64, name, hint st
 	return "", ierr.Wrap(err, ierr.CodeUnrecognisedExport, "this file is not a supported export")
 }
 
-func (s *importService) checkActive(ctx context.Context) error {
-	return db.WithTx(ctx, s.pool, func(tx pgx.Tx) error {
-		n, err := repo.CountActive(ctx, tx)
-		if err != nil {
-			return err
-		}
-
-		if n >= maxActive {
-			return ierr.New(ierr.CodeTooManyImports, "finish or wait for your current imports before starting another")
-		}
-
-		return nil
-	})
-}
-
 func (s *importService) discard(dir string) {
 	if err := s.store.Delete(dir); err != nil {
 		s.logger.Warn("import_upload_cleanup_failed", zap.String("dir", dir), zap.Error(err))
 	}
 }
 
-func (s *importService) list(ctx context.Context, id string) ([]domain.Import, error) {
-	var out []domain.Import
-
-	err := db.WithTx(ctx, s.pool, func(tx pgx.Tx) error {
-		rows, err := repo.List(ctx, tx, id)
-		out = rows
-
-		return err
-	})
-
-	return out, err
-}
-
 func (s *importService) List(ctx context.Context) ([]domain.Import, error) {
-	return s.list(ctx, "")
-}
-
-func (s *importService) Get(ctx context.Context, id string) (*domain.Import, error) {
-	rows, err := s.list(ctx, id)
+	page, err := s.repo.List(ctx, types.BaseFilter{Limit: listLimit})
 	if err != nil {
 		return nil, err
 	}
 
-	im, ok := lo.First(rows)
+	return page.Items, nil
+}
+
+func (s *importService) Get(ctx context.Context, id string) (*domain.Import, error) {
+	page, err := s.repo.List(ctx, types.BaseFilter{IDs: []string{id}})
+	if err != nil {
+		return nil, err
+	}
+
+	found, ok := lo.First(page.Items)
 	if !ok {
 		return nil, ierr.New(ierr.CodeNotFound, "import not found")
 	}
 
-	return &im, nil
+	return &found, nil
 }
 
 const iconPath = "/platform-icons/"
@@ -358,8 +346,10 @@ type ImportTickWorker struct {
 	service *importService
 }
 
-func Register(p service.Params, reg *sources.Registry, store *media.Store) func(*river.Workers) {
-	s := &importService{pool: p.Pool, registry: reg, store: store, cfg: p.Config, analytics: p.Analytics, logger: p.Logger}
+func Register(
+	p service.Params, repo domain.Repository, queue ports.JobQueue, registry *sources.Registry, store *media.Store,
+) func(*river.Workers) {
+	s := newImportService(p, repo, queue, registry, store)
 
 	return func(ws *river.Workers) {
 		river.AddWorker(ws, &ImportFileWorker{service: s})
@@ -381,14 +371,12 @@ func (w *ImportTickWorker) Work(ctx context.Context, _ *river.Job[jobs.ImportTic
 		finished []domain.Finished
 	)
 
-	err := db.WithTx(ctx, w.service.pool, func(tx pgx.Tx) error {
-		var err error
-
-		if queued, err = w.enqueue(ctx, tx); err != nil {
+	err := db.WithGroupTx(ctx, w.service.pool, func(ctx context.Context) (err error) {
+		if queued, err = w.enqueue(ctx); err != nil {
 			return err
 		}
 
-		finished, err = repo.FinishImports(ctx, tx)
+		finished, err = w.service.repo.FinishImports(ctx)
 
 		return err
 	})
@@ -405,8 +393,8 @@ func (w *ImportTickWorker) Work(ctx context.Context, _ *river.Job[jobs.ImportTic
 	return nil
 }
 
-func (w *ImportTickWorker) lists(ctx context.Context, tx pgx.Tx) (meta, paused []string, err error) {
-	keys, err := repo.PausedKeys(ctx, tx)
+func (w *ImportTickWorker) lists(ctx context.Context) (meta, paused []string, err error) {
+	keys, err := w.service.repo.PausedKeys(ctx)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -424,23 +412,23 @@ func (w *ImportTickWorker) lists(ctx context.Context, tx pgx.Tx) (meta, paused [
 	return meta, paused, nil
 }
 
-func (w *ImportTickWorker) enqueue(ctx context.Context, tx pgx.Tx) (int, error) {
-	meta, paused, err := w.lists(ctx, tx)
+func (w *ImportTickWorker) enqueue(ctx context.Context) (int, error) {
+	meta, paused, err := w.lists(ctx)
 	if err != nil {
 		return 0, err
 	}
 
-	captions, err := repo.NextItems(ctx, tx, captionPerUser, captionTotal, nil, []string{}, true)
+	captions, err := w.service.repo.PickItems(ctx, domain.PickParams{PerUser: captionPerUser, Total: captionTotal, Exclude: []string{}, WithCaption: true})
 	if err != nil {
 		return 0, err
 	}
 
-	batched, err := repo.NextItems(ctx, tx, batchPerUser, batchTotal, meta, paused, false)
+	batched, err := w.service.repo.PickItems(ctx, domain.PickParams{PerUser: batchPerUser, Total: batchTotal, Include: meta, Exclude: paused})
 	if err != nil {
 		return 0, err
 	}
 
-	singles, err := repo.NextItems(ctx, tx, singlePerUser, singleTotal, nil, lo.Uniq(append(append([]string{}, meta...), paused...)), false)
+	singles, err := w.service.repo.PickItems(ctx, domain.PickParams{PerUser: singlePerUser, Total: singleTotal, Exclude: lo.Union(meta, paused)})
 	if err != nil {
 		return 0, err
 	}
@@ -463,11 +451,5 @@ func (w *ImportTickWorker) enqueue(ctx context.Context, tx pgx.Tx) (int, error) 
 		return river.InsertManyParams{Args: jobs.FetchItem{UserID: p.UserID, ItemIDs: []string{p.ItemID}, Want: string(fetch.WantMetadata)}}
 	})...)
 
-	if len(params) == 0 {
-		return 0, nil
-	}
-
-	_, err = river.ClientFromContext[pgx.Tx](ctx).InsertManyTx(ctx, tx, params)
-
-	return len(params), err
+	return w.service.queue.InsertMany(ctx, params)
 }

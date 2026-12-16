@@ -9,23 +9,16 @@ import (
 )
 
 type Querier interface {
-	ArchiveItem(ctx context.Context, arg ArchiveItemParams) error
-	EnsureFetchPacing(ctx context.Context, platform string) error
-	LoadFetchItems(ctx context.Context, arg LoadFetchItemsParams) ([]LoadFetchItemsRow, error)
+	LoadFetchItems(ctx context.Context, ids []string) ([]LoadFetchItemsRow, error)
 	LockFetchPacing(ctx context.Context, platform string) (LockFetchPacingRow, error)
-	// reads-archived: a resolved short link may collide with an archived item
-	LockItemByCanonical(ctx context.Context, arg LockItemByCanonicalParams) (LockItemByCanonicalRow, error)
 	MoveFolderLinks(ctx context.Context, arg MoveFolderLinksParams) error
 	MoveNote(ctx context.Context, arg MoveNoteParams) error
-	PausedFetchKeys(ctx context.Context) ([]string, error)
-	Ping(ctx context.Context) (int32, error)
-	RequeueFailedItem(ctx context.Context, arg RequeueFailedItemParams) (string, error)
-	RequeueFetchItems(ctx context.Context, arg RequeueFetchItemsParams) error
+	RequeueItems(ctx context.Context, arg RequeueItemsParams) (int64, error)
 	SaveFetchPacing(ctx context.Context, arg SaveFetchPacingParams) error
 	SaveFetched(ctx context.Context, arg SaveFetchedParams) error
 	SetFetchOutcome(ctx context.Context, arg SetFetchOutcomeParams) error
 	SetResolvedURL(ctx context.Context, arg SetResolvedURLParams) error
-	StartFetchAttempt(ctx context.Context, arg StartFetchAttemptParams) (int16, error)
+	StartFetchAttempts(ctx context.Context, ids []string) ([]StartFetchAttemptsRow, error)
 }
 
 var _ Querier = (*Queries)(nil)

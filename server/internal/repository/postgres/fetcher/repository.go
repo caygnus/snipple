@@ -4,24 +4,31 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgtype"
+	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/samber/lo"
 
+	"github.com/omkar273/snipple/server/internal/db"
 	domain "github.com/omkar273/snipple/server/internal/domain/fetcher"
 	"github.com/omkar273/snipple/server/internal/repository/postgres/fetcher/dbgen"
-	"github.com/omkar273/snipple/server/internal/types"
+	"github.com/omkar273/snipple/server/pkg/fetch"
 	"github.com/omkar273/snipple/server/pkg/sources"
 )
 
 const uniqueViolation = "23505"
 
-func LoadItems(ctx context.Context, tx pgx.Tx, ids []string) ([]domain.Item, error) {
-	userID := types.UserID(ctx)
+type Repository struct{ pool *pgxpool.Pool }
 
-	rows, err := dbgen.New(tx).LoadFetchItems(ctx, dbgen.LoadFetchItemsParams{Ids: ids, UserID: userID})
+func New(pool *pgxpool.Pool) *Repository { return &Repository{pool: pool} }
+
+func (r *Repository) Items(ctx context.Context, ids []string) ([]domain.Item, error) {
+	rows, err := db.WithTxReturning(ctx, r.pool, func(tx pgx.Tx) ([]dbgen.LoadFetchItemsRow, error) {
+		return dbgen.New(tx).LoadFetchItems(ctx, ids)
+	})
 	if err != nil {
 		return nil, err
 	}
@@ -40,80 +47,90 @@ func LoadItems(ctx context.Context, tx pgx.Tx, ids []string) ([]domain.Item, err
 	}), nil
 }
 
-func StartAttempt(ctx context.Context, tx pgx.Tx, id string) (attempts int, started bool, err error) {
-	userID := types.UserID(ctx)
-
-	n, err := dbgen.New(tx).StartFetchAttempt(ctx, dbgen.StartFetchAttemptParams{ID: id, UserID: userID})
-	if errors.Is(err, pgx.ErrNoRows) {
-		return 0, false, nil
-	}
-
-	return int(n), err == nil, err
-}
-
-func SaveFetched(ctx context.Context, tx pgx.Tx, id string, f domain.Fetched) error {
-	userID := types.UserID(ctx)
-
-	return dbgen.New(tx).SaveFetched(ctx, dbgen.SaveFetchedParams{
-		ID: id, UserID: userID, PageText: f.PageText, Transcript: f.Transcript, Language: f.Language, TextPartial: f.TextPartial, ThumbnailUrl: f.ThumbnailURL,
-		AudioSeconds: lo.Ternary(f.AudioSeconds == nil, pgtype.Int4{}, pgtype.Int4{Int32: int32(lo.FromPtr(f.AudioSeconds)), Valid: true}), //nolint:gosec // capped at 600
+func (r *Repository) StartAttempts(ctx context.Context, ids []string) (map[string]int, error) {
+	rows, err := db.WithTxReturning(ctx, r.pool, func(tx pgx.Tx) ([]dbgen.StartFetchAttemptsRow, error) {
+		return dbgen.New(tx).StartFetchAttempts(ctx, ids)
 	})
-}
-
-func SetOutcome(ctx context.Context, tx pgx.Tx, id string, o domain.Outcome) error {
-	userID := types.UserID(ctx)
-
-	return dbgen.New(tx).SetFetchOutcome(ctx, dbgen.SetFetchOutcomeParams{
-		ID: id, UserID: userID, Status: o.Status, Error: o.Error, Gone: o.Gone,
-	})
-}
-
-func SetResolved(ctx context.Context, tx pgx.Tx, id, canonical, externalID string) error {
-	userID := types.UserID(ctx)
-
-	return dbgen.New(tx).SetResolvedURL(ctx, dbgen.SetResolvedURLParams{
-		ID: id, UserID: userID, CanonicalUrl: canonical, ExternalID: pgtype.Text{String: externalID, Valid: true},
-	})
-}
-
-func IsCanonicalTaken(err error) bool {
-	var pgErr *pgconn.PgError
-
-	return errors.As(err, &pgErr) && pgErr.Code == uniqueViolation
-}
-
-func MergeDuplicate(ctx context.Context, tx pgx.Tx, fromID, canonical string) (intoID string, requeued bool, err error) {
-	userID := types.UserID(ctx)
-
-	q := dbgen.New(tx)
-
-	into, err := q.LockItemByCanonical(ctx, dbgen.LockItemByCanonicalParams{UserID: userID, CanonicalUrl: canonical})
 	if err != nil {
-		return "", false, err
+		return nil, err
 	}
 
-	if err := q.MoveFolderLinks(ctx, dbgen.MoveFolderLinksParams{IntoID: into.ID, FromID: fromID, UserID: userID}); err != nil {
-		return "", false, err
-	}
-
-	if err := q.MoveNote(ctx, dbgen.MoveNoteParams{IntoID: into.ID, FromID: fromID, UserID: userID}); err != nil {
-		return "", false, err
-	}
-
-	if err := q.ArchiveItem(ctx, dbgen.ArchiveItemParams{ID: fromID, UserID: userID}); err != nil {
-		return "", false, err
-	}
-
-	_, err = q.RequeueFailedItem(ctx, dbgen.RequeueFailedItemParams{ID: into.ID, UserID: userID})
-	if errors.Is(err, pgx.ErrNoRows) {
-		return into.ID, false, nil
-	}
-
-	return into.ID, err == nil, err
+	return lo.SliceToMap(rows, func(r dbgen.StartFetchAttemptsRow) (string, int) { return r.ID, int(r.FetchAttempts) }), nil
 }
 
-func RequeueForFetcher(ctx context.Context, tx pgx.Tx, ids []string) error {
-	userID := types.UserID(ctx)
+func (r *Repository) SaveFetched(ctx context.Context, id string, f domain.Fetched) error {
+	return db.WithTx(ctx, r.pool, func(tx pgx.Tx) error {
+		return dbgen.New(tx).SaveFetched(ctx, dbgen.SaveFetchedParams{
+			ID: id, PageText: f.PageText, Transcript: f.Transcript, Language: f.Language, TextPartial: f.TextPartial, ThumbnailUrl: f.ThumbnailURL,
+			AudioSeconds: lo.Ternary(f.AudioSeconds == nil, pgtype.Int4{}, pgtype.Int4{Int32: int32(lo.FromPtr(f.AudioSeconds)), Valid: true}), //nolint:gosec // capped at 600
+		})
+	})
+}
 
-	return dbgen.New(tx).RequeueFetchItems(ctx, dbgen.RequeueFetchItemsParams{Ids: ids, UserID: userID})
+func (r *Repository) SetOutcome(ctx context.Context, id string, o domain.Outcome) error {
+	return db.WithTx(ctx, r.pool, func(tx pgx.Tx) error {
+		return dbgen.New(tx).SetFetchOutcome(ctx, dbgen.SetFetchOutcomeParams{ID: id, Status: o.Status, Error: o.Error, Gone: o.Gone})
+	})
+}
+
+func (r *Repository) SetResolved(ctx context.Context, id, canonicalURL, externalID string) (taken bool, err error) {
+	err = db.WithTx(ctx, r.pool, func(tx pgx.Tx) error {
+		return dbgen.New(tx).SetResolvedURL(ctx, dbgen.SetResolvedURLParams{
+			ID: id, CanonicalUrl: canonicalURL, ExternalID: pgtype.Text{String: externalID, Valid: true},
+		})
+	})
+	if pgErr, ok := errors.AsType[*pgconn.PgError](err); ok && pgErr.Code == uniqueViolation {
+		return true, nil
+	}
+
+	return false, err
+}
+
+func (r *Repository) MoveInto(ctx context.Context, fromID, intoID string) error {
+	return db.WithTx(ctx, r.pool, func(tx pgx.Tx) error {
+		q := dbgen.New(tx)
+
+		if err := q.MoveFolderLinks(ctx, dbgen.MoveFolderLinksParams{IntoID: intoID, FromID: fromID}); err != nil {
+			return err
+		}
+
+		return q.MoveNote(ctx, dbgen.MoveNoteParams{IntoID: intoID, FromID: fromID})
+	})
+}
+
+func (r *Repository) Requeue(ctx context.Context, ids, fromStatuses []string) (int, error) {
+	n, err := db.WithTxReturning(ctx, r.pool, func(tx pgx.Tx) (int64, error) {
+		return dbgen.New(tx).RequeueItems(ctx, dbgen.RequeueItemsParams{Ids: ids, Statuses: fromStatuses})
+	})
+
+	return int(n), err
+}
+
+func (r *Repository) UpdatePacing(ctx context.Context, key string, rule func(fetch.State) fetch.State) error {
+	return db.WithTx(ctx, r.pool, func(tx pgx.Tx) error {
+		q := dbgen.New(tx)
+
+		row, err := q.LockFetchPacing(ctx, key)
+		if err != nil {
+			return err
+		}
+
+		before := fetch.State{
+			NextAllowedAt: row.NextAllowedAt.Time,
+			PausedUntil:   row.PausedUntil.Time,
+			Backoff:       time.Duration(row.BackoffSeconds) * time.Second,
+		}
+
+		after := rule(before)
+		if after == before {
+			return nil
+		}
+
+		return q.SaveFetchPacing(ctx, dbgen.SaveFetchPacingParams{
+			Platform:       key,
+			NextAllowedAt:  pgtype.Timestamptz{Time: after.NextAllowedAt, Valid: true},
+			PausedUntil:    pgtype.Timestamptz{Time: after.PausedUntil, Valid: true},
+			BackoffSeconds: int32(after.Backoff / time.Second), //nolint:gosec // at most 86400
+		})
+	})
 }

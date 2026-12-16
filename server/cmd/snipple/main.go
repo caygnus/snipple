@@ -33,6 +33,7 @@ import (
 	"github.com/omkar273/snipple/server/internal/app"
 	"github.com/omkar273/snipple/server/internal/config"
 	"github.com/omkar273/snipple/server/internal/db"
+	domainimports "github.com/omkar273/snipple/server/internal/domain/imports"
 	domainitems "github.com/omkar273/snipple/server/internal/domain/items"
 	"github.com/omkar273/snipple/server/internal/domain/ports"
 	domainpublic "github.com/omkar273/snipple/server/internal/domain/public"
@@ -178,6 +179,8 @@ func serviceProviders() fx.Option {
 		repository.NewCollectionRepository,
 		repository.NewExportRepository,
 		repository.NewItemRepository,
+		repository.NewImportRepository,
+		repository.NewFetchRepository,
 		repository.NewPublicRepository,
 		repository.NewReminderRepository,
 		repository.NewDeviceRepository,
@@ -268,7 +271,7 @@ func provideRoutes(cfg *config.Configuration, gateway *mcpgw.Gateway, publicRepo
 }
 
 func provideWorkers(
-	params service.Params, itemRepository domainitems.Repository, queue ports.JobQueue, alerts *tgnotify.Sender, registry *sources.Registry, store *media.Store,
+	params service.Params, itemRepository domainitems.Repository, importRepository domainimports.Repository, queue ports.JobQueue, alerts *tgnotify.Sender, registry *sources.Registry, store *media.Store,
 	aiService ports.AIService, quotaService quota.QuotaService, searchService ports.SearchService,
 	billingService billing.BillingService, telegramService telegram.TelegramService,
 	reminder *resurface.SendReminderWorker, digestTick *resurface.DigestTickWorker, weeklyDigest *resurface.WeeklyDigestWorker,
@@ -281,7 +284,7 @@ func provideWorkers(
 		pipeline.RegisterReembed(params.Pool, aiService, params.Config.AI.Models.Embed),
 		billing.RegisterRequeue(billingService), billing.RegisterMonthlyReset(billingService),
 		resurface.RegisterReminder(reminder), resurface.RegisterDigestTick(digestTick), resurface.RegisterWeeklyDigest(weeklyDigest),
-		imports.Register(params, registry, store),
+		imports.Register(params, importRepository, queue, registry, store),
 		fetcher.RegisterFetch(fetch), fetcher.RegisterSweep(sweep),
 		telegram.RegisterReady(params, itemRepository, telegramService, searchService),
 	}

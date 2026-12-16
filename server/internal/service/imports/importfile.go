@@ -7,11 +7,9 @@ import (
 	"errors"
 	"io"
 	"io/fs"
-	"maps"
 	"strings"
 	"time"
 
-	"github.com/jackc/pgx/v5"
 	"github.com/riverqueue/river"
 	"github.com/samber/lo"
 	"go.uber.org/zap"
@@ -20,7 +18,7 @@ import (
 	domain "github.com/omkar273/snipple/server/internal/domain/imports"
 	"github.com/omkar273/snipple/server/internal/domain/items"
 	"github.com/omkar273/snipple/server/internal/domain/jobs"
-	repo "github.com/omkar273/snipple/server/internal/repository/postgres/imports"
+	ierr "github.com/omkar273/snipple/server/internal/errors"
 	"github.com/omkar273/snipple/server/internal/types"
 	"github.com/omkar273/snipple/server/pkg/sources"
 )
@@ -34,6 +32,7 @@ const (
 	statusParsing = "parsing"
 
 	statusUploaded = "uploaded"
+	statusRunning  = "running"
 	statusFailed   = "failed"
 
 	messageNoPosts  = "We couldn't find any saved posts in this file."
@@ -41,6 +40,8 @@ const (
 	messageExpired  = "The upload expired. Please upload the file again."
 	messageInternal = "Something went wrong reading this file. Please try again."
 )
+
+var activeStatuses = []string{statusUploaded, statusParsing, statusRunning}
 
 var (
 	errTooManyPosts  = errors.New("imports: too many posts")
@@ -61,7 +62,7 @@ func (w *ImportFileWorker) Work(ctx context.Context, job *river.Job[jobs.ImportF
 	ctx = types.WithUserID(ctx, a.UserID)
 
 	work, err := w.claim(ctx, a)
-	if errors.Is(err, repo.ErrGone) {
+	if ierr.Is(err, ierr.CodeNotFound) {
 		return river.JobCancel(err)
 	}
 
@@ -103,8 +104,8 @@ func failMessage(err error) string {
 func (w *ImportFileWorker) claim(ctx context.Context, a jobs.ImportFile) (*domain.Work, error) {
 	var work domain.Work
 
-	err := db.WithTx(ctx, w.service.pool, func(tx pgx.Tx) error {
-		loaded, err := repo.Load(ctx, tx, a.ImportID)
+	err := db.WithGroupTx(ctx, w.service.pool, func(ctx context.Context) error {
+		loaded, err := w.service.repo.Lock(ctx, a.ImportID)
 		if err != nil {
 			return err
 		}
@@ -115,7 +116,7 @@ func (w *ImportFileWorker) claim(ctx context.Context, a jobs.ImportFile) (*domai
 
 		work = *loaded
 
-		return repo.SetStatus(ctx, tx, a.ImportID, statusParsing, "")
+		return w.service.repo.SetStatus(ctx, a.ImportID, statusParsing, "")
 	})
 	if err != nil {
 		return nil, err
@@ -125,10 +126,7 @@ func (w *ImportFileWorker) claim(ctx context.Context, a jobs.ImportFile) (*domai
 }
 
 func (w *ImportFileWorker) fail(ctx context.Context, a jobs.ImportFile, work domain.Work, message string) error {
-	err := db.WithTx(ctx, w.service.pool, func(tx pgx.Tx) error {
-		return repo.SetStatus(ctx, tx, a.ImportID, statusFailed, message)
-	})
-	if err != nil {
+	if err := w.service.repo.SetStatus(ctx, a.ImportID, statusFailed, message); err != nil {
 		return err
 	}
 
@@ -315,24 +313,24 @@ func clampPost(p sources.SavedPost) sources.SavedPost {
 func (w *ImportFileWorker) persist(ctx context.Context, a jobs.ImportFile, entries []entry) (tally, error) {
 	var t tally
 
-	err := db.WithTx(ctx, w.service.pool, func(tx pgx.Tx) error {
+	err := db.WithGroupTx(ctx, w.service.pool, func(ctx context.Context) error {
 		t = tally{}
 
-		if err := insertItems(ctx, tx, a, entries, &t); err != nil {
+		if err := w.insertItems(ctx, a, entries, &t); err != nil {
 			return err
 		}
 
-		if err := fileFolders(ctx, tx, entries, &t); err != nil {
+		if err := w.fileFolders(ctx, entries, &t); err != nil {
 			return err
 		}
 
-		return repo.MarkRunning(ctx, tx, a.ImportID, t.inserted)
+		return w.service.repo.MarkRunning(ctx, a.ImportID, t.inserted)
 	})
 
 	return t, err
 }
 
-func insertItems(ctx context.Context, tx pgx.Tx, a jobs.ImportFile, entries []entry, t *tally) error {
+func (w *ImportFileWorker) insertItems(ctx context.Context, a jobs.ImportFile, entries []entry, t *tally) error {
 	for _, batch := range lo.Chunk(entries, itemBatch) {
 		rows := lo.Map(batch, func(e entry, _ int) items.NewItem {
 			return items.NewItem{
@@ -341,7 +339,7 @@ func insertItems(ctx context.Context, tx pgx.Tx, a jobs.ImportFile, entries []en
 			}
 		})
 
-		placed, err := repo.InsertItems(ctx, tx, a.ImportID, rows)
+		placed, err := w.service.repo.AddItems(ctx, a.ImportID, rows)
 		if err != nil {
 			return err
 		}
@@ -354,50 +352,29 @@ func insertItems(ctx context.Context, tx pgx.Tx, a jobs.ImportFile, entries []en
 	return nil
 }
 
-type link struct{ folder, item string }
-
-func fileFolders(ctx context.Context, tx pgx.Tx, entries []entry, t *tally) error {
-	spellings := lo.Uniq(lo.FlatMap(entries, func(e entry, _ int) []string { return e.post.Collections }))
-	if len(spellings) == 0 {
+func (w *ImportFileWorker) fileFolders(ctx context.Context, entries []entry, t *tally) error {
+	links := lo.FlatMap(entries, func(e entry, _ int) []domain.FolderLink {
+		return lo.Map(e.post.Collections, func(c string, _ int) domain.FolderLink {
+			return domain.FolderLink{Folder: c, CanonicalURL: e.canonical}
+		})
+	})
+	if len(links) == 0 {
 		return nil
 	}
 
-	names := lo.UniqBy(spellings, strings.ToLower)
+	names := lo.Map(
+		lo.UniqBy(links, func(l domain.FolderLink) string { return strings.ToLower(l.Folder) }),
+		func(l domain.FolderLink, _ int) string { return l.Folder },
+	)
 	t.collections = len(names)
 
 	newIDs := lo.Map(names, func(_ string, _ int) string { return types.GenerateUIDWithPrefix(types.PrefixFolder) })
-	if err := repo.InsertFolders(ctx, tx, newIDs, names); err != nil {
+	if err := w.service.repo.AddFolders(ctx, newIDs, names); err != nil {
 		return err
 	}
-
-	folderIDs, err := repo.FolderIDs(ctx, tx, spellings)
-	if err != nil {
-		return err
-	}
-
-	itemIDs := map[string]string{}
-
-	for _, batch := range lo.Chunk(entries, itemBatch) {
-		ids, err := repo.ActiveItemIDs(ctx, tx, lo.Map(batch, func(e entry, _ int) string { return e.canonical }))
-		if err != nil {
-			return err
-		}
-
-		maps.Copy(itemIDs, ids)
-	}
-
-	links := lo.FlatMap(entries, func(e entry, _ int) []link {
-		return lo.FilterMap(e.post.Collections, func(c string, _ int) (link, bool) {
-			folder, okFolder := folderIDs[c]
-			item, okItem := itemIDs[e.canonical]
-
-			return link{folder, item}, okFolder && okItem
-		})
-	})
 
 	for _, batch := range lo.Chunk(links, linkBatch) {
-		err := repo.LinkItems(ctx, tx, lo.Map(batch, func(l link, _ int) string { return l.folder }), lo.Map(batch, func(l link, _ int) string { return l.item }))
-		if err != nil {
+		if err := w.service.repo.LinkItems(ctx, batch); err != nil {
 			return err
 		}
 	}
@@ -410,8 +387,7 @@ func (w *ImportFileWorker) cleanup(ctx context.Context, a jobs.ImportFile) {
 		w.service.logger.Warn("import_upload_cleanup_failed", zap.String("import_id", a.ImportID), zap.Error(err))
 	}
 
-	err := db.WithTx(ctx, w.service.pool, func(tx pgx.Tx) error { return repo.ClearUpload(ctx, tx, a.ImportID) })
-	if err != nil {
+	if err := w.service.repo.ClearUpload(ctx, a.ImportID); err != nil {
 		w.service.logger.Warn("import_upload_clear_failed", zap.String("import_id", a.ImportID), zap.Error(err))
 	}
 }

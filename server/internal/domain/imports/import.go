@@ -1,9 +1,13 @@
 package imports
 
 import (
+	"context"
 	"time"
 
 	"github.com/google/uuid"
+
+	"github.com/omkar273/snipple/server/internal/domain/items"
+	"github.com/omkar273/snipple/server/internal/types"
 )
 
 type Import struct {
@@ -22,6 +26,10 @@ type Import struct {
 
 func (i Import) Waiting() int { return i.Total - i.Searchable - i.Failed }
 
+type NewImport struct {
+	ID, Platform, Format, Filename, UploadPath string
+}
+
 type Work struct {
 	Platform   string
 	Format     string
@@ -36,6 +44,16 @@ type Placed struct {
 	Restored     bool
 }
 
+type FolderLink struct {
+	Folder, CanonicalURL string
+}
+
+type PickParams struct {
+	PerUser, Total   int
+	Include, Exclude []string
+	WithCaption      bool
+}
+
 type Picked struct {
 	ItemID   string
 	UserID   uuid.UUID
@@ -48,4 +66,22 @@ type Finished struct {
 	Platform string
 	Count    int
 	Failed   int
+}
+
+type Repository interface {
+	List(ctx context.Context, f types.BaseFilter) (*types.Page[Import], error)
+	Count(ctx context.Context, f types.BaseFilter) (int, error)
+	Create(ctx context.Context, n NewImport) (*Import, error)
+	Lock(ctx context.Context, id string) (*Work, error)
+	SetStatus(ctx context.Context, id, status, message string) error
+	MarkRunning(ctx context.Context, id string, total int) error
+	ClearUpload(ctx context.Context, id string) error
+
+	AddItems(ctx context.Context, importID string, batch []items.NewItem) ([]Placed, error)
+	AddFolders(ctx context.Context, ids, names []string) error
+	LinkItems(ctx context.Context, links []FolderLink) error
+
+	PickItems(ctx context.Context, p PickParams) ([]Picked, error)
+	FinishImports(ctx context.Context) ([]Finished, error)
+	PausedKeys(ctx context.Context) ([]string, error)
 }

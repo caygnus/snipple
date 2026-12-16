@@ -7,49 +7,76 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
+	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/samber/lo"
 
+	"github.com/omkar273/snipple/server/internal/db"
 	domain "github.com/omkar273/snipple/server/internal/domain/imports"
-	items "github.com/omkar273/snipple/server/internal/domain/items"
+	"github.com/omkar273/snipple/server/internal/domain/items"
+	ierr "github.com/omkar273/snipple/server/internal/errors"
 	"github.com/omkar273/snipple/server/internal/repository/postgres/imports/dbgen"
+	"github.com/omkar273/snipple/server/internal/repository/postgres/listquery"
+	"github.com/omkar273/snipple/server/internal/types"
 )
 
-func Insert(ctx context.Context, tx pgx.Tx, id, platform, format, filename, uploadPath string) (*domain.Import, error) {
-	row, err := dbgen.New(tx).InsertImport(ctx, dbgen.InsertImportParams{
-		ID: id, Platform: platform, Format: format, Filename: filename, UploadPath: text(uploadPath),
+type Repository struct{ pool *pgxpool.Pool }
+
+func New(pool *pgxpool.Pool) *Repository { return &Repository{pool: pool} }
+
+var table = listquery.Table{Name: "app.imports", Record: "import", SortBy: []types.SortField{types.SortCreatedAt}}
+
+func IDs(ctx context.Context, tx pgx.Tx, f types.BaseFilter) (*types.Page[string], error) {
+	return listquery.IDs(ctx, tx, table, f, nil)
+}
+
+func (r *Repository) List(ctx context.Context, f types.BaseFilter) (*types.Page[domain.Import], error) {
+	return db.WithTxReturning(ctx, r.pool, func(tx pgx.Tx) (*types.Page[domain.Import], error) {
+		ids, err := IDs(ctx, tx, f)
+		if err != nil {
+			return nil, err
+		}
+
+		q := dbgen.New(tx)
+
+		rows, err := q.ImportsByIDs(ctx, ids.Items)
+		if err != nil {
+			return nil, err
+		}
+
+		counts, err := q.ImportCounts(ctx, ids.Items)
+		if err != nil {
+			return nil, err
+		}
+
+		rowByID := lo.KeyBy(rows, func(r dbgen.ImportsByIDsRow) string { return r.ID })
+		countsByID := lo.KeyBy(counts, func(c dbgen.ImportCountsRow) string { return c.ImportID })
+
+		return types.PageWith(ids, lo.Map(ids.Items, func(id string, _ int) domain.Import {
+			return *toImport(rowByID[id], countsByID[id])
+		})), nil
+	})
+}
+
+func (r *Repository) Count(ctx context.Context, f types.BaseFilter) (int, error) {
+	return db.WithTxReturning(ctx, r.pool, func(tx pgx.Tx) (int, error) {
+		return listquery.Count(ctx, tx, table, f, nil)
+	})
+}
+
+func (r *Repository) Create(ctx context.Context, n domain.NewImport) (*domain.Import, error) {
+	row, err := db.WithTxReturning(ctx, r.pool, func(tx pgx.Tx) (dbgen.InsertImportRow, error) {
+		return dbgen.New(tx).InsertImport(ctx, dbgen.InsertImportParams{
+			ID: n.ID, Platform: n.Platform, Format: n.Format, Filename: n.Filename, UploadPath: text(n.UploadPath),
+		})
 	})
 	if err != nil {
 		return nil, err
 	}
 
-	return toImport(dbgen.ListImportsRow(row), dbgen.ImportCountsRow{}), nil
+	return toImport(dbgen.ImportsByIDsRow(row), dbgen.ImportCountsRow{}), nil
 }
 
-func CountActive(ctx context.Context, tx pgx.Tx) (int, error) {
-	n, err := dbgen.New(tx).CountActiveImports(ctx)
-
-	return int(n), err
-}
-
-func List(ctx context.Context, tx pgx.Tx, id string) ([]domain.Import, error) {
-	q := dbgen.New(tx)
-
-	rows, err := q.ListImports(ctx, text(id))
-	if err != nil {
-		return nil, err
-	}
-
-	counts, err := q.ImportCounts(ctx, lo.Map(rows, func(r dbgen.ListImportsRow, _ int) string { return r.ID }))
-	if err != nil {
-		return nil, err
-	}
-
-	byID := lo.SliceToMap(counts, func(c dbgen.ImportCountsRow) (string, dbgen.ImportCountsRow) { return c.ImportID, c })
-
-	return lo.Map(rows, func(r dbgen.ListImportsRow, _ int) domain.Import { return *toImport(r, byID[r.ID]) }), nil
-}
-
-func toImport(r dbgen.ListImportsRow, c dbgen.ImportCountsRow) *domain.Import {
+func toImport(r dbgen.ImportsByIDsRow, c dbgen.ImportCountsRow) *domain.Import {
 	out := domain.Import{
 		ID: r.ID, Platform: r.Platform, Format: r.Format, Filename: r.Filename, Status: r.Status, Error: r.Error.String,
 		CreatedAt: r.CreatedAt.Time, Total: int(c.Total), Searchable: int(c.Searchable), Failed: int(c.Failed),
@@ -62,25 +89,37 @@ func toImport(r dbgen.ListImportsRow, c dbgen.ImportCountsRow) *domain.Import {
 	return &out
 }
 
-var ErrGone = errors.New("imports: import not found")
-
-func Load(ctx context.Context, tx pgx.Tx, id string) (*domain.Work, error) {
-	r, err := dbgen.New(tx).LoadImportForWork(ctx, id)
+func (r *Repository) Lock(ctx context.Context, id string) (*domain.Work, error) {
+	row, err := db.WithTxReturning(ctx, r.pool, func(tx pgx.Tx) (dbgen.LoadImportForWorkRow, error) {
+		return dbgen.New(tx).LoadImportForWork(ctx, id)
+	})
 	if errors.Is(err, pgx.ErrNoRows) {
-		return nil, ErrGone
+		return nil, ierr.New(ierr.CodeNotFound, "import not found")
 	}
 
 	if err != nil {
 		return nil, err
 	}
 
-	return &domain.Work{Platform: r.Platform, Format: r.Format, Filename: r.Filename, Status: r.Status, UploadPath: r.UploadPath.String}, nil
+	return &domain.Work{
+		Platform: row.Platform, Format: row.Format, Filename: row.Filename, Status: row.Status, UploadPath: row.UploadPath.String,
+	}, nil
 }
 
-func SetStatus(ctx context.Context, tx pgx.Tx, id, status, message string) error {
-	err := dbgen.New(tx).SetImportStatus(ctx, dbgen.SetImportStatusParams{ID: id, Status: status, Error: text(message)})
+func (r *Repository) SetStatus(ctx context.Context, id, status, message string) error {
+	return db.WithTx(ctx, r.pool, func(tx pgx.Tx) error {
+		return dbgen.New(tx).SetImportStatus(ctx, dbgen.SetImportStatusParams{ID: id, Status: status, Error: text(message)})
+	})
+}
 
-	return err
+func (r *Repository) MarkRunning(ctx context.Context, id string, total int) error {
+	return db.WithTx(ctx, r.pool, func(tx pgx.Tx) error {
+		return dbgen.New(tx).MarkImportRunning(ctx, dbgen.MarkImportRunningParams{ID: id, Total: int32(total)}) //nolint:gosec // total is at most 20,000
+	})
+}
+
+func (r *Repository) ClearUpload(ctx context.Context, id string) error {
+	return db.WithTx(ctx, r.pool, func(tx pgx.Tx) error { return dbgen.New(tx).ClearImportUpload(ctx, id) })
 }
 
 type itemRow struct {
@@ -92,7 +131,7 @@ type itemRow struct {
 	items.PostColumns
 }
 
-func InsertItems(ctx context.Context, tx pgx.Tx, importID string, batch []items.NewItem) ([]domain.Placed, error) {
+func (r *Repository) AddItems(ctx context.Context, importID string, batch []items.NewItem) ([]domain.Placed, error) {
 	rows, err := json.Marshal(lo.Map(batch, func(n items.NewItem, _ int) itemRow {
 		return itemRow{ID: n.ID, URL: n.URL, CanonicalURL: n.CanonicalURL, Platform: n.Platform, PostColumns: n.Columns}
 	}))
@@ -100,7 +139,9 @@ func InsertItems(ctx context.Context, tx pgx.Tx, importID string, batch []items.
 		return nil, err
 	}
 
-	placed, err := dbgen.New(tx).InsertImportItems(ctx, dbgen.InsertImportItemsParams{ImportID: importID, Rows: rows})
+	placed, err := db.WithTxReturning(ctx, r.pool, func(tx pgx.Tx) ([]dbgen.InsertImportItemsRow, error) {
+		return dbgen.New(tx).InsertImportItems(ctx, dbgen.InsertImportItemsParams{ImportID: importID, Rows: rows})
+	})
 	if err != nil {
 		return nil, err
 	}
@@ -110,38 +151,19 @@ func InsertItems(ctx context.Context, tx pgx.Tx, importID string, batch []items.
 	}), nil
 }
 
-func InsertFolders(ctx context.Context, tx pgx.Tx, ids, names []string) error {
-	return dbgen.New(tx).InsertImportFolders(ctx, dbgen.InsertImportFoldersParams{Ids: ids, Names: names})
+func (r *Repository) AddFolders(ctx context.Context, ids, names []string) error {
+	return db.WithTx(ctx, r.pool, func(tx pgx.Tx) error {
+		return dbgen.New(tx).InsertImportFolders(ctx, dbgen.InsertImportFoldersParams{Ids: ids, Names: names})
+	})
 }
 
-func FolderIDs(ctx context.Context, tx pgx.Tx, names []string) (map[string]string, error) {
-	rows, err := dbgen.New(tx).ImportFolderIDs(ctx, names)
-	if err != nil {
-		return nil, err
-	}
-
-	return lo.SliceToMap(rows, func(r dbgen.ImportFolderIDsRow) (string, string) { return r.Name, r.ID }), nil
-}
-
-func ActiveItemIDs(ctx context.Context, tx pgx.Tx, urls []string) (map[string]string, error) {
-	rows, err := dbgen.New(tx).ActiveItemIDsByURL(ctx, urls)
-	if err != nil {
-		return nil, err
-	}
-
-	return lo.SliceToMap(rows, func(r dbgen.ActiveItemIDsByURLRow) (string, string) { return r.CanonicalUrl, r.ID }), nil
-}
-
-func LinkItems(ctx context.Context, tx pgx.Tx, folderIDs, itemIDs []string) error {
-	return dbgen.New(tx).LinkImportItems(ctx, dbgen.LinkImportItemsParams{CollectionIds: folderIDs, ItemIds: itemIDs})
-}
-
-func MarkRunning(ctx context.Context, tx pgx.Tx, id string, total int) error {
-	return dbgen.New(tx).MarkImportRunning(ctx, dbgen.MarkImportRunningParams{ID: id, Total: int32(total)}) //nolint:gosec // total is at most 20,000
-}
-
-func ClearUpload(ctx context.Context, tx pgx.Tx, id string) error {
-	return dbgen.New(tx).ClearImportUpload(ctx, id)
+func (r *Repository) LinkItems(ctx context.Context, links []domain.FolderLink) error {
+	return db.WithTx(ctx, r.pool, func(tx pgx.Tx) error {
+		return dbgen.New(tx).LinkImportItems(ctx, dbgen.LinkImportItemsParams{
+			Folders: lo.Map(links, func(l domain.FolderLink, _ int) string { return l.Folder }),
+			Urls:    lo.Map(links, func(l domain.FolderLink, _ int) string { return l.CanonicalURL }),
+		})
+	})
 }
 
 func text(s string) pgtype.Text { return pgtype.Text{String: s, Valid: s != ""} }
@@ -151,36 +173,28 @@ const (
 	finishSQL    = "select import_id, user_id, platform, item_count, failed_count from app.finish_imports()"
 )
 
-func NextItems(ctx context.Context, tx pgx.Tx, perUser, maxTotal int, include, exclude []string, withCaption bool) ([]domain.Picked, error) {
-	rows, err := tx.Query(ctx, nextItemsSQL, perUser, maxTotal, include, exclude, withCaption)
-	if err != nil {
-		return nil, err
-	}
+func (r *Repository) PickItems(ctx context.Context, p domain.PickParams) ([]domain.Picked, error) {
+	return db.WithTxReturning(ctx, r.pool, func(tx pgx.Tx) ([]domain.Picked, error) {
+		rows, err := tx.Query(ctx, nextItemsSQL, p.PerUser, p.Total, p.Include, p.Exclude, p.WithCaption)
+		if err != nil {
+			return nil, err
+		}
 
-	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (domain.Picked, error) {
-		var p domain.Picked
-
-		err := row.Scan(&p.ItemID, &p.UserID, &p.Platform)
-
-		return p, err
+		return pgx.CollectRows(rows, pgx.RowToStructByPos[domain.Picked])
 	})
 }
 
-func FinishImports(ctx context.Context, tx pgx.Tx) ([]domain.Finished, error) {
-	rows, err := tx.Query(ctx, finishSQL)
-	if err != nil {
-		return nil, err
-	}
+func (r *Repository) FinishImports(ctx context.Context) ([]domain.Finished, error) {
+	return db.WithTxReturning(ctx, r.pool, func(tx pgx.Tx) ([]domain.Finished, error) {
+		rows, err := tx.Query(ctx, finishSQL)
+		if err != nil {
+			return nil, err
+		}
 
-	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (domain.Finished, error) {
-		var f domain.Finished
-
-		err := row.Scan(&f.ImportID, &f.UserID, &f.Platform, &f.Count, &f.Failed)
-
-		return f, err
+		return pgx.CollectRows(rows, pgx.RowToStructByPos[domain.Finished])
 	})
 }
 
-func PausedKeys(ctx context.Context, tx pgx.Tx) ([]string, error) {
-	return dbgen.New(tx).PausedFetchKeys(ctx)
+func (r *Repository) PausedKeys(ctx context.Context) ([]string, error) {
+	return db.WithTxReturning(ctx, r.pool, func(tx pgx.Tx) ([]string, error) { return dbgen.New(tx).PausedFetchKeys(ctx) })
 }
