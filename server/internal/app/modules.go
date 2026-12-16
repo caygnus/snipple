@@ -2,8 +2,10 @@ package app
 
 import (
 	"context"
+	"errors"
 	"net/http"
 
+	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/riverqueue/river"
@@ -89,4 +91,21 @@ func newAnalytics(lc fx.Lifecycle, cfg *config.Configuration, optOut analytics.U
 
 func insertOnly(pool *pgxpool.Pool) (*river.Client[pgx.Tx], error) {
 	return river.NewClient(riverpgxv5.New(pool), &river.Config{Schema: "river"}) //nolint:wrapcheck // River names the failure
+}
+
+func NewUsageOptOut(pool *pgxpool.Pool) analytics.UsageOptOut {
+	return func(ctx context.Context, userID uuid.UUID) (bool, error) {
+		var optedOut bool
+
+		err := db.WithUser(ctx, pool, userID, func(tx pgx.Tx) error {
+			err := tx.QueryRow(ctx, "select not share_usage_data from app.users where id = $1", userID).Scan(&optedOut)
+			if errors.Is(err, pgx.ErrNoRows) {
+				return nil
+			}
+
+			return err //nolint:wrapcheck // the caller logs it
+		})
+
+		return optedOut, err //nolint:wrapcheck // the caller logs it
+	}
 }

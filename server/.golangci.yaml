@@ -447,6 +447,8 @@ linters:
         - name: var-declaration
         - name: package-naming
         - name: time-equal
+        - name: file-length-limit
+          arguments: [{ max: 500, skipComments: true, skipBlankLines: true }]
   exclusions:
     rules:
       - path: (internal/types/uid\.go$|_test\.go$)
