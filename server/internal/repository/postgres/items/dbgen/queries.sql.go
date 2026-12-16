@@ -134,7 +134,8 @@ update app.items i set
   updated_at = now()
 from jsonb_to_record($5::jsonb) as c(external_id text, kind text, subtype text, title text, caption text, text_partial boolean, source_summary text, language text, source_tags text[], author_name text, author_handle text, author_url text, author_ext_id text, author_avatar_url text, community text, site_name text, published_at timestamptz, edited_at timestamptz, saved_at timestamptz, sensitive boolean, note text, transcript text, thumbnail_url text, media_hints jsonb, caption_hints jsonb, relations jsonb, extra jsonb)
 where i.id = $3 and i.user_id = $4
-returning (coalesce(i.caption, '') <> '' or coalesce(i.source_summary, '') <> '' or coalesce(i.transcript, '') <> '')::boolean as has_text
+returning i.id, i.url, i.platform, i.kind, i.author_name, i.author_handle, i.author_url, i.author_ext_id, i.author_avatar_url,
+  i.saved_at, i.opened_at, i.title, i.summary, i.tags, i.thumbnail_url, i.sensitive, i.status, i.depth, i.note, i.source_gone_at
 `
 
 type FillItemParams struct {
@@ -145,7 +146,30 @@ type FillItemParams struct {
 	Columns []byte    `json:"columns"`
 }
 
-func (q *Queries) FillItem(ctx context.Context, arg FillItemParams) (bool, error) {
+type FillItemRow struct {
+	ID              string             `json:"id"`
+	Url             string             `json:"url"`
+	Platform        string             `json:"platform"`
+	Kind            pgtype.Text        `json:"kind"`
+	AuthorName      pgtype.Text        `json:"author_name"`
+	AuthorHandle    pgtype.Text        `json:"author_handle"`
+	AuthorUrl       pgtype.Text        `json:"author_url"`
+	AuthorExtID     pgtype.Text        `json:"author_ext_id"`
+	AuthorAvatarUrl pgtype.Text        `json:"author_avatar_url"`
+	SavedAt         pgtype.Timestamptz `json:"saved_at"`
+	OpenedAt        pgtype.Timestamptz `json:"opened_at"`
+	Title           pgtype.Text        `json:"title"`
+	Summary         pgtype.Text        `json:"summary"`
+	Tags            []string           `json:"tags"`
+	ThumbnailUrl    pgtype.Text        `json:"thumbnail_url"`
+	Sensitive       bool               `json:"sensitive"`
+	Status          string             `json:"status"`
+	Depth           string             `json:"depth"`
+	Note            pgtype.Text        `json:"note"`
+	SourceGoneAt    pgtype.Timestamptz `json:"source_gone_at"`
+}
+
+func (q *Queries) FillItem(ctx context.Context, arg FillItemParams) (FillItemRow, error) {
 	row := q.db.QueryRow(ctx, fillItem,
 		arg.Restore,
 		arg.Requeue,
@@ -153,9 +177,30 @@ func (q *Queries) FillItem(ctx context.Context, arg FillItemParams) (bool, error
 		arg.UserID,
 		arg.Columns,
 	)
-	var has_text bool
-	err := row.Scan(&has_text)
-	return has_text, err
+	var i FillItemRow
+	err := row.Scan(
+		&i.ID,
+		&i.Url,
+		&i.Platform,
+		&i.Kind,
+		&i.AuthorName,
+		&i.AuthorHandle,
+		&i.AuthorUrl,
+		&i.AuthorExtID,
+		&i.AuthorAvatarUrl,
+		&i.SavedAt,
+		&i.OpenedAt,
+		&i.Title,
+		&i.Summary,
+		&i.Tags,
+		&i.ThumbnailUrl,
+		&i.Sensitive,
+		&i.Status,
+		&i.Depth,
+		&i.Note,
+		&i.SourceGoneAt,
+	)
+	return i, err
 }
 
 const folderIDsByName = `-- name: FolderIDsByName :many
@@ -187,6 +232,17 @@ func (q *Queries) FolderIDsByName(ctx context.Context, arg FolderIDsByNameParams
 		return nil, err
 	}
 	return items, nil
+}
+
+const hasEmbedding = `-- name: HasEmbedding :one
+select exists (select 1 from app.item_embeddings where item_id = $1)::boolean
+`
+
+func (q *Queries) HasEmbedding(ctx context.Context, itemID string) (bool, error) {
+	row := q.db.QueryRow(ctx, hasEmbedding, itemID)
+	var column_1 bool
+	err := row.Scan(&column_1)
+	return column_1, err
 }
 
 const insertFolders = `-- name: InsertFolders :exec
@@ -221,7 +277,8 @@ select $1, $2, $3, $4, $5, $6, 'queued',
   c.media_hints, c.caption_hints, c.relations, c.extra
 from jsonb_to_record($7::jsonb) as c(external_id text, kind text, subtype text, title text, caption text, text_partial boolean, source_summary text, language text, source_tags text[], author_name text, author_handle text, author_url text, author_ext_id text, author_avatar_url text, community text, site_name text, published_at timestamptz, edited_at timestamptz, saved_at timestamptz, sensitive boolean, note text, transcript text, thumbnail_url text, media_hints jsonb, caption_hints jsonb, relations jsonb, extra jsonb)
 on conflict (user_id, canonical_url) do nothing
-returning id
+returning id, url, platform, kind, author_name, author_handle, author_url, author_ext_id, author_avatar_url,
+  saved_at, opened_at, title, summary, tags, thumbnail_url, sensitive, status, depth, note, source_gone_at
 `
 
 type InsertItemParams struct {
@@ -234,7 +291,30 @@ type InsertItemParams struct {
 	Columns      []byte    `json:"columns"`
 }
 
-func (q *Queries) InsertItem(ctx context.Context, arg InsertItemParams) (string, error) {
+type InsertItemRow struct {
+	ID              string             `json:"id"`
+	Url             string             `json:"url"`
+	Platform        string             `json:"platform"`
+	Kind            pgtype.Text        `json:"kind"`
+	AuthorName      pgtype.Text        `json:"author_name"`
+	AuthorHandle    pgtype.Text        `json:"author_handle"`
+	AuthorUrl       pgtype.Text        `json:"author_url"`
+	AuthorExtID     pgtype.Text        `json:"author_ext_id"`
+	AuthorAvatarUrl pgtype.Text        `json:"author_avatar_url"`
+	SavedAt         pgtype.Timestamptz `json:"saved_at"`
+	OpenedAt        pgtype.Timestamptz `json:"opened_at"`
+	Title           pgtype.Text        `json:"title"`
+	Summary         pgtype.Text        `json:"summary"`
+	Tags            []string           `json:"tags"`
+	ThumbnailUrl    pgtype.Text        `json:"thumbnail_url"`
+	Sensitive       bool               `json:"sensitive"`
+	Status          string             `json:"status"`
+	Depth           string             `json:"depth"`
+	Note            pgtype.Text        `json:"note"`
+	SourceGoneAt    pgtype.Timestamptz `json:"source_gone_at"`
+}
+
+func (q *Queries) InsertItem(ctx context.Context, arg InsertItemParams) (InsertItemRow, error) {
 	row := q.db.QueryRow(ctx, insertItem,
 		arg.ID,
 		arg.UserID,
@@ -244,9 +324,30 @@ func (q *Queries) InsertItem(ctx context.Context, arg InsertItemParams) (string,
 		arg.Source,
 		arg.Columns,
 	)
-	var id string
-	err := row.Scan(&id)
-	return id, err
+	var i InsertItemRow
+	err := row.Scan(
+		&i.ID,
+		&i.Url,
+		&i.Platform,
+		&i.Kind,
+		&i.AuthorName,
+		&i.AuthorHandle,
+		&i.AuthorUrl,
+		&i.AuthorExtID,
+		&i.AuthorAvatarUrl,
+		&i.SavedAt,
+		&i.OpenedAt,
+		&i.Title,
+		&i.Summary,
+		&i.Tags,
+		&i.ThumbnailUrl,
+		&i.Sensitive,
+		&i.Status,
+		&i.Depth,
+		&i.Note,
+		&i.SourceGoneAt,
+	)
+	return i, err
 }
 
 const insertReminders = `-- name: InsertReminders :many
@@ -538,7 +639,8 @@ func (q *Queries) LockDeepenTargets(ctx context.Context, arg LockDeepenTargetsPa
 }
 
 const lockItemByCanonicalURL = `-- name: LockItemByCanonicalURL :one
-select id, status, record_status, title
+select id, status, record_status, title,
+  (coalesce(caption, '') <> '' or coalesce(source_summary, '') <> '' or coalesce(transcript, '') <> '')::boolean as has_text
 from app.items
 where user_id = $1 and canonical_url = $2
 for update
@@ -554,6 +656,7 @@ type LockItemByCanonicalURLRow struct {
 	Status       string      `json:"status"`
 	RecordStatus string      `json:"record_status"`
 	Title        pgtype.Text `json:"title"`
+	HasText      bool        `json:"has_text"`
 }
 
 // reads-archived: saving an archived URL again reactivates the row
@@ -565,6 +668,7 @@ func (q *Queries) LockItemByCanonicalURL(ctx context.Context, arg LockItemByCano
 		&i.Status,
 		&i.RecordStatus,
 		&i.Title,
+		&i.HasText,
 	)
 	return i, err
 }
@@ -604,14 +708,31 @@ func (q *Queries) MoveToFolder(ctx context.Context, arg MoveToFolderParams) (int
 const openItem = `-- name: OpenItem :one
 update app.items set opened_at = coalesce(opened_at, now())
 where id = $1 and record_status = 'active'
-returning id, platform, depth, status
+returning id, url, platform, kind, author_name, author_handle, author_url, author_ext_id, author_avatar_url,
+  saved_at, opened_at, title, summary, tags, thumbnail_url, sensitive, status, depth, note, source_gone_at
 `
 
 type OpenItemRow struct {
-	ID       string `json:"id"`
-	Platform string `json:"platform"`
-	Depth    string `json:"depth"`
-	Status   string `json:"status"`
+	ID              string             `json:"id"`
+	Url             string             `json:"url"`
+	Platform        string             `json:"platform"`
+	Kind            pgtype.Text        `json:"kind"`
+	AuthorName      pgtype.Text        `json:"author_name"`
+	AuthorHandle    pgtype.Text        `json:"author_handle"`
+	AuthorUrl       pgtype.Text        `json:"author_url"`
+	AuthorExtID     pgtype.Text        `json:"author_ext_id"`
+	AuthorAvatarUrl pgtype.Text        `json:"author_avatar_url"`
+	SavedAt         pgtype.Timestamptz `json:"saved_at"`
+	OpenedAt        pgtype.Timestamptz `json:"opened_at"`
+	Title           pgtype.Text        `json:"title"`
+	Summary         pgtype.Text        `json:"summary"`
+	Tags            []string           `json:"tags"`
+	ThumbnailUrl    pgtype.Text        `json:"thumbnail_url"`
+	Sensitive       bool               `json:"sensitive"`
+	Status          string             `json:"status"`
+	Depth           string             `json:"depth"`
+	Note            pgtype.Text        `json:"note"`
+	SourceGoneAt    pgtype.Timestamptz `json:"source_gone_at"`
 }
 
 func (q *Queries) OpenItem(ctx context.Context, id string) (OpenItemRow, error) {
@@ -619,9 +740,25 @@ func (q *Queries) OpenItem(ctx context.Context, id string) (OpenItemRow, error) 
 	var i OpenItemRow
 	err := row.Scan(
 		&i.ID,
+		&i.Url,
 		&i.Platform,
-		&i.Depth,
+		&i.Kind,
+		&i.AuthorName,
+		&i.AuthorHandle,
+		&i.AuthorUrl,
+		&i.AuthorExtID,
+		&i.AuthorAvatarUrl,
+		&i.SavedAt,
+		&i.OpenedAt,
+		&i.Title,
+		&i.Summary,
+		&i.Tags,
+		&i.ThumbnailUrl,
+		&i.Sensitive,
 		&i.Status,
+		&i.Depth,
+		&i.Note,
+		&i.SourceGoneAt,
 	)
 	return i, err
 }
@@ -670,7 +807,8 @@ func (q *Queries) SetRecordStatus(ctx context.Context, arg SetRecordStatusParams
 const updateNote = `-- name: UpdateNote :one
 update app.items set note = $1, updated_at = now()
 where id = $2 and record_status = 'active'
-returning exists (select 1 from app.item_embeddings e where e.item_id = $2)::boolean as has_embedding
+returning id, url, platform, kind, author_name, author_handle, author_url, author_ext_id, author_avatar_url,
+  saved_at, opened_at, title, summary, tags, thumbnail_url, sensitive, status, depth, note, source_gone_at
 `
 
 type UpdateNoteParams struct {
@@ -678,9 +816,53 @@ type UpdateNoteParams struct {
 	ID   string      `json:"id"`
 }
 
-func (q *Queries) UpdateNote(ctx context.Context, arg UpdateNoteParams) (bool, error) {
+type UpdateNoteRow struct {
+	ID              string             `json:"id"`
+	Url             string             `json:"url"`
+	Platform        string             `json:"platform"`
+	Kind            pgtype.Text        `json:"kind"`
+	AuthorName      pgtype.Text        `json:"author_name"`
+	AuthorHandle    pgtype.Text        `json:"author_handle"`
+	AuthorUrl       pgtype.Text        `json:"author_url"`
+	AuthorExtID     pgtype.Text        `json:"author_ext_id"`
+	AuthorAvatarUrl pgtype.Text        `json:"author_avatar_url"`
+	SavedAt         pgtype.Timestamptz `json:"saved_at"`
+	OpenedAt        pgtype.Timestamptz `json:"opened_at"`
+	Title           pgtype.Text        `json:"title"`
+	Summary         pgtype.Text        `json:"summary"`
+	Tags            []string           `json:"tags"`
+	ThumbnailUrl    pgtype.Text        `json:"thumbnail_url"`
+	Sensitive       bool               `json:"sensitive"`
+	Status          string             `json:"status"`
+	Depth           string             `json:"depth"`
+	Note            pgtype.Text        `json:"note"`
+	SourceGoneAt    pgtype.Timestamptz `json:"source_gone_at"`
+}
+
+func (q *Queries) UpdateNote(ctx context.Context, arg UpdateNoteParams) (UpdateNoteRow, error) {
 	row := q.db.QueryRow(ctx, updateNote, arg.Note, arg.ID)
-	var has_embedding bool
-	err := row.Scan(&has_embedding)
-	return has_embedding, err
+	var i UpdateNoteRow
+	err := row.Scan(
+		&i.ID,
+		&i.Url,
+		&i.Platform,
+		&i.Kind,
+		&i.AuthorName,
+		&i.AuthorHandle,
+		&i.AuthorUrl,
+		&i.AuthorExtID,
+		&i.AuthorAvatarUrl,
+		&i.SavedAt,
+		&i.OpenedAt,
+		&i.Title,
+		&i.Summary,
+		&i.Tags,
+		&i.ThumbnailUrl,
+		&i.Sensitive,
+		&i.Status,
+		&i.Depth,
+		&i.Note,
+		&i.SourceGoneAt,
+	)
+	return i, err
 }

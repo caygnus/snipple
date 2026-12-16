@@ -12,6 +12,7 @@ import (
 	"github.com/samber/lo"
 	"go.uber.org/zap"
 
+	"github.com/omkar273/snipple/server/internal/api/dto"
 	"github.com/omkar273/snipple/server/internal/auth"
 	"github.com/omkar273/snipple/server/internal/config"
 	domain "github.com/omkar273/snipple/server/internal/domain/account"
@@ -26,7 +27,7 @@ const adminTimeout = 10 * time.Second
 
 type AccountService interface {
 	Me(ctx context.Context) (*domain.Account, error)
-	UpdateMe(ctx context.Context, in domain.Settings) (*domain.Account, error)
+	UpdateMe(ctx context.Context, req dto.UpdateMeRequest) (*domain.Account, error)
 	Delete(ctx context.Context) error
 }
 
@@ -48,9 +49,7 @@ func NewAccountService(p service.Params, repository domain.Repository, billing p
 }
 
 func (s *accountService) Me(ctx context.Context) (*domain.Account, error) {
-	now := time.Now().UTC()
-
-	a, err := s.repo.Get(ctx, time.Date(now.Year(), now.Month(), 1, 0, 0, 0, 0, time.UTC))
+	a, err := s.repo.Get(ctx, thisMonth())
 	if err != nil {
 		return nil, err
 	}
@@ -60,18 +59,30 @@ func (s *accountService) Me(ctx context.Context) (*domain.Account, error) {
 	return a, nil
 }
 
-func (s *accountService) UpdateMe(ctx context.Context, in domain.Settings) (*domain.Account, error) {
-	if in.Timezone != nil {
-		if _, err := time.LoadLocation(*in.Timezone); err != nil || *in.Timezone == "" || *in.Timezone == "Local" {
-			return nil, ierr.New(ierr.CodeBadTimezone, "timezone must be an IANA zone such as Asia/Kolkata")
-		}
-	}
-
-	if err := s.repo.Update(ctx, in); err != nil {
+func (s *accountService) UpdateMe(ctx context.Context, req dto.UpdateMeRequest) (*domain.Account, error) {
+	if err := req.Validate(); err != nil {
 		return nil, err
 	}
 
-	return s.Me(ctx)
+	set := domain.Settings{Timezone: req.Timezone, ShareUsageData: req.ShareUsageData, AutoFile: req.AutoFile}
+	if d := req.Digest; d != nil {
+		set.DigestEnabled, set.DigestDay, set.DigestHour = d.Enabled, d.Day, d.Hour
+	}
+
+	a, err := s.repo.Update(ctx, thisMonth(), set)
+	if err != nil {
+		return nil, err
+	}
+
+	a.Limits.Saves, a.Limits.AudioSeconds, a.Limits.Asks = s.cfg.PlanLimits(types.Plan(a.Plan))
+
+	return a, nil
+}
+
+func thisMonth() time.Time {
+	now := time.Now().UTC()
+
+	return time.Date(now.Year(), now.Month(), 1, 0, 0, 0, 0, time.UTC)
 }
 
 func (s *accountService) Delete(ctx context.Context) error {

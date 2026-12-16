@@ -16,7 +16,7 @@ type Querier interface {
 	CountActiveImports(ctx context.Context) (int32, error)
 	ImportCounts(ctx context.Context, ids []string) ([]ImportCountsRow, error)
 	ImportFolderIDs(ctx context.Context, names []string) ([]ImportFolderIDsRow, error)
-	InsertImport(ctx context.Context, arg InsertImportParams) error
+	InsertImport(ctx context.Context, arg InsertImportParams) (InsertImportRow, error)
 	InsertImportFolders(ctx context.Context, arg InsertImportFoldersParams) error
 	InsertImportItems(ctx context.Context, arg InsertImportItemsParams) ([]InsertImportItemsRow, error)
 	LinkImportItems(ctx context.Context, arg LinkImportItemsParams) error

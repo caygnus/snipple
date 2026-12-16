@@ -19,6 +19,7 @@ import (
 	"go.uber.org/zap"
 
 	"github.com/omkar273/snipple/server/internal/analytics"
+	"github.com/omkar273/snipple/server/internal/api/dto"
 	"github.com/omkar273/snipple/server/internal/config"
 	"github.com/omkar273/snipple/server/internal/db"
 	domain "github.com/omkar273/snipple/server/internal/domain/imports"
@@ -41,7 +42,7 @@ const (
 var maxUpload int64 = 100 << 20
 
 type ImportService interface {
-	Create(ctx context.Context, file Upload, size int64, filename, platformHint string) (*domain.Import, error)
+	Create(ctx context.Context, form *dto.CreateImportForm) (*domain.Import, error)
 	List(ctx context.Context) ([]domain.Import, error)
 	Get(ctx context.Context, id string) (*domain.Import, error)
 	Platforms() []Platform
@@ -64,18 +65,15 @@ func NewImportService(p service.Params, riverClient *river.Client[pgx.Tx], regis
 	}
 }
 
-type Upload interface {
-	io.Reader
-	io.ReaderAt
-}
-
 func storedName(filename string) string {
 	name := lo.Substring(path.Base(filename), 0, maxFilename)
 
 	return lo.Ternary(name == "." || name == "/" || name == "", defaultName, name)
 }
 
-func (s *importService) Create(ctx context.Context, file Upload, size int64, filename, platformHint string) (*domain.Import, error) {
+func (s *importService) Create(ctx context.Context, form *dto.CreateImportForm) (*domain.Import, error) {
+	file, size := form.File, form.File.Size
+
 	head, err := readHead(file, size, sniffBytes)
 	if err != nil {
 		return nil, err
@@ -85,9 +83,9 @@ func (s *importService) Create(ctx context.Context, file Upload, size int64, fil
 		return nil, ierr.New(ierr.CodeUnsupportedFile, "upload a .zip, .json, .ndjson or .csv file")
 	}
 
-	name := storedName(filename)
+	name := storedName(file.Filename)
 
-	slug, err := s.detectOrHint(file, size, name, platformHint)
+	slug, err := s.detectOrHint(file, size, name, form.Platform)
 	if err != nil {
 		return nil, err
 	}
@@ -111,7 +109,18 @@ func (s *importService) Create(ctx context.Context, file Upload, size int64, fil
 		return nil, err
 	}
 
-	if err := s.insert(ctx, id, slug, format, name, key); err != nil {
+	var created *domain.Import
+
+	err = db.WithTx(ctx, s.pool, func(tx pgx.Tx) (err error) {
+		if created, err = repo.Insert(ctx, tx, id, slug, format, name, key); err != nil {
+			return err
+		}
+
+		_, err = s.riverClient.InsertTx(ctx, tx, jobs.ImportFile{UserID: types.UserID(ctx), ImportID: id}, nil)
+
+		return err
+	})
+	if err != nil {
 		s.discard(dir)
 
 		return nil, err
@@ -119,7 +128,7 @@ func (s *importService) Create(ctx context.Context, file Upload, size int64, fil
 
 	s.analytics.Track(ctx, "import_started", map[string]any{keyPlatform: slug, "format": format})
 
-	return s.Get(ctx, id)
+	return created, nil
 }
 
 func (s *importService) detectOrHint(file io.ReaderAt, size int64, name, hint string) (string, error) {
@@ -147,20 +156,6 @@ func (s *importService) checkActive(ctx context.Context) error {
 		}
 
 		return nil
-	})
-}
-
-func (s *importService) insert(ctx context.Context, id, slug, format, name, key string) error {
-	userID := types.UserID(ctx)
-
-	return db.WithTx(ctx, s.pool, func(tx pgx.Tx) error {
-		if err := repo.Insert(ctx, tx, id, slug, format, name, key); err != nil {
-			return err
-		}
-
-		_, err := s.riverClient.InsertTx(ctx, tx, jobs.ImportFile{UserID: userID, ImportID: id}, nil)
-
-		return err
 	})
 }
 

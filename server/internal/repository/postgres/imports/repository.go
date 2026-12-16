@@ -14,12 +14,15 @@ import (
 	"github.com/omkar273/snipple/server/internal/repository/postgres/imports/dbgen"
 )
 
-func Insert(ctx context.Context, tx pgx.Tx, id, platform, format, filename, uploadPath string) error {
-	err := dbgen.New(tx).InsertImport(ctx, dbgen.InsertImportParams{
+func Insert(ctx context.Context, tx pgx.Tx, id, platform, format, filename, uploadPath string) (*domain.Import, error) {
+	row, err := dbgen.New(tx).InsertImport(ctx, dbgen.InsertImportParams{
 		ID: id, Platform: platform, Format: format, Filename: filename, UploadPath: text(uploadPath),
 	})
+	if err != nil {
+		return nil, err
+	}
 
-	return err
+	return toImport(dbgen.ListImportsRow(row), dbgen.ImportCountsRow{}), nil
 }
 
 func CountActive(ctx context.Context, tx pgx.Tx) (int, error) {
@@ -43,19 +46,20 @@ func List(ctx context.Context, tx pgx.Tx, id string) ([]domain.Import, error) {
 
 	byID := lo.SliceToMap(counts, func(c dbgen.ImportCountsRow) (string, dbgen.ImportCountsRow) { return c.ImportID, c })
 
-	return lo.Map(rows, func(r dbgen.ListImportsRow, _ int) domain.Import {
-		c := byID[r.ID]
-		out := domain.Import{
-			ID: r.ID, Platform: r.Platform, Format: r.Format, Filename: r.Filename, Status: r.Status, Error: r.Error.String,
-			CreatedAt: r.CreatedAt.Time, Total: int(c.Total), Searchable: int(c.Searchable), Failed: int(c.Failed),
-		}
+	return lo.Map(rows, func(r dbgen.ListImportsRow, _ int) domain.Import { return *toImport(r, byID[r.ID]) }), nil
+}
 
-		if r.FinishedAt.Valid {
-			out.FinishedAt = &r.FinishedAt.Time
-		}
+func toImport(r dbgen.ListImportsRow, c dbgen.ImportCountsRow) *domain.Import {
+	out := domain.Import{
+		ID: r.ID, Platform: r.Platform, Format: r.Format, Filename: r.Filename, Status: r.Status, Error: r.Error.String,
+		CreatedAt: r.CreatedAt.Time, Total: int(c.Total), Searchable: int(c.Searchable), Failed: int(c.Failed),
+	}
 
-		return out
-	}), nil
+	if r.FinishedAt.Valid {
+		out.FinishedAt = &r.FinishedAt.Time
+	}
+
+	return &out
 }
 
 var ErrGone = errors.New("imports: import not found")

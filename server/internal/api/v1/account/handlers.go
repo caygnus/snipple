@@ -55,14 +55,7 @@ func getMe(s svc.AccountService) func(context.Context, *dto.GetMeInput) (*dto.Ge
 
 func updateMe(s svc.AccountService) func(context.Context, *dto.UpdateMeInput) (*dto.UpdateMeOutput, error) {
 	return func(ctx context.Context, in *dto.UpdateMeInput) (*dto.UpdateMeOutput, error) {
-		set := domain.Settings{
-			Timezone: in.Body.Timezone, ShareUsageData: in.Body.ShareUsageData, AutoFile: in.Body.AutoFile,
-		}
-		if d := in.Body.Digest; d != nil {
-			set.DigestEnabled, set.DigestDay, set.DigestHour = d.Enabled, d.Day, d.Hour
-		}
-
-		a, err := s.UpdateMe(ctx, set)
+		a, err := s.UpdateMe(ctx, in.Body)
 		if err != nil {
 			return nil, err
 		}

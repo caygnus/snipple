@@ -89,6 +89,7 @@ type NewItem struct {
 type Existing struct {
 	ID, Status, Title string
 	RecordStatus      RecordStatus
+	HasText           bool
 }
 
 type Detail struct {

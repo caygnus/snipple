@@ -17,6 +17,7 @@ import (
 	"go.uber.org/zap"
 
 	"github.com/omkar273/snipple/server/internal/analytics"
+	"github.com/omkar273/snipple/server/internal/api/dto"
 	"github.com/omkar273/snipple/server/internal/config"
 	"github.com/omkar273/snipple/server/internal/db"
 	"github.com/omkar273/snipple/server/internal/domain/jobs"
@@ -32,7 +33,7 @@ type BillingService interface {
 	ports.BillingService
 	Checkout(ctx context.Context) (string, error)
 	Portal(ctx context.Context) (string, error)
-	Webhook(ctx context.Context, rc *river.Client[pgx.Tx], in WebhookInput) error
+	Webhook(ctx context.Context, rc *river.Client[pgx.Tx], in *dto.DodoWebhookInput) error
 	MonthlyReset(ctx context.Context, rc *river.Client[pgx.Tx]) error
 	Requeue(ctx context.Context, rc *river.Client[pgx.Tx]) error
 }
@@ -248,26 +249,19 @@ func (s *billingService) ensureCustomer(ctx context.Context, u dbgen.GetBillingU
 	return stored, nil
 }
 
-type WebhookInput struct {
-	ID        string
-	Timestamp string
-	Signature string
-	Body      []byte
-}
-
-func (s *billingService) Webhook(ctx context.Context, rc *river.Client[pgx.Tx], in WebhookInput) error {
+func (s *billingService) Webhook(ctx context.Context, rc *river.Client[pgx.Tx], in *dto.DodoWebhookInput) error {
 	if !s.cfg.BillingEnabled() {
 		return ierr.New(ierr.CodeNotFound, "not found")
 	}
 
 	h := http.Header{}
-	h.Set("Webhook-Id", in.ID)
-	h.Set("Webhook-Timestamp", in.Timestamp)
-	h.Set("Webhook-Signature", in.Signature)
+	h.Set("Webhook-Id", in.WebhookID)
+	h.Set("Webhook-Timestamp", in.WebhookTimestamp)
+	h.Set("Webhook-Signature", in.WebhookSignature)
 
-	ev, err := s.paymentProvider.VerifyWebhook(in.Body, h)
+	ev, err := s.paymentProvider.VerifyWebhook(in.RawBody, h)
 	if err != nil {
-		s.logger.Warn("billing_webhook_rejected", zap.String("webhook_id", in.ID), zap.Error(err))
+		s.logger.Warn("billing_webhook_rejected", zap.String("webhook_id", in.WebhookID), zap.Error(err))
 
 		return ierr.Wrap(err, ierr.CodeInvalidSignature, "invalid webhook signature")
 	}

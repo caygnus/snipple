@@ -5,6 +5,8 @@ import (
 	"time"
 
 	"github.com/danielgtaylor/huma/v2"
+
+	ierr "github.com/omkar273/snipple/server/internal/errors"
 )
 
 type Page struct {
@@ -25,13 +27,27 @@ func (Optional[T]) Schema(r huma.Registry) *huma.Schema {
 	return huma.SchemaFromType(r, reflect.TypeFor[T]())
 }
 
-type CreateReminderInput struct {
-	Body struct {
-		ItemID ItemID     `json:"item_id"`
-		Days   *int       `json:"days,omitempty" minimum:"1" maximum:"365"`
-		DueAt  *time.Time `json:"due_at,omitempty"`
-	}
+type CreateReminderRequest struct {
+	ItemID ItemID     `json:"item_id"`
+	Days   *int       `json:"days,omitempty" minimum:"1" maximum:"365"`
+	DueAt  *time.Time `json:"due_at,omitempty"`
 }
+
+const maxDueIn = 366 * 24 * time.Hour
+
+func (r *CreateReminderRequest) Validate() error {
+	if (r.Days == nil) == (r.DueAt == nil) {
+		return ierr.New(ierr.CodeDaysOrDueAt, "give exactly one of days or due_at")
+	}
+
+	if now := time.Now(); r.DueAt != nil && (!r.DueAt.After(now) || r.DueAt.After(now.Add(maxDueIn))) {
+		return ierr.New(ierr.CodeInvalidDueAt, "due_at must be in the future and within 366 days")
+	}
+
+	return nil
+}
+
+type CreateReminderInput struct{ Body CreateReminderRequest }
 
 type CreateReminderOutput struct{ Body Reminder }
 
@@ -55,11 +71,11 @@ type MarkDigestOpenedInput struct {
 
 type MarkDigestOpenedOutput struct{}
 
-type RegisterDeviceInput struct {
-	Body struct {
-		FCMToken string `json:"fcm_token" minLength:"1" maxLength:"4096"`
-	}
+type RegisterDeviceRequest struct {
+	FCMToken string `json:"fcm_token" minLength:"1" maxLength:"4096"`
 }
+
+type RegisterDeviceInput struct{ Body RegisterDeviceRequest }
 
 type RegisterDeviceOutput struct{}
 
@@ -77,18 +93,32 @@ type GetMeInput struct{}
 
 type GetMeOutput struct{ Body Me }
 
-type UpdateMeInput struct {
-	Body struct {
-		Timezone *string `json:"timezone,omitempty" doc:"An IANA zone."`
-		Digest   *struct {
-			Enabled *bool `json:"enabled,omitempty"`
-			Day     *int  `json:"day,omitempty" minimum:"0" maximum:"6"`
-			Hour    *int  `json:"hour,omitempty" minimum:"0" maximum:"23"`
-		} `json:"digest,omitempty"`
-		ShareUsageData *bool `json:"share_usage_data,omitempty"`
-		AutoFile       *bool `json:"auto_file,omitempty"`
-	}
+type UpdateDigestRequest struct {
+	Enabled *bool `json:"enabled,omitempty"`
+	Day     *int  `json:"day,omitempty" minimum:"0" maximum:"6"`
+	Hour    *int  `json:"hour,omitempty" minimum:"0" maximum:"23"`
 }
+
+type UpdateMeRequest struct {
+	Timezone       *string              `json:"timezone,omitempty" doc:"An IANA zone."`
+	Digest         *UpdateDigestRequest `json:"digest,omitempty"`
+	ShareUsageData *bool                `json:"share_usage_data,omitempty"`
+	AutoFile       *bool                `json:"auto_file,omitempty"`
+}
+
+func (r *UpdateMeRequest) Validate() error {
+	if r.Timezone == nil {
+		return nil
+	}
+
+	if _, err := time.LoadLocation(*r.Timezone); err != nil || *r.Timezone == "" || *r.Timezone == "Local" {
+		return ierr.New(ierr.CodeBadTimezone, "timezone must be an IANA zone such as Asia/Kolkata")
+	}
+
+	return nil
+}
+
+type UpdateMeInput struct{ Body UpdateMeRequest }
 
 type UpdateMeOutput struct{ Body Me }
 
@@ -148,12 +178,12 @@ type DodoWebhookInput struct {
 
 type DodoWebhookOutput struct{}
 
-type JoinWaitlistInput struct {
-	Body struct {
-		Email   string `json:"email" format:"email" maxLength:"320" doc:"Where to send word when the iPhone app is ready."`
-		Website string `json:"website,omitempty" maxLength:"200" doc:"Leave empty. A filled value marks a bot and is dropped."`
-	}
+type JoinWaitlistRequest struct {
+	Email   string `json:"email" format:"email" maxLength:"320" doc:"Where to send word when the iPhone app is ready."`
+	Website string `json:"website,omitempty" maxLength:"200" doc:"Leave empty. A filled value marks a bot and is dropped."`
 }
+
+type JoinWaitlistInput struct{ Body JoinWaitlistRequest }
 
 type JoinWaitlistOutput struct{}
 

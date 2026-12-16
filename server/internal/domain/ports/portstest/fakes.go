@@ -27,8 +27,8 @@ func scripted[T any](results []T, i int) T {
 }
 
 type SaveCall struct {
-	UserID uuid.UUID
-	Req    ports.SaveRequest
+	UserID      uuid.UUID
+	URL, Source string
 }
 
 type FakeSaver struct {
@@ -39,19 +39,19 @@ type FakeSaver struct {
 	Result  ports.SaveResult
 }
 
-func (f *FakeSaver) SaveURL(ctx context.Context, r ports.SaveRequest) (*ports.SaveResult, error) {
+func (f *FakeSaver) SaveURL(ctx context.Context, url, source string) (*ports.SaveResult, error) {
 	userID := types.UserID(ctx)
 
 	f.mu.Lock()
 	defer f.mu.Unlock()
 
-	f.Calls = append(f.Calls, SaveCall{UserID: userID, Req: r})
+	f.Calls = append(f.Calls, SaveCall{UserID: userID, URL: url, Source: source})
 
-	if f.PanicOn != "" && r.Post.URL == f.PanicOn {
+	if f.PanicOn != "" && url == f.PanicOn {
 		panic("portstest: FakeSaver.PanicOn") //nolint:forbidigo // the fake exists to test recover paths
 	}
 
-	if err := f.ErrFor[r.Post.URL]; err != nil {
+	if err := f.ErrFor[url]; err != nil {
 		return nil, err
 	}
 

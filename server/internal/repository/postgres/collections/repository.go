@@ -28,8 +28,9 @@ func errNotFound() error { return ierr.New(ierr.CodeCollectionNotFound, "collect
 func (r *Repository) List(ctx context.Context) ([]domain.Collection, error) {
 	var out []domain.Collection
 
-	err := db.WithTx(ctx, r.pool, func(tx pgx.Tx) (err error) {
-		out, err = list(ctx, tx, pgtype.Text{})
+	err := r.exec(ctx, func(q *dbgen.Queries) error {
+		rows, err := q.ListCollections(ctx)
+		out = lo.Map(rows, func(c dbgen.ListCollectionsRow, _ int) domain.Collection { return *collection(c) })
 
 		return err
 	})
@@ -38,42 +39,51 @@ func (r *Repository) List(ctx context.Context) ([]domain.Collection, error) {
 }
 
 func (r *Repository) Create(ctx context.Context, id, name string) (*domain.Collection, error) {
-	return r.write(ctx, id, func(q *dbgen.Queries) error {
-		return nameTaken(q.InsertCollection(ctx, dbgen.InsertCollectionParams{ID: id, Name: name}))
+	var out *domain.Collection
+
+	err := r.exec(ctx, func(q *dbgen.Queries) error {
+		row, err := q.InsertCollection(ctx, dbgen.InsertCollectionParams{ID: id, Name: name})
+		out = collection(dbgen.ListCollectionsRow(row))
+
+		return nameTaken(err)
 	})
+	if err != nil {
+		return nil, err
+	}
+
+	return out, nil
 }
 
 func (r *Repository) Rename(ctx context.Context, id, name string) (*domain.Collection, error) {
-	return r.write(ctx, id, func(q *dbgen.Queries) error {
-		n, err := q.RenameCollection(ctx, dbgen.RenameCollectionParams{ID: id, Name: name})
-		if err != nil {
-			return nameTaken(err)
-		}
-
-		return foundOne(n)
-	})
+	return r.update(ctx, dbgen.UpdateCollectionParams{ID: id, Name: pgtype.Text{String: name, Valid: true}})
 }
 
 func (r *Repository) Publish(ctx context.Context, id, slug string) (*domain.Collection, error) {
-	return r.write(ctx, id, func(q *dbgen.Queries) error {
-		n, err := q.PublishCollection(ctx, dbgen.PublishCollectionParams{ID: id, Slug: slug})
-		if err != nil {
-			return err
-		}
-
-		return foundOne(n)
-	})
+	return r.update(ctx, dbgen.UpdateCollectionParams{ID: id, Slug: pgtype.Text{String: slug, Valid: true}})
 }
 
 func (r *Repository) Unpublish(ctx context.Context, id string) (*domain.Collection, error) {
-	return r.write(ctx, id, func(q *dbgen.Queries) error {
-		n, err := q.UnpublishCollection(ctx, id)
-		if err != nil {
-			return err
+	return r.update(ctx, dbgen.UpdateCollectionParams{ID: id, Unpublish: true})
+}
+
+func (r *Repository) update(ctx context.Context, p dbgen.UpdateCollectionParams) (*domain.Collection, error) {
+	var out *domain.Collection
+
+	err := r.exec(ctx, func(q *dbgen.Queries) error {
+		row, err := q.UpdateCollection(ctx, p)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return errNotFound()
 		}
 
-		return foundOne(n)
+		out = collection(dbgen.ListCollectionsRow(row))
+
+		return nameTaken(err)
 	})
+	if err != nil {
+		return nil, err
+	}
+
+	return out, nil
 }
 
 func (r *Repository) Archive(ctx context.Context, id string) error {
@@ -167,42 +177,11 @@ func (r *Repository) exec(ctx context.Context, fn func(q *dbgen.Queries) error) 
 	})
 }
 
-func (r *Repository) write(ctx context.Context, id string, fn func(q *dbgen.Queries) error) (*domain.Collection, error) {
-	var out domain.Collection
-
-	err := db.WithTx(ctx, r.pool, func(tx pgx.Tx) error {
-		if err := fn(dbgen.New(tx)); err != nil {
-			return err
-		}
-
-		rows, err := list(ctx, tx, pgtype.Text{String: id, Valid: true})
-		if err != nil {
-			return err
-		}
-
-		out = rows[0]
-
-		return nil
-	})
-	if err != nil {
-		return nil, err
+func collection(c dbgen.ListCollectionsRow) *domain.Collection {
+	return &domain.Collection{
+		ID: c.ID, Name: c.Name, Origin: c.Origin, ItemCount: int(c.ItemCount), PublicSlug: c.PublicSlug.String,
+		Outcomes: c.Outcomes, CreatedAt: c.CreatedAt.Time,
 	}
-
-	return &out, nil
-}
-
-func list(ctx context.Context, tx pgx.Tx, id pgtype.Text) ([]domain.Collection, error) {
-	rows, err := dbgen.New(tx).ListCollections(ctx, id)
-	if err != nil {
-		return nil, err
-	}
-
-	return lo.Map(rows, func(c dbgen.ListCollectionsRow, _ int) domain.Collection {
-		return domain.Collection{
-			ID: c.ID, Name: c.Name, Origin: c.Origin, ItemCount: int(c.ItemCount), PublicSlug: c.PublicSlug.String,
-			Outcomes: c.Outcomes, CreatedAt: c.CreatedAt.Time,
-		}
-	}), nil
 }
 
 func foundOne(n int64) error {

@@ -21,7 +21,7 @@ components:
         - code
         - message
       type: object
-    AddCollectionItemsInputBody:
+    AddCollectionItemsRequest:
       additionalProperties: false
       properties:
         item_ids:
@@ -97,7 +97,24 @@ components:
           maxLength: 2048
           type: string
       type: object
-    BulkItemsInputBody:
+    BulkItemsOutputBody:
+      additionalProperties: false
+      properties:
+        done:
+          format: int64
+          type: integer
+        reminder_ids:
+          items:
+            pattern: ^rem_[0-9A-HJKMNP-TV-Z]{26}$
+            type: string
+          type:
+            - array
+            - "null"
+      required:
+        - done
+        - reminder_ids
+      type: object
+    BulkItemsRequest:
       additionalProperties: false
       properties:
         action:
@@ -129,23 +146,6 @@ components:
       required:
         - item_ids
         - action
-      type: object
-    BulkItemsOutputBody:
-      additionalProperties: false
-      properties:
-        done:
-          format: int64
-          type: integer
-        reminder_ids:
-          items:
-            pattern: ^rem_[0-9A-HJKMNP-TV-Z]{26}$
-            type: string
-          type:
-            - array
-            - "null"
-      required:
-        - done
-        - reminder_ids
       type: object
     CaptionTrack:
       additionalProperties: false
@@ -357,7 +357,7 @@ components:
         - requeued
         - restored
       type: object
-    CreateReminderInputBody:
+    CreateReminderRequest:
       additionalProperties: false
       properties:
         days:
@@ -433,22 +433,6 @@ components:
         - enabled
         - day
         - hour
-      type: object
-    DigestStruct:
-      additionalProperties: false
-      properties:
-        day:
-          format: int64
-          maximum: 6
-          minimum: 0
-          type: integer
-        enabled:
-          type: boolean
-        hour:
-          format: int64
-          maximum: 23
-          minimum: 0
-          type: integer
       type: object
     Filters:
       additionalProperties: false
@@ -842,7 +826,7 @@ components:
         - status
         - depth
       type: object
-    JoinWaitlistInputBody:
+    JoinWaitlistRequest:
       additionalProperties: false
       properties:
         email:
@@ -1103,7 +1087,7 @@ components:
       required:
         - url
       type: object
-    RegisterDeviceInputBody:
+    RegisterDeviceRequest:
       additionalProperties: false
       properties:
         fcm_token:
@@ -1274,7 +1258,20 @@ components:
         - deep_link
         - expires_at
       type: object
-    TranscribeItemsInputBody:
+    TranscribeItemsOutputBody:
+      additionalProperties: false
+      properties:
+        queued:
+          format: int64
+          type: integer
+        skipped:
+          format: int64
+          type: integer
+      required:
+        - queued
+        - skipped
+      type: object
+    TranscribeItemsRequest:
       additionalProperties: false
       properties:
         item_ids:
@@ -1289,20 +1286,23 @@ components:
       required:
         - item_ids
       type: object
-    TranscribeItemsOutputBody:
+    UpdateDigestRequest:
       additionalProperties: false
       properties:
-        queued:
+        day:
           format: int64
+          maximum: 6
+          minimum: 0
           type: integer
-        skipped:
+        enabled:
+          type: boolean
+        hour:
           format: int64
+          maximum: 23
+          minimum: 0
           type: integer
-      required:
-        - queued
-        - skipped
       type: object
-    UpdateItemInputBody:
+    UpdateItemRequest:
       additionalProperties: false
       properties:
         note:
@@ -1311,13 +1311,13 @@ components:
       required:
         - note
       type: object
-    UpdateMeInputBody:
+    UpdateMeRequest:
       additionalProperties: false
       properties:
         auto_file:
           type: boolean
         digest:
-          $ref: "#/components/schemas/DigestStruct"
+          $ref: "#/components/schemas/UpdateDigestRequest"
         share_usage_data:
           type: boolean
         timezone:
@@ -1651,7 +1651,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/AddCollectionItemsInputBody"
+              $ref: "#/components/schemas/AddCollectionItemsRequest"
         required: true
       responses:
         "204":
@@ -1908,7 +1908,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/RegisterDeviceInputBody"
+              $ref: "#/components/schemas/RegisterDeviceRequest"
         required: true
       responses:
         "204":
@@ -2339,7 +2339,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/BulkItemsInputBody"
+              $ref: "#/components/schemas/BulkItemsRequest"
         required: true
       responses:
         "200":
@@ -2366,7 +2366,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/TranscribeItemsInputBody"
+              $ref: "#/components/schemas/TranscribeItemsRequest"
         required: true
       responses:
         "202":
@@ -2557,7 +2557,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/UpdateItemInputBody"
+              $ref: "#/components/schemas/UpdateItemRequest"
         required: true
       responses:
         "200":
@@ -2658,7 +2658,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/UpdateMeInputBody"
+              $ref: "#/components/schemas/UpdateMeRequest"
         required: true
       responses:
         "200":
@@ -2824,7 +2824,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/CreateReminderInputBody"
+              $ref: "#/components/schemas/CreateReminderRequest"
         required: true
       responses:
         "201":
@@ -3036,7 +3036,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/JoinWaitlistInputBody"
+              $ref: "#/components/schemas/JoinWaitlistRequest"
         required: true
       responses:
         "202":

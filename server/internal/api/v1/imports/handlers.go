@@ -23,7 +23,7 @@ func createImport(s svc.ImportService) func(context.Context, *dto.CreateImportIn
 
 		defer form.File.Close() //nolint:errcheck // a close failure on a read-only upload part changes nothing
 
-		im, err := s.Create(ctx, form.File, form.File.Size, form.File.Filename, form.Platform)
+		im, err := s.Create(ctx, form)
 		if err != nil {
 			return nil, err
 		}

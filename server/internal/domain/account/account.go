@@ -52,6 +52,6 @@ type MediaOwners struct {
 
 type Repository interface {
 	Get(ctx context.Context, month time.Time) (*Account, error)
-	Update(ctx context.Context, s Settings) error
+	Update(ctx context.Context, month time.Time, s Settings) (*Account, error)
 	MediaOwners(ctx context.Context) (*MediaOwners, error)
 }

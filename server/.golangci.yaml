@@ -93,8 +93,15 @@ linters:
               "**/internal/domain/**",
             ]
           deny:
-            - pkg: github.com/omkar273/snipple/server/internal/api
+            - pkg: github.com/omkar273/snipple/server/internal/api$
               desc: layers import downward only (api, then service, then domain and repository)
+            - pkg: github.com/omkar273/snipple/server/internal/api/v1
+              desc: layers import downward only (api, then service, then domain and repository)
+        dto-stops-at-service:
+          files: ["**/internal/repository/**", "**/internal/domain/**"]
+          deny:
+            - pkg: github.com/omkar273/snipple/server/internal/api/dto
+              desc: a service takes the request; domain and repository work on domain models
         layers-domain:
           files: ["**/internal/domain/**"]
           deny:

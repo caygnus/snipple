@@ -23,50 +23,35 @@ type Repository struct{ pool *pgxpool.Pool }
 func New(pool *pgxpool.Pool) *Repository { return &Repository{pool: pool} }
 
 func (r *Repository) Get(ctx context.Context, month time.Time) (*domain.Account, error) {
-	userID := types.UserID(ctx)
-
-	var out domain.Account
+	var out *domain.Account
 
 	err := db.WithTx(ctx, r.pool, func(tx pgx.Tx) error {
 		q := dbgen.New(tx)
 
-		u, err := q.GetAccount(ctx, userID)
+		u, err := q.GetAccount(ctx, types.UserID(ctx))
 		if err != nil {
 			return err
 		}
 
-		usage, err := q.GetMonthUsage(ctx, dbgen.GetMonthUsageParams{
-			UserID: userID, Month: pgtype.Date{Time: month, Valid: true},
-		})
-		if err != nil && !errors.Is(err, pgx.ErrNoRows) {
-			return err
-		}
+		out, err = withUsage(ctx, q, u, month)
 
-		out = domain.Account{
-			ID: u.ID, Email: u.Email.String, Timezone: u.Timezone, DigestEnabled: u.DigestEnabled,
-			DigestDay: int(u.DigestDow), DigestHour: int(u.DigestHour), Plan: u.Plan,
-			TelegramLinked: u.TelegramLinked, ShareUsageData: u.ShareUsageData, AutoFile: u.AutoFile,
-			Month: month.Format(monthLayout),
-			Usage: domain.Usage{
-				Saves: int(usage.Saves), AudioSeconds: int(usage.AudioSeconds), Asks: int(usage.Asks), AITokens: usage.AiTokens,
-			},
-		}
-
-		return nil
+		return err
 	})
 	if err != nil {
 		return nil, err
 	}
 
-	return &out, nil
+	return out, nil
 }
 
-func (r *Repository) Update(ctx context.Context, s domain.Settings) error {
-	userID := types.UserID(ctx)
+func (r *Repository) Update(ctx context.Context, month time.Time, s domain.Settings) (*domain.Account, error) {
+	var out *domain.Account
 
-	return db.WithTx(ctx, r.pool, func(tx pgx.Tx) error {
-		return dbgen.New(tx).UpdateSettings(ctx, dbgen.UpdateSettingsParams{
-			ID:             userID,
+	err := db.WithTx(ctx, r.pool, func(tx pgx.Tx) error {
+		q := dbgen.New(tx)
+
+		u, err := q.UpdateSettings(ctx, dbgen.UpdateSettingsParams{
+			ID:             types.UserID(ctx),
 			Timezone:       pgtype.Text{String: lo.FromPtr(s.Timezone), Valid: s.Timezone != nil},
 			DigestEnabled:  pgtype.Bool{Bool: lo.FromPtr(s.DigestEnabled), Valid: s.DigestEnabled != nil},
 			DigestDow:      pgtype.Int2{Int16: int16(lo.FromPtr(s.DigestDay)), Valid: s.DigestDay != nil},   //nolint:gosec // the contract limits the day to 0..6
@@ -74,7 +59,36 @@ func (r *Repository) Update(ctx context.Context, s domain.Settings) error {
 			ShareUsageData: pgtype.Bool{Bool: lo.FromPtr(s.ShareUsageData), Valid: s.ShareUsageData != nil},
 			AutoFile:       pgtype.Bool{Bool: lo.FromPtr(s.AutoFile), Valid: s.AutoFile != nil},
 		})
+		if err != nil {
+			return err
+		}
+
+		out, err = withUsage(ctx, q, dbgen.GetAccountRow(u), month)
+
+		return err
 	})
+	if err != nil {
+		return nil, err
+	}
+
+	return out, nil
+}
+
+func withUsage(ctx context.Context, q *dbgen.Queries, u dbgen.GetAccountRow, month time.Time) (*domain.Account, error) {
+	usage, err := q.GetMonthUsage(ctx, dbgen.GetMonthUsageParams{UserID: u.ID, Month: pgtype.Date{Time: month, Valid: true}})
+	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		return nil, err
+	}
+
+	return &domain.Account{
+		ID: u.ID, Email: u.Email.String, Timezone: u.Timezone, DigestEnabled: u.DigestEnabled,
+		DigestDay: int(u.DigestDow), DigestHour: int(u.DigestHour), Plan: u.Plan,
+		TelegramLinked: u.TelegramLinked, ShareUsageData: u.ShareUsageData, AutoFile: u.AutoFile,
+		Month: month.Format(monthLayout),
+		Usage: domain.Usage{
+			Saves: int(usage.Saves), AudioSeconds: int(usage.AudioSeconds), Asks: int(usage.Asks), AITokens: usage.AiTokens,
+		},
+	}, nil
 }
 
 func (r *Repository) MediaOwners(ctx context.Context) (*domain.MediaOwners, error) {

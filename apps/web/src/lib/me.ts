@@ -11,5 +11,5 @@ export const meQuery = (rt: Runtime) => ({
 
 export const updateMe = async (
   rt: Runtime,
-  body: components["schemas"]["UpdateMeInputBody"],
+  body: components["schemas"]["UpdateMeRequest"],
 ): Promise<Me> => unwrap(rt.api.PATCH("/v1/me", { body }));

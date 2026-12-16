@@ -17,7 +17,7 @@ func Handlers(s svc.BillingService, rc *river.Client[pgx.Tx]) api.Handlers {
 
 func dodoWebhook(s svc.BillingService, rc *river.Client[pgx.Tx]) func(context.Context, *dto.DodoWebhookInput) (*dto.DodoWebhookOutput, error) {
 	return func(ctx context.Context, in *dto.DodoWebhookInput) (*dto.DodoWebhookOutput, error) {
-		err := s.Webhook(ctx, rc, svc.WebhookInput{ID: in.WebhookID, Timestamp: in.WebhookTimestamp, Signature: in.WebhookSignature, Body: in.RawBody})
+		err := s.Webhook(ctx, rc, in)
 		if err != nil {
 			return nil, err
 		}
