@@ -15,13 +15,8 @@ import (
 
 func New(cfg sources.Config) *sources.Registry {
 	return sources.NewRegistry(
-		instagram.Adapter{},
-		tiktok.Adapter{},
-		youtube.Adapter{APIKey: cfg.YouTubeAPIKey},
-		linkedin.Adapter{},
-		x.Adapter{},
-		reddit.Adapter{},
-		web.Adapter{},
+		instagram.Adapter{}, tiktok.Adapter{}, youtube.Adapter{APIKey: cfg.YouTubeAPIKey},
+		linkedin.Adapter{}, x.Adapter{}, reddit.Adapter{}, web.Adapter{},
 	)
 }
 
