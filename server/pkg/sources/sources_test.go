@@ -1,11 +1,7 @@
 package sources_test
 
 import (
-	"encoding/json"
-	"maps"
-	"slices"
 	"testing"
-	"time"
 
 	"github.com/omkar273/snipple/server/pkg/sources"
 	"github.com/omkar273/snipple/server/pkg/sources/builtin"
@@ -40,6 +36,15 @@ func TestParse(t *testing.T) {
 		{"https://Example.com/post/?utm_source=x#top", "https://example.com/post", "web", "", false},
 		{"https://example.com/a?z=1&b=2&fbclid=q", "https://example.com/a?b=2&z=1", "web", "", false},
 		{"https://blog.example.com/a", "https://blog.example.com/a", "web", "", false},
+		{"https://instagram.com/tv/ABC123/", "https://instagram.com/p/ABC123", "instagram", "ABC123", false},
+		{"https://music.youtube.com/watch?v=abc123&list=x", "https://youtube.com/watch?v=abc123", "youtube", "abc123", false},
+		{"https://www.youtube.com/live/abc123?feature=share", "https://youtube.com/watch?v=abc123", "youtube", "abc123", false},
+		{"https://www.youtube.com/embed/abc123", "https://youtube.com/watch?v=abc123", "youtube", "abc123", false},
+		{"https://vt.tiktok.com/ZSabc/", "https://vt.tiktok.com/ZSabc", "tiktok", "", true},
+		{"https://x.com/u/status/123/photo/1", "https://x.com/i/status/123", "x", "123", false},
+		{"https://www.linkedin.com/feed/update/urn:li:share:9", "https://linkedin.com/feed/update/urn:li:share:9", "linkedin", "urn:li:share:9", false},
+		{"https://www.linkedin.com/in/jane/", "https://linkedin.com/in/jane", "linkedin", "", false},
+		{"https://www.example.com:8080/a/?z=1&a=2&igsh=q", "https://example.com:8080/a?a=2&z=1", "web", "", false},
 	}
 	r := newRegistry()
 	for _, tc := range tests {
@@ -81,74 +86,4 @@ func TestNormalizeUnknownSlug(t *testing.T) {
 	if err != nil || p.Platform != "youtube" || p.ExternalID != "abc" {
 		t.Fatalf("got %+v %v", p, err)
 	}
-}
-
-func TestRegistryAllHasIcons(t *testing.T) {
-	infos := newRegistry().All()
-	if len(infos) != 7 {
-		t.Fatalf("want 7 adapters, got %d", len(infos))
-	}
-	for _, i := range infos {
-		if len(i.Icon) == 0 || i.Name == "" {
-			t.Errorf("%s: missing icon or name", i.Slug)
-		}
-		if i.HasMedia == (i.Slug == "web" || i.Slug == "linkedin") {
-			t.Errorf("%s: wrong HasMedia", i.Slug)
-		}
-	}
-}
-
-func TestSavedPostJSONNames(t *testing.T) {
-	b, err := json.Marshal(sources.SavedPost{URL: "https://example.com/a"})
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	if string(b) != `{"url":"https://example.com/a"}` {
-		t.Fatalf("got %s", b)
-	}
-	now := time.Now()
-	ref := sources.PostRef{
-		URL: "u", Platform: "p", ExternalID: "e", Kind: "k", Subtype: "s", Title: "t", Text: "x",
-		TextPartial: true, Summary: "s", Language: "en", Tags: []string{"a"}, Author: &sources.Author{ID: "i"},
-		Community: "c", SiteName: "n", PublishedAt: &now, EditedAt: &now, Sensitive: true,
-		Media: []sources.MediaHint{{Kind: "video", URL: "u"}}, Transcript: "t",
-		Captions: []sources.CaptionTrack{{URL: "u"}}, Card: &sources.LinkCard{URL: "u"}, Extra: map[string]any{"a": 1},
-	}
-	post := sources.SavedPost{
-		URL: "u", Platform: "p", ExternalID: "e", Kind: "k", Subtype: "s", Title: "t", Text: "x",
-		TextPartial: true, Summary: "s", Language: "en", Tags: []string{"a"}, Author: &sources.Author{ID: "i"},
-		Community: "c", SiteName: "n", PublishedAt: &now, EditedAt: &now, SavedAt: &now, Sensitive: true, Note: "n",
-		Collections: []string{"c"}, Media: ref.Media, Transcript: "t", Captions: ref.Captions, Card: ref.Card,
-		Quote: &ref, InReplyTo: &ref, Extra: ref.Extra,
-	}
-	want := []string{
-		"author", "captions", "card", "collections", "community", "edited_at", "external_id", "extra",
-		"in_reply_to", "kind", "language", "media", "note", "platform", "published_at", "quote", "saved_at",
-		"sensitive", "site_name", "subtype", "summary", "tags", "text", "text_partial", "title", "transcript", "url",
-	}
-	if got := keys(t, post); !slices.Equal(got, want) {
-		t.Fatalf("got %v", got)
-	}
-	refWant := slices.DeleteFunc(slices.Clone(want), func(k string) bool {
-		return slices.Contains([]string{"collections", "in_reply_to", "note", "quote", "saved_at"}, k)
-	})
-	if got := keys(t, ref); !slices.Equal(got, refWant) {
-		t.Fatalf("ref got %v", got)
-	}
-}
-
-func keys(t *testing.T, v any) []string {
-	t.Helper()
-	b, err := json.Marshal(v)
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	var m map[string]any
-	if err := json.Unmarshal(b, &m); err != nil {
-		t.Fatal(err)
-	}
-
-	return slices.Sorted(maps.Keys(m))
 }

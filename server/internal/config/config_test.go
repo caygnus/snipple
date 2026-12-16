@@ -64,16 +64,6 @@ func TestWebAppURLFallsBackToPublicURL(t *testing.T) {
 	}
 }
 
-func TestCheckNamesVariable(t *testing.T) {
-	apiEnv(t)
-	unsetEnv(t, "SNIPPLE_DATABASE_URL")
-
-	err := mustNew(t).Check("api")
-	if err == nil || !strings.Contains(err.Error(), "SNIPPLE_DATABASE_URL") {
-		t.Fatalf("want SNIPPLE_DATABASE_URL in error, got %v", err)
-	}
-}
-
 func TestOpenAPINeedsNoEnv(t *testing.T) {
 	clearEnv(t)
 

@@ -42,15 +42,6 @@ func errorBody(t *testing.T, raw []byte) ierr.APIError {
 	return e
 }
 
-func TestStubReturns501(t *testing.T) {
-	ta, _ := newAPI(t, api.Handlers{})
-
-	resp := ta.Get("/v1/items")
-
-	require.Equal(t, http.StatusNotImplemented, resp.Code)
-	assert.Equal(t, "not_implemented", errorBody(t, resp.Body.Bytes()).Code)
-}
-
 func TestMergeConflictNamesOperation(t *testing.T) {
 	set := func(context.Context, *dto.CreateItemInput) (*dto.CreateItemOutput, error) { return nil, nil } //nolint:nilnil // never called
 

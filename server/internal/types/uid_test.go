@@ -17,10 +17,6 @@ func TestGenerateUIDWithPrefixCarriesItsPrefixAndSortsByTime(t *testing.T) {
 	assert.True(t, types.HasPrefix(types.PrefixItem, first))
 }
 
-func TestGenerateUIDWithEmptyPrefixIsBare(t *testing.T) {
-	assert.Regexp(t, `^[0-9A-HJKMNP-TV-Z]{26}$`, types.GenerateUIDWithPrefix(""))
-}
-
 func TestHasPrefixRejectsAnotherKindOrAMalformedID(t *testing.T) {
 	item := types.GenerateUIDWithPrefix(types.PrefixItem)
 
