@@ -39,8 +39,8 @@ type CreateItemOutput struct {
 
 type UploadItemForm struct {
 	Meta   string          `form:"meta" required:"true" doc:"CreateItemRequest as JSON."`
-	Audio  huma.FormFile   `form:"audio" contentType:"audio/*,video/mp4" doc:"At most 25 MB."`
-	Frames []huma.FormFile `form:"frames" contentType:"image/jpeg,image/png,image/webp" doc:"At most 3 parts of 5 MB each."`
+	Audio  huma.FormFile   `form:"audio" required:"false" contentType:"audio/*,video/mp4" doc:"At most 25 MB."`
+	Frames []huma.FormFile `form:"frames" required:"false" contentType:"image/jpeg,image/png,image/webp" doc:"At most 3 parts of 5 MB each."`
 }
 
 const (

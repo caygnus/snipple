@@ -44,9 +44,13 @@ func NewDodo(cfg Config) (*Dodo, error) {
 	if timeout == 0 {
 		timeout = defaultTimeout
 	}
-	webhook, err := standardwebhooks.NewWebhook(cfg.WebhookKey)
-	if err != nil {
-		return nil, fmt.Errorf("payments: webhook key: %w", err)
+	var webhook *standardwebhooks.Webhook
+	if cfg.WebhookKey != "" {
+		var err error
+		webhook, err = standardwebhooks.NewWebhook(cfg.WebhookKey)
+		if err != nil {
+			return nil, fmt.Errorf("payments: webhook key: %w", err)
+		}
 	}
 	client := dodopayments.NewClient(
 		option.WithBearerToken(cfg.APIKey),
@@ -73,6 +77,9 @@ type eventData struct {
 }
 
 func (d *Dodo) VerifyWebhook(body []byte, h http.Header) (Event, error) {
+	if d.webhook == nil {
+		return Event{}, fmt.Errorf("%w: no webhook key is set", ErrInvalidSignature)
+	}
 	if err := d.webhook.Verify(body, h); err != nil {
 		return Event{}, errors.Join(ErrInvalidSignature, err)
 	}

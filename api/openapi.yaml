@@ -2069,7 +2069,6 @@ paths:
                   type: string
               required:
                 - file
-                - platform
               type: object
       responses:
         "202":
@@ -2421,8 +2420,6 @@ paths:
                   type: string
               required:
                 - meta
-                - audio
-                - frames
               type: object
       responses:
         "201":
