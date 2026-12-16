@@ -34,7 +34,7 @@ type ItemService interface {
 	Upload(ctx context.Context, form *dto.UploadItemForm) (*domain.Card, *ports.SaveResult, error)
 	List(ctx context.Context, f domain.ListFilter) (*types.Page[domain.Card], error)
 	Get(ctx context.Context, id string) (*domain.Detail, error)
-	Update(ctx context.Context, id string, req dto.UpdateItemRequest) (*domain.Card, error)
+	Update(ctx context.Context, req dto.UpdateItemRequest) (*domain.Card, error)
 	Delete(ctx context.Context, id string) error
 	Open(ctx context.Context, id string) (card *domain.Card, deepening bool, err error)
 	Transcribe(ctx context.Context, req dto.TranscribeItemsRequest) (queued, skipped int, err error)
@@ -109,7 +109,9 @@ func (s *itemService) Get(ctx context.Context, id string) (*domain.Detail, error
 	return d, nil
 }
 
-func (s *itemService) Update(ctx context.Context, id string, req dto.UpdateItemRequest) (*domain.Card, error) {
+func (s *itemService) Update(ctx context.Context, req dto.UpdateItemRequest) (*domain.Card, error) {
+	id := string(req.ID)
+
 	var card *domain.Card
 
 	err := db.WithTx(ctx, s.pool, func(tx pgx.Tx) (err error) {
