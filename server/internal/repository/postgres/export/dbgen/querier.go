@@ -14,6 +14,7 @@ type Querier interface {
 	ExportCollectionLinks(ctx context.Context, userID uuid.UUID) ([]ExportCollectionLinksRow, error)
 	ExportCollections(ctx context.Context, userID uuid.UUID) ([]ExportCollectionsRow, error)
 	ExportItemFolders(ctx context.Context, arg ExportItemFoldersParams) ([]ExportItemFoldersRow, error)
+	// reads-archived: the ids were active when the page was picked, so a save archived since is still exported
 	ExportItems(ctx context.Context, arg ExportItemsParams) ([]ExportItemsRow, error)
 	ExportReminders(ctx context.Context, userID uuid.UUID) ([]ExportRemindersRow, error)
 	ExportUser(ctx context.Context, id uuid.UUID) (ExportUserRow, error)

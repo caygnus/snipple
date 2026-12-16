@@ -15,6 +15,7 @@ import (
 	domain "github.com/omkar273/snipple/server/internal/domain/export"
 	"github.com/omkar273/snipple/server/internal/domain/items"
 	"github.com/omkar273/snipple/server/internal/repository/postgres/export/dbgen"
+	itemspostgres "github.com/omkar273/snipple/server/internal/repository/postgres/items"
 	"github.com/omkar273/snipple/server/internal/types"
 	"github.com/omkar273/snipple/server/pkg/sources"
 )
@@ -43,26 +44,26 @@ func (r *Repository) User(ctx context.Context) (*domain.User, error) {
 	return &out, nil
 }
 
-func (r *Repository) Items(ctx context.Context, after *items.Cursor, limit int) ([]items.Detail, error) {
+func (r *Repository) Items(ctx context.Context, f types.BaseFilter) (*types.Page[items.Detail], error) {
 	userID := types.UserID(ctx)
 
-	var out []items.Detail
+	var page *types.Page[items.Detail]
 
 	err := db.WithTx(ctx, r.pool, func(tx pgx.Tx) error {
 		q := dbgen.New(tx)
-		p := dbgen.ExportItemsParams{UserID: userID, RowLimit: int32(limit)} //nolint:gosec // the caller passes a small page size
 
-		if after != nil {
-			p.CursorSavedAt, p.CursorID = pgtype.Timestamptz{Time: after.SavedAt, Valid: true}, after.ID
+		ids, err := itemspostgres.ListItemIDs(ctx, tx, items.ListFilter{BaseFilter: f})
+		if err != nil {
+			return err
 		}
 
-		rows, err := q.ExportItems(ctx, p)
+		rows, err := q.ExportItems(ctx, dbgen.ExportItemsParams{Ids: ids.Items, UserID: userID})
 		if err != nil {
 			return err
 		}
 
 		folders, err := q.ExportItemFolders(ctx, dbgen.ExportItemFoldersParams{
-			ItemIds: lo.Map(rows, func(r dbgen.ExportItemsRow, _ int) string { return r.ID }), UserID: userID,
+			ItemIds: ids.Items, UserID: userID,
 		})
 		if err != nil {
 			return err
@@ -70,7 +71,7 @@ func (r *Repository) Items(ctx context.Context, after *items.Cursor, limit int) 
 
 		byItem := lo.GroupBy(folders, func(f dbgen.ExportItemFoldersRow) string { return f.ItemID })
 
-		out = make([]items.Detail, 0, len(rows))
+		out := make([]items.Detail, 0, len(rows))
 
 		for i := range rows {
 			d, err := detail(&rows[i], lo.Map(byItem[rows[i].ID], func(f dbgen.ExportItemFoldersRow, _ int) items.Folder {
@@ -83,10 +84,12 @@ func (r *Repository) Items(ctx context.Context, after *items.Cursor, limit int) 
 			out = append(out, *d)
 		}
 
+		page = types.PageWith(ids, out)
+
 		return nil
 	})
 
-	return out, err
+	return page, err
 }
 
 func (r *Repository) Collections(ctx context.Context) ([]domain.Collection, error) {

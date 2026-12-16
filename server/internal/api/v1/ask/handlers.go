@@ -23,8 +23,7 @@ func ask(s asksvc.AskService) func(context.Context, *dto.AskInput) (*dto.AskOutp
 		f := lo.FromPtr(in.Body.Filters)
 
 		res, err := s.Ask(ctx, in.Body.Question, ports.SearchParams{
-			Platforms: f.Platforms, Author: f.Author, Tag: f.Tag, From: f.From, To: f.To,
-			CollectionID: lo.Ternary(f.CollectionID == "", nil, new(string(f.CollectionID))),
+			Platforms: f.Platforms, Author: f.Author, Tag: f.Tag, CollectionID: string(f.CollectionID), From: f.From, To: f.To,
 		})
 		if err != nil {
 			return nil, err

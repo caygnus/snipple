@@ -6,11 +6,8 @@ import (
 	"go.uber.org/zap"
 
 	domain "github.com/omkar273/snipple/server/internal/domain/export"
-	"github.com/omkar273/snipple/server/internal/domain/items"
 	"github.com/omkar273/snipple/server/internal/types"
 )
-
-const PageSize = 500
 
 type ExportService interface {
 	Export(ctx context.Context, sink domain.Sink) error
@@ -46,24 +43,23 @@ func (s *exportService) stream(ctx context.Context, sink domain.Sink) error {
 		return err
 	}
 
-	var after *items.Cursor
+	f := types.BaseFilter{Limit: types.MaxPageSize}
 
 	for {
-		page, err := s.repo.Items(ctx, after, PageSize)
+		page, err := s.repo.Items(ctx, f)
 		if err != nil {
 			return err
 		}
 
-		if err := sink.Page(page); err != nil {
+		if err := sink.Page(page.Items); err != nil {
 			return err
 		}
 
-		if len(page) < PageSize {
+		if !page.HasMore {
 			break
 		}
 
-		last := page[len(page)-1]
-		after = &items.Cursor{SavedAt: last.SavedAt, ID: last.ID}
+		f.Cursor = page.NextCursor
 	}
 
 	collections, err := s.repo.Collections(ctx)

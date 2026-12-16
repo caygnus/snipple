@@ -164,34 +164,6 @@ func LinkFolders(ctx context.Context, tx pgx.Tx, itemID string, folderIDs, names
 	return q.LinkFolders(ctx, dbgen.LinkFoldersParams{FolderIds: lo.Uniq(folderIDs), ItemID: itemID, UserID: userID})
 }
 
-func ListItemIDs(ctx context.Context, tx pgx.Tx, f domain.ListFilter) ([]domain.Cursor, error) {
-	userID := types.UserID(ctx)
-
-	p := dbgen.ListItemIDsParams{
-		UserID: userID, Platforms: lo.Ternary(f.Platforms == nil, []string{}, f.Platforms), Author: f.Author, Tag: f.Tag,
-		CollectionID: f.CollectionID, FromAt: timestamptz(f.From), ToAt: timestamptz(f.To),
-		Statuses: lo.Ternary(f.Statuses == nil, []string{}, f.Statuses), Oldest: f.Oldest,
-		RowLimit: int32(f.Limit), //nolint:gosec // the service clamps the limit to at most 101
-	}
-
-	if f.Opened != nil {
-		p.Opened = pgtype.Bool{Bool: *f.Opened, Valid: true}
-	}
-
-	if f.After != nil {
-		p.CursorSavedAt, p.CursorID = timestamptz(&f.After.SavedAt), f.After.ID
-	}
-
-	rows, err := dbgen.New(tx).ListItemIDs(ctx, p)
-	if err != nil {
-		return nil, err
-	}
-
-	return lo.Map(rows, func(r dbgen.ListItemIDsRow, _ int) domain.Cursor {
-		return domain.Cursor{SavedAt: r.SavedAt.Time, ID: r.ID}
-	}), nil
-}
-
 func timestamptz(t *time.Time) pgtype.Timestamptz {
 	if t == nil {
 		return pgtype.Timestamptz{}

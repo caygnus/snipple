@@ -6,6 +6,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/omkar273/snipple/server/internal/types"
 	"github.com/omkar273/snipple/server/pkg/sources"
 )
 
@@ -119,20 +120,19 @@ type Folder struct {
 	ID, Name, Origin string
 }
 
-type ListFilter struct {
-	Platforms, Statuses []string
-	Author, Tag         string
-	CollectionID        string
-	From, To            *time.Time
-	Opened              *bool
-	Oldest              bool
-	After               *Cursor
-	Limit               int
+type Filter struct {
+	Platforms    []string
+	Author, Tag  string
+	CollectionID string
+	From, To     *time.Time
 }
 
-type Cursor struct {
-	SavedAt time.Time
-	ID      string
+type ListFilter struct {
+	types.BaseFilter
+	Filter
+
+	Statuses []string
+	Opened   *bool
 }
 
 type DeepenTarget struct {

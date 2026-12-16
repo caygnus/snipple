@@ -2,9 +2,7 @@ package items
 
 import (
 	"context"
-	"encoding/base64"
 	"errors"
-	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -28,17 +26,13 @@ import (
 	"github.com/omkar273/snipple/server/pkg/sources"
 )
 
-const (
-	defaultPage = 30
-	maxPage     = 100
-	relatedN    = 3
-)
+const relatedN = 3
 
 type ItemService interface {
 	ports.ItemService
 	Create(ctx context.Context, req dto.CreateItemRequest) (*domain.Card, *ports.SaveResult, error)
 	Upload(ctx context.Context, form *dto.UploadItemForm) (*domain.Card, *ports.SaveResult, error)
-	List(ctx context.Context, f domain.ListFilter, cursor string) (*Page, error)
+	List(ctx context.Context, f domain.ListFilter) (*types.Page[domain.Card], error)
 	Get(ctx context.Context, id string) (*domain.Detail, error)
 	Update(ctx context.Context, id string, req dto.UpdateItemRequest) (*domain.Card, error)
 	Delete(ctx context.Context, id string) error
@@ -65,37 +59,17 @@ func NewItemService(p service.Params, riverClient *river.Client[pgx.Tx], registr
 	}
 }
 
-type Page struct {
-	Items      []domain.Card
-	NextCursor string
-}
-
-func (s *itemService) List(ctx context.Context, f domain.ListFilter, cursor string) (*Page, error) {
-	if cursor != "" {
-		after, err := decodeCursor(cursor)
-		if err != nil {
-			return nil, ierr.Wrap(err, ierr.CodeBadCursor, "cursor is not a next_cursor from this list")
-		}
-
-		f.After = &after
-	}
-
-	limit := lo.Clamp(lo.Ternary(f.Limit > 0, f.Limit, defaultPage), 1, maxPage)
-	f.Limit = limit + 1
-	page := Page{Items: []domain.Card{}}
+func (s *itemService) List(ctx context.Context, f domain.ListFilter) (*types.Page[domain.Card], error) {
+	var page *types.Page[domain.Card]
 
 	err := db.WithTx(ctx, s.pool, func(tx pgx.Tx) error {
-		keys, err := repo.ListItemIDs(ctx, tx, f)
+		ids, err := repo.ListItemIDs(ctx, tx, f)
 		if err != nil {
 			return err
 		}
 
-		if len(keys) > limit {
-			keys = keys[:limit]
-			page.NextCursor = encodeCursor(keys[limit-1])
-		}
-
-		page.Items, err = repo.Cards(ctx, tx, lo.Map(keys, func(k domain.Cursor, _ int) string { return k.ID }))
+		cards, err := repo.Cards(ctx, tx, ids.Items)
+		page = types.PageWith(ids, cards)
 
 		return err
 	})
@@ -103,32 +77,7 @@ func (s *itemService) List(ctx context.Context, f domain.ListFilter, cursor stri
 		return nil, err
 	}
 
-	return &page, nil
-}
-
-func encodeCursor(c domain.Cursor) string {
-	return base64.RawURLEncoding.EncodeToString([]byte(c.SavedAt.Format(time.RFC3339Nano) + "|" + c.ID))
-}
-
-var errBadCursor = errors.New("malformed cursor")
-
-func decodeCursor(s string) (domain.Cursor, error) {
-	raw, err := base64.RawURLEncoding.DecodeString(s)
-	if err != nil {
-		return domain.Cursor{}, err
-	}
-
-	at, id, ok := strings.Cut(string(raw), "|")
-	if !ok || id == "" {
-		return domain.Cursor{}, errBadCursor
-	}
-
-	savedAt, err := time.Parse(time.RFC3339Nano, at)
-	if err != nil {
-		return domain.Cursor{}, err
-	}
-
-	return domain.Cursor{SavedAt: savedAt, ID: id}, nil
+	return page, nil
 }
 
 func (s *itemService) Get(ctx context.Context, id string) (*domain.Detail, error) {

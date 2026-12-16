@@ -78,7 +78,7 @@ func (s *searchService) Search(ctx context.Context, p ports.SearchParams) (*port
 	}
 
 	sql, args, err := itemsSchema.Build(hybridsearch.Query{
-		Mode: hybridsearch.Mode(res.ModeUsed), Text: text, Vector: vector, Owner: userID, Where: conds(p),
+		Mode: hybridsearch.Mode(res.ModeUsed), Text: text, Vector: vector, Owner: userID, Where: itemsrepo.Conds(p.Filter),
 		Limit: lo.Ternary(requested == modeRerank, max(limit, rerankN), limit),
 	})
 	if err != nil {
@@ -217,42 +217,6 @@ func (s *searchService) run(ctx context.Context, sql string, args []any) ([]item
 	})
 
 	return lo.Ternary(cards == nil, []items.Card{}, cards), lo.Ternary(scores == nil, []float64{}, scores), err
-}
-
-func conds(p ports.SearchParams) []hybridsearch.Cond {
-	out := []hybridsearch.Cond{}
-
-	if len(p.Platforms) > 0 {
-		out = append(out, hybridsearch.Cond{SQL: "d.platform = any(?)", Args: []any{p.Platforms}})
-	}
-
-	if p.Author != "" {
-		out = append(out, hybridsearch.Cond{
-			SQL:  "(lower(d.author_name) = lower(?) or lower(d.author_handle) = lower(ltrim(?, '@')))",
-			Args: []any{p.Author, p.Author},
-		})
-	}
-
-	if p.Tag != "" {
-		out = append(out, hybridsearch.Cond{SQL: "? = any(d.tags)", Args: []any{p.Tag}})
-	}
-
-	if p.CollectionID != nil && *p.CollectionID != "" {
-		out = append(out, hybridsearch.Cond{
-			SQL:  "exists (select 1 from app.collection_items ci where ci.item_id = d.id and ci.collection_id = ? and ci.record_status = 'active')",
-			Args: []any{*p.CollectionID},
-		})
-	}
-
-	if p.From != nil {
-		out = append(out, hybridsearch.Cond{SQL: "d.saved_at >= ?", Args: []any{*p.From}})
-	}
-
-	if p.To != nil {
-		out = append(out, hybridsearch.Cond{SQL: "d.saved_at < ?", Args: []any{*p.To}})
-	}
-
-	return out
 }
 
 const (

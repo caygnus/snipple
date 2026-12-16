@@ -20,7 +20,6 @@ type Querier interface {
 	ItemDetail(ctx context.Context, id string) (ItemDetailRow, error)
 	ItemFolders(ctx context.Context, itemID string) ([]ItemFoldersRow, error)
 	LinkFolders(ctx context.Context, arg LinkFoldersParams) error
-	ListItemIDs(ctx context.Context, arg ListItemIDsParams) ([]ListItemIDsRow, error)
 	LockDeepenTargets(ctx context.Context, arg LockDeepenTargetsParams) ([]LockDeepenTargetsRow, error)
 	// reads-archived: saving an archived URL again reactivates the row
 	LockItemByCanonicalURL(ctx context.Context, arg LockItemByCanonicalURLParams) (LockItemByCanonicalURLRow, error)

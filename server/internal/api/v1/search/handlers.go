@@ -19,10 +19,10 @@ func Handlers(s ports.SearchService) api.Handlers {
 func search(s ports.SearchService) func(context.Context, *dto.SearchInput) (*dto.SearchOutput, error) {
 	return func(ctx context.Context, in *dto.SearchInput) (*dto.SearchOutput, error) {
 		res, err := s.Search(ctx, ports.SearchParams{
-			Query: in.Q, Mode: in.Mode, Limit: in.Limit, Platforms: in.Platform, Author: in.Author, Tag: in.Tag,
-			CollectionID: lo.Ternary(in.CollectionID == "", nil, new(string(in.CollectionID))),
-			From:         lo.Ternary(in.From.IsZero(), nil, &in.From),
-			To:           lo.Ternary(in.To.IsZero(), nil, &in.To),
+			Query: in.Q, Mode: in.Mode, Limit: in.Limit,
+			Platforms: in.Platform, Author: in.Author, Tag: in.Tag, CollectionID: string(in.CollectionID),
+			From: lo.Ternary(in.From.IsZero(), nil, &in.From),
+			To:   lo.Ternary(in.To.IsZero(), nil, &in.To),
 		})
 		if err != nil {
 			return nil, err
