@@ -41,7 +41,7 @@ Run this ticket only if spike S1 finds that Supabase's OAuth server can't serve 
 
 - `mcpgw.TokenChecker` and `Config.ExtraTokens`; `internal/service/mcp` module and config.
 - `migration_test.go`.
-- `internal/api` (`OperationIDs()`, `ops_find.go`, `handlers.go`) and the `isolation_test.go` fixture builder, edited here with the integration owner's review.
+- `internal/api` (`OperationIDs()`, `ops.go`, `handlers.go`) and the `isolation_test.go` fixture builder, edited here with the integration owner's review.
 - The go/no-go answer in `docs/research/s1-results.md`.
 
 ## Out of scope
