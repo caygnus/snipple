@@ -80,7 +80,10 @@ func newLane(t *testing.T, gatewayURL, gatewayKey string) *lane {
 	logger := zap.New(core)
 	common := service.NewParams(cfg, logger, env.Pool, analytics.Nop())
 	repos := repository.NewParams(env.Pool)
-	q := quota.NewQuotaService(common, repository.NewQuotaRepository(repos), repository.NewBillingRepository(repos))
+	rc, err := river.NewClient(riverpgxv5.New(env.Pool), &river.Config{Schema: "river"})
+	require.NoError(t, err)
+
+	q := quota.NewQuotaService(common, repository.NewQuotaRepository(repos), repository.NewItemRepository(repos), repository.NewJobQueue(repos, rc))
 
 	var ai ports.AIService
 
@@ -91,9 +94,6 @@ func newLane(t *testing.T, gatewayURL, gatewayKey string) *lane {
 		fx.Populate(&ai),
 	)
 	require.NoError(t, app.Err())
-
-	rc, err := river.NewClient(riverpgxv5.New(env.Pool), &river.Config{Schema: "river"})
-	require.NoError(t, err)
 
 	reg := builtin.New(sources.Config{})
 	store := media.New(t.TempDir())

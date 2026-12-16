@@ -47,7 +47,6 @@ import com.caygnus.snipple.collection.OutcomeSources
 import com.caygnus.snipple.collection.OutcomeState
 import com.caygnus.snipple.collection.OutcomeText
 import com.caygnus.snipple.collection.OutcomeViewModel
-import com.caygnus.snipple.collection.Paywall
 import com.caygnus.snipple.item.Thumb
 import com.caygnus.snipple.item.ui.ItemCardView
 import com.caygnus.snipple.platform.PlatformInfo
@@ -66,15 +65,13 @@ fun OutcomeScreen(
     platforms: List<PlatformInfo>,
     onBack: () -> Unit,
     onOpen: (String) -> Unit,
-    onUpgrade: () -> Unit,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
-    val actions = remember(viewModel, onBack, onOpen, onUpgrade, context) {
+    val actions = remember(viewModel, onBack, onOpen, context) {
         OutcomeActions(
             onBack = onBack,
             onRetry = viewModel::load,
-            onUpgrade = onUpgrade,
             onToggle = viewModel::toggle,
             onOpenSources = { ids -> if (ids.size == 1) onOpen(ids.first()) else if (ids.isNotEmpty()) viewModel.showSources(ids) },
             onCloseSources = viewModel::hideSources,
@@ -90,7 +87,6 @@ fun OutcomeScreen(
 internal class OutcomeActions(
     val onBack: () -> Unit = {},
     val onRetry: () -> Unit = {},
-    val onUpgrade: () -> Unit = {},
     val onToggle: (String) -> Unit = {},
     val onOpenSources: (List<String>) -> Unit = {},
     val onCloseSources: () -> Unit = {},
@@ -117,18 +113,6 @@ internal fun OutcomeContent(kind: OutcomeKind, state: OutcomeState, platforms: L
         Box(Modifier.weight(1f).fillMaxWidth()) {
             when {
                 state.loading -> LoadingDots(Modifier.align(Alignment.Center))
-                state.paywall != null -> Column(
-                    Modifier.align(Alignment.Center).padding(32.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(16.dp),
-                ) {
-                    Text(stringResource(R.string.outcome_paywall), style = SnippleTypography.body, color = colors.textPrimary, textAlign = TextAlign.Center)
-                    if (state.paywall == Paywall.UPGRADE) {
-                        PrimaryButton(stringResource(R.string.outcome_upgrade), onClick = actions.onUpgrade)
-                    } else {
-                        SecondaryButton(stringResource(R.string.outcome_coming_soon), onClick = {}, enabled = false)
-                    }
-                }
                 state.failed -> LoadFailed(stringResource(R.string.outcome_failed), actions.onRetry, Modifier.align(Alignment.Center))
                 state.empty -> Text(
                     stringResource(if (kind == OutcomeKind.SHOPPING_LIST) R.string.outcome_empty_recipes else R.string.outcome_empty_places),
@@ -281,12 +265,6 @@ private fun ShoppingDarkPreview() {
 @Composable
 private fun MapPreview() {
     SnippleTheme(dark = false) { OutcomeContent(OutcomeKind.MAP, OutcomeState(loading = false, outcome = PreviewMap), emptyList(), OutcomeActions()) }
-}
-
-@Preview(name = "Paywall", showBackground = true, heightDp = 400)
-@Composable
-private fun PaywallPreview() {
-    SnippleTheme(dark = false) { OutcomeContent(OutcomeKind.MAP, OutcomeState(loading = false, paywall = Paywall.UPGRADE), emptyList(), OutcomeActions()) }
 }
 
 @Preview(name = "Empty", showBackground = true, heightDp = 400)

@@ -62,7 +62,6 @@ fun HomeScreen(
     onFolders: () -> Unit,
     onCleanup: () -> Unit,
     onImport: () -> Unit,
-    onUpgrade: () -> Unit,
     you: @Composable () -> Unit,
 ) {
     var selected by rememberSaveable(tab) { mutableStateOf(tab) }
@@ -72,7 +71,7 @@ fun HomeScreen(
     Column(Modifier.fillMaxSize()) {
         Box(Modifier.weight(1f).fillMaxWidth().consumeWindowInsets(WindowInsets.navigationBars)) {
             when (selected) {
-                HomeTab.FIND -> FindScreen(find, ask, platformList, onOpen, onUpgrade, offerCleanup, onCleanup, cleanupOffer::dismiss, waitingForImport, onImport)
+                HomeTab.FIND -> FindScreen(find, ask, platformList, onOpen, offerCleanup, onCleanup, cleanupOffer::dismiss, waitingForImport, onImport)
                 HomeTab.LIBRARY -> LibraryScreen(library, platformList, folders, onOpen, onFolders, onCleanup)
                 HomeTab.YOU -> you()
             }

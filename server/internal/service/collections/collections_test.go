@@ -11,7 +11,6 @@ import (
 	"github.com/omkar273/snipple/server/internal/api/dto"
 	"github.com/omkar273/snipple/server/internal/config"
 	domain "github.com/omkar273/snipple/server/internal/domain/collections"
-	"github.com/omkar273/snipple/server/internal/domain/ports/portstest"
 	ierr "github.com/omkar273/snipple/server/internal/errors"
 	"github.com/omkar273/snipple/server/internal/repository"
 	"github.com/omkar273/snipple/server/internal/service/collections"
@@ -30,7 +29,7 @@ func newRig(t *testing.T) rig {
 
 	env := testdb.New(t)
 
-	return rig{env: env, svc: collections.NewCollectionService(repository.NewCollectionRepository(repository.NewParams(env.Pool)), &portstest.FakeBilling{Paid: true}, &config.Configuration{}), user: env.NewUser(t).ID}
+	return rig{env: env, svc: collections.NewCollectionService(repository.NewCollectionRepository(repository.NewParams(env.Pool)), &config.Configuration{}), user: env.NewUser(t).ID}
 }
 
 func (r rig) folder(t *testing.T) domain.Collection {

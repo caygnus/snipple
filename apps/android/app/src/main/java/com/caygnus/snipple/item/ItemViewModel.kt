@@ -104,7 +104,7 @@ class ItemViewModel(
         _state.update {
             it.copy(
                 item = item,
-                banner = ItemBanner.of(item, config.value?.billingEnabled == true),
+                banner = ItemBanner.of(item),
                 deepening = it.deepening && item.depth != Depth.FULL,
             )
         }

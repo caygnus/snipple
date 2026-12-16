@@ -870,11 +870,6 @@ components:
         id:
           format: uuid
           type: string
-        plan:
-          enum:
-            - free
-            - paid
-          type: string
         share_usage_data:
           type: boolean
         telegram_linked:
@@ -887,7 +882,6 @@ components:
         - id
         - timezone
         - digest
-        - plan
         - usage
         - telegram_linked
         - share_usage_data
@@ -1139,8 +1133,6 @@ components:
     ServerConfig:
       additionalProperties: false
       properties:
-        billing_enabled:
-          type: boolean
         mcp_url:
           type: string
         play_url:
@@ -1158,8 +1150,6 @@ components:
           type: string
         telegram_bot_username:
           type: string
-        upgrade_enabled:
-          type: boolean
         version:
           type: string
         web_app_url:
@@ -1168,8 +1158,6 @@ components:
         - supabase_url
         - supabase_anon_key
         - web_app_url
-        - billing_enabled
-        - upgrade_enabled
         - push_enabled
         - mcp_url
         - version
@@ -1309,14 +1297,6 @@ components:
           description: An IANA zone.
           type: string
       type: object
-    UrlResponse:
-      additionalProperties: false
-      properties:
-        url:
-          type: string
-      required:
-        - url
-      type: object
     Usage:
       additionalProperties: false
       properties:
@@ -1400,74 +1380,6 @@ paths:
       summary: Ask a question of saved items
       tags:
         - find
-  /v1/billing/checkout:
-    post:
-      description: "Errors: 404 `billing_disabled`, 409 `upgrade_unavailable`."
-      operationId: createCheckoutSession
-      responses:
-        "200":
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/UrlResponse"
-          description: OK
-        "404":
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/APIError"
-          description: Not Found
-        "409":
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/APIError"
-          description: Conflict
-        "500":
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/APIError"
-          description: Internal Server Error
-      security:
-        - bearer: []
-      summary: Start a Dodo checkout
-      tags:
-        - billing
-  /v1/billing/portal:
-    post:
-      description: "Errors: 404 `billing_disabled`, 409 `no_customer`."
-      operationId: createPortalSession
-      responses:
-        "200":
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/UrlResponse"
-          description: OK
-        "404":
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/APIError"
-          description: Not Found
-        "409":
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/APIError"
-          description: Conflict
-        "500":
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/APIError"
-          description: Internal Server Error
-      security:
-        - bearer: []
-      summary: Open the Dodo customer portal
-      tags:
-        - billing
   /v1/collections:
     get:
       operationId: listCollections
@@ -1709,7 +1621,7 @@ paths:
         - folders
   /v1/collections/{id}/outcome:
     get:
-      description: "Errors: 402 `paid_feature`, 404."
+      description: "Errors: 404."
       operationId: getFolderOutcome
       parameters:
         - in: path
@@ -1734,12 +1646,6 @@ paths:
               schema:
                 $ref: "#/components/schemas/FolderOutcome"
           description: OK
-        "402":
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/APIError"
-          description: Payment Required
         "404":
           content:
             application/json:
@@ -2696,61 +2602,6 @@ paths:
       summary: Delete the account
       tags:
         - account
-  /v1/payments/webhook:
-    post:
-      description: "Errors: 400 `invalid_signature`, 404 `not_found` when BILLING=off."
-      operationId: dodoWebhook
-      parameters:
-        - in: header
-          name: webhook-id
-          schema:
-            type: string
-        - in: header
-          name: webhook-timestamp
-          schema:
-            type: string
-        - in: header
-          name: webhook-signature
-          schema:
-            type: string
-      requestBody:
-        content:
-          application/octet-stream:
-            schema:
-              contentMediaType: application/octet-stream
-              format: binary
-              type: string
-        required: true
-      responses:
-        "204":
-          description: No Content
-        "400":
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/APIError"
-          description: Bad Request
-        "404":
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/APIError"
-          description: Not Found
-        "422":
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/APIError"
-          description: Unprocessable Entity
-        "500":
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/APIError"
-          description: Internal Server Error
-      summary: Receive a Dodo webhook
-      tags:
-        - billing
   /v1/platforms:
     get:
       operationId: listPlatforms

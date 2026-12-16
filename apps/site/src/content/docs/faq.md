@@ -25,5 +25,5 @@ in to your apps. Old saves come from the data export each app gives you.
 **Does it understand Hindi and Marathi?**<br> Yes. Snipple transcribes and
 searches Hindi and Marathi, and shows quotes in Devanagari as they were said.
 
-**What does it cost?**<br> The hosted app is free to start. Snipple Plus gives
-you more, priced in your local currency. Self-hosting is free, with no quotas.
+**What does it cost?**<br> The hosted app is free, with a monthly limit.
+Self-hosting is free, with no quotas.

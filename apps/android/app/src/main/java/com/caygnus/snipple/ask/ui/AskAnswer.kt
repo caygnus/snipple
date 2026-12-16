@@ -20,7 +20,6 @@ import com.caygnus.snipple.R
 import com.caygnus.snipple.ask.AskState
 import com.caygnus.snipple.item.ui.RevealableCard
 import com.caygnus.snipple.platform.PlatformInfo
-import com.caygnus.snipple.ui.SecondaryButton
 import com.caygnus.snipple.ui.theme.SnippleTheme
 import com.caygnus.snipple.ui.theme.SnippleTypography
 
@@ -31,7 +30,6 @@ fun AskAnswer(
     revealed: Set<String>,
     onReveal: (String) -> Unit,
     onOpen: (String) -> Unit,
-    onUpgrade: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val colors = SnippleTheme.colors
@@ -56,14 +54,7 @@ fun AskAnswer(
             Note { Text(stringResource(R.string.ask_fell_back), style = SnippleTypography.body, color = colors.textPrimary) }
             state.fallback.forEach { RevealableCard(it, platforms, revealed, onReveal, onOpen) }
         }
-        state.overQuota?.let { quota ->
-            Note {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text(stringResource(R.string.ask_over_quota), style = SnippleTypography.body, color = colors.textPrimary)
-                    if (quota.upgrade) SecondaryButton(stringResource(R.string.ask_upgrade), onClick = onUpgrade)
-                }
-            }
-        }
+        if (state.overQuota) Note { Text(stringResource(R.string.ask_over_quota), style = SnippleTypography.body, color = colors.textPrimary) }
         if (state.unavailable) Note { Text(stringResource(R.string.ask_unavailable), style = SnippleTypography.body, color = colors.textPrimary) }
         if (state.failed) Note { Text(stringResource(R.string.ask_failed), style = SnippleTypography.body, color = colors.textPrimary) }
     }

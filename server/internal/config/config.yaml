@@ -21,24 +21,11 @@ ai:
     transcribe: openai/gpt-transcribe
 search:
   default_mode: hybrid
-billing:
-  mode: "off"
-  upgrade_enabled: true
-  dodo:
-    environment: test_mode
 limits:
-  free:
-    saves: 100
-    audio_seconds: 3600
-    asks: 30
-  paid:
-    saves: 2000
-    audio_seconds: 36000
-    asks: 500
-  paid_daily:
-    saves: 300
-    audio_seconds: 7200
-    asks: 100
+  mode: "off"
+  saves: 100
+  audio_seconds: 3600
+  asks: 30
 telegram:
   operator_chat_id: 0
 push:

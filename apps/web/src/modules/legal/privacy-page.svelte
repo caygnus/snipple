@@ -9,10 +9,6 @@
       "Vercel AI Gateway, and the model providers behind it (Anthropic, Voyage AI, OpenAI)",
       "the text, transcript, on-screen text and a few frames of what you save, so it can be summarised, tagged, searched and, for audio, transcribed. Your Ask questions go to the same place.",
     ],
-    [
-      "Dodo Payments",
-      "your email and a name taken from it, and your payment details, if you buy the paid plan. Dodo is the seller and handles tax. Your card never touches our servers.",
-    ],
     ["Firebase Cloud Messaging (Google)", "a push token for your phone and the text of each notification we send."],
     ["Telegram", "your messages to the bot and our replies, digests and reminders, only if you link it."],
     [
@@ -40,7 +36,7 @@
     </li>
     <li>Your account email.</li>
     <li>Your Telegram chat id, if you link Telegram, and a push token for each phone you sign in on.</li>
-    <li>How much you've used this month, so we can apply the plan limits.</li>
+    <li>How much you've used this month, so we can apply the monthly limits.</li>
   </ul>
   <p>
     We don't keep videos, audio or images. Audio and frames sit on our server
@@ -84,16 +80,11 @@
     </li>
     <li>
       Deleting your account erases your account, sign-in and every row of yours
-      at once. A paid plan is cancelled at the end of the period you paid for,
-      with no refund.
+      at once.
     </li>
     <li>
       Nightly backups of our database may still hold your data after that. They
       are deleted within 30 days.
-    </li>
-    <li>
-      Dodo Payments keeps its own payment records for as long as the law
-      requires.
     </li>
   </ul>
 

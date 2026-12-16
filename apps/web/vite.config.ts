@@ -19,8 +19,6 @@ const devConfig = (env: Record<string, string>): Plugin => ({
           ? env.SNIPPLE_DEV_TELEGRAM_BOT
           : undefined,
         web_app_url: "http://localhost:5173",
-        billing_enabled: false,
-        upgrade_enabled: false,
         push_enabled: false,
         play_url: "",
         mcp_url: "http://localhost:8080/mcp",

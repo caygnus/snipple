@@ -181,7 +181,6 @@ private fun SnippleNavHost(auth: AuthViewModel, services: AppServices) {
                 when (val target = link.target) {
                     is LinkTarget.Item -> navController.navigate(ItemRoute(target.id))
                     is LinkTarget.Digest -> navController.navigate(DigestRoute(target.id))
-                    LinkTarget.Plan -> navController.navigate(HomeRoute(tab = HomeTab.YOU))
                     LinkTarget.Home, LinkTarget.Auth -> Unit
                 }
                 services.pendingLinks.taken(link)
@@ -203,7 +202,7 @@ private fun SnippleNavHost(auth: AuthViewModel, services: AppServices) {
     NavHost(navController, startDestination = start) {
         composable<HomeRoute> { entry ->
             val find = viewModel { FindViewModel(services.search, services.items, services.recentFinds) }
-            val ask = viewModel { AskViewModel(services.ask, services.connection.config) }
+            val ask = viewModel { AskViewModel(services.ask) }
             val library = viewModel { LibraryViewModel(services.items) }
             val folders = viewModel { CollectionsViewModel(services.collections) }
             val cleanupOffer = viewModel { CleanupOfferViewModel(services.cleanupOffer) }
@@ -223,7 +222,6 @@ private fun SnippleNavHost(auth: AuthViewModel, services: AppServices) {
                 onFolders = { navController.navigate(CollectionsRoute) },
                 onCleanup = { navController.navigate(CleanupRoute) },
                 onImport = { navController.navigate(ImportRoute) },
-                onUpgrade = { navController.navigate(HomeRoute(tab = HomeTab.YOU)) },
                 you = {
                     SettingsRoute(
                         services,
@@ -278,14 +276,13 @@ private fun SnippleNavHost(auth: AuthViewModel, services: AppServices) {
         composable<OutcomeRoute> { entry ->
             val route = entry.toRoute<OutcomeRoute>()
             val outcome = viewModel {
-                OutcomeViewModel(route.collectionId, route.kind, services.collections, services.items, services.connection.config, services.preferences)
+                OutcomeViewModel(route.collectionId, route.kind, services.collections, services.items, services.preferences)
             }
             val platforms by services.platforms.platforms.collectAsStateWithLifecycle()
             OutcomeScreen(
                 outcome, route.kind, platforms,
                 onBack = navController::popBackStack,
                 onOpen = { navController.navigate(ItemRoute(it)) },
-                onUpgrade = { navController.navigate(HomeRoute(tab = HomeTab.YOU)) },
             )
         }
         composable<DeleteAccountRoute> {

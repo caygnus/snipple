@@ -104,7 +104,6 @@ Per environment (C-04a sets these):
 
 - `SNIPPLE_WEB_APP_URL=https://<web-host>/app`; the API allows CORS for its origin only.
 - Supabase Auth: Site URL `https://<web-host>/app`; redirect URLs `https://<web-host>/app` and `https://<web-host>/app/**` (the sign-in callback is `/app/auth/callback`).
-- Dodo return URL: `https://<web-host>/app/settings?billing=return`.
 - OAuth consent page: `https://<web-host>/app/oauth/consent`.
 - Android App Links: `https://<web-host>/app/items/*`, verified by this Worker's `assetlinks.json`.
 

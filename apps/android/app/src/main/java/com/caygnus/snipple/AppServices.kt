@@ -8,7 +8,6 @@ import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.preferencesDataStore
 import com.caygnus.snipple.api.ApiClient
 import com.caygnus.snipple.ask.AskApi
-import com.caygnus.snipple.billing.BillingApi
 import com.caygnus.snipple.auth.AuthRepository
 import com.caygnus.snipple.cleanup.CleanupOffer
 import com.caygnus.snipple.collection.CollectionsApi
@@ -108,8 +107,6 @@ class AppServices(private val context: Context) {
     val timezoneSync: TimezoneSync by lazy { TimezoneSync(me, preferences) }
 
     val telegram: TelegramApi by lazy { TelegramApi(api) }
-
-    val billing: BillingApi by lazy { BillingApi(api) }
 
     val ask: AskApi by lazy { AskApi(api) }
 

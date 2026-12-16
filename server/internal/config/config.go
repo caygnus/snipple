@@ -33,7 +33,6 @@ type Configuration struct {
 	Fetcher  Fetcher  `mapstructure:"fetcher"`
 	AI       AI       `mapstructure:"ai"`
 	Search   Search   `mapstructure:"search"`
-	Billing  Billing  `mapstructure:"billing"`
 	Limits   Limits   `mapstructure:"limits"`
 	Telegram Telegram `mapstructure:"telegram"`
 	YouTube  YouTube  `mapstructure:"youtube"`
@@ -95,29 +94,11 @@ type Search struct {
 	DefaultMode string `env:"SNIPPLE_DEFAULT_SEARCH_MODE" mapstructure:"default_mode" validate:"oneof=keyword embedding hybrid rerank"`
 }
 
-type Billing struct {
-	Mode           string `env:"SNIPPLE_BILLING" mapstructure:"mode" validate:"oneof=on off"`
-	UpgradeEnabled bool   `env:"SNIPPLE_BILLING_UPGRADE_ENABLED" mapstructure:"upgrade_enabled"`
-	Dodo           Dodo   `mapstructure:"dodo"`
-}
-
-type Dodo struct {
-	APIKey      string `env:"SNIPPLE_DODO_PAYMENTS_API_KEY" mapstructure:"api_key"`
-	WebhookKey  string `env:"SNIPPLE_DODO_PAYMENTS_WEBHOOK_KEY" mapstructure:"webhook_key"`
-	ProductID   string `env:"SNIPPLE_DODO_PRODUCT_ID" mapstructure:"product_id"`
-	Environment string `env:"SNIPPLE_DODO_PAYMENTS_ENVIRONMENT" mapstructure:"environment" validate:"oneof=test_mode live_mode"`
-}
-
 type Limits struct {
-	Free      Limit `mapstructure:"free"`
-	Paid      Limit `mapstructure:"paid"`
-	PaidDaily Limit `mapstructure:"paid_daily"`
-}
-
-type Limit struct {
-	Saves        int64 `mapstructure:"saves" validate:"min=-1"`
-	AudioSeconds int64 `mapstructure:"audio_seconds" validate:"min=-1"`
-	Asks         int64 `mapstructure:"asks" validate:"min=-1"`
+	Mode         string `env:"SNIPPLE_LIMITS" mapstructure:"mode" validate:"oneof=on off"`
+	Saves        int64  `env:"SNIPPLE_LIMIT_SAVES" mapstructure:"saves" validate:"min=-1"`
+	AudioSeconds int64  `env:"SNIPPLE_LIMIT_AUDIO_SECONDS" mapstructure:"audio_seconds" validate:"min=-1"`
+	Asks         int64  `env:"SNIPPLE_LIMIT_ASKS" mapstructure:"asks" validate:"min=-1"`
 }
 
 type Telegram struct {
@@ -247,10 +228,6 @@ func bindEnvs(v *viper.Viper, t reflect.Type, prefix string, envs map[string]str
 		}
 
 		env := field.Tag.Get("env")
-		if env == "" {
-			env = "SNIPPLE_LIMIT_" + strings.ToUpper(strings.NewReplacer("limits.", "", ".", "_").Replace(key))
-		}
-
 		_ = v.BindEnv(key, env)
 		envs[key] = env
 	}

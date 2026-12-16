@@ -8,7 +8,6 @@ import (
 	"github.com/omkar273/snipple/server/internal/domain/account"
 	"github.com/omkar273/snipple/server/internal/domain/ask"
 	"github.com/omkar273/snipple/server/internal/domain/auth"
-	"github.com/omkar273/snipple/server/internal/domain/billing"
 	"github.com/omkar273/snipple/server/internal/domain/collections"
 	"github.com/omkar273/snipple/server/internal/domain/export"
 	"github.com/omkar273/snipple/server/internal/domain/fetcher"
@@ -25,7 +24,6 @@ import (
 	aipostgres "github.com/omkar273/snipple/server/internal/repository/postgres/ai"
 	askpostgres "github.com/omkar273/snipple/server/internal/repository/postgres/ask"
 	authpostgres "github.com/omkar273/snipple/server/internal/repository/postgres/auth"
-	billingpostgres "github.com/omkar273/snipple/server/internal/repository/postgres/billing"
 	collectionspostgres "github.com/omkar273/snipple/server/internal/repository/postgres/collections"
 	exportpostgres "github.com/omkar273/snipple/server/internal/repository/postgres/export"
 	fetcherpostgres "github.com/omkar273/snipple/server/internal/repository/postgres/fetcher"
@@ -60,8 +58,6 @@ func NewExportRepository(p Params) export.Repository { return exportpostgres.New
 func NewFetchRepository(p Params) fetcher.Repository { return fetcherpostgres.New(p.Pool) }
 
 func NewImportRepository(p Params) imports.Repository { return importspostgres.New(p.Pool) }
-
-func NewBillingRepository(p Params) billing.Repository { return billingpostgres.New(p.Pool) }
 
 func NewQuotaRepository(p Params) quota.Repository { return quotapostgres.New(p.Pool) }
 

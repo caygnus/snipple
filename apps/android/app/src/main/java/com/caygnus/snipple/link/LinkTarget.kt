@@ -12,12 +12,9 @@ sealed interface LinkTarget {
 
     data object Auth : LinkTarget
 
-    data object Plan : LinkTarget
-
     fun toLink(): String? = when (this) {
         is Item -> "$APP_SCHEME://item/$id"
         is Digest -> if (id == null) "$APP_SCHEME://digest" else "$APP_SCHEME://digest/$id"
-        Plan -> "$APP_SCHEME://plan"
         Home, Auth -> null
     }
 
@@ -45,7 +42,6 @@ sealed interface LinkTarget {
                 else -> Home
             }
             "auth" -> Auth
-            "plan" -> if (segments.isEmpty()) Plan else Home
             else -> Home
         }
 

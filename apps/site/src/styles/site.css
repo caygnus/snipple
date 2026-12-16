@@ -1259,13 +1259,6 @@ html:not([data-js]) :is(.thumb, .thumb-lg),
 }
 
 /* pricing, docs, blog */
-.g3 > .fairc,
-.g2 > .fairc,
-.g2 > .fairc.card {
-  padding: 32px;
-}
-
-.fairc h2,
 .h2s {
   font-size: var(--h3b);
   line-height: var(--h3b-lh);
@@ -1710,7 +1703,6 @@ a.drow:hover .dt {
 
   .card.incl,
   .g3 > .card:not(.plan),
-  .g2 > .fairc,
   .g3.top > .card {
     padding: 20px;
   }
@@ -2508,11 +2500,6 @@ a.drow:hover .dt {
 
 .cmp td {
   color: var(--color-text-primary);
-}
-
-.cmp thead th:nth-child(3),
-.cmp tbody td:nth-child(3) {
-  background: color-mix(in srgb, var(--color-text-primary) 4%, transparent);
 }
 
 @media (max-width: 899px) {
@@ -3813,52 +3800,8 @@ html[data-js] .motion-toggle {
   height: 18px;
 }
 
-.plan-badge {
-  margin-left: auto;
-  padding: 3px 10px;
-  border-radius: 999px;
-  background: var(--color-highlight-bg);
-  color: var(--color-highlight-text);
-  font-size: 12px;
-  line-height: 18px;
-  font-weight: 700;
-}
-
 .plan .checks b {
   font-weight: 700;
-}
-
-.plan.feat {
-  background: var(--color-text-primary);
-  border-color: var(--color-text-primary);
-  color: var(--color-surface-page);
-  box-shadow: 0 30px 60px -36px rgb(28 27 24 / 0.55);
-}
-
-.plan.feat .plan-b,
-.plan.feat p {
-  color: color-mix(in srgb, var(--color-surface-page) 72%, transparent);
-}
-
-.plan.feat .plan-i {
-  border-color: color-mix(in srgb, var(--color-surface-page) 25%, transparent);
-}
-
-.plan.feat .btn.solid {
-  background: var(--color-surface-page);
-  border-color: var(--color-surface-page);
-  color: var(--color-text-primary);
-}
-
-@media (min-width: 900px) {
-  .plan.feat {
-    translate: 0 -12px;
-  }
-}
-
-.cmp thead th:nth-child(3),
-.cmp tbody td:nth-child(3) {
-  font-weight: 600;
 }
 
 .cmp tbody tr {

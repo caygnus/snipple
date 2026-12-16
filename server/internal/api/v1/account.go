@@ -29,8 +29,6 @@ func serverConfig(cfg *config.Configuration) dto.ServerConfig {
 		SupabaseURL:         cfg.Supabase.URL,
 		SupabaseAnonKey:     cfg.Supabase.AnonKey,
 		WebAppURL:           cfg.WebAppURL(),
-		BillingEnabled:      cfg.BillingEnabled(),
-		UpgradeEnabled:      cfg.BillingEnabled() && cfg.Billing.UpgradeEnabled,
 		PushEnabled:         cfg.PushEnabled(),
 		TelegramBotUsername: cfg.Telegram.BotUsername,
 		MCPURL:              cfg.Server.PublicURL + "/mcp",
@@ -76,7 +74,7 @@ func (h *AccountHandler) DeleteMe(ctx context.Context, _ *dto.DeleteMeInput) (*d
 
 func me(a domain.Account) dto.Me {
 	return dto.Me{
-		ID: a.ID, Email: a.Email, Timezone: a.Timezone, Plan: a.Plan,
+		ID: a.ID, Email: a.Email, Timezone: a.Timezone,
 		Digest: dto.DigestSettings{Enabled: a.DigestEnabled, Day: a.DigestDay, Hour: a.DigestHour},
 		Usage: dto.Usage{
 			Month: a.Month, Saves: a.Usage.Saves, AudioSeconds: a.Usage.AudioSeconds, Asks: a.Usage.Asks,

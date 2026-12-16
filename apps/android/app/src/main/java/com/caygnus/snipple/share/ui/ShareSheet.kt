@@ -56,9 +56,7 @@ private class Line(@StringRes val message: Int, val arg: String? = null, @String
 @Composable
 fun ShareSheet(
     state: ShareState,
-    billingEnabled: Boolean,
     onOpen: (itemId: String) -> Unit,
-    onUpgrade: () -> Unit,
     onRetry: () -> Unit,
     onSignIn: () -> Unit,
     onChip: (WhyChip) -> Unit,
@@ -75,7 +73,7 @@ fun ShareSheet(
     }
     val saving = state is ShareState.Saving
     BackHandler(enabled = saving) {}
-    val line = lineFor(state, billingEnabled, onOpen, onUpgrade, onRetry, onSignIn) { choosing = true }
+    val line = lineFor(state, onOpen, onRetry, onSignIn) { choosing = true }
     Box(
         Modifier
             .fillMaxSize()
@@ -131,9 +129,7 @@ fun ShareSheet(
 
 private fun lineFor(
     state: ShareState,
-    billingEnabled: Boolean,
     onOpen: (String) -> Unit,
-    onUpgrade: () -> Unit,
     onRetry: () -> Unit,
     onSignIn: () -> Unit,
     onAddNote: () -> Unit,
@@ -148,8 +144,7 @@ private fun lineFor(
         if (state.retrying) Line(R.string.share_failed, action = R.string.share_retry, run = onRetry) else Line(R.string.share_bad_link)
     is ShareState.Saved -> when {
         state.duplicate -> Line(R.string.share_saved_on, state.savedAt.savedOn(), R.string.share_open) { onOpen(state.itemId) }
-        state.status == ItemStatus.OVER_QUOTA ->
-            if (billingEnabled) Line(R.string.share_over_quota_upgrade, action = R.string.share_upgrade, run = onUpgrade) else Line(R.string.share_over_quota)
+        state.status == ItemStatus.OVER_QUOTA -> Line(R.string.share_over_quota)
         else -> Line(R.string.share_saved, action = R.string.share_add_note, run = onAddNote)
     }
 }

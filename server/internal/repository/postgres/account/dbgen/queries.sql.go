@@ -13,7 +13,7 @@ import (
 )
 
 const getAccount = `-- name: GetAccount :one
-select id, email, timezone, digest_enabled, digest_dow, digest_hour, plan,
+select id, email, timezone, digest_enabled, digest_dow, digest_hour,
        (telegram_chat_id is not null)::boolean as telegram_linked, share_usage_data, auto_file
 from app.users
 where id = $1
@@ -26,7 +26,6 @@ type GetAccountRow struct {
 	DigestEnabled  bool        `json:"digest_enabled"`
 	DigestDow      int16       `json:"digest_dow"`
 	DigestHour     int16       `json:"digest_hour"`
-	Plan           string      `json:"plan"`
 	TelegramLinked bool        `json:"telegram_linked"`
 	ShareUsageData bool        `json:"share_usage_data"`
 	AutoFile       bool        `json:"auto_file"`
@@ -42,7 +41,6 @@ func (q *Queries) GetAccount(ctx context.Context, id uuid.UUID) (GetAccountRow, 
 		&i.DigestEnabled,
 		&i.DigestDow,
 		&i.DigestHour,
-		&i.Plan,
 		&i.TelegramLinked,
 		&i.ShareUsageData,
 		&i.AutoFile,
@@ -89,7 +87,7 @@ update app.users set
   share_usage_data = coalesce($5, share_usage_data),
   auto_file = coalesce($6, auto_file)
 where id = $7
-returning id, email, timezone, digest_enabled, digest_dow, digest_hour, plan,
+returning id, email, timezone, digest_enabled, digest_dow, digest_hour,
   (telegram_chat_id is not null)::boolean as telegram_linked, share_usage_data, auto_file
 `
 
@@ -110,7 +108,6 @@ type UpdateSettingsRow struct {
 	DigestEnabled  bool        `json:"digest_enabled"`
 	DigestDow      int16       `json:"digest_dow"`
 	DigestHour     int16       `json:"digest_hour"`
-	Plan           string      `json:"plan"`
 	TelegramLinked bool        `json:"telegram_linked"`
 	ShareUsageData bool        `json:"share_usage_data"`
 	AutoFile       bool        `json:"auto_file"`
@@ -134,7 +131,6 @@ func (q *Queries) UpdateSettings(ctx context.Context, arg UpdateSettingsParams) 
 		&i.DigestEnabled,
 		&i.DigestDow,
 		&i.DigestHour,
-		&i.Plan,
 		&i.TelegramLinked,
 		&i.ShareUsageData,
 		&i.AutoFile,

@@ -230,26 +230,6 @@ func (f *FakeQuota) Record(ctx context.Context, kind ports.QuotaKind, n int64) e
 	return f.Err
 }
 
-type FakeBilling struct {
-	mu    sync.Mutex
-	Calls []uuid.UUID
-	Err   error
-	Paid  bool
-}
-
-func (f *FakeBilling) IsPaid(context.Context) (bool, error) { return f.Paid, f.Err }
-
-func (f *FakeBilling) CancelSubscription(ctx context.Context) error {
-	userID := types.UserID(ctx)
-
-	f.mu.Lock()
-	defer f.mu.Unlock()
-
-	f.Calls = append(f.Calls, userID)
-
-	return f.Err
-}
-
 type TelegramCall struct {
 	UserID uuid.UUID
 	Text   string

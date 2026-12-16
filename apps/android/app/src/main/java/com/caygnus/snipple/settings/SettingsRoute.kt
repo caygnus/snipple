@@ -34,18 +34,13 @@ import java.io.IOException
 fun SettingsRoute(services: AppServices, onDigest: () -> Unit, onReminders: () -> Unit, onImport: () -> Unit, onServer: () -> Unit, onAppearance: () -> Unit, onDeleteAccount: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val viewModel = viewModel { SettingsViewModel(services.me, services.telegram, services.billing, services.connection.config) }
+    val viewModel = viewModel { SettingsViewModel(services.me, services.telegram, services.connection.config) }
     val state by viewModel.state.collectAsStateWithLifecycle()
     val serverUrl by produceState("") { value = services.connection.savedUrl().orEmpty() }
     var notificationsOn by remember { mutableStateOf(NotificationManagerCompat.from(context).areNotificationsEnabled()) }
     var asking by remember { mutableStateOf(false) }
     LaunchedEffect(viewModel) {
-        viewModel.effects.collect { effect ->
-            when (effect) {
-                is SettingsEffect.OpenUrl -> if (!Links.browse(context, effect.url)) Snackbars.show(SnackbarKind.Error, R.string.page_refused)
-                is SettingsEffect.OpenLink -> Links.open(context, effect.url)
-            }
-        }
+        viewModel.links.collect { Links.open(context, it) }
     }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         viewModel.load()
@@ -85,9 +80,6 @@ fun SettingsRoute(services: AppServices, onDigest: () -> Unit, onReminders: () -
             openAppearance = onAppearance,
             changeServer = onServer,
             signOut = { scope.launch { services.auth.signOut() } },
-            pageRefusedShown = viewModel::pageRefusedShown,
-            upgrade = viewModel::upgrade,
-            managePlan = viewModel::managePlan,
             linkTelegram = viewModel::linkTelegram,
             unlinkTelegram = viewModel::unlinkTelegram,
             deleteAccount = onDeleteAccount,

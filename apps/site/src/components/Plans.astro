@@ -3,24 +3,22 @@ import { planCtas } from "../copy";
 import { plans } from "../pricing";
 import Icon from "./Icon.astro";
 
-const icons = ["find", "imp", "clients"] as const;
+const icons = ["find", "clients"] as const;
 const split = (limit: string) => {
   const [first = "", ...rest] = limit.split(" ");
   return /^\d|^Unlimited$/.test(first) ? [first, rest.join(" ")] : ["", limit];
 };
 ---
 
-<div class="g3 plans">
+<div class="g2 plans">
   {
     plans.map((pl, i) => {
       const cta = planCtas[pl.name];
-      const feat = i === 1;
       return (
-        <div class:list={["card rise plan", { feat }]}>
+        <div class="card rise plan">
           <div class="plan-h">
             <span class="plan-i" aria-hidden="true"><Icon name={icons[i] ?? "find"} tile={false} /></span>
             <h3>{pl.name}</h3>
-            {feat && <span class="plan-badge">Most room</span>}
           </div>
           <div class="price">{pl.price}</div>
           <p class="plan-b">{pl.blurb}</p>
@@ -35,7 +33,7 @@ const split = (limit: string) => {
               );
             })}
           </ul>
-          {cta?.href && <div class="plan-cta"><a class:list={["btn", { solid: feat, magnet: feat }]} href={cta.href}>{cta.label}</a></div>}
+          {cta?.href && <div class="plan-cta"><a class:list={["btn", { solid: i === 0 }]} href={cta.href}>{cta.label}</a></div>}
         </div>
       );
     })

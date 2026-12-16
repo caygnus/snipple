@@ -22,7 +22,6 @@ import (
 type Handlers struct {
 	Account     *v1.AccountHandler
 	Ask         *v1.AskHandler
-	Billing     *v1.BillingHandler
 	Collections *v1.CollectionHandler
 	Export      *v1.ExportHandler
 	Imports     *v1.ImportHandler
@@ -69,7 +68,6 @@ func Register(api huma.API, handlers Handlers) {
 	registerCollections(api, handlers.Collections)
 	registerResurface(api, handlers.Resurface)
 	registerTelegram(api, handlers.Telegram)
-	registerBilling(api, handlers.Billing)
 	registerAccount(api, handlers.Account)
 	registerExport(api, handlers.Export)
 }
@@ -129,7 +127,7 @@ func registerCollections(api huma.API, handler *v1.CollectionHandler) {
 	huma.Register(api, op("unpublishCollection", http.MethodDelete, "/v1/collections/{id}/publish", "folders", "Unpublish a folder",
 		errs("404", http.StatusNotFound)), handler.Unpublish)
 	huma.Register(api, op("getFolderOutcome", http.MethodGet, "/v1/collections/{id}/outcome", "folders",
-		"Get a folder's shopping list or map", errs("402 `paid_feature`, 404", http.StatusPaymentRequired, http.StatusNotFound)), handler.Outcome)
+		"Get a folder's shopping list or map", errs("404", http.StatusNotFound)), handler.Outcome)
 }
 
 func registerResurface(api huma.API, handler *v1.ResurfaceHandler) {
@@ -153,16 +151,6 @@ func registerTelegram(api huma.API, handler *v1.TelegramHandler) {
 		status(http.StatusCreated), errs("404 `telegram_disabled`", http.StatusNotFound)), handler.CreateLinkCode)
 	huma.Register(api, op("unlinkTelegram", http.MethodDelete, "/v1/telegram/link", "telegram", "Unlink Telegram",
 		status(http.StatusNoContent)), handler.Unlink)
-}
-
-func registerBilling(api huma.API, handler *v1.BillingHandler) {
-	huma.Register(api, op("createCheckoutSession", http.MethodPost, "/v1/billing/checkout", "billing", "Start a Dodo checkout",
-		errs("404 `billing_disabled`, 409 `upgrade_unavailable`", http.StatusNotFound, http.StatusConflict)), handler.Checkout)
-	huma.Register(api, op("createPortalSession", http.MethodPost, "/v1/billing/portal", "billing", "Open the Dodo customer portal",
-		errs("404 `billing_disabled`, 409 `no_customer`", http.StatusNotFound, http.StatusConflict)), handler.Portal)
-	huma.Register(api, op("dodoWebhook", http.MethodPost, "/v1/payments/webhook", "billing", "Receive a Dodo webhook",
-		public, maxBody(64*1024),
-		errs("400 `invalid_signature`, 404 `not_found` when BILLING=off", http.StatusBadRequest, http.StatusNotFound)), handler.DodoWebhook)
 }
 
 func registerAccount(api huma.API, handler *v1.AccountHandler) {

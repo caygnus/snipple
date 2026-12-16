@@ -34,14 +34,9 @@ var (
 	CodeAccountDeleted     = Code{"account_deleted", http.StatusUnauthorized}
 	CodeBadURL             = Code{"bad_url", http.StatusBadRequest}
 	CodeBadCursor          = Code{"bad_cursor", http.StatusBadRequest}
-	CodeInvalidSignature   = Code{"invalid_signature", http.StatusBadRequest}
-	CodePaidFeature        = Code{"paid_feature", http.StatusPaymentRequired}
 	CodeCollectionNotFound = Code{"collection_not_found", http.StatusNotFound}
 	CodeTelegramDisabled   = Code{"telegram_disabled", http.StatusNotFound}
-	CodeBillingDisabled    = Code{"billing_disabled", http.StatusNotFound}
 	CodeNameTaken          = Code{"name_taken", http.StatusConflict}
-	CodeUpgradeUnavailable = Code{"upgrade_unavailable", http.StatusConflict}
-	CodeNoCustomer         = Code{"no_customer", http.StatusConflict}
 	CodeAudioTooLarge      = Code{"audio_too_large", http.StatusRequestEntityTooLarge}
 	CodeFrameTooLarge      = Code{"frame_too_large", http.StatusRequestEntityTooLarge}
 	CodeTooManyFrames      = Code{"too_many_frames", http.StatusRequestEntityTooLarge}

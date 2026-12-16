@@ -6,13 +6,14 @@ package dbgen
 
 import (
 	"context"
+
+	"github.com/google/uuid"
 )
 
 type Querier interface {
-	RecordDaily(ctx context.Context, arg RecordDailyParams) error
-	RecordMonthly(ctx context.Context, arg RecordMonthlyParams) error
-	ReserveDaily(ctx context.Context, arg ReserveDailyParams) (int32, error)
-	ReserveMonthly(ctx context.Context, arg ReserveMonthlyParams) (int32, error)
+	RecordUsage(ctx context.Context, arg RecordUsageParams) error
+	ReserveUsage(ctx context.Context, arg ReserveUsageParams) (int32, error)
+	UsersOverQuota(ctx context.Context) ([]uuid.UUID, error)
 }
 
 var _ Querier = (*Queries)(nil)

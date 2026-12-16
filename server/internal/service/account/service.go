@@ -16,7 +16,6 @@ import (
 	"github.com/omkar273/snipple/server/internal/auth"
 	"github.com/omkar273/snipple/server/internal/config"
 	domain "github.com/omkar273/snipple/server/internal/domain/account"
-	"github.com/omkar273/snipple/server/internal/domain/ports"
 	ierr "github.com/omkar273/snipple/server/internal/errors"
 	"github.com/omkar273/snipple/server/internal/service"
 	"github.com/omkar273/snipple/server/internal/types"
@@ -33,7 +32,6 @@ type AccountService interface {
 
 type accountService struct {
 	repo     domain.Repository
-	billing  ports.BillingService
 	store    *media.Store
 	verifier *auth.Verifier
 	cfg      *config.Configuration
@@ -41,9 +39,9 @@ type accountService struct {
 	client   *http.Client
 }
 
-func NewAccountService(p service.Params, repository domain.Repository, billing ports.BillingService, store *media.Store, verifier *auth.Verifier) AccountService {
+func NewAccountService(p service.Params, repository domain.Repository, store *media.Store, verifier *auth.Verifier) AccountService {
 	return &accountService{
-		repo: repository, billing: billing, store: store, verifier: verifier, cfg: p.Config, logger: p.Logger,
+		repo: repository, store: store, verifier: verifier, cfg: p.Config, logger: p.Logger,
 		client: &http.Client{Timeout: adminTimeout},
 	}
 }
@@ -54,7 +52,7 @@ func (s *accountService) Me(ctx context.Context) (*domain.Account, error) {
 		return nil, err
 	}
 
-	a.Limits.Saves, a.Limits.AudioSeconds, a.Limits.Asks = s.cfg.PlanLimits(types.Plan(a.Plan))
+	a.Limits.Saves, a.Limits.AudioSeconds, a.Limits.Asks = s.cfg.MonthlyLimits()
 
 	return a, nil
 }
@@ -74,7 +72,7 @@ func (s *accountService) UpdateMe(ctx context.Context, req dto.UpdateMeRequest) 
 		return nil, err
 	}
 
-	a.Limits.Saves, a.Limits.AudioSeconds, a.Limits.Asks = s.cfg.PlanLimits(types.Plan(a.Plan))
+	a.Limits.Saves, a.Limits.AudioSeconds, a.Limits.Asks = s.cfg.MonthlyLimits()
 
 	return a, nil
 }
@@ -91,10 +89,6 @@ func (s *accountService) Delete(ctx context.Context) error {
 	owners, err := s.repo.MediaOwners(ctx)
 	if err != nil {
 		return err
-	}
-
-	if err := s.billing.CancelSubscription(ctx); err != nil {
-		return ierr.Wrap(err, ierr.CodeUpstreamFailed, "could not cancel the subscription, try again")
 	}
 
 	if err := s.deleteAuthUser(ctx); err != nil {

@@ -242,7 +242,6 @@ type Me struct {
 	Email          string         `json:"email,omitempty"`
 	Timezone       string         `json:"timezone"`
 	Digest         DigestSettings `json:"digest"`
-	Plan           string         `json:"plan" enum:"free,paid"`
 	Usage          Usage          `json:"usage"`
 	TelegramLinked bool           `json:"telegram_linked"`
 	ShareUsageData bool           `json:"share_usage_data"`
@@ -253,8 +252,6 @@ type ServerConfig struct {
 	SupabaseURL         string `json:"supabase_url"`
 	SupabaseAnonKey     string `json:"supabase_anon_key"`
 	WebAppURL           string `json:"web_app_url"`
-	BillingEnabled      bool   `json:"billing_enabled"`
-	UpgradeEnabled      bool   `json:"upgrade_enabled"`
 	PushEnabled         bool   `json:"push_enabled"`
 	TelegramBotUsername string `json:"telegram_bot_username,omitempty"`
 	MCPURL              string `json:"mcp_url"`
@@ -268,10 +265,6 @@ type TelegramLinkCode struct {
 	Code      string    `json:"code" pattern:"^[A-Z2-9]{8}$"`
 	DeepLink  string    `json:"deep_link"`
 	ExpiresAt time.Time `json:"expires_at"`
-}
-
-type UrlResponse struct { //nolint:staticcheck // the contract names this schema UrlResponse
-	URL string `json:"url"`
 }
 
 type Kind interface{ Prefix() string }

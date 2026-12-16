@@ -6,16 +6,12 @@ import kotlinx.serialization.Serializable
 import java.io.OutputStream
 
 @Serializable
-enum class Plan {
-    @SerialName("free") FREE,
-    @SerialName("paid") PAID,
-}
-
-@Serializable
 data class DigestSettings(val enabled: Boolean, val day: Int, val hour: Int)
 
 @Serializable
-data class UsageLimits(val saves: Int, @SerialName("audio_seconds") val audioSeconds: Int, val asks: Int)
+data class UsageLimits(val saves: Int, @SerialName("audio_seconds") val audioSeconds: Int, val asks: Int) {
+    val any: Boolean get() = saves >= 0 || audioSeconds >= 0 || asks >= 0
+}
 
 @Serializable
 data class Usage(
@@ -33,7 +29,6 @@ data class Me(
     val email: String? = null,
     val timezone: String,
     val digest: DigestSettings,
-    val plan: Plan,
     val usage: Usage,
     @SerialName("telegram_linked") val telegramLinked: Boolean,
     @SerialName("share_usage_data") val shareUsageData: Boolean,

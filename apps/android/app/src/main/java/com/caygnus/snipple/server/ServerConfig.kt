@@ -9,8 +9,6 @@ data class ServerConfig(
     @SerialName("supabase_url") val supabaseUrl: String,
     @SerialName("supabase_anon_key") val supabaseAnonKey: String,
     @SerialName("web_app_url") val webAppUrl: String,
-    @SerialName("billing_enabled") val billingEnabled: Boolean,
-    @SerialName("upgrade_enabled") val upgradeEnabled: Boolean,
     @SerialName("push_enabled") val pushEnabled: Boolean,
     @SerialName("mcp_url") val mcpUrl: String,
     val version: String,

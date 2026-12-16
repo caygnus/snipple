@@ -21,5 +21,4 @@ internal/service/telegram/poller.go:logSendFailed
 internal/service/telegram/poller.go:statusReady
 internal/types/uid.go:PrefixItem
 pkg/fetch/ytdlp.go:kindVideo
-pkg/payments/dodotest/api.go:keyMessage
 pkg/sources/reddit/metadata.go:kindPost
