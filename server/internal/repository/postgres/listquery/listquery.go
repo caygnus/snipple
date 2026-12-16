@@ -26,7 +26,7 @@ func (c *Conds) Add(apply bool, sql string, args ...any) {
 }
 
 func IDs(ctx context.Context, tx pgx.Tx, t Table, f types.BaseFilter, own Conds) (*types.Page[string], error) {
-	conds := matching(f, own)
+	conds := matching(ctx, f, own)
 	if err := conds.addPage(t, f); err != nil {
 		return nil, err
 	}
@@ -74,7 +74,7 @@ func IDs(ctx context.Context, tx pgx.Tx, t Table, f types.BaseFilter, own Conds)
 }
 
 func Count(ctx context.Context, tx pgx.Tx, t Table, f types.BaseFilter, own Conds) (int, error) {
-	where, args, err := hybridsearch.Where(matching(f, own))
+	where, args, err := hybridsearch.Where(matching(ctx, f, own))
 	if err != nil {
 		return 0, err
 	}
@@ -86,8 +86,8 @@ func Count(ctx context.Context, tx pgx.Tx, t Table, f types.BaseFilter, own Cond
 	return n, err
 }
 
-func matching(f types.BaseFilter, own Conds) Conds {
-	conds := Conds{{SQL: "true"}}
+func matching(ctx context.Context, f types.BaseFilter, own Conds) Conds {
+	conds := Conds{{SQL: "d.user_id = ?", Args: []any{types.UserID(ctx)}}}
 	conds.Add(!f.IncludeArchived, "d.record_status = 'active'")
 	conds.Add(f.IDs != nil, "d.id = any(?)", f.IDs)
 
