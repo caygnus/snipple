@@ -11,40 +11,9 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
-const activeItemIDsByURL = `-- name: ActiveItemIDsByURL :many
-select id, canonical_url
-from app.items
-where user_id = app.current_user_id() and canonical_url = any($1::text[]) and record_status = 'active'
-`
-
-type ActiveItemIDsByURLRow struct {
-	ID           string `json:"id"`
-	CanonicalUrl string `json:"canonical_url"`
-}
-
-func (q *Queries) ActiveItemIDsByURL(ctx context.Context, urls []string) ([]ActiveItemIDsByURLRow, error) {
-	rows, err := q.db.Query(ctx, activeItemIDsByURL, urls)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	items := []ActiveItemIDsByURLRow{}
-	for rows.Next() {
-		var i ActiveItemIDsByURLRow
-		if err := rows.Scan(&i.ID, &i.CanonicalUrl); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
 const clearImportUpload = `-- name: ClearImportUpload :exec
 update app.imports set upload_path = null
-where id = $1 and user_id = app.current_user_id()
+where id = $1
 `
 
 func (q *Queries) ClearImportUpload(ctx context.Context, id string) error {
@@ -52,24 +21,12 @@ func (q *Queries) ClearImportUpload(ctx context.Context, id string) error {
 	return err
 }
 
-const countActiveImports = `-- name: CountActiveImports :one
-select count(*)::int from app.imports
-where user_id = app.current_user_id() and record_status = 'active' and status in ('uploaded', 'parsing', 'running')
-`
-
-func (q *Queries) CountActiveImports(ctx context.Context) (int32, error) {
-	row := q.db.QueryRow(ctx, countActiveImports)
-	var column_1 int32
-	err := row.Scan(&column_1)
-	return column_1, err
-}
-
 const importCounts = `-- name: ImportCounts :many
 select import_id::text as import_id, count(*)::int as total,
   (count(*) filter (where processed_at is not null))::int as searchable,
   (count(*) filter (where processed_at is null and status in ('failed', 'blocked', 'needs_retry')))::int as failed
 from app.items
-where user_id = app.current_user_id() and record_status = 'active' and import_id = any($1::text[])
+where record_status = 'active' and import_id = any($1::text[])
 group by import_id
 `
 
@@ -105,28 +62,40 @@ func (q *Queries) ImportCounts(ctx context.Context, ids []string) ([]ImportCount
 	return items, nil
 }
 
-const importFolderIDs = `-- name: ImportFolderIDs :many
-select n.name::text as name, c.id
-from unnest($1::text[]) as n(name)
-join app.collections c on lower(c.name) = lower(n.name)
-where c.user_id = app.current_user_id() and c.record_status = 'active'
+const importsByIDs = `-- name: ImportsByIDs :many
+select id, platform, format, filename, status, error, created_at, finished_at from app.imports where id = any($1::text[])
 `
 
-type ImportFolderIDsRow struct {
-	Name string `json:"name"`
-	ID   string `json:"id"`
+type ImportsByIDsRow struct {
+	ID         string             `json:"id"`
+	Platform   string             `json:"platform"`
+	Format     string             `json:"format"`
+	Filename   string             `json:"filename"`
+	Status     string             `json:"status"`
+	Error      pgtype.Text        `json:"error"`
+	CreatedAt  pgtype.Timestamptz `json:"created_at"`
+	FinishedAt pgtype.Timestamptz `json:"finished_at"`
 }
 
-func (q *Queries) ImportFolderIDs(ctx context.Context, names []string) ([]ImportFolderIDsRow, error) {
-	rows, err := q.db.Query(ctx, importFolderIDs, names)
+func (q *Queries) ImportsByIDs(ctx context.Context, ids []string) ([]ImportsByIDsRow, error) {
+	rows, err := q.db.Query(ctx, importsByIDs, ids)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	items := []ImportFolderIDsRow{}
+	items := []ImportsByIDsRow{}
 	for rows.Next() {
-		var i ImportFolderIDsRow
-		if err := rows.Scan(&i.Name, &i.ID); err != nil {
+		var i ImportsByIDsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Platform,
+			&i.Format,
+			&i.Filename,
+			&i.Status,
+			&i.Error,
+			&i.CreatedAt,
+			&i.FinishedAt,
+		); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
@@ -253,72 +222,27 @@ func (q *Queries) InsertImportItems(ctx context.Context, arg InsertImportItemsPa
 
 const linkImportItems = `-- name: LinkImportItems :exec
 insert into app.collection_items (collection_id, item_id, user_id, added_by)
-select unnest($1::text[]), unnest($2::text[]), app.current_user_id(), 'import'
+select c.id, i.id, app.current_user_id(), 'import'
+from (select unnest($1::text[]) as folder, unnest($2::text[]) as url) l
+join app.collections c on lower(c.name) = lower(l.folder) and c.record_status = 'active'
+join app.items i on i.canonical_url = l.url and i.record_status = 'active'
 on conflict (collection_id, item_id) do nothing
 `
 
 type LinkImportItemsParams struct {
-	CollectionIds []string `json:"collection_ids"`
-	ItemIds       []string `json:"item_ids"`
+	Folders []string `json:"folders"`
+	Urls    []string `json:"urls"`
 }
 
 func (q *Queries) LinkImportItems(ctx context.Context, arg LinkImportItemsParams) error {
-	_, err := q.db.Exec(ctx, linkImportItems, arg.CollectionIds, arg.ItemIds)
+	_, err := q.db.Exec(ctx, linkImportItems, arg.Folders, arg.Urls)
 	return err
-}
-
-const listImports = `-- name: ListImports :many
-select id, platform, format, filename, status, error, created_at, finished_at
-from app.imports
-where user_id = app.current_user_id() and record_status = 'active' and ($1::text is null or id = $1)
-order by created_at desc, id desc
-limit 50
-`
-
-type ListImportsRow struct {
-	ID         string             `json:"id"`
-	Platform   string             `json:"platform"`
-	Format     string             `json:"format"`
-	Filename   string             `json:"filename"`
-	Status     string             `json:"status"`
-	Error      pgtype.Text        `json:"error"`
-	CreatedAt  pgtype.Timestamptz `json:"created_at"`
-	FinishedAt pgtype.Timestamptz `json:"finished_at"`
-}
-
-func (q *Queries) ListImports(ctx context.Context, id pgtype.Text) ([]ListImportsRow, error) {
-	rows, err := q.db.Query(ctx, listImports, id)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	items := []ListImportsRow{}
-	for rows.Next() {
-		var i ListImportsRow
-		if err := rows.Scan(
-			&i.ID,
-			&i.Platform,
-			&i.Format,
-			&i.Filename,
-			&i.Status,
-			&i.Error,
-			&i.CreatedAt,
-			&i.FinishedAt,
-		); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
 }
 
 const loadImportForWork = `-- name: LoadImportForWork :one
 select platform, format, filename, upload_path, status
 from app.imports
-where id = $1 and user_id = app.current_user_id() and record_status = 'active'
+where id = $1 and record_status = 'active'
 for update
 `
 
@@ -345,7 +269,7 @@ func (q *Queries) LoadImportForWork(ctx context.Context, id string) (LoadImportF
 
 const markImportRunning = `-- name: MarkImportRunning :exec
 update app.imports set status = 'running', total = $1::int
-where id = $2 and user_id = app.current_user_id()
+where id = $2
 `
 
 type MarkImportRunningParams struct {
@@ -382,21 +306,10 @@ func (q *Queries) PausedFetchKeys(ctx context.Context) ([]string, error) {
 	return items, nil
 }
 
-const ping = `-- name: Ping :one
-select 1
-`
-
-func (q *Queries) Ping(ctx context.Context) (int32, error) {
-	row := q.db.QueryRow(ctx, ping)
-	var column_1 int32
-	err := row.Scan(&column_1)
-	return column_1, err
-}
-
 const setImportStatus = `-- name: SetImportStatus :exec
 update app.imports
 set status = $1::text, error = $2, finished_at = case when $1::text = 'failed' then now() else finished_at end
-where id = $3 and user_id = app.current_user_id()
+where id = $3
 `
 
 type SetImportStatusParams struct {

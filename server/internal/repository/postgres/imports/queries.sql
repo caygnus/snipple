@@ -1,40 +1,29 @@
--- name: Ping :one
-select 1;
-
 -- name: InsertImport :one
 insert into app.imports (id, user_id, platform, format, filename, upload_path)
 values (@id, app.current_user_id(), @platform, @format, @filename, @upload_path)
 returning id, platform, format, filename, status, error, created_at, finished_at;
 
--- name: CountActiveImports :one
-select count(*)::int from app.imports
-where user_id = app.current_user_id() and record_status = 'active' and status in ('uploaded', 'parsing', 'running');
-
--- name: ListImports :many
-select id, platform, format, filename, status, error, created_at, finished_at
-from app.imports
-where user_id = app.current_user_id() and record_status = 'active' and (sqlc.narg('id')::text is null or id = sqlc.narg('id'))
-order by created_at desc, id desc
-limit 50;
+-- name: ImportsByIDs :many
+select id, platform, format, filename, status, error, created_at, finished_at from app.imports where id = any(@ids::text[]);
 
 -- name: ImportCounts :many
 select import_id::text as import_id, count(*)::int as total,
   (count(*) filter (where processed_at is not null))::int as searchable,
   (count(*) filter (where processed_at is null and status in ('failed', 'blocked', 'needs_retry')))::int as failed
 from app.items
-where user_id = app.current_user_id() and record_status = 'active' and import_id = any(@ids::text[])
+where record_status = 'active' and import_id = any(@ids::text[])
 group by import_id;
 
 -- name: LoadImportForWork :one
 select platform, format, filename, upload_path, status
 from app.imports
-where id = @id and user_id = app.current_user_id() and record_status = 'active'
+where id = @id and record_status = 'active'
 for update;
 
 -- name: SetImportStatus :exec
 update app.imports
 set status = @status::text, error = sqlc.narg('error'), finished_at = case when @status::text = 'failed' then now() else finished_at end
-where id = @id and user_id = app.current_user_id();
+where id = @id;
 
 -- name: InsertImportItems :many
 insert into app.items (
@@ -60,29 +49,21 @@ insert into app.collections (id, user_id, name, origin)
 select unnest(@ids::text[]), app.current_user_id(), unnest(@names::text[]), 'import'
 on conflict (user_id, lower(name)) where record_status = 'active' do nothing;
 
--- name: ImportFolderIDs :many
-select n.name::text as name, c.id
-from unnest(@names::text[]) as n(name)
-join app.collections c on lower(c.name) = lower(n.name)
-where c.user_id = app.current_user_id() and c.record_status = 'active';
-
--- name: ActiveItemIDsByURL :many
-select id, canonical_url
-from app.items
-where user_id = app.current_user_id() and canonical_url = any(@urls::text[]) and record_status = 'active';
-
 -- name: LinkImportItems :exec
 insert into app.collection_items (collection_id, item_id, user_id, added_by)
-select unnest(@collection_ids::text[]), unnest(@item_ids::text[]), app.current_user_id(), 'import'
+select c.id, i.id, app.current_user_id(), 'import'
+from (select unnest(@folders::text[]) as folder, unnest(@urls::text[]) as url) l
+join app.collections c on lower(c.name) = lower(l.folder) and c.record_status = 'active'
+join app.items i on i.canonical_url = l.url and i.record_status = 'active'
 on conflict (collection_id, item_id) do nothing;
 
 -- name: MarkImportRunning :exec
 update app.imports set status = 'running', total = @total::int
-where id = @id and user_id = app.current_user_id();
+where id = @id;
 
 -- name: ClearImportUpload :exec
 update app.imports set upload_path = null
-where id = @id and user_id = app.current_user_id();
+where id = @id;
 
 -- name: PausedFetchKeys :many
 select platform from app.fetch_pacing where paused_until > now();
