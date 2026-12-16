@@ -11,6 +11,7 @@ import (
 
 	"github.com/omkar273/snipple/server/internal/domain/items"
 	ierr "github.com/omkar273/snipple/server/internal/errors"
+	"github.com/omkar273/snipple/server/internal/types"
 )
 
 func ItemIDStrings(ids []ItemID) []string {
@@ -93,9 +94,9 @@ type ListItemsInput struct {
 	ItemFilters
 	Page
 
-	Status []string       `query:"status" enum:"queued,fetching,processing,ready,failed,needs_retry,over_quota,blocked"`
-	Opened Optional[bool] `query:"opened" doc:"false: only items never opened (opened_at is null). true: only opened. Absent: all."`
-	Sort   string         `query:"sort" enum:"newest,oldest" default:"newest" doc:"By saved_at, ties by id."`
+	Status []string        `query:"status" enum:"queued,fetching,processing,ready,failed,needs_retry,over_quota,blocked"`
+	Opened Optional[bool]  `query:"opened" doc:"false: only items never opened (opened_at is null). true: only opened. Absent: all."`
+	Sort   types.SortOrder `query:"sort" enum:"newest,oldest" default:"newest" doc:"By saved_at, ties by id."`
 }
 
 type ListItemsOutput struct {

@@ -10,19 +10,41 @@ import (
 )
 
 const (
+	NoLimit         = -1
 	DefaultPageSize = 30
 	MaxPageSize     = 500
 )
 
-type BaseFilter struct {
-	IDs             []string
-	IncludeArchived bool
+type SortOrder string
 
+const (
+	SortNewest SortOrder = "newest"
+	SortOldest SortOrder = "oldest"
+)
+
+type RecordScope string
+
+const (
+	RecordsActive RecordScope = "active"
+	RecordsAny    RecordScope = "any"
+)
+
+type Expand string
+
+const (
+	ExpandItems Expand = "items"
+	ExpandCards Expand = "cards"
+)
+
+type BaseFilter struct {
+	IDs     []string
+	Records RecordScope
+	Expand  []Expand
+
+	Sort   SortOrder
 	Limit  int
-	All    bool
 	Cursor string
 	Offset int
-	Oldest bool
 }
 
 type Page[T any] struct {

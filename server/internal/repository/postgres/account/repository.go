@@ -99,7 +99,7 @@ func (r *Repository) MediaOwners(ctx context.Context) (*domain.MediaOwners, erro
 	err := db.WithTx(ctx, r.pool, func(tx pgx.Tx) (err error) {
 		q := dbgen.New(tx)
 
-		owned, err := itemspostgres.IDs(ctx, tx, items.ListFilter{All: true, IncludeArchived: true})
+		owned, err := itemspostgres.IDs(ctx, tx, items.ListFilter{Limit: types.NoLimit, Records: types.RecordsAny})
 		if err != nil {
 			return err
 		}

@@ -93,7 +93,7 @@ func (s *resurfaceService) CreateReminder(ctx context.Context, req dto.CreateRem
 }
 
 func (s *resurfaceService) ListReminders(ctx context.Context) ([]domain.Reminder, error) {
-	page, err := s.reminders.List(ctx, domain.ReminderFilter{All: true, Oldest: true, Unsent: true, WithCards: true})
+	page, err := s.reminders.List(ctx, domain.ReminderFilter{Limit: types.NoLimit, Sort: types.SortOldest, State: domain.ReminderUnsent, Expand: []types.Expand{types.ExpandCards}})
 	if err != nil {
 		return nil, err
 	}
@@ -206,7 +206,7 @@ func (n *notifier) pushAll(ctx context.Context, m notifications.Message) (int, e
 		return 0, nil
 	}
 
-	devices, err := n.devices.List(ctx, types.BaseFilter{All: true, Oldest: true})
+	devices, err := n.devices.List(ctx, types.BaseFilter{Limit: types.NoLimit, Sort: types.SortOldest})
 	if err != nil {
 		return 0, fmt.Errorf("list devices: %w", err)
 	}
@@ -263,7 +263,7 @@ func (w *SendReminderWorker) Work(ctx context.Context, job *river.Job[jobs.SendR
 	userID, id := job.Args.UserID, job.Args.ReminderID
 	ctx = types.WithUserID(ctx, userID)
 
-	unsent, err := w.reminders.List(ctx, domain.ReminderFilter{IDs: []string{id}, Unsent: true, WithCards: true})
+	unsent, err := w.reminders.List(ctx, domain.ReminderFilter{IDs: []string{id}, State: domain.ReminderUnsent, Expand: []types.Expand{types.ExpandCards}})
 	if err != nil {
 		return fmt.Errorf("load reminder: %w", err)
 	}
