@@ -1,21 +1,25 @@
-package account
+package v1
 
 import (
 	"context"
 	"runtime/debug"
 
-	"github.com/omkar273/snipple/server/internal/api"
 	"github.com/omkar273/snipple/server/internal/api/dto"
 	"github.com/omkar273/snipple/server/internal/config"
 	domain "github.com/omkar273/snipple/server/internal/domain/account"
 	svc "github.com/omkar273/snipple/server/internal/service/account"
 )
 
-func Handlers(s svc.AccountService, cfg *config.Configuration) api.Handlers {
-	return api.Handlers{GetConfig: getConfig(cfg), GetMe: getMe(s), UpdateMe: updateMe(s), DeleteMe: deleteMe(s)}
+type AccountHandler struct {
+	service svc.AccountService
+	config  dto.ServerConfig
 }
 
-func getConfig(cfg *config.Configuration) func(context.Context, *dto.GetConfigInput) (*dto.GetConfigOutput, error) {
+func NewAccountHandler(service svc.AccountService, cfg *config.Configuration) *AccountHandler {
+	return &AccountHandler{service: service, config: serverConfig(cfg)}
+}
+
+func serverConfig(cfg *config.Configuration) dto.ServerConfig {
 	version := ""
 	if info, ok := debug.ReadBuildInfo(); ok {
 		version = info.Main.Version
@@ -37,41 +41,37 @@ func getConfig(cfg *config.Configuration) func(context.Context, *dto.GetConfigIn
 		body.PostHogKey, body.PostHogHost = cfg.PostHog.Key, cfg.PostHog.Host
 	}
 
-	return func(context.Context, *dto.GetConfigInput) (*dto.GetConfigOutput, error) {
-		return &dto.GetConfigOutput{Body: body}, nil
-	}
+	return body
 }
 
-func getMe(s svc.AccountService) func(context.Context, *dto.GetMeInput) (*dto.GetMeOutput, error) {
-	return func(ctx context.Context, _ *dto.GetMeInput) (*dto.GetMeOutput, error) {
-		a, err := s.Me(ctx)
-		if err != nil {
-			return nil, err
-		}
-
-		return &dto.GetMeOutput{Body: me(*a)}, nil
-	}
+func (h *AccountHandler) GetConfig(context.Context, *dto.GetConfigInput) (*dto.GetConfigOutput, error) {
+	return &dto.GetConfigOutput{Body: h.config}, nil
 }
 
-func updateMe(s svc.AccountService) func(context.Context, *dto.UpdateMeInput) (*dto.UpdateMeOutput, error) {
-	return func(ctx context.Context, in *dto.UpdateMeInput) (*dto.UpdateMeOutput, error) {
-		a, err := s.UpdateMe(ctx, in.Body)
-		if err != nil {
-			return nil, err
-		}
-
-		return &dto.UpdateMeOutput{Body: me(*a)}, nil
+func (h *AccountHandler) GetMe(ctx context.Context, _ *dto.GetMeInput) (*dto.GetMeOutput, error) {
+	a, err := h.service.Me(ctx)
+	if err != nil {
+		return nil, err
 	}
+
+	return &dto.GetMeOutput{Body: me(*a)}, nil
 }
 
-func deleteMe(s svc.AccountService) func(context.Context, *dto.DeleteMeInput) (*dto.DeleteMeOutput, error) {
-	return func(ctx context.Context, _ *dto.DeleteMeInput) (*dto.DeleteMeOutput, error) {
-		if err := s.Delete(ctx); err != nil {
-			return nil, err
-		}
-
-		return &dto.DeleteMeOutput{}, nil
+func (h *AccountHandler) UpdateMe(ctx context.Context, in *dto.UpdateMeInput) (*dto.UpdateMeOutput, error) {
+	a, err := h.service.UpdateMe(ctx, in.Body)
+	if err != nil {
+		return nil, err
 	}
+
+	return &dto.UpdateMeOutput{Body: me(*a)}, nil
+}
+
+func (h *AccountHandler) DeleteMe(ctx context.Context, _ *dto.DeleteMeInput) (*dto.DeleteMeOutput, error) {
+	if err := h.service.Delete(ctx); err != nil {
+		return nil, err
+	}
+
+	return &dto.DeleteMeOutput{}, nil
 }
 
 func me(a domain.Account) dto.Me {

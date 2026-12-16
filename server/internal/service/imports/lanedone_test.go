@@ -14,6 +14,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/danielgtaylor/huma/v2"
 	"github.com/danielgtaylor/huma/v2/humatest"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -26,13 +27,13 @@ import (
 	"go.uber.org/zap"
 
 	"github.com/omkar273/snipple/server/internal/analytics"
-	"github.com/omkar273/snipple/server/internal/api"     //nolint:depguard // the lane check drives the HTTP contract through humatest
-	"github.com/omkar273/snipple/server/internal/api/dto" //nolint:depguard // the lane check drives the HTTP contract through humatest
+	"github.com/omkar273/snipple/server/internal/api/dto"
 	"github.com/omkar273/snipple/server/internal/config"
 	"github.com/omkar273/snipple/server/internal/db"
 	domain "github.com/omkar273/snipple/server/internal/domain/imports"
 	"github.com/omkar273/snipple/server/internal/domain/jobs"
 	"github.com/omkar273/snipple/server/internal/repository"
+	"github.com/omkar273/snipple/server/internal/rest/middleware"
 	"github.com/omkar273/snipple/server/internal/service"
 	"github.com/omkar273/snipple/server/internal/service/fetcher"
 	"github.com/omkar273/snipple/server/internal/testdb"
@@ -305,10 +306,12 @@ func (w *recordedProcess) processed() []string {
 func importsAPI(t *testing.T, s ImportService, userID uuid.UUID) humatest.TestAPI { //nolint:ireturn // humatest returns its interface
 	t.Helper()
 
-	a := api.NewAPI(http.NewServeMux(), analytics.Nop(), zap.NewNop())
+	middleware.UseErrorShape(analytics.Nop(), zap.NewNop())
 
-	api.Register(a, api.Handlers{
-		CreateImport: func(ctx context.Context, in *dto.CreateImportInput) (*dto.CreateImportOutput, error) {
+	_, a := humatest.New(t)
+
+	huma.Register(a, huma.Operation{Method: http.MethodPost, Path: "/v1/imports", DefaultStatus: http.StatusAccepted, MaxBodyBytes: 100 << 20},
+		func(ctx context.Context, in *dto.CreateImportInput) (*dto.CreateImportOutput, error) {
 			form := in.RawBody.Data()
 
 			defer form.File.Close() //nolint:errcheck // a close failure on a read-only upload part changes nothing
@@ -319,18 +322,18 @@ func importsAPI(t *testing.T, s ImportService, userID uuid.UUID) humatest.TestAP
 			}
 
 			return &dto.CreateImportOutput{Body: laneImport(*im)}, nil
-		},
-		GetImport: func(ctx context.Context, in *dto.GetImportInput) (*dto.GetImportOutput, error) {
+		})
+	huma.Register(a, huma.Operation{Method: http.MethodGet, Path: "/v1/imports/{id}"},
+		func(ctx context.Context, in *dto.GetImportInput) (*dto.GetImportOutput, error) {
 			im, err := s.Get(types.WithUserID(ctx, userID), string(in.ID))
 			if err != nil {
 				return nil, err
 			}
 
 			return &dto.GetImportOutput{Body: laneImport(*im)}, nil
-		},
-	})
+		})
 
-	return humatest.Wrap(t, a)
+	return a
 }
 
 func upload(t *testing.T, ta humatest.TestAPI, platform, filename string, data []byte) dto.Import {
