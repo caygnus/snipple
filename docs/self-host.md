@@ -5,7 +5,7 @@ Snipple is open source under AGPL-3.0, and the whole stack runs on your own serv
 You need a machine with Docker, a domain, a free Supabase project, and a Vercel AI Gateway key with transcription turned on. A Telegram bot token is optional.
 
 1. In Supabase, turn on Google and magic-link sign-in, the OAuth 2.1 server, and dynamic client registration (Claude and ChatGPT sign in through it).
-2. Copy `deploy/.env.example` to `deploy/.env`. Set `SNIPPLE_BILLING=off` and `SITE_DOMAIN=<your-domain>`. Point `SNIPPLE_DATABASE_URL` (the `app_rw` role) and `SNIPPLE_MIGRATE_DATABASE_URL` (the `postgres` role) at Supabase's session pooler (port 5432), not the transaction pooler, with their passwords.
+2. Copy `deploy/.env.example` to `deploy/.env`. Set `SNIPPLE_BILLING=off`, `SITE_DOMAIN=<your-domain>` and `SNIPPLE_PUBLIC_URL=https://<your-domain>` (no trailing slash). Point `SNIPPLE_DATABASE_URL` (the `app_rw` role) and `SNIPPLE_MIGRATE_DATABASE_URL` (the `postgres` role) at Supabase's session pooler (port 5432), not the transaction pooler, with their passwords.
 3. From the repo root, run the migrations, then start the stack:
 
    ```sh
