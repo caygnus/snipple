@@ -32,6 +32,7 @@ import (
 	"github.com/omkar273/snipple/server/internal/db"
 	domain "github.com/omkar273/snipple/server/internal/domain/imports"
 	"github.com/omkar273/snipple/server/internal/domain/jobs"
+	"github.com/omkar273/snipple/server/internal/repository"
 	"github.com/omkar273/snipple/server/internal/service"
 	"github.com/omkar273/snipple/server/internal/service/fetcher"
 	"github.com/omkar273/snipple/server/internal/testdb"
@@ -471,13 +472,21 @@ func startLane(t *testing.T, env *testdb.Env, userIDs []uuid.UUID) *laneStack {
 	process := &recordedProcess{pool: env.Pool}
 
 	workers := river.NewWorkers()
-	Register(common, reg, store)(workers)
+	repos := repository.NewParams(env.Pool)
+	repo := repository.NewImportRepository(repos)
+
+	inserter, err := river.NewClient(riverpgxv5.New(env.Pool), &river.Config{Schema: "river"})
+	require.NoError(t, err)
+
+	queue := repository.NewJobQueue(repos, inserter)
+
+	Register(common, repo, queue, reg, store)(workers)
 	fetcher.RegisterFetch(fetchWorker)(workers)
 	river.AddWorker(workers, process)
 
 	rc := startRiver(t, env.Pool, workers)
 
-	return &laneStack{rc: rc, svc: NewImportService(common, rc, reg, store), an: an, ph: ph, process: process, unpause: unpause}
+	return &laneStack{rc: rc, svc: NewImportService(common, repo, queue, reg, store), an: an, ph: ph, process: process, unpause: unpause}
 }
 
 type laneRun struct {

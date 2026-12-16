@@ -13,8 +13,6 @@ import (
 type Querier interface {
 	GetAccount(ctx context.Context, id uuid.UUID) (GetAccountRow, error)
 	GetMonthUsage(ctx context.Context, arg GetMonthUsageParams) (GetMonthUsageRow, error)
-	// reads-archived: account deletion removes the media of every row
-	ListImportIDs(ctx context.Context) ([]string, error)
 	Ping(ctx context.Context) (int32, error)
 	UpdateSettings(ctx context.Context, arg UpdateSettingsParams) (UpdateSettingsRow, error)
 }

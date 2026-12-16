@@ -37,9 +37,10 @@ const (
 )
 
 type BaseFilter struct {
-	IDs     []string
-	Records RecordScope
-	Expand  []Expand
+	IDs      []string
+	Statuses []string
+	Records  RecordScope
+	Expand   []Expand
 
 	Sort   SortOrder
 	Limit  int

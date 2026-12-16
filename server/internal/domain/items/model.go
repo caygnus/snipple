@@ -136,7 +136,6 @@ type ListFilter struct {
 	types.BaseFilter
 	Filter
 
-	Statuses  []string
 	OpenState OpenState
 }
 

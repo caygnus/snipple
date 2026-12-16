@@ -23,7 +23,3 @@ update app.users set
 where id = @id
 returning id, email, timezone, digest_enabled, digest_dow, digest_hour, plan,
   (telegram_chat_id is not null)::boolean as telegram_linked, share_usage_data, auto_file;
-
--- name: ListImportIDs :many
--- reads-archived: account deletion removes the media of every row
-select id from app.imports;
