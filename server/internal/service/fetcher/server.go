@@ -53,7 +53,7 @@ func route(r *http.Request) string {
 	return path
 }
 
-func StartServer(lc fx.Lifecycle, cfg *config.Configuration, logger *zap.Logger, fetchConfig fetch.Config, registry *sources.Registry) {
+func StartFetcherServer(lc fx.Lifecycle, cfg *config.Configuration, logger *zap.Logger, fetchConfig fetch.Config, registry *sources.Registry) {
 	fetchServer := fetch.NewServer(fetchConfig, registryResolver{registry})
 	server := &http.Server{
 		Addr:              ":" + strconv.Itoa(cfg.Fetcher.Port),

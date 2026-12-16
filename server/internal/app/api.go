@@ -22,9 +22,10 @@ const (
 	readTimeout       = 60 * time.Second
 	writeTimeout      = 60 * time.Second
 	idleTimeout       = 60 * time.Second
+	drainTimeout      = 7 * time.Second
 )
 
-func StartHTTPServer(
+func StartAPIServer(
 	lc fx.Lifecycle,
 	cfg *config.Configuration,
 	logger *zap.Logger,
@@ -50,12 +51,23 @@ func StartHTTPServer(
 
 			go func() {
 				if err := server.Serve(listener); err != nil && !errors.Is(err, http.ErrServerClosed) {
-					logger.Error("http_serve_failed", zap.Error(err))
+					logger.Error("api_serve_failed", zap.Error(err))
 				}
 			}()
 
 			return nil
 		},
-		OnStop: server.Shutdown,
+		OnStop: func(ctx context.Context) error {
+			drainCtx, cancel := context.WithTimeout(ctx, drainTimeout)
+			defer cancel()
+
+			if err := server.Shutdown(drainCtx); err != nil {
+				logger.Warn("api_drain_timed_out", zap.Error(err))
+
+				return server.Close()
+			}
+
+			return nil
+		},
 	})
 }
