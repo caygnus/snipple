@@ -1,6 +1,6 @@
 # pkg/hybridsearch
 
-Keyword, vector and hybrid search over a user's rows. A block: stdlib and `samber/lo` only (the vector goes in as a `[1,2,3]` text parameter cast to `vector`, so it needs no pgvector-go), no Snipple code, no other block. `Schema.Build(Query)` returns SQL text and args and never touches a connection; the caller runs them. Rows are `(id, score float8)`, best first. `Module()` provides nothing yet.
+Keyword, vector and hybrid search over a user's rows. A block: stdlib and `samber/lo` only (the vector goes in as a `[1,2,3]` text parameter cast to `vector`, so it needs no pgvector-go), no Snipple code, no other block. `Schema.Build(Query)` returns SQL text and args and never touches a connection; the caller runs them. Rows are `(id, score float8)`, best first.
 
 ## Tables it expects
 
