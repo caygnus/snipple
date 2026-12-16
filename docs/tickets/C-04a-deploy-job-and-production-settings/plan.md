@@ -31,7 +31,7 @@ Split from C-04 · Depends on: C-02, C-04d · Blocks: C-03, C-04b, C-04c, C-05, 
   - `SNIPPLE_ANDROID_PLAY_URL=https://play.google.com/store/apps/details?id=com.caygnus.snipple` (config `android.play_url`, read by `getConfig` into `ServerConfig.play_url`; the page shows the app to testers once C-08b's closed test is live).
   - `SNIPPLE_ANDROID_CERT_SHA256` = the upload key's SHA-256 from L4A-15 (C-08b adds the Play App Signing key's).
 
-  Leave the rest alone. `TELEGRAM_BOT_TOKEN` and `TELEGRAM_BOT_USERNAME` stay on C-01's test bot until C-07. Dodo stays `test_mode` with `BILLING_UPGRADE_ENABLED=true` until C-03 Path 4; C-03 then turns the flag off and C-08d does the live switch. Check the host has memory headroom for the container limits (with staging on, for both environments').
+  Leave the rest alone. `TELEGRAM_BOT_TOKEN` and `TELEGRAM_BOT_USERNAME` stay on C-01's test bot until C-07. Check the host has memory headroom for the container limits (with staging on, for both environments').
 - [ ] **Step 3: Supabase settings (hosted).**
   - Data API exposed schemas: `public` and `graphql_public` only (not `app`).
   - Auth providers:
@@ -44,7 +44,7 @@ Split from C-04 · Depends on: C-02, C-04d · Blocks: C-03, C-04b, C-04c, C-05, 
     - Firefox: `https://<hash>.extensions.allizom.org/**` (L5-03 posts both values; C-08c adds the store-assigned Chrome id).
   - If S1 was go: OAuth 2.1 server on, dynamic client registration on, authorization URL `https://<web-host>/app/oauth/consent`.
   - Re-run the isolation suite's anon test against the hosted project with its anon key: `cd server && SUPABASE_URL=https://<ref>.supabase.co SUPABASE_ANON_KEY=… go test ./internal/db/ -run Anon -count=1` (the test reads the URL and key from env when set).
-- [ ] **Step 3b: Benchmark account.** C-06b's account must not hit the free plan's `LIMIT_FREE_SAVES`, so it goes on the paid plan by SQL, with a far-future `paid_until` so the daily billing sync never downgrades it. Create the user in the Supabase dashboard (auto-confirmed, strong random password), keep its credentials only in Infisical in a folder the containers do not read, sign in once so the app row exists, then set `plan = 'paid'` as owner. Check `GET /v1/me` shows `plan: "paid"` and `usage.limits.saves: 2000`. The exact commands are in the owner's private notes (`.scratch/`, never committed).
+- [ ] **Step 3b: Benchmark account** (for C-06b, which lifts the limits during its ingest). Create the user in the Supabase dashboard (auto-confirmed, strong random password), keep its credentials only in Infisical in a folder the containers do not read, and sign in once so the app row exists.
 - [ ] **Step 4: Smoke.**
   - `curl -sI https://snipple.caygnus.com/` and `https://<web-host>/app/` → 200, `content-type: text/html` (the edge Worker; its own deploy, so this only checks it is up).
   - `curl -s https://<api-host>/healthz` → `{"ok":true}`.
@@ -61,4 +61,4 @@ Split from C-04 · Depends on: C-02, C-04d · Blocks: C-03, C-04b, C-04c, C-05, 
 - `docker buildx imagetools inspect ghcr.io/omkar273/snipple-server:<sha>` (and `snipple-fetcher`, `snipple-egress-proxy`) lists both `linux/amd64` and `linux/arm64`.
 - Every Step 4 check passes.
 - The Step 3 anon test passes against the hosted project.
-- The bench account's `GET /v1/me` shows `plan: "paid"`.
+- The bench account can sign in: its `GET /v1/me` answers 200.

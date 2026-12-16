@@ -20,7 +20,7 @@ Self-hosting is part of the product promise. This ticket writes the guide and ha
 - Write `docs/self-host.md`. `<your-domain>` stands for the self-hoster's domain throughout. It covers:
   - prerequisites: a machine with Docker, a domain, a free Supabase project, and a Vercel AI Gateway key with transcription enabled; optionally a Telegram bot token and a YouTube Data API key;
   - the Supabase settings list in the plan, Step 1, each marked required or optional;
-  - `deploy/.env` with `BILLING=off`. `DATABASE_URL` is the `app_rw.<ref>` session pooler (port 5432); `MIGRATE_DATABASE_URL` is the owner on the session pooler; `APP_RW_PASSWORD` comes from `openssl rand -hex 24`. Never use the transaction pooler.
+  - `deploy/.env`, with `LIMITS` unset. `DATABASE_URL` is the `app_rw.<ref>` session pooler (port 5432); `MIGRATE_DATABASE_URL` is the owner on the session pooler; `APP_RW_PASSWORD` comes from `openssl rand -hex 24`. Never use the transaction pooler.
   - commands run from the repo root, where `-f deploy/compose.yaml` loads `deploy/.env` by itself:
     - `docker compose -f deploy/compose.yaml --profile tools run --rm migrate`;
     - `docker compose -f deploy/compose.yaml up -d`, with Caddy for TLS (`SITE_DOMAIN=<your-domain>`);
@@ -32,7 +32,7 @@ Self-hosting is part of the product promise. This ticket writes the guide and ha
   - backups: run `deploy/backup.sh` (`deploy/README.md` "Backups" and "Restore") or use export.
 - Update root `README.md`: new product description and a "Self-host" section linking `docs/self-host.md`.
 - A team member who did not build the server follows the doc on a fresh machine or VM with a new Supabase project, without help.
-- On that install: sign in on the web app, save a YouTube link, search it, and connect Claude Desktop over MCP. `/v1/me` shows unlimited limits (`-1`), and there are no billing screens.
+- On that install: sign in on the web app, save a YouTube link, search it, and connect Claude Desktop over MCP. `/v1/me` shows unlimited limits (`-1`).
 - Every question the tester asks gets answered in the doc.
 
 ## Gives
@@ -60,5 +60,5 @@ Step 2-3 succeed with no undocumented step; every question the tester asked is n
 
 - Lane overview: [docs/plans/phase-c-integrate-ship.md](../../plans/phase-c-integrate-ship.md)
 - Plan: [plan.md](plan.md)
-- `docs/architecture.md`: Deployment; Push notifications; Auth; Billing and quotas (hosted only)
+- `docs/architecture.md`: Deployment; Push notifications; Auth; Limits
 - `docs/plans/README.md`: Decisions taken D4, D25, D33

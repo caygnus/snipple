@@ -48,7 +48,6 @@ The rules every lane builds against: global constraints, package ownership, the 
 | `internal/{fetcher,imports}` | domain | module skeletons | Lane 2 |
 | `internal/{telegram,ops}` | domain | module skeletons | Lane 3 |
 | `internal/{mcp,ask,resurface,collections,public}` | domain | module skeletons | Lane 6 |
-| `internal/service/billing` | domain | module skeleton | Lane 7 |
 
 ## Shared files (owned by the integration owner)
 
@@ -73,7 +72,7 @@ The rules every lane builds against: global constraints, package ownership, the 
 | `processing` → `over_quota` | Lane 1 `pipeline` | `Quota.Reserve` returned false |
 | `processing` → `needs_retry` | Lane 1 `pipeline` | refusal (`stop_reason: refusal`, architecture decision 17) |
 | `processing` → `failed` | Lane 1 `pipeline` | permanent AI error other than refusal, after River's retries |
-| `over_quota` → `queued` | Lane 7 (`requeue_over_quota`) | monthly reset or upgrade; enqueues `process_item` |
+| `over_quota` → `queued` | `service/quota` (`monthly_quota_reset`) | the reset on the 1st; enqueues `process_item` |
 | archived → active | Lane 1 `items` | the same URL is saved again: the row is reactivated (`restored: true`), keeping its data; a `ready` item is not reprocessed |
 | `failed`/`needs_retry`/`blocked` → `queued` | Lane 1 `items` | the same URL is saved again (legacy bot behaviour); enqueues the first job again |
 
@@ -115,7 +114,7 @@ goose runs with `goose.WithAllowMissing()` so blocks applied out of order still 
 | 00200-00299 | Lane 2 fetcher + import |
 | 00300-00399 | Lane 3 Telegram + ops alerts |
 | 00600-00699 | Lane 6 find + resurface |
-| 00700-00799 | Lane 7 billing |
+| 00700-00799 | Lane 7 and limits |
 | 00900-00999 | Phase C |
 
 All files live in `server/internal/db/migrations/`. Lanes 4 and 5 have no migrations. A lane migration may add functions, indexes or columns; it must not drop or rename anything another lane reads, and must be additive (rollback relies on it). A new table must have RLS and a policy, or the isolation tests fail.

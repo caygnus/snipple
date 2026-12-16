@@ -34,7 +34,7 @@ Snipple is not an Instagram tool. It is one place for anything you save from any
 | Resurface | Related older saves shown on save | |
 | Resurface | Clean-up mode: swipe old saves to archive, keep, remind or move, with undo (decision 48) | |
 | Organise | Folders you make yourself, plus AI auto-filing that creates folders when needed (decision 47) | |
-| Organise | Folder outcomes (paid): a recipe folder becomes a shopping list, a places folder becomes Google Maps routes (decision 48) | |
+| Organise | Folder outcomes: a recipe folder becomes a shopping list, a places folder becomes Google Maps routes (decision 48) | |
 | Keep | Text and transcript survive post deletion | done |
 | Keep | "Original deleted" badge on saves whose source post is gone (decision 48) | |
 | Keep | Export all your data | |
@@ -47,7 +47,7 @@ Rollout: all features ship together in v1 (the user's call; staged milestones we
 ## 2. Clients
 
 - **Android app**: the main place to browse, search and read digests, and also share-sheet capture. Native Kotlin + Jetpack Compose (Expo dropped; iOS possible later).
-- **Web app**: the desktop home (search, browse, import upload, settings, tokens, billing), SvelteKit, served by the Go api.
+- **Web app**: the desktop home (search, browse, import upload, settings, tokens), SvelteKit, served by the Go api.
 - **Browser extension**: desktop capture (WXT + Svelte).
 - **MCP**: search saves from Claude Desktop/Code, claude.ai and ChatGPT (OAuth sign-in).
 - **Telegram bot**: kept as an extra capture and `/find` client.
@@ -69,7 +69,7 @@ Rollout: all features ship together in v1 (the user's call; staged milestones we
 ## 4. Deployment
 
 - **Offering:** hosted (people sign up) **and** self-hostable (the repo ships Docker Compose), like Karakeep.
-- **Hosted access:** free tier with monthly limits plus a paid plan (Dodo Payments, merchant of record; Stripe is invite-only in India). Prices and limits are set later. Self-host has no limits.
+- **Hosted access:** free, with the same monthly limits for everyone. There is no paid plan for now (architecture decision 86). Self-host has no limits.
 - **Public folders:** show the title, our summary, the owner's note and the link; never others' transcripts, captions or thumbnails.
 - **Database and auth (hosted):** Supabase: Postgres + pgvector, Supabase Auth (Google sign-in, magic links), storage if needed. The Go server verifies Supabase login tokens.
 - **Compute:** the user's existing VPS, deployed with Kamal (api, worker, fetcher, egress proxy); self-hosters use the same images with Docker Compose.
@@ -96,7 +96,7 @@ Evidence: `docs/research/consumer-positioning.md`, `docs/research/consumer-growt
 - **Hooks to test:** "Your Saved tab is a graveyard." "Find that reel by describing it."
 - **Avoid:** "second brain", "knowledge base", "semantic search", AI-first wording, and downloader wording (wrong intent and Play policy risk).
 - **First run:** value immediately: import your Instagram/TikTok saves, or share one post; never an empty library.
-- **Pricing:** free tier with an item cap; paid around $25–50 a year, plus lifetime; a low INR price with UPI for India (check Play billing rules).
+- **Pricing (an idea for later; nothing is sold now, decision 86):** free tier with an item cap; paid around $25–50 a year, plus lifetime; a low INR price with UPI for India (check Play billing rules).
 - **Channels:** faceless screen-recording videos on TikTok/Reels/Shorts (measure installs per 1,000 views); Play listing keywords around organise and find, not "download"; Product Hunt and Hacker News later, for open-source credibility.
 - **Against memry** (closest pitch, iPhone-only, tiny): Android-first, Telegram, search by what was said.
 

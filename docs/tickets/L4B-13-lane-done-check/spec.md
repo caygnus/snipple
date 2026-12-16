@@ -12,7 +12,7 @@ features: []
 
 ## Why
 
-Before the final merge, the team needs proof that the whole web app builds, passes its checks, builds as correct static files, and works against real endpoints. This ticket removes the day-1 stand-in and runs those checks. Roadmap done-when: "Import upload, search, settings, the MCP consent page, export, account deletion and billing work against the generated client; static build hosted separately from the Go `api`" (decision 60; Step 3 checks the build output locally and the `api`'s JSON 404).
+Before the final merge, the team needs proof that the whole web app builds, passes its checks, builds as correct static files, and works against real endpoints. This ticket removes the day-1 stand-in and runs those checks. Roadmap done-when: "Import upload, search, settings, the MCP consent page, export and account deletion work against the generated client; static build hosted separately from the Go `api`" (decision 60; Step 3 checks the build output locally and the `api`'s JSON 404).
 
 ## What it must do
 
@@ -20,7 +20,7 @@ Before the final merge, the team needs proof that the whole web app builds, pass
 - Delete the `SNIPPLE_DEV_CONFIG` middleware from `vite.config.ts` and its README line.
 - Whole-lane checks: `bun run --cwd packages/ui check-types && turbo run check-types test --filter=web` all pass.
 - `bun run --cwd apps/web build`, then `apps/web/build/index.html` (SPA fallback) exists and `apps/web/build/privacy.html` contains "Privacy policy" (prerendered page). With the `api` running locally, `curl -s localhost:8080/v1/nope` and `curl -s localhost:8080/settings` return JSON with `"code"`, not HTML.
-- Day 2 morning, after C-01 (D2), against staging with the dev proxy and a throwaway account, tick each page: the landing at `/` signed out, sign-in (Google and magic link, landing on Find at `/`), search and browse, item detail deepening, import (real export and a 3-line `snipple.post.v1` NDJSON file), settings (timezone, digest, Telegram, usage, billing, export), `/delete-account`, `/oauth/consent` (if S1 go).
+- Day 2 morning, after C-01 (D2), against staging with the dev proxy and a throwaway account, tick each page: the landing at `/` signed out, sign-in (Google and magic link, landing on Find at `/`), search and browse, item detail deepening, import (real export and a 3-line `snipple.post.v1` NDJSON file), settings (timezone, digest, Telegram, usage, export), `/delete-account`, `/oauth/consent` (if S1 go).
 - The ticks go in this ticket's PR body as a checklist, one line per page, each ticked or marked "moved to C-03". A page whose server lane did not merge at C-01 is checked in C-03 instead and also listed in `docs/plans/checkpoint-day1.md`.
 
 ## Gives

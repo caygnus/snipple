@@ -48,7 +48,7 @@ graph LR
   A --> L4W[Lane 4b web app]
   A --> L5[Lane 5 extension]
   A --> L6[Lane 6 find + resurface]
-  A --> L7[Lane 7 billing]
+  A --> L7[Lane 7 account, export]
   L1 & L2 & L3 & L6 & L7 --> CP[C-01 checkpoint merge, end of day 1]
   CP --> L4b[Lanes 4a, 4b and 5 test against real endpoints, day 2 morning]
   CP --> C[Phase C, day 2 afternoon]
@@ -58,7 +58,7 @@ graph LR
 
 - The lanes build against the frozen contracts and never wait on each other's code.
 - C-01 (day-1 evening checkpoint, D2) merges whatever lane tickets are green, so the Android app, web app and extension meet real endpoints on day 2 morning.
-- Phase C merges the rest, runs every gate test, deploys and submits to stores. Deploy is blocked until the isolation, SSRF, quota and payment webhook tests pass.
+- Phase C merges the rest, runs every gate test, deploys and submits to stores. Deploy is blocked until the isolation, SSRF and quota tests pass.
 
 Cross-lane end-to-end paths (each lane builds its side against fakes; the path is checked at C-01 or in C-03):
 
@@ -67,8 +67,8 @@ Cross-lane end-to-end paths (each lane builds its side against fakes; the path i
 | Share a reel → fetch audio and frames → transcribe, understand, embed → searchable | 4a → 1 → 2 → 1 | C-03 |
 | Import an export → items searchable from metadata → open one → deepened | 4b → 2 → 1 | C-03 |
 | Telegram link → save → "ready" reply with related saves → `/find` | 3 → 1 → 3 | C-01 |
-| Free user over quota → `over_quota` → Dodo upgrade → items processed | 1 → 7 → 1 | C-03 |
-| Export, then delete the account (web and Android) → data, auth user and Dodo subscription handled | 4b, 4a → 1 → 7 | C-03 |
+| User over the limit → `over_quota` → reset on the 1st → items processed | 1 | C-03 |
+| Export, then delete the account (web and Android) → data and auth user gone | 4b, 4a → 1 → 7 | C-03 |
 | claude.ai connector → OAuth consent page → `search_saves` | 4b → 6 → 1 | C-03 |
 | Weekly digest → FCM push and Telegram → digest opened logged | 6 → 3, 4a | C-03 |
 
@@ -96,9 +96,9 @@ Every v1 row of `docs/product.md` §1, one owning lane each. "Port" rows already
 | F16 | Export all your data | new | 7 | Lane 7 |
 | F17 | Public folders | new | 6 | [Lane 6](lane-6-find-resurface.md): no open tickets |
 
-The 13 new features are F02-F04, F06-F08, F10-F14, F16, F17; F01, F05, F09, F15 are ports. Screens for every feature live in Lane 4a (Android, the main client); Lane 4b's web app covers import upload, search, settings, the MCP consent page, export, account deletion and billing (architecture "Web app"); capture is also in Lane 5 (extension). The table names the lane that owns the behaviour.
+The 13 new features are F02-F04, F06-F08, F10-F14, F16, F17; F01, F05, F09, F15 are ports. Screens for every feature live in Lane 4a (Android, the main client); Lane 4b's web app covers import upload, search, settings, the MCP consent page, export and account deletion (architecture "Web app"); capture is also in Lane 5 (extension). The table names the lane that owns the behaviour.
 
-Not features in product.md but required to ship, also owned once: blocks `pkg/authjwt`, `pkg/media`, the `pkg/sources` core and adapter URL rules, `pkg/ai`, `pkg/hybridsearch`, `pkg/fetch`, adapters' export parsers, fetch policies and fetch mappers plus `listPlatforms`, metadata sources, `pkg/notifications/telegram`, `pkg/mcpgw`, `pkg/notifications/fcm`, `pkg/payments`; quotas, spend cap, kill switch and circuit breaker; account deletion (Lane 7); billing (Lane 7); Telegram linking; operator alerts; PostHog (`internal/analytics`; the Android client reports through it); soft delete (every lane's `TestArchived…`); the MCP consent page; `packages/ui`; the marketing site and CDN hosting of the web app (decision 58); deploy with Kamal, backups, self-host check, benchmark and store submissions (Phase C).
+Not features in product.md but required to ship, also owned once: blocks `pkg/authjwt`, `pkg/media`, the `pkg/sources` core and adapter URL rules, `pkg/ai`, `pkg/hybridsearch`, `pkg/fetch`, adapters' export parsers, fetch policies and fetch mappers plus `listPlatforms`, metadata sources, `pkg/notifications/telegram`, `pkg/mcpgw`, `pkg/notifications/fcm`; quotas, spend cap, kill switch and circuit breaker; account deletion (Lane 7); Telegram linking; operator alerts; PostHog (`internal/analytics`; the Android client reports through it); soft delete (every lane's `TestArchived…`); the MCP consent page; `packages/ui`; the marketing site and CDN hosting of the web app (decision 58); deploy with Kamal, backups, self-host check, benchmark and store submissions (Phase C).
 
 ## Roadmap coverage
 
@@ -110,7 +110,7 @@ Not features in product.md but required to ship, also owned once: blocks `pkg/au
 | Phase C: deploy with Kamal (kamal-proxy TLS, PostHog, uptime, alerts, nightly `pg_dump`, zero-error deploy under load) | C-04a–d; end-to-end paths C-03 |
 | Phase C: self-host check | C-05 |
 | Phase C: benchmark | C-06b |
-| Phase C: store submissions, Dodo live; Telegram cutover; go-live | C-08a–d; C-07; C-09 |
+| Phase C: store submissions; Telegram cutover; go-live | C-08a–c; C-07; C-09 |
 
 ## Changing a shared file
 
@@ -134,9 +134,9 @@ Shared files (the list in [contracts.md](contracts.md), section "Shared files") 
 | D11 | Ids were to be UUIDv7 (this still approves `github.com/google/uuid`, for user ids). Decision 55 sets the format: entity ids are `<prefix>_<ulid>` `text` ids (no column default, `types.GenerateUIDWithPrefix(types.Prefix<Kind>)` in Go). Supabase user ids stay uuids. |
 | D12 | Telegram: a plain-text note or `/remind` attaches to the newest save from any source (legacy behaviour); the bot works in private chats only. |
 | D13 | Public folder pages (`/c/<slug>`) may be indexed by search engines. |
-| D14 | The monthly quota reset requeues over-quota live saves only; an upgrade requeues everything, imports included. |
+| D14 | (Superseded by architecture decision 86.) The monthly quota reset requeues over-quota live saves only; an upgrade requeues everything, imports included. |
 | D15 | Requeued over-quota items are processed from text first; transcript and on-screen text come when the item is opened. |
-| D16 | Account deletion deletes data at once and sets the Dodo subscription to cancel at period end (no refund, no further renewal). |
+| D16 | (The Dodo part is superseded by architecture decision 86.) Account deletion deletes data at once and sets the Dodo subscription to cancel at period end (no refund, no further renewal). |
 | D17 | With `AI_ENABLED=false`, saves wait as `queued` and retry every 30 minutes. |
 | D18 | Export: JSON with items, collections and reminders; CSV with items only. |
 | D19 | Weekly digests start once a user has 3 processed saves. |
@@ -154,7 +154,7 @@ Shared files (the list in [contracts.md](contracts.md), section "Shared files") 
 | D31 | Text-only processing of import items does not count against the monthly `saves` quota; opening or "transcribe these" on an import item counts (saves and audio seconds). |
 | D32 | YouTube Takeout imports bring in every playlist except "Liked videos", each as a collection. |
 | D33 | Nightly backups dump schema `app` plus `auth.users`, so a restore into a fresh project works. |
-| D34 | Until Dodo approves the account, hosted runs free-only: limits on, checkout closed, the upgrade button says "Paid plan coming soon" (`BILLING_UPGRADE_ENABLED=false`, served as `upgrade_enabled` in `getConfig`). |
+| D34 | (Superseded by architecture decision 86.) Until Dodo approves the account, hosted runs free-only: limits on, checkout closed, the upgrade button says "Paid plan coming soon" (`BILLING_UPGRADE_ENABLED=false`, served as `upgrade_enabled` in `getConfig`). |
 | D37 | Imports restore archived items: an export that contains a post you deleted brings it back, like a manual re-save. |
 | D38 | Android bundles the built-in platforms' icons as vector drawables; unknown slugs from `GET /v1/platforms` use a generic icon (no `coil-svg`). The web app and extension use the server's SVGs. |
 | D39 | Re-importing restores archived items only; collections and collection links the user deleted stay deleted. |
@@ -167,7 +167,7 @@ Shared files (the list in [contracts.md](contracts.md), section "Shared files") 
 
 | # | Decision | Why |
 |---|---|---|
-| P2 | Cross-user work (import round-robin, digest scheduling, Dodo customer lookup, device token claiming, Telegram chat lookup and code redemption) goes through narrow `SECURITY DEFINER` functions that return ids, never through a privileged connection. | Keeps the one-role, RLS-everywhere rule; each function is tested as unreachable from `anon`. |
+| P2 | Cross-user work (import round-robin, digest scheduling, device token claiming, Telegram chat lookup and code redemption) goes through narrow `SECURITY DEFINER` functions that return ids, never through a privileged connection. | Keeps the one-role, RLS-everywhere rule; each function is tested as unreachable from `anon`. |
 | D41 | Android App Links (architecture decision 43) cover only `https://<domain>/app/items/<id>` (the web host, decision 63) → the item screen, so a shared web item link opens the app; everything else on the domain stays in the browser, and push, OAuth and magic links keep `snipple://`. The api serves `/.well-known/assetlinks.json` from `SNIPPLE_ANDROID_PACKAGE_NAME` and `SNIPPLE_ANDROID_CERT_SHA256` (the Play App Signing key, plus the upload key for sideloaded release builds); self-host leaves it empty → 404 and uses `snipple://` only. | L4A-15, C-04a |
 | D42 | Every table Snipple owns in schema `app` has `metadata jsonb not null default '{}'` (architecture decision 44); River's tables and `app.goose_db_version` are left alone. Core logic never filters, joins or sorts on a metadata key (static gate `TestQueriesNoMetadataPredicates`); a key that becomes queried or required is promoted to a column by a migration. Keys are snake_case, never secrets, listed in `docs/metadata-keys.md` when first used. `items.extra` keeps source/SavedPost platform fields; `metadata` is Snipple's own notes about a row. | C-02, L2 `fetch_pacing`, L6 `api_tokens` |
 | D43 | `snipple.post.v1` gains `kind`, `subtype`, `text_partial`, `summary`, `language`, `tags` (author hashtags), `author.id`/`avatar_url`, `community`, `site_name`, `edited_at`, `sensitive`, `note`, richer `media[]` (`document` kind; `id`, `alt`, `mime_type`, `width`, `height`, `duration`, `thumbnail_url`; ≤20, display order), `transcript`, `captions[]`, `card`, `quote`, `in_reply_to` (user decision after the platform research). `external_id` is a string in a fixed form per platform; reposts are saved as the original; titles are never synthesised; the user's labels from other apps go to `collections`. Spec and rules: `docs/research/savedpost-shape.md`. | none open; L3 sends only the URL, so it is unchanged |
@@ -191,9 +191,9 @@ Shared files (the list in [contracts.md](contracts.md), section "Shared files") 
 | P11 | `items.media_hints jsonb` stores the post's `media` hints for the fetcher; `extra` stays adapter-only. | Decision 34 says core never reads inside `extra`, but the fetcher needs the hints. |
 | P3 | REST rejects OAuth tokens that carry a `client_id`; `/mcp` accepts only those. | Otherwise a third-party MCP client could call `POST /v1/me/delete`. |
 | P8 | Operations are frozen as Huma types plus a `api.Handlers` struct of function fields; each lane supplies its fields through an fx group and `api.Merge` refuses two lanes setting one operation. Unset operations answer 501. | Lanes never edit a shared file to add a handler, and the full spec exists from hour 4. |
-| P9 | Error bodies are `{status, code, message, errors}` (Huma's error hook, extending kip's `hideServerErrors`). | Clients branch on `code` (`billing_disabled`, `no_customer`, `not_implemented`). |
+| P9 | Error bodies are `{status, code, message, errors}` (Huma's error hook, extending kip's `hideServerErrors`). | Clients branch on `code`. |
 | P4 | Data model: added `usage_daily` (paid daily cap) and `telegram_link_codes`; dropped `users.deleted_at` (deletion is a hard delete through the `auth.users` cascade) and `imports.done/failed` (counted from items on read). | Each backs an endpoint or rule the architecture already has. |
-| P5 | Job kinds added: `telegram_item_ready`, `digest_tick`, `weekly_digest` per user, `requeue_over_quota`, `ops_alerts`. | Telegram "ready" replies, per-user digest failures isolated, upgrade re-enqueue, and the architecture's alerts job. |
+| P5 | Job kinds added: `telegram_item_ready`, `digest_tick`, `weekly_digest` per user, `ops_alerts`. | Telegram "ready" replies, per-user digest failures isolated, and the architecture's alerts job. |
 | P6 | `GET /v1/config` (no auth) serves the Supabase URL and anon key, so a self-hosted client needs only the server URL. | Both values are public; one field to type instead of three. |
 | P7 | Free/paid limit numbers in config are placeholders (product.md: set later). | Needed to test; changed by env, no code. |
 

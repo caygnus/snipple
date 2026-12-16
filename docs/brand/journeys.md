@@ -2,7 +2,7 @@
 
 Approved 2026-12-13. Positioning: "Saving is easy. Finding is Snipple." ([strategy.md](strategy.md)). This sits between positioning and the design language: the language has to serve every page listed here.
 
-Sources for what is already planned: `docs/architecture.md`, `docs/plans/lane-4a-android.md`, `lane-4b-web.md`, `lane-5-extension.md` and `lane-6-find-resurface.md`. Settled there: sign-in is Google or an email magic link (Supabase); sharing uses a translucent `ShareActivity`; import uses official export files; payments go through Dodo's hosted checkout; push has two channels, `digest` and `reminders`; deep links `snipple://item/<id>`, `snipple://digest/<id>`, `snipple://auth`.
+Sources for what is already planned: `docs/architecture.md`, `docs/plans/lane-4a-android.md`, `lane-4b-web.md`, `lane-5-extension.md` and `lane-6-find-resurface.md`. Settled there: sign-in is Google or an email magic link (Supabase); sharing uses a translucent `ShareActivity`; import uses official export files; push has two channels, `digest` and `reminders`; deep links `snipple://item/<id>`, `snipple://digest/<id>`, `snipple://auth`.
 
 Each review gives the head-of-design view (does it serve the positioning, is it clear, is it distinct) and the user view (Asha, 24, saves recipes, cafés and workouts on Instagram and YouTube, Android, India).
 
@@ -18,11 +18,10 @@ Each review gives the head-of-design view (does it serve the positioning, is it 
 | J6 | **Ask your saves** | Find → "Ask" → answer with links to saves | A separate tab would be a second search and dilute the one action. | "Which of my saved cafés in Goa are open late?" | Ask is a mode inside Find: when the query is a question, offer "Ask your saves" above results. |
 | J7 | **Come back** (digest and reminders) | Weekly push → Digest → Item; or Item → "Remind me" → push → Item | Right, and secondary (Albo owns resurfacing). | "Don't spam me." | Ask for notification permission after the first save, with the reason ("Once a week, the saves you forgot. Turn on?"). Digest day and time in You. Remind-me offers presets: tonight, Saturday, in a week, pick a date. |
 | J8 | **Organise and share** | Library → a folder (Snipple files new saves into folders automatically, marked Auto; you can make your own) → publish → share link → public page `/c/<slug>` | Fine as a power feature; public pages show only title, our summary, the owner's note and a link (architecture). | "Can I send my Goa list to friends?" | Folders live in Library; Auto folders fill themselves. The public page carries the Snipple quote style and a "Made with Snipple" link, the one organic growth loop. |
-| J9 | **Upgrade** | Hit the free limit → Plan sheet → Dodo checkout in the browser → back → saves finish | The limit must never lose a save; it only delays the transcript. | "What do I get? How much, in rupees?" | Plan sheet shows local price and what changes; the save itself is never blocked. Entry from the over-limit toast, item banner and You. |
 | J10 | **Save and find on desktop** | Extension popup → Save this page; web app → Find, Import | The web app is where export zips are easiest to upload. | "My Instagram file downloaded on my laptop." | Web import upload is first-class; the extension popup shows "Saved" and the last 3 saves. |
 | J11 | **Search from Claude or ChatGPT** | claude.ai → add Snipple connector → consent page (web) → search in chat | A trust moment: the consent page is ours. | "What can Claude see?" | Consent page in plain words: "Claude can search your saves and read them. It can't change or delete anything." |
 | J12 | **Telegram** | You → Connect Telegram → code → bot | Legacy and power use. | — | Lives under You → Connect, with the AI assistants. |
-| J13 | **Leave or take your data** | You → Export (JSON/CSV) → Delete account (also a public `/delete-account` page, a Play requirement) | Required, and a trust signal for an open-source app. | "Can I take my stuff with me?" | Export before delete in the same section; delete cancels the subscription and says so. |
+| J13 | **Leave or take your data** | You → Export (JSON/CSV) → Delete account (also a public `/delete-account` page, a Play requirement) | Required, and a trust signal for an open-source app. | "Can I take my stuff with me?" | Export before delete in the same section. |
 | J14 | **Arrive on the website** | Ad, video or link → `snipple.caygnus.com` → Get it on Google Play | Missing from the plans: the domain root serves the web app's sign-in, so a curious visitor from a video sees a login wall. | "What is this?" | A one-page landing at the root for signed-out visitors: line, quote card, the three steps, Play badge, "Open source" footer. Signed-in visitors go to Find. |
 
 ## Page map
@@ -57,7 +56,7 @@ Tabs: **Find · Library · You**. Ask, filters and digest are not tabs.
 | Sign in, auth callback | Get in | Same as Android |
 | Find, Item | Search on desktop | Same structure as Android |
 | Import upload | Upload big export zips from a laptop | First-class on web (J10) |
-| Settings, billing | Same groups as You | — |
+| Settings | Same groups as You | — |
 | Public folder `/c/<slug>` | Show a shared list to anyone | Server-rendered, no JS (architecture); carry the quote style and "Made with Snipple" |
 | MCP consent | Say plainly what an AI assistant can do | Trust moment (J11) |
 | `/privacy`, `/delete-account` | Play Store requirements | Plain pages |

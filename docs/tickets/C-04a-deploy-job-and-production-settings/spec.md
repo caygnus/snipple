@@ -31,17 +31,17 @@ C-01 set up the VPS and deployed by hand (production only, decision 67). From no
   - `POSTHOG_ENVIRONMENT=production`;
   - `SNIPPLE_ANDROID_PLAY_URL=https://play.google.com/store/apps/details?id=com.caygnus.snipple`, which `getConfig` puts in `ServerConfig.play_url`;
   - `SNIPPLE_ANDROID_CERT_SHA256` with the upload key's SHA-256 from L4A-15.
-- Values that stay as they are: the Telegram test bot until C-07; Dodo `test_mode` until C-03 Path 4 and C-08d.
+- Values that stay as they are: the Telegram test bot until C-07.
 - Supabase hosted settings:
   - Data API exposed schemas: `public`, `graphql_public` only;
   - Google provider and email (magic link), with "Confirm email" on;
   - Site URL and redirect URLs for web (the web app's base URL, `https://<web-host>/app` on production and the same path on the staging host for the staging project; decision 63), Android and both extensions (C-08c adds the store-assigned Chrome id later);
   - OAuth 2.1 server and dynamic registration, if S1 was go.
   - Re-run the isolation suite's anon test against the hosted project.
-- The benchmark account (for C-06b) is a hosted user on the paid plan, set by SQL as owner (`plan = 'paid'`, `paid_until = '2099-12-31'`):
+- The benchmark account (for C-06b) is an ordinary hosted user:
   - The dashboard creates it with a password, auto-confirmed.
   - Its credentials go in Infisical `prod`, in a folder that is not exported to the containers.
-  - The free plan's 100 saves a month would stop the 200-post ingest.
+  - The monthly limits would stop the 200-post ingest, so C-06b lifts them while it runs.
 - Smoke:
   - against the API host (`https://<api-host>`, and the staging API host for staging): `/healthz` → `{"ok":true}`; `/v1/nope` → JSON 404;
   - `/.well-known/oauth-protected-resource` → JSON;
@@ -55,20 +55,20 @@ C-01 set up the VPS and deployed by hand (production only, decision 67). From no
 - Multi-arch (`linux/amd64`, `linux/arm64`) images in GHCR, and `config/deploy.yml` `builder.arch: [amd64, arm64]` so a manual `kamal deploy` builds both too.
 - `deploy/README.md` sections "Deploy job", "Rollback" (`kamal rollback <previous sha>`), "Logs" (`kamal app logs --roles=<role>`).
 - The hosted instance with production settings, deploying itself from `main`.
-- The paid benchmark account and its credentials in Infisical.
+- The benchmark account and its credentials in Infisical.
 
 ## Uses
 
 - Merged, gated, protected `main` from C-02.
 - The VPS, Kamal setup, Infisical `prod`, `deploy/README.md` and the test bot from C-01.
-- `config/deploy.yml`, `.kamal/secrets`, `.kamal/hooks/pre-deploy`; job names; the anon test; `assetlinks.json` and `getConfig`; `.well-known/oauth-protected-resource`; the upload key's SHA-256 from L4A-15; paid limits (`limits.paid.*`); `IsPaid`.
+- `config/deploy.yml`, `.kamal/secrets`, `.kamal/hooks/pre-deploy`; job names; the anon test; `assetlinks.json` and `getConfig`; `.well-known/oauth-protected-resource`; the upload key's SHA-256 from L4A-15.
 
 ## Out of scope
 
 - VPS, DNS and the first `kamal setup`: C-01.
 - Load-tested deploys and rollback: C-04b. Monitoring, River dashboard, backups: C-04c.
 - The user paths: C-03. Self-host docs: C-05.
-- Switching the production Telegram bot: C-07. Play signing key and Dodo live keys: C-08b, C-08d.
+- Switching the production Telegram bot: C-07. Play signing key: C-08b.
 
 ## Done when
 
@@ -77,11 +77,11 @@ C-01 set up the VPS and deployed by hand (production only, decision 67). From no
 - `docker buildx imagetools inspect ghcr.io/omkar273/snipple-server:<sha>` and the same for `snipple-fetcher` list both `linux/amd64` and `linux/arm64`.
 - All smoke checks pass.
 - The anon test passes against the hosted project.
-- The bench account's `GET /v1/me` shows `plan: "paid"`.
+- The bench account's `GET /v1/me` answers 200.
 
 ## Read first
 
 - Lane overview: [docs/plans/phase-c-integrate-ship.md](../../plans/phase-c-integrate-ship.md)
 - Plan: [plan.md](plan.md)
-- `docs/architecture.md`: Deployment; Auth; Billing and quotas (hosted only); Decision log 39, 43
+- `docs/architecture.md`: Deployment; Auth; Limits; Decision log 39, 43
 - `docs/plans/README.md`: Decisions taken D4, D41

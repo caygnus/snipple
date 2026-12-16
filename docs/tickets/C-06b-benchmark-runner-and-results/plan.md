@@ -10,7 +10,7 @@
 
 ### C-06b: Benchmark runner and results
 
-Split from C-06 · Depends on: C-04a (paid bench account), L1-10 (rerank merged and deployed by the deploy job; or out of time: three modes) · Blocks: C-09 · Size: 2.5 h (was 2 h, D45; +0.5 h for concurrent ingest, per-mode pricing and the fallback flags) · Owner: Lane 1 owner after C-02
+Split from C-06 · Depends on: C-04a (bench account), L1-10 (rerank merged and deployed by the deploy job; or out of time: three modes) · Blocks: C-09 · Size: 2.5 h (was 2 h, D45; +0.5 h for concurrent ingest, per-mode pricing and the fallback flags) · Owner: Lane 1 owner after C-02
 
 The runner keeps `bench/metrics.py` and the protocol; it stops importing the Python bot and calls the API instead.
 
@@ -63,9 +63,9 @@ The runner keeps `bench/metrics.py` and the protocol; it stops importing the Pyt
 - [ ] **Step 3:** `bench/export.py` reads the bench account's items via `items()` instead of SQLite and appends to `posts.csv`, keeping existing ids. It uses the same env and account as `run.py`.
 - [ ] **Step 4:** `git mv` the old `bench/results.md` (and `data/smoke-results.md` if present) into `bench/archive/python-era/`. Update `bench/PROTOCOL.md` "Collect" and "Run" with the commands above, and "Before you re-run" with the server, account and plan needs.
 - [ ] **Step 5: Run on the hosted instance** with the public `bench/posts.csv` and `queries.jsonl`.
-  1. Set `LIMIT_PAID_DAILY_SAVES=-1` and `LIMIT_PAID_DAILY_AUDIO_SECONDS=-1` in Infisical `prod` and redeploy (`deploy/README.md` "Change an env value and redeploy"). `-1` means unlimited.
+  1. Set `LIMIT_SAVES=-1` and `LIMIT_AUDIO_SECONDS=-1` in Infisical `prod` and redeploy (`deploy/README.md` "Change an env value and redeploy"). `-1` means unlimited.
   2. Run.
-  3. Restore `LIMIT_PAID_DAILY_SAVES=300` and `LIMIT_PAID_DAILY_AUDIO_SECONDS=7200` and redeploy.
+  3. Restore `LIMIT_SAVES=100` and `LIMIT_AUDIO_SECONDS=3600` and redeploy.
   If fewer than ~200 posts / 50 queries exist yet, run `bench/seed/` as a smoke test (the cap change isn't needed) and record "not published: dataset incomplete".
 - [ ] **Step 6:** Set `DEFAULT_SEARCH_MODE` in Infisical `prod` to the mode with the best MRR@10 (rerank only if it wins, architecture decision 14) and redeploy. Check: `GET /v1/search?q=test` without `mode` → `mode_used` is that mode.
 
@@ -74,4 +74,4 @@ The runner keeps `bench/metrics.py` and the protocol; it stops importing the Pyt
 - One of these holds:
   - `bench/results.md` exists with the new header (models, date) and four rows (three if L1-10 ran out of time);
   - the seed smoke result is recorded with "not published: dataset incomplete".
-- `LIMIT_PAID_DAILY_SAVES=300` and `LIMIT_PAID_DAILY_AUDIO_SECONDS=7200` are in Infisical `prod` again.
+- `LIMIT_SAVES=100` and `LIMIT_AUDIO_SECONDS=3600` are in Infisical `prod` again.

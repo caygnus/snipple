@@ -15,14 +15,12 @@ Depends on: C-03, C-04b, C-04c, C-05, C-06b, C-07 · Size: 30 min
 **Files:** Modify: `README.md` (root).
 
 - [ ] **Step 1: Test accounts.** Delete the checkpoint and e2e test accounts and the `loadcheck` user from the hosted Supabase project (Authentication → Users → delete; app rows cascade). Keep the bench account (Infisical `/bench`).
-  - Dashboard deletion skips the app's account-deletion flow (Dodo customer cancel, Telegram unlink). That is accepted, because these accounts only hold Dodo test-mode data.
+  - Dashboard deletion skips the app's account-deletion flow (Telegram unlink). That is accepted for test accounts.
   - Check: `psql "$MIGRATE_DATABASE_URL" -tAc "select email from auth.users"` lists only the bench account and real sign-ups.
-- [ ] **Step 2: Launch settings** (D34).
-  - `curl -s https://<api-host>/v1/config | jq '{upgrade_enabled, telegram_bot_username}'` → `upgrade_enabled: false` (unless C-08d went live and passed its test), and the production bot's username.
+- [ ] **Step 2: Launch settings.**
+  - `curl -s https://<api-host>/v1/config | jq .telegram_bot_username` → the production bot's username.
   - In Infisical `prod`, check these values. If one differs, fix it and redeploy ("Change an env value and redeploy", `deploy/README.md`):
-    - `LIMIT_FREE_SAVES=100`;
-    - `LIMIT_PAID_DAILY_SAVES=300`;
-    - `LIMIT_PAID_DAILY_AUDIO_SECONDS=7200`;
+    - `LIMITS` is `on` (set in `config/deploy.yml`) and `LIMIT_SAVES`, `LIMIT_AUDIO_SECONDS` and `LIMIT_ASKS` are unset or `100`, `3600`, `30`;
     - `AI_DAILY_BUDGET_USD` = the value C-04c noted;
     - `FETCHER_URL` = the `config/deploy.yml` value.
   - A fresh sign-up's `GET /v1/me` → `usage.limits.saves: 100`.
@@ -38,4 +36,3 @@ Depends on: C-03, C-04b, C-04c, C-05, C-06b, C-07 · Size: 30 min
 - A new person can sign up on the web app, save from Android and Telegram, find it by a vague memory, and see it in claude.ai over MCP.
   - The Android app is the APK attached to the `android-v1.0.0` GitHub release (C-08b), or a locally built debug build if that release isn't out yet.
 - The uptime monitor is green for one hour.
-- Step 2's `upgrade_enabled` is `false` (or C-08d is live).

@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Privacy policy page (split from C-08: Store submissions and Dodo live)
+**Goal:** Privacy policy page (split from C-08: Store submissions)
 
 **Spec:** [spec.md](spec.md); lane rules in [docs/plans/phase-c-integrate-ship.md](../../plans/phase-c-integrate-ship.md) ("Global Constraints" apply to this ticket).
 
@@ -24,7 +24,6 @@ Split from C-08 · Depends on: C-04a (hosted instance and deploy job live; C-02 
      - Supabase (database, sign-in);
      - Google (sign-in, if chosen);
      - Vercel AI Gateway and its model providers (Anthropic, Voyage AI, OpenAI transcription);
-     - Dodo Payments (merchant of record for the paid plan);
      - Firebase Cloud Messaging (push);
      - Telegram (if linked);
      - PostHog: product analytics and error reports, EU project, tied to a random user id; page views, taps and errors; no cookies, no content; switch in Settings → "Share usage data";
@@ -43,4 +42,4 @@ Split from C-08 · Depends on: C-04a (hosted instance and deploy job live; C-02 
 - [ ] **Step 2:** Run `cd apps/web && bun run check-types && bun run build`. `grep -c PostHog build/privacy.html` (or `build/privacy/index.html`, whichever the prerender writes) prints 1 or more, and `grep -c "published with the first release" <same file>` prints 0.
 - [ ] **Step 3:** Open the PR to `main`, merge it, and wait for `deploy.yml` to go green.
 
-**Done when:** after the deploy, `curl -s https://<domain>/app/privacy | grep -o -e PostHog -e Cloudflare -e 'Dodo Payments' | sort -u | wc -l` prints 3, `curl -s https://<domain>/app/privacy | grep -c "published with the first release"` prints 0, and the page shows what is stored, every processor in Step 1, retention, export and deletion, and the contact address.
+**Done when:** after the deploy, `curl -s https://<domain>/app/privacy | grep -o -e PostHog -e Cloudflare | sort -u | wc -l` prints 2, `curl -s https://<domain>/app/privacy | grep -c "published with the first release"` prints 0, and the page shows what is stored, every processor in Step 1, retention, export and deletion, and the contact address.

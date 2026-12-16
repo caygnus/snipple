@@ -25,7 +25,6 @@ Until day 2 the app is tested against hand-written fixtures. On day 2 morning th
   - Import, platform names: `createImport`, `listImports`, `getImport`, `listPlatforms` (Lane 2).
   - Telegram link: `createTelegramLinkCode`, `unlinkTelegram` (Lane 3).
   - Ask, folders, reminders, digest, device registration: `ask`, collection ops, reminder ops, `getLatestDigest`, `markDigestOpened`, `registerDevice`, `unregisterDevice` (Lane 6).
-  - Plan: `createCheckoutSession`, `createPortalSession` in Dodo test mode (Lane 7).
 - On a decode failure or field mismatch: capture the response; fix the Kotlin class if the app misread `api/openapi.yaml`, else post a contract bug to the integration owner with the operationId; add the real response as a fixture so `ContractJsonTest` covers it.
 
 ## Gives

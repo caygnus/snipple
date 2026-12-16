@@ -38,7 +38,7 @@ Proves the roadmap's promise for this lane: "Chrome and Firefox builds save with
 ## Out of scope
 
 - Google sign-in with the store-assigned Chrome ID (C-04 step 3), store submissions (C-08).
-- How well the server summarises and transcribes (Lane 1, C-03); over-quota display with real billing (C-03 path 4).
+- How well the server summarises and transcribes (Lane 1, C-03); over-quota display (C-03 path 4).
 
 ## Done when
 

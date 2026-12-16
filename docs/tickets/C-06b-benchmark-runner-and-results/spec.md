@@ -18,9 +18,9 @@ Snipple publishes fresh retrieval results for the new stack, labelled with model
 ## What it must do
 
 - Keep `bench/metrics.py` and the protocol; stop importing the Python bot (`savebench.*`) and call the API through `bench/client.py`.
-- Run on the hosted instance as the paid benchmark account from C-04a. It is paid so the free plan's 100 saves a month can't stop the ingest.
-  - The paid daily caps (300 saves, 7,200 audio seconds) could still stop a ~200-reel ingest. So for the ingest only, set `LIMIT_PAID_DAILY_SAVES=-1` and `LIMIT_PAID_DAILY_AUDIO_SECONDS=-1` in Infisical `prod` and redeploy ("Change an env value and redeploy").
-  - Afterwards, restore `300` and `7200` and redeploy. C-09 checks they are back.
+- Run on the hosted instance as the benchmark account from C-04a.
+  - The monthly limits (100 saves, 3,600 audio seconds) would stop a ~200-reel ingest. So for the ingest only, set `LIMIT_SAVES=-1` and `LIMIT_AUDIO_SECONDS=-1` in Infisical `prod` and redeploy ("Change an env value and redeploy").
+  - Afterwards, restore `100` and `3600` and redeploy. C-09 checks they are back.
 - Tests first with `httpx.MockTransport`:
   - `test_wait_stops_on_terminal_status`: `ready`, `failed`, `blocked`, `over_quota` and `needs_retry` all stop.
   - `test_search_passes_mode`: `mode=rerank`, and the result carries `mode_used` and `fell_back_to_keyword`.
@@ -60,9 +60,9 @@ Snipple publishes fresh retrieval results for the new stack, labelled with model
 
 ## Uses
 
-- Hosted instance, deploy, the paid bench account and Infisical `/bench` from C-04a; "Change an env value and redeploy" from C-01's `deploy/README.md`.
+- Hosted instance, deploy, the bench account and Infisical `/bench` from C-04a; "Change an env value and redeploy" from C-01's `deploy/README.md`.
 - `mode=rerank` from L1-10 (built after C-02 by the Lane 1 owner, D45); `SearchResponse.mode_used`/`fell_back_to_keyword`.
-- `GET /v1/config`, `/v1/me`, `/v1/items`, `/v1/search`; paid limits.
+- `GET /v1/config`, `/v1/me`, `/v1/items`, `/v1/search`.
 
 ## Out of scope
 
@@ -76,12 +76,12 @@ Snipple publishes fresh retrieval results for the new stack, labelled with model
 - One of these holds:
   - `bench/results.md` exists with the new header (models, date) and four rows (three if L1-10 ran out of time);
   - the seed smoke result is recorded with "not published: dataset incomplete".
-- The paid daily limits are back at `300`/`7200`.
+- The monthly limits are back at `100`/`3600`.
 
 ## Read first
 
 - Lane overview: [docs/plans/phase-c-integrate-ship.md](../../plans/phase-c-integrate-ship.md)
 - Plan: [plan.md](plan.md)
 - `bench/PROTOCOL.md`
-- `docs/architecture.md`: Search; Billing and quotas (hosted only); Calls made for the builder (open to change) ("Benchmark"); AI price table; Decision log 14, 17
+- `docs/architecture.md`: Search; Limits; Calls made for the builder (open to change) ("Benchmark"); AI price table; Decision log 14, 17
 - `docs/plans/README.md`: Decisions taken D45

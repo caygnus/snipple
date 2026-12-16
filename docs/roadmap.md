@@ -10,7 +10,7 @@ A status snapshot, not a plan: it says what exists, how far to trust it, and wha
 
 **Built** (merged to `main`, issue closed):
 
-- The Go server and its lanes: contract, schema and isolation, auth, config and wiring, the fetcher and platform sources, items and the pipeline, search, quotas, import, Telegram, find and resurface, MCP, billing, account and export. Layout and decisions are in `docs/architecture.md`.
+- The Go server and its lanes: contract, schema and isolation, auth, config and wiring, the fetcher and platform sources, items and the pipeline, search, quotas, import, Telegram, find and resurface, MCP, limits, account and export. Layout and decisions are in `docs/architecture.md`.
 - The clients: the Android app and its features, the web app, the browser extension, and the edge Worker that serves the site and the web app (decision 63).
 - Deploy pieces that exist: the Dockerfiles, `config/deploy.yml` (one environment), the Compose file, the parity check, the secrets map, and the web deploy workflow.
 - A load test of the server on a laptop (stubbed AI and fetcher, 2026-12-14) and the worker fix it found (PR 398: the worker stopped 15 seconds after start). It sized the VPS; see `deploy/README.md` "VPS size".
@@ -39,7 +39,6 @@ A status snapshot, not a plan: it says what exists, how far to trust it, and wha
 | C-08a | Privacy policy page | Session drafts; owner reviews |
 | C-08b | Google Play closed test | Owner accounts |
 | C-08c | Chrome and Firefox submissions | Owner accounts |
-| C-08d | Dodo live, once the account is approved | Owner accounts |
 | C-09 | Go-live | Owner |
 | L4A-15 | Android signing and the release workflow | Owner machine (keystore) and session |
 | L4A-16, L4A-17, L4B-13, L4C-03, L5-10 | Lane checks on a device or browser against the first instance | Owner machine |
@@ -50,7 +49,7 @@ A status snapshot, not a plan: it says what exists, how far to trust it, and wha
 
 ## Before hour 0: accounts only the user can create
 
-Supabase project (same region as the VPS), Vercel AI Gateway key with transcription enabled, Dodo Payments account (test mode is enough to build), Infisical project, Google Play developer account, Chrome Web Store and Firefox Add-ons developer accounts, Firebase project with an Android app and a service-account key for FCM, Telegram bot token, PostHog project (EU region), YouTube Data API key, off-site bucket for backups, a domain (hosted: `api.` subdomain pointed at the VPS; root and `www` on one Cloudflare Worker, decision 63), a Cloudflare account for Workers.
+Supabase project (same region as the VPS), Vercel AI Gateway key with transcription enabled, Infisical project, Google Play developer account, Chrome Web Store and Firefox Add-ons developer accounts, Firebase project with an Android app and a service-account key for FCM, Telegram bot token, PostHog project (EU region), YouTube Data API key, off-site bucket for backups, a domain (hosted: `api.` subdomain pointed at the VPS; root and `www` on one Cloudflare Worker, decision 63), a Cloudflare account for Workers.
 
 ## Phase A: foundation (one session, sequential, ~first 4 hours)
 
@@ -75,10 +74,10 @@ One owner per lane (a team member with build sessions), each in its own worktree
 | 3 Telegram | `server/internal/service/telegram` | The current bot's behaviour works against the Go server (linking, every-link capture, `/find`, notes, `/remind`, digest) |
 | 4a Android app | `apps/android` (Kotlin + Compose, as Runable v3) | Every v1 screen against the API contract, including account deletion; share sheet and FCM push work on a real phone; signed APK and AAB produced |
 | 4c Android features | `apps/android` packages `ui/{find,library,folders,cleanup,digest,settings}` (second Android developer, from about hour 3 of Phase B) | Find, Library, Ask, Folders with outcomes, Clean-up mode, digest, settings and the theme picker work on a real phone against the checkpoint |
-| 4b Web app | `apps/web` (SvelteKit, as kip), `packages/api-client` | Import upload, search, settings, the MCP consent page, export, account deletion and billing work against the generated client; static build hosted separately from the Go `api`, under `/app` of the one Cloudflare Worker that also serves the marketing site `apps/site` decisions 58, 60 and 63 |
+| 4b Web app | `apps/web` (SvelteKit, as kip), `packages/api-client` | Import upload, search, settings, the MCP consent page, export and account deletion work against the generated client; static build hosted separately from the Go `api`, under `/app` of the one Cloudflare Worker that also serves the marketing site `apps/site` decisions 58, 60 and 63 |
 | 5 Extension | `apps/extension`, `packages/ui` (shared components, first ticket) | Chrome and Firefox builds save with captions (and audio where the page allows) |
 | 6 Find+ and resurfacing | `server/internal/{mcp,ask,resurface,public}` | claude.ai and ChatGPT search saves over MCP; Ask cites items; digest and reminders fire; a public collection shows title, summary, note and link only |
-| 7 Billing, account, export | `server/internal/{billing,account,export}`, `server/pkg/payments`, the YouTube/TikTok/Reddit metadata lookups in `server/pkg/sources` | A free user hits the limit and items wait as `over_quota`; a Dodo test-mode upgrade lifts it; webhook signature, replay and reordering tests pass |
+| 7 Account, export | `server/internal/{account,export}`, the YouTube/TikTok/Reddit metadata lookups in `server/pkg/sources` | A free user hits the limit and items wait as `over_quota`; the reset on the 1st releases them |
 
 ## Checkpoint C-01 (end of day 1)
 
@@ -92,7 +91,7 @@ The integration owner merges every server-lane ticket that is green, runs it as 
 | `kamal setup`, then `kamal deploy` to the VPS (kamal-proxy TLS, pre-deploy migrate); PostHog, uptime check, alerts, nightly `pg_dump`; one test deploy while requests run shows zero errors | Hosted instance live: web app, Telegram, MCP |
 | Self-host check | A fresh install from the README works against a new Supabase project |
 | Benchmark | Runner calls the API; new results published |
-| Store submissions | Android closed test started (new personal Play accounts need 14 days and 12+ testers before production); APK available to sideload; extension submitted to Chrome and Firefox; Dodo switched to live when the account is approved |
+| Store submissions | Android closed test started (new personal Play accounts need 14 days and 12+ testers before production); APK available to sideload; extension submitted to Chrome and Firefox |
 
 ## Risks accepted with the 2-day target
 

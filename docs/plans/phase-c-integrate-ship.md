@@ -10,7 +10,7 @@
 
 **Architecture:** One integration owner merges lane branches into `main` twice: a checkpoint at the end of day 1 (C-01, user decision D2), which also sets up the VPS and Kamal once and deploys by hand, and the final merge on day 2 (C-02). Lanes never touch wiring (every package is pre-wired), so merges are mostly lane directories plus migration files in separate number blocks. Hosted deploy is CI → signed images built once (C-04d) → migrate, `kamal deploy` and smoke per environment (C-04a), with production behind the owner's approval; kamal-proxy switches traffic after `/healthz` passes and drains requests. C-04b proves it under load and C-04c adds monitoring and backups. The operator guide, `deploy/README.md`, is the one place that describes the flow. Self-host stays on Docker Compose.
 
-**Tech Stack:** GitHub Actions, GHCR, Kamal 2.12.0 (hosted; architecture decision 39; installed as a gem in the deploy job, because Kamal's Docker image has no `infisical` CLI for `.kamal/secrets`), Docker Compose + Caddy 2 (self-host), Supabase (hosted project), PostHog (EU project), UptimeRobot, `pg_dump` + `rclone` to Cloudflare R2, Gradle (Android release builds in GitHub Actions), Chrome Web Store, Firefox Add-ons, Google Play Console, Dodo Payments, Infisical, Firebase (FCM); benchmark runner in Python (`uv`, `httpx`).
+**Tech Stack:** GitHub Actions, GHCR, Kamal 2.12.0 (hosted; architecture decision 39; installed as a gem in the deploy job, because Kamal's Docker image has no `infisical` CLI for `.kamal/secrets`), Docker Compose + Caddy 2 (self-host), Supabase (hosted project), PostHog (EU project), UptimeRobot, `pg_dump` + `rclone` to Cloudflare R2, Gradle (Android release builds in GitHub Actions), Chrome Web Store, Firefox Add-ons, Google Play Console, Infisical, Firebase (FCM); benchmark runner in Python (`uv`, `httpx`).
 
 **Spec:** `docs/roadmap.md` Phase C and "Risks accepted"; `docs/architecture.md` Deployment, Tools and packages (Infrastructure and operations), Calls made for the builder (Benchmark); `bench/PROTOCOL.md`; `docs/plans/README.md` (decisions D1-D9, cross-lane paths).
 
@@ -23,7 +23,7 @@
 - Secrets: Infisical on hosted (`.kamal/secrets` reads them with `infisical export` through a machine identity in CI); `deploy/.env` only for self-host; never committed.
 - There are no lane branches (D57); each ticket merges from its own `ticket/<id>` branch. A branch is green when its latest `ci.yml` run concluded `success` (`gh run list --branch <branch> --workflow ci.yml --limit 1 --json conclusion --jq '.[0].conclusion'`).
 - Hosted ops commands are Kamal 2 (`kamal deploy`, `kamal app exec`, `kamal app stop --roles=…`); Compose and `infisical run` are self-host or local only. Changing a hosted env value always means: edit it in Infisical `prod`, then `kamal deploy --skip-push --version=<the sha kamal app version prints>` (`deploy/README.md` "Change an env value and redeploy", C-01). Every temporary change is restored by the same ticket, and C-09 checks the defaults.
-- Infisical `prod` carries C-01's **test** Telegram bot until C-07 replaces it with the production token, and Dodo `test_mode` keys with `BILLING_UPGRADE_ENABLED=true` until C-03 Path 4; C-03 then turns the flag off (D34) and C-08d does the live switch.
+- Infisical `prod` carries C-01's **test** Telegram bot until C-07 replaces it with the production token.
 - `TestWorkerPeriodicKinds` stays red until every lane has merged: C-01 records its output, C-02 requires it green; no lane Done-when runs it.
 - Exactly one `worker` role container (Telegram long-poller); during a Kamal deploy the old and new pollers overlap briefly and the poller backs off on Telegram's 409 (Lane 3); the Python bot is stopped before the Go worker first polls.
 - Benchmark: public posts only; Python-era results archived, not compared (architecture).
@@ -34,7 +34,7 @@
 1. Running migrations against the hosted project with a lane migration that conflicts with another lane's (same object name in two blocks), or one that is not additive: C-01 Step 4 and C-02 Step 2 apply all merged migrations to a fresh local Supabase twice and run the additive check before anything touches hosted.
 2. Two Telegram consumers on one token (Python bot still running) → `409 Conflict` from `getUpdates` and lost messages: C-07 stops the Python bot first and checks `getWebhookInfo`/logs.
 3. Unknown API routes return JSON 404, since the api serves no web app (decision 60): C-04a smoke checks that `GET /v1/nope` returns JSON 404.
-4. A test account, test data or a temporary setting (quota, budget, billing flag) left in the hosted project at launch: C-09 deletes test users and checks every default.
+4. A test account, test data or a temporary setting (limit, budget) left in the hosted project at launch: C-09 deletes test users and checks every default.
 5. Backups that can't be restored: C-04c restores the first dumps into a scratch local Supabase once. `pg_dump` ignores `-n` when `-t` is given, so D33's single `-n app -t auth.users` command would dump only `auth.users`; C-04c writes two dumps.
 
 ---
@@ -56,7 +56,6 @@ graph LR
   C04a --> C07[C-07 Telegram cutover + legacy move]
   C04a --> C08a[C-08a privacy page]
   C08a --> C08bc[C-08b Play, C-08c extensions]
-  C03 --> C08d[C-08d Dodo live]
   C03 --> C09[C-09 go-live]
   C04b --> C09
   C04c --> C09
@@ -69,7 +68,7 @@ graph LR
 |---|---|---|
 | Integration (critical path) | C-01 → C-02 → C-04a → C-03 → C-09; C-04b and C-04c after C-04a | integration owner (C-03 can split across two people) |
 | Parallel after C-04a | C-05 (also after C-04c), C-06b, C-07 | lane owners freed after C-02 (Lane 2 owner → C-05, Lane 1 owner → C-06b, Lane 3 owner → C-07) |
-| Parallel after C-04a | C-08a → C-08b, C-08c; C-08d after C-03 | Lane 4a owner (Play), Lane 4b owner (privacy page), Lane 5 owner (Chrome, Firefox), Lane 7 owner (Dodo live) |
+| Parallel after C-04a | C-08a → C-08b, C-08c | Lane 4a owner (Play), Lane 4b owner (privacy page), Lane 5 owner (Chrome, Firefox) |
 
 ## Tickets
 
@@ -90,16 +89,14 @@ Each ticket is its own folder under [docs/tickets/](../tickets/README.md): `spec
 | [C-08a](../tickets/C-08a-privacy-policy-page/spec.md) | Privacy policy page | 0.5 h | C-04a |
 | [C-08b](../tickets/C-08b-google-play-closed-test/spec.md) | Google Play closed test | 2.0 h | C-08a |
 | [C-08c](../tickets/C-08c-chrome-firefox-submissions/spec.md) | Chrome and Firefox submissions | 0.5 h | C-08a |
-| [C-08d](../tickets/C-08d-dodo-live/spec.md) | Dodo live | 0.75 h | C-03 |
 | [C-09](../tickets/C-09-go-live/spec.md) | Go-live | 0.5 h | C-03, C-04b, C-04c, C-05, C-06b, C-07 |
 
-Phase C sums to 20.5 h.
+Phase C sums to 19.75 h.
 
 ## Decisions (README)
 
 - D33: nightly backups dump `app` plus `auth.users`.
-- D34: before Dodo approves the account, hosted runs free-only (`BILLING=on`, `BILLING_UPGRADE_ENABLED=false`) with "Paid plan coming soon".
-- Benchmark account: a hosted user on the paid plan, set by SQL (`plan = 'paid'`, `paid_until = '2099-12-31'`, C-04a Step 3b). The paid daily caps are lifted only during C-06b's ingest, and restored after it.
+- Benchmark account: an ordinary hosted user (C-04a Step 3b). The saves and audio limits are lifted only during C-06b's ingest, and restored after it.
 
 ## Open decisions for the owner
 

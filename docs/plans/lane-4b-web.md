@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** The desktop home in `apps/web` (sign-in, import upload with progress, search and browse, settings, export, account deletion, billing, the MCP consent page, `/privacy`, `/delete-account`) plus the shared Svelte components in `packages/ui`, as a static bundle embedded in and served by the Go `api` (decision 39).
+**Goal:** The desktop home in `apps/web` (sign-in, import upload with progress, search and browse, settings, export, account deletion, the MCP consent page, `/privacy`, `/delete-account`) plus the shared Svelte components in `packages/ui`, as a static bundle embedded in and served by the Go `api` (decision 39).
 
 **Architecture:** A SvelteKit SPA (`adapter-static`, `ssr = false`, `(public)` pages prerendered) laid out like kip's `apps/web`: `src/routes` holds URLs only, `src/modules/<name>` holds each screen, `src/lib` holds what every module uses. At start the app reads the server's `GET /v1/config` (P6), builds a PKCE `@supabase/supabase-js` client from it, and calls every operation through `@snipple/api-client` with TanStack Query; the bearer token comes from the Supabase session. `packages/ui` follows kip's `packages/ui` (CVA variants and tokens) and adds the Svelte components (Button, Input, Card, Alert, Spinner) that Lane 5's popup also uses.
 
@@ -16,7 +16,7 @@
 - Packages only from architecture "Tools and packages > Web app" at the versions above. Not kip's `date-fns`, `idb-keyval`, query persister, `better-auth` or oRPC: dates use `Intl.DateTimeFormat`, the query cache is not persisted.
 - `src/routes/+layout.ts`: `export const ssr = false;`. `src/routes/(public)/+layout.ts`: `export const prerender = true; export const ssr = true;` (kip).
 - `adapter({ fallback: "index.html" })`; `/` is not prerendered, so the fallback name is free. Exactly one route owns `/` (`src/routes/+page.ts` and `+page.svelte`): it shows the landing page signed out and Find (the search page) signed in, with no redirect.
-- Server URL is one build-time API URL (decision 60: the web app on `app.` calls the `api` on `api.`; `loadRuntime()` reads `PUBLIC_API_URL` and falls back to `location.origin`), so there is no server URL field (README D21). Everything else (Supabase URL, anon key, `billing_enabled`, `upgrade_enabled`, `telegram_bot_username`, `mcp_url`, `play_url`) comes from `getConfig` (P6). No other build-time env var holds a server URL or key.
+- Server URL is one build-time API URL (decision 60: the web app on `app.` calls the `api` on `api.`; `loadRuntime()` reads `PUBLIC_API_URL` and falls back to `location.origin`), so there is no server URL field (README D21). Everything else (Supabase URL, anon key, `telegram_bot_username`, `mcp_url`, `play_url`) comes from `getConfig` (P6). No other build-time env var holds a server URL or key.
 - Supabase client: `createClient(config.supabase_url, config.supabase_anon_key, { auth: { flowType: "pkce", persistSession: true, autoRefreshToken: true, detectSessionInUrl: false } })`; the callback page exchanges the code itself.
 - Every API call goes through `createApiClient(serverUrl, getAccessToken)` from `@snipple/api-client`, except the import upload (XHR, for upload progress) and the export download (blob); both still use the generated schema types.
 - Poll `getImport` every 2000 ms while `status` is `uploaded`, `parsing` or `running`; stop on `done` or `failed`.
@@ -25,7 +25,6 @@
 - `ItemCard.author` is `Author{id?, name?, handle?, url?, avatar_url?}`; the `author` filter matches name or handle on the server. `author.avatar_url` and `LinkCard.image_url` are never loaded: they are third-party CDN URLs that expire and would leak the user's IP.
 - `updateItem` note ≤ 5000 characters; `search` `q` 1..500 characters, `limit` 30; `listItems` `limit` 30 with `next_cursor`.
 - `deleteMe` body is exactly `{ "confirm": "DELETE" }`.
-- Billing UI renders only when `config.billing_enabled === true`; `push_enabled` is never read by the web app.
 - Saved content (titles, summaries, `source_summary`, captions, link-card and quoted-post text, notes, authors, tags, `subtype`, `community`, `site_name`) and OAuth client names render as text only: no `{@html}` anywhere in `apps/web` or `packages/ui`. Links to original posts use `item.url`, and the `url` of an item's `card`, `quote` and `in_reply_to`, only after `safeHref` (http/https), with `target="_blank" rel="noopener noreferrer"`; images get `referrerpolicy="no-referrer"`.
 - Post-sign-in redirects (`next`) are same-origin paths only (`safeNext`).
 - PostHog (decision 35): `posthog.init(config.posthog_key, { api_host: config.posthog_host, persistence: "memory", autocapture: false, capture_pageview: false, capture_pageleave: false, disable_session_recording: true, capture_exceptions: true, person_profiles: "identified_only", before_send: scrubEvent })`; not initialised when `posthog_key` is absent. `identify(me.id)` only: no email, no person properties. Events: `$pageview` with the route id (`/items/[id]`, never the real path or query), `ui_tap` with a fixed `target`, and exceptions. No user content (search text, titles, notes, URLs, filenames, emails) in any property. `me.share_usage_data === false` → `opt_out_capturing()`. `scrubEvent` drops every event while sharing is off, and sharing starts off on a signed-in load until `getMe` answers, so an opted-out person sends nothing, not even `$identify`. Cookieless, so no cookie banner.
@@ -56,13 +55,12 @@
 | F01 Telegram (link code UI) | none open |
 | F16 Export | none open |
 | Not a feature: account deletion | none open |
-| Not a feature: billing | none open |
 | Not a feature: sign-in, runtime config | none open |
 | Not a feature: PostHog analytics, errors, "Share usage data" switch | none open |
 
 ## What this lane needs from others
 
-Every operation the web app calls exists, and `Button`, `Input`, `Card`, `Alert` and `Spinner` come from `@snipple/ui` (D49); a component no screen here has yet is added to `packages/ui` by this lane. Dodo returns to `<WEB_APP_URL>/settings?billing=return`, the route agreed with Lane 7. For local dev, `vite.config.ts` still answers `GET /v1/config` itself when `SNIPPLE_DEV_CONFIG=1` (values from `supabase status -o env`); L4B-13 deletes it.
+Every operation the web app calls exists, and `Button`, `Input`, `Card`, `Alert` and `Spinner` come from `@snipple/ui` (D49); a component no screen here has yet is added to `packages/ui` by this lane. For local dev, `vite.config.ts` still answers `GET /v1/config` itself when `SNIPPLE_DEV_CONFIG=1` (values from `supabase status -o env`); L4B-13 deletes it.
 
 | Need | From | Until it lands |
 |---|---|---|
@@ -125,7 +123,6 @@ Answered by the user; recorded here so the implementer doesn't reopen them.
 2. **No Ask, collections, reminders or digest view on web in v1.** Android has them.
 3. **No bulk "transcribe these" on web.** Web deepens an item only when it is opened (`openItem`); bulk `transcribeItems` stays on Android.
 
-- D34 (added after drafting): when `getConfig.upgrade_enabled` is false (and `billing_enabled` is true), the billing section in Settings shows a disabled "Paid plan coming soon" button instead of calling `createCheckoutSession`.
 
 ## Inconsistencies noticed in shared plans
 

@@ -37,7 +37,7 @@
 1. **Shared text that is not just a URL**: prose around the link, trailing punctuation, `(…)` in Wikipedia links, two links, upper-case scheme, no link, LinkedIn's `lnkd.in` short links, text over 200,000 characters. A wrong parse saves the wrong link or loses the post text. `SharedTextTest` covers these, with one case per app from the S2 fixtures in `app/src/test/resources/share/`.
 2. **A notification tapped while the app is killed**: FCM puts `data` in the launch intent's extras, not in `intent.data`, so a deep link read only from `intent.data` opens Home. `PushService.handleIntent` (copied from Runable) builds the notification itself, and `LinkIntent` reads both. No test covers this yet; `LinkIntentTest.readsLinkFromExtras` and `PushMessageTest.rejectsForeignLinks` are where one belongs.
 3. **Google ID-token nonce**: Supabase wants the raw nonce and Google wants its SHA-256 hex; Runable's `GoogleSignIn` passes the raw nonce to Google (its server is not Supabase), so a straight copy fails every Google sign-in. `auth/Nonce.kt` builds both; a `NonceTest` is where a test belongs.
-4. **Bearer token leaving the server**: thumbnails are signed CDN URLs and billing URLs are Dodo's; a shared interceptor would send the Supabase token to both. `ApiClientTest.refusesAbsoluteUrls` and `thumbnailClientHasNoInterceptors` are where tests belong.
+4. **Bearer token leaving the server**: thumbnails are signed CDN URLs; a shared interceptor would send them the Supabase token. `ApiClientTest.refusesAbsoluteUrls` and `thumbnailClientHasNoInterceptors` are where tests belong.
 5. **Calendar values the server rejects or misreads**: digest `day` is 0 = Sunday while `java.time.DayOfWeek` is 1 = Monday … 7 = Sunday; some phones report `GMT+05:30`, which is not IANA and gets a 422. `DigestDayTest` and `TimezonesTest` cover them.
 
 ## Feature coverage
@@ -57,7 +57,7 @@ Lane 4a owns F03. The other rows are screens over behaviour owned by the lane na
 | F16 Export | none open |
 | F17 Public folders | none open |
 | F01 Telegram (link code in settings) | none open |
-| Account deletion, billing (not features; required to ship) | none open |
+| Account deletion (not features; required to ship) | none open |
 
 ## What this lane needs from others
 
@@ -113,4 +113,3 @@ Answered by the user; recorded in README "Decisions taken".
 | D25 | Google sign-in on self-hosted servers is documentation only: C-05's self-host doc tells self-hosters to add the published app's web client id to their Supabase Google provider; magic link works without it. No contract change. | What this lane needs from others (C-05) |
 | D38 | No `coil-svg`: the app bundles vector drawables for the built-in platforms (instagram, tiktok, youtube, linkedin, x, reddit, web); other slugs get a generic icon; names still come from `listPlatforms`. | Global Constraints |
 
-- D34 (added after drafting): when `getConfig.upgrade_enabled` is false (and `billing_enabled` is true), the You screen's billing section shows the plan and usage with a disabled "Paid plan coming soon" button instead of opening checkout; add a view-model test for it.

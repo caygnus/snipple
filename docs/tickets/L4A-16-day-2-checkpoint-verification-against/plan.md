@@ -24,7 +24,6 @@ Day 2 morning (D2). Debug build on a real phone, server URL = the C-01 staging d
 | Import, platform names | `createImport`, `listImports`, `getImport`, `listPlatforms` | 2 |
 | Telegram link | `createTelegramLinkCode`, `unlinkTelegram` | 3 |
 | Ask, collections, reminders, digest, device registration | `ask`, collection ops, reminder ops, `getLatestDigest`, `markDigestOpened`, `registerDevice`, `unregisterDevice` | 6 |
-| Plan | `createCheckoutSession`, `createPortalSession` (Dodo test mode) | 7 |
 
 - [ ] Step 3: Any decode failure or field mismatch: capture the response, fix the Kotlin class if the app misread `api/openapi.yaml`, else post a contract bug to the integration owner with the operationId; add the real response as a fixture so `ContractJsonTest` covers it.
 

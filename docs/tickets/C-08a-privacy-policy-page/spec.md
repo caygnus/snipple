@@ -27,7 +27,6 @@ Every store (Play, Chrome, Firefox) needs a public privacy policy URL before it 
   - Supabase (database and sign-in);
   - Google (sign-in, when the user picks it);
   - Vercel AI Gateway and its model providers (Anthropic, Voyage AI, OpenAI transcription);
-  - Dodo Payments (merchant of record for the paid plan);
   - Firebase Cloud Messaging (push);
   - Telegram (if linked);
   - PostHog;
@@ -63,7 +62,7 @@ Every store (Play, Chrome, Firefox) needs a public privacy policy URL before it 
 
 `curl -s https://<domain>/app/privacy` shows the policy with what is stored, every processor listed above, retention, export and deletion, and the contact address:
 
-- `curl -s https://<domain>/app/privacy | grep -o -e PostHog -e Cloudflare -e 'Dodo Payments' | sort -u | wc -l` prints 3 (the page is prerendered);
+- `curl -s https://<domain>/app/privacy | grep -o -e PostHog -e Cloudflare | sort -u | wc -l` prints 2 (the page is prerendered);
 - the placeholder sentence is gone.
 
 ## Read first

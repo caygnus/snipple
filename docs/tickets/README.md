@@ -76,7 +76,6 @@ Overview: [docs/plans/phase-c-integrate-ship.md](../plans/phase-c-integrate-ship
 | [C-08a](C-08a-privacy-policy-page/spec.md) | Privacy policy page | 0.5 h | C-04a |
 | [C-08b](C-08b-google-play-closed-test/spec.md) | Google Play closed test | 2 h | C-08a |
 | [C-08c](C-08c-chrome-firefox-submissions/spec.md) | Chrome and Firefox submissions | 0.5 h | C-08a |
-| [C-08d](C-08d-dodo-live/spec.md) | Dodo live | 0.75 h | C-03 |
 | [C-09](C-09-go-live/spec.md) | Go-live | 0.5 h | C-03, C-04b, C-04c, C-05, C-06b, C-07 |
 
 ## Split tickets
@@ -85,7 +84,7 @@ Older docs may name these IDs; each became the parts listed.
 
 - C-04 → C-04a, C-04b, C-04c; C-04a → C-04d (build) and C-04a (staging and production pipeline), decision 62
 - C-06 → C-06b
-- C-08 → C-08a, C-08b, C-08c, C-08d
+- C-08 → C-08a, C-08b, C-08c (C-08d, Dodo live, was dropped by decision 86)
 
 ## Conventions that supersede older ticket wording
 

@@ -40,7 +40,6 @@ The checkpoint exists so the app and extension meet real endpoints on day 2 morn
      - `DATABASE_URL` = session pooler (port 5432) as `app_rw.<project-ref>`, never the transaction pooler, with an explicit `pool_max_conns` (about 10 for the api, 6 for the worker).
      - `MIGRATE_DATABASE_URL` = the owner on the session pooler; `APP_RW_PASSWORD` from `openssl rand -hex 24`.
      - `AI_GATEWAY_API_KEY`.
-     - `BILLING=on`, `DODO_PAYMENTS_ENVIRONMENT=test_mode`, test-mode `DODO_PAYMENTS_API_KEY`, `DODO_PAYMENTS_WEBHOOK_KEY` and `DODO_PRODUCT_ID`, and `BILLING_UPGRADE_ENABLED=true`.
      - `TELEGRAM_BOT_TOKEN` and `TELEGRAM_BOT_USERNAME` of a **test bot** the integration owner creates with @BotFather. The production token is never put in Infisical before C-07, which replaces these two values.
      - `PUSH=on`, `FIREBASE_PROJECT_ID` and `FIREBASE_SERVICE_ACCOUNT_JSON`: a key with the Firebase Cloud Messaging API role, from the Firebase project the user made before hour 0.
      - `POSTHOG_KEY` and `POSTHOG_HOST`, with `POSTHOG_ENVIRONMENT=staging` until go-live (C-04a switches it to `production`).
