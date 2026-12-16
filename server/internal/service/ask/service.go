@@ -22,14 +22,12 @@ import (
 )
 
 const (
-	quotaAsks      ports.QuotaKind = "asks"
-	searchLimit                    = 8
-	maxTokens                      = 4000
-	aiTimeout                      = 45 * time.Second
-	outcomeAnswer                  = "answered"
-	outcomeFell                    = "fell_back"
-	outcomeQuota                   = "over_quota"
-	outcomeNothing                 = "no_results"
+	searchLimit    = 8
+	maxTokens      = 4000
+	aiTimeout      = 45 * time.Second
+	outcomeAnswer  = "answered"
+	outcomeFell    = "fell_back"
+	outcomeNothing = "no_results"
 )
 
 type AskService interface {
@@ -40,7 +38,6 @@ type askService struct {
 	repo      domain.Repository
 	search    ports.SearchService
 	ai        ports.AIService
-	quota     ports.QuotaService
 	model     string
 	analytics *analytics.Client
 	logger    *zap.Logger
@@ -52,9 +49,9 @@ type result struct {
 	results int
 }
 
-func NewAskService(p service.Params, repo domain.Repository, search ports.SearchService, ai ports.AIService, quota ports.QuotaService) AskService {
+func NewAskService(p service.Params, repo domain.Repository, search ports.SearchService, ai ports.AIService) AskService {
 	return &askService{
-		repo: repo, search: search, ai: ai, quota: quota, model: p.Config.AI.Models.Ask, analytics: p.Analytics, logger: p.Logger,
+		repo: repo, search: search, ai: ai, model: p.Config.AI.Models.Ask, analytics: p.Analytics, logger: p.Logger,
 	}
 }
 
@@ -71,7 +68,7 @@ func (s *askService) Ask(ctx context.Context, req dto.AskRequest) (*domain.Answe
 	s.logger.Info("ask_done", zap.String("user_id", userID.String()), zap.Int("results", r.results),
 		zap.Int("citations", len(r.answer.Citations)), zap.String("outcome", r.outcome),
 		zap.Int64("duration_ms", time.Since(start).Milliseconds()))
-	s.analytics.Track(ctx, "ask", map[string]any{"result_count": r.results, "fell_back": r.answer.FellBack || r.answer.OverQuota})
+	s.analytics.Track(ctx, "ask", map[string]any{"result_count": r.results, "fell_back": r.answer.FellBack})
 
 	return &r.answer, nil
 }
@@ -94,15 +91,6 @@ func (s *askService) run(ctx context.Context, req dto.AskRequest) (result, error
 
 	if len(found.Items) == 0 {
 		return nothing(), nil
-	}
-
-	ok, err := s.quota.Reserve(ctx, quotaAsks, 1)
-	if err != nil {
-		return result{}, err
-	}
-
-	if !ok {
-		return result{answer: fallback(found.Items, true), outcome: outcomeQuota, results: len(found.Items)}, nil
 	}
 
 	cards, rows, err := s.load(ctx, found.Items)
@@ -128,12 +116,12 @@ func (s *askService) complete(ctx context.Context, question string, cards []item
 	})
 
 	if err != nil || resp.Refused {
-		return result{answer: fallback(cards, false), outcome: outcomeFell, results: len(cards)}
+		return result{answer: fallback(cards), outcome: outcomeFell, results: len(cards)}
 	}
 
 	text, cited := parseAnswer(resp.Text, len(cards))
 	if text == "" {
-		return result{answer: fallback(cards, false), outcome: outcomeFell, results: len(cards)}
+		return result{answer: fallback(cards), outcome: outcomeFell, results: len(cards)}
 	}
 
 	return result{
@@ -162,8 +150,8 @@ func (s *askService) load(ctx context.Context, cards []items.Card) ([]items.Card
 
 func nothing() result { return result{outcome: outcomeNothing} }
 
-func fallback(cards []items.Card, overQuota bool) domain.Answer {
-	return domain.Answer{Fallback: cards, FellBack: !overQuota, OverQuota: overQuota}
+func fallback(cards []items.Card) domain.Answer {
+	return domain.Answer{Fallback: cards, FellBack: true}
 }
 
 const (

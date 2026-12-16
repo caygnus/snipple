@@ -152,7 +152,6 @@ var Events = map[string][]string{
 	"item_saved":      {propPlatform, "source"},
 	"item_processed":  {"status", "depth", "duration_ms"},
 	"search":          {"mode", "result_count", "latency_ms"},
-	"quota_refused":   {"kind"},
 	"import_started":  {propPlatform, "format"},
 	"import_finished": {propPlatform, "count", "failed"},
 	"ask":             {"result_count", "fell_back"},

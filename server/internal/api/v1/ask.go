@@ -22,7 +22,7 @@ func (h *AskHandler) Ask(ctx context.Context, in *dto.AskInput) (*dto.AskOutput,
 	}
 
 	return &dto.AskOutput{Body: dto.AskResponse{
-		Answer: res.Text, FellBack: res.FellBack, OverQuota: res.OverQuota,
+		Answer: res.Text, FellBack: res.FellBack,
 		Citations: lo.Map(res.Citations, func(c domain.Citation, _ int) dto.Citation {
 			return dto.Citation{N: c.N, Item: ItemCard(c.Card)}
 		}),

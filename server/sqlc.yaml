@@ -86,34 +86,6 @@ sql:
             }
   - engine: postgresql
     schema: internal/db/migrations
-    queries: internal/repository/postgres/quota/queries.sql
-    gen:
-      go:
-        package: dbgen
-        out: internal/repository/postgres/quota/dbgen
-        sql_package: pgx/v5
-        emit_json_tags: true
-        emit_interface: true
-        emit_empty_slices: true
-        overrides:
-          - { db_type: uuid, go_type: github.com/google/uuid.UUID }
-          - {
-              db_type: uuid,
-              nullable: true,
-              go_type: { import: github.com/google/uuid, type: NullUUID },
-            }
-          - {
-              db_type: vector,
-              go_type:
-                { import: github.com/pgvector/pgvector-go, type: Vector },
-            }
-          - {
-              db_type: extensions.vector,
-              go_type:
-                { import: github.com/pgvector/pgvector-go, type: Vector },
-            }
-  - engine: postgresql
-    schema: internal/db/migrations
     queries: internal/repository/postgres/export/queries.sql
     gen:
       go:

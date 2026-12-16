@@ -35,7 +35,6 @@ type Configuration struct {
 	Fetcher    Fetcher    `mapstructure:"fetcher"`
 	AI         AI         `mapstructure:"ai"`
 	Search     Search     `mapstructure:"search"`
-	Limits     Limits     `mapstructure:"limits"`
 	Telegram   Telegram   `mapstructure:"telegram"`
 	YouTube    YouTube    `mapstructure:"youtube"`
 	Push       Push       `mapstructure:"push"`
@@ -103,13 +102,6 @@ type Models struct {
 
 type Search struct {
 	DefaultMode string `env:"SNIPPLE_DEFAULT_SEARCH_MODE" mapstructure:"default_mode" validate:"oneof=keyword embedding hybrid rerank"`
-}
-
-type Limits struct {
-	Mode         string `env:"SNIPPLE_LIMITS" mapstructure:"mode" validate:"oneof=on off"`
-	Saves        int64  `env:"SNIPPLE_LIMIT_SAVES" mapstructure:"saves" validate:"min=-1"`
-	AudioSeconds int64  `env:"SNIPPLE_LIMIT_AUDIO_SECONDS" mapstructure:"audio_seconds" validate:"min=-1"`
-	Asks         int64  `env:"SNIPPLE_LIMIT_ASKS" mapstructure:"asks" validate:"min=-1"`
 }
 
 type Telegram struct {

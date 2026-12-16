@@ -30,7 +30,6 @@ type rig struct {
 	svc    ask.AskService
 	search *portstest.FakeSearcher
 	ai     *portstest.FakeAI
-	quota  *portstest.FakeQuota
 	user   uuid.UUID
 	env    *testdb.Env
 }
@@ -42,8 +41,8 @@ func newRig(t *testing.T) rig {
 	cfg := &config.Configuration{}
 	cfg.AI.Models.Ask = "ask-model"
 
-	r := rig{search: &portstest.FakeSearcher{}, ai: &portstest.FakeAI{}, quota: &portstest.FakeQuota{}, user: env.NewUser(t).ID, env: env}
-	r.svc = ask.NewAskService(service.NewParams(cfg, zap.NewNop(), env.Pool, analytics.Nop()), repository.NewAskRepository(repository.NewParams(env.Pool)), r.search, r.ai, r.quota)
+	r := rig{search: &portstest.FakeSearcher{}, ai: &portstest.FakeAI{}, user: env.NewUser(t).ID, env: env}
+	r.svc = ask.NewAskService(service.NewParams(cfg, zap.NewNop(), env.Pool, analytics.Nop()), repository.NewAskRepository(repository.NewParams(env.Pool)), r.search, r.ai)
 
 	return r
 }
@@ -73,7 +72,6 @@ func TestAskCitesItems(t *testing.T) {
 
 	require.NoError(t, err)
 	assert.False(t, got.FellBack)
-	assert.False(t, got.OverQuota)
 	assert.Equal(t, []int{1, 2}, lo.Map(got.Citations, func(c domain.Citation, _ int) int { return c.N }))
 	assert.Equal(t, []string{noodles.ID, pasta.ID}, lo.Map(got.Citations, func(c domain.Citation, _ int) string { return c.Card.ID }))
 	assert.NotContains(t, got.Text, "evil.test")
@@ -86,7 +84,6 @@ func TestAskCitesItems(t *testing.T) {
 	require.Len(t, r.ai.CompleteCalls, 1)
 	assert.Equal(t, "ask-model", r.ai.CompleteCalls[0].Model)
 	assert.Contains(t, r.ai.CompleteCalls[0].Prompt, "boil, then toss with garlic")
-	assert.Equal(t, []ports.QuotaKind{"asks"}, lo.Map(r.quota.Calls, func(c portstest.QuotaCall, _ int) ports.QuotaKind { return c.Kind }))
 }
 
 func TestAskFallsBack(t *testing.T) {
@@ -107,7 +104,6 @@ func TestAskFallsBack(t *testing.T) {
 
 			require.NoError(t, err)
 			assert.True(t, got.FellBack)
-			assert.False(t, got.OverQuota)
 			assert.Empty(t, got.Text)
 			assert.Empty(t, got.Citations)
 			assert.Equal(t, []string{card.ID}, ids(got.Fallback))
@@ -128,21 +124,6 @@ func TestAskFallsBack(t *testing.T) {
 	})
 }
 
-func TestAskOverQuota(t *testing.T) {
-	r := newRig(t)
-	card := r.save(t, testdb.Item{Title: noodleTitle})
-	r.found(card)
-	r.quota.Refuse = map[ports.QuotaKind]bool{"asks": true}
-
-	got, err := r.svc.Ask(types.WithUserID(t.Context(), r.user), dto.AskRequest{Question: "noodles"})
-
-	require.NoError(t, err)
-	assert.True(t, got.OverQuota)
-	assert.False(t, got.FellBack)
-	assert.Equal(t, []string{card.ID}, ids(got.Fallback))
-	assert.Empty(t, r.ai.CompleteCalls)
-}
-
 func TestAskNoResultsSpendsNothing(t *testing.T) {
 	r := newRig(t)
 
@@ -151,7 +132,6 @@ func TestAskNoResultsSpendsNothing(t *testing.T) {
 	require.NoError(t, err)
 	assert.Empty(t, got.Text)
 	assert.Empty(t, got.Fallback)
-	assert.Empty(t, r.quota.Calls)
 	assert.Empty(t, r.ai.CompleteCalls)
 }
 

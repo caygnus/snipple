@@ -101,15 +101,15 @@ func TestAIEnabledRequiresGatewayKey(t *testing.T) {
 
 func TestErrorsNeverContainValues(t *testing.T) {
 	clearEnv(t)
-	t.Setenv("SNIPPLE_LIMITS", "nonsense-secret-123")
-	t.Setenv("SNIPPLE_LIMIT_SAVES", "-7")
+	t.Setenv("SNIPPLE_LOG_LEVEL", "nonsense-secret-123")
+	t.Setenv("SNIPPLE_RATE_LIMIT_ITEMS_PER_MINUTE", "-7")
 
 	_, err := config.New()
 	if err == nil {
 		t.Fatal("want error")
 	}
 
-	for _, name := range []string{"SNIPPLE_LIMITS", "SNIPPLE_LIMIT_SAVES"} {
+	for _, name := range []string{"SNIPPLE_LOG_LEVEL", "SNIPPLE_RATE_LIMIT_ITEMS_PER_MINUTE"} {
 		if !strings.Contains(err.Error(), name) {
 			t.Fatalf("error should name %s: %v", name, err)
 		}
@@ -124,22 +124,5 @@ func TestErrorsNeverContainValues(t *testing.T) {
 	_, err = config.New()
 	if err == nil || !strings.Contains(err.Error(), "SNIPPLE_HTTP_PORT") || strings.Contains(err.Error(), "secret-456") {
 		t.Fatalf("type error: %v", err)
-	}
-}
-
-func TestMonthlyLimits(t *testing.T) {
-	clearEnv(t)
-	t.Setenv("SNIPPLE_LIMIT_SAVES", "7")
-	t.Setenv("SNIPPLE_LIMIT_AUDIO_SECONDS", "8")
-	t.Setenv("SNIPPLE_LIMIT_ASKS", "-1")
-
-	if s, a, k := mustNew(t).MonthlyLimits(); s != -1 || a != -1 || k != -1 {
-		t.Fatalf("limits off must be unlimited, got %d %d %d", s, a, k)
-	}
-
-	t.Setenv("SNIPPLE_LIMITS", "on")
-
-	if s, a, k := mustNew(t).MonthlyLimits(); s != 7 || a != 8 || k != -1 {
-		t.Fatalf("limits = %d %d %d", s, a, k)
 	}
 }

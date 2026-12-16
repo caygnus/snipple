@@ -35,7 +35,6 @@ import (
 	"github.com/omkar273/snipple/server/internal/service"
 	aisvc "github.com/omkar273/snipple/server/internal/service/ai"
 	itemsvc "github.com/omkar273/snipple/server/internal/service/items"
-	"github.com/omkar273/snipple/server/internal/service/quota"
 	"github.com/omkar273/snipple/server/internal/service/search"
 	"github.com/omkar273/snipple/server/internal/testdb"
 	"github.com/omkar273/snipple/server/internal/types"
@@ -83,14 +82,12 @@ func newLane(t *testing.T, gatewayURL, gatewayKey string) *lane {
 	rc, err := river.NewClient(riverpgxv5.New(env.Pool), &river.Config{Schema: "river"})
 	require.NoError(t, err)
 
-	q := quota.NewQuotaService(common, repository.NewQuotaRepository(repos), repository.NewItemRepository(repos), repository.NewJobQueue(repos, rc))
-
 	var ai ports.AIService
 
 	app := fx.New(
 		fx.NopLogger, aigw.Module(),
 		fx.Supply(cfg, env.Pool, logger, common),
-		fx.Provide(aisvc.NewAIService, aisvc.GatewayConfig, func() repository.Params { return repos }, repository.NewSpendStore, func() ports.QuotaService { return q }),
+		fx.Provide(aisvc.NewAIService, aisvc.GatewayConfig, func() repository.Params { return repos }, repository.NewSpendStore),
 		fx.Populate(&ai),
 	)
 	require.NoError(t, app.Err())
@@ -106,7 +103,7 @@ func newLane(t *testing.T, gatewayURL, gatewayKey string) *lane {
 
 	return &lane{
 		env: env, user: user, store: store, searcher: searcher, logs: logs, itemService: itemService,
-		worker: newProcessWorker(common, repository.NewPipelineRepository(repos), repository.NewItemRepository(repos), repository.NewCollectionRepository(repos), repository.NewJobQueue(repos, rc), ai, q, store, reg),
+		worker: newProcessWorker(common, repository.NewPipelineRepository(repos), repository.NewItemRepository(repos), repository.NewCollectionRepository(repos), repository.NewJobQueue(repos, rc), ai, store, reg),
 	}
 }
 

@@ -155,7 +155,6 @@ func (r *Repository) update(ctx context.Context, ids []string, c domain.Changes)
 			Depth: listquery.Text(c.Depth), Note: listquery.Text(c.Note),
 			CanonicalUrl: listquery.Text(c.CanonicalURL), ExternalID: listquery.Text(c.ExternalID),
 			OpenedAt: listquery.Time(c.OpenedAt), ProcessedAt: listquery.Time(c.ProcessedAt), SourceGoneAt: listquery.Time(c.SourceGoneAt),
-			SavesChargedAt: listquery.Time(c.SavesChargedAt), AudioChargedAt: listquery.Time(c.AudioChargedAt),
 		})
 	})
 	if pgErr, ok := errors.AsType[*pgconn.PgError](err); ok && pgErr.Code == uniqueViolation {

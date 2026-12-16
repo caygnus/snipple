@@ -38,7 +38,6 @@ const (
 	statusReady      = "ready"
 	statusBlocked    = "blocked"
 	statusFailed     = "failed"
-	statusOverQuota  = "over_quota"
 	statusNeedsRetry = "needs_retry"
 	statusQueued     = "queued"
 	statusProcessing = "processing"
@@ -48,22 +47,19 @@ const (
 	reasonAIUnavailable = "ai_unavailable"
 	reasonAIPermanent   = "ai_permanent"
 
-	quotaSaves        ports.QuotaKind = "saves"
-	quotaAudioSeconds ports.QuotaKind = "audio_seconds"
-	embedDocument     ports.EmbedKind = "document"
+	embedDocument ports.EmbedKind = "document"
 
-	maxAutoFolders     = 50
-	promptFolders      = 200
-	maxFrames          = 3
-	frameFilePrefix    = "frame-"
-	audioFile          = "audio.m4a"
-	defaultAudioSecond = 600
-	understandTokens   = 8000
-	workTimeout        = 5 * time.Minute
-	disabledSnooze     = 30 * time.Minute
-	minSnooze          = time.Second
-	sourceTelegram     = "telegram"
-	sourceImport       = "import"
+	maxAutoFolders   = 50
+	promptFolders    = 200
+	maxFrames        = 3
+	frameFilePrefix  = "frame-"
+	audioFile        = "audio.m4a"
+	understandTokens = 8000
+	workTimeout      = 5 * time.Minute
+	disabledSnooze   = 30 * time.Minute
+	minSnooze        = time.Second
+	sourceTelegram   = "telegram"
+	sourceImport     = "import"
 )
 
 type outcome struct{ status, reason string }
@@ -77,7 +73,6 @@ type processWorker struct {
 	folders   collections.Repository
 	queue     ports.JobQueue
 	ai        ports.AIService
-	quota     ports.QuotaService
 	store     *media.Store
 	registry  *sources.Registry
 	cfg       *config.Configuration
@@ -87,19 +82,19 @@ type processWorker struct {
 
 func newProcessWorker(
 	p service.Params, repo domain.Repository, itemRepository items.Repository, folders collections.Repository, queue ports.JobQueue,
-	ai ports.AIService, quotas ports.QuotaService, store *media.Store, registry *sources.Registry,
+	ai ports.AIService, store *media.Store, registry *sources.Registry,
 ) *processWorker {
 	return &processWorker{
-		pool: p.Pool, repo: repo, items: itemRepository, folders: folders, queue: queue, ai: ai, quota: quotas, store: store, registry: registry,
+		pool: p.Pool, repo: repo, items: itemRepository, folders: folders, queue: queue, ai: ai, store: store, registry: registry,
 		cfg: p.Config, analytics: p.Analytics, logger: p.Logger,
 	}
 }
 
 func Register(
 	p service.Params, repo domain.Repository, itemRepository items.Repository, folders collections.Repository, queue ports.JobQueue,
-	ai ports.AIService, quotas ports.QuotaService, store *media.Store, registry *sources.Registry,
+	ai ports.AIService, store *media.Store, registry *sources.Registry,
 ) func(*river.Workers) {
-	w := newProcessWorker(p, repo, itemRepository, folders, queue, ai, quotas, store, registry)
+	w := newProcessWorker(p, repo, itemRepository, folders, queue, ai, store, registry)
 
 	return func(ws *river.Workers) { river.AddWorker(ws, w) }
 }
@@ -149,7 +144,7 @@ func (r *run) execute(ctx context.Context) (outcome, error) {
 		return lo.Ternary(r.jobDepth == depthFull, outcome{statusFailed, reasonNoContent}, r.ready()), nil
 	}
 
-	for _, step := range []func(context.Context) (*outcome, error){r.chargeSave, r.transcribe, r.understand} {
+	for _, step := range []func(context.Context) (*outcome, error){r.transcribe, r.understand} {
 		out, err := step(ctx)
 		if err != nil {
 			return outcome{}, err
@@ -263,52 +258,9 @@ func (r *run) hasContent() bool {
 		(r.item.Transcript != nil && *r.item.Transcript != "")
 }
 
-func (r *run) reserve(ctx context.Context, kind ports.QuotaKind, n int64, charged items.Changes) (ok bool, err error) {
-	err = db.WithGroupTx(ctx, r.w.pool, func(ctx context.Context) (err error) {
-		if ok, err = r.w.quota.Reserve(ctx, kind, n); err != nil || !ok {
-			return err
-		}
-
-		return r.change(ctx, charged)
-	})
-
-	return ok, err
-}
-
-func (r *run) chargeSave(ctx context.Context) (*outcome, error) {
-	if r.item.SavesCharged || (r.item.Source == sourceImport && r.jobDepth == depthText) {
-		return nil, nil //nolint:nilnil // no outcome means the next step runs
-	}
-
-	ok, err := r.reserve(ctx, quotaSaves, 1, items.Changes{SavesChargedAt: new(time.Now())})
-	if err != nil || !ok {
-		return lo.Ternary(ok, nil, &outcome{status: statusOverQuota}), err
-	}
-
-	r.item.SavesCharged = true
-
-	return nil, nil //nolint:nilnil // see above
-}
-
 func (r *run) transcribe(ctx context.Context) (*outcome, error) {
 	if r.audio == "" || r.item.Transcript != nil {
-		return nil, nil //nolint:nilnil // see above
-	}
-
-	if !r.item.AudioCharged {
-		seconds := int64(defaultAudioSecond)
-		if r.item.AudioSeconds == nil {
-			r.w.logger.Warn("audio_seconds_missing", zap.String("item_id", r.itemID))
-		} else {
-			seconds = int64(*r.item.AudioSeconds)
-		}
-
-		ok, err := r.reserve(ctx, quotaAudioSeconds, seconds, items.Changes{AudioChargedAt: new(time.Now())})
-		if err != nil || !ok {
-			return lo.Ternary(ok, nil, &outcome{status: statusOverQuota}), err
-		}
-
-		r.item.AudioCharged = true
+		return nil, nil //nolint:nilnil // no outcome means the next step runs
 	}
 
 	t, err := r.w.ai.Transcribe(ctx, r.audio)

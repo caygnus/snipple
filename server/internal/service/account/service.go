@@ -47,12 +47,10 @@ func NewAccountService(p service.Params, repository domain.Repository, store *me
 }
 
 func (s *accountService) Me(ctx context.Context) (*domain.Account, error) {
-	a, err := s.repo.Get(ctx, thisMonth())
+	a, err := s.repo.Get(ctx)
 	if err != nil {
 		return nil, err
 	}
-
-	a.Limits.Saves, a.Limits.AudioSeconds, a.Limits.Asks = s.cfg.MonthlyLimits()
 
 	return a, nil
 }
@@ -67,20 +65,12 @@ func (s *accountService) UpdateMe(ctx context.Context, req dto.UpdateMeRequest) 
 		set.DigestEnabled, set.DigestDay, set.DigestHour = d.Enabled, d.Day, d.Hour
 	}
 
-	a, err := s.repo.Update(ctx, thisMonth(), set)
+	a, err := s.repo.Update(ctx, set)
 	if err != nil {
 		return nil, err
 	}
 
-	a.Limits.Saves, a.Limits.AudioSeconds, a.Limits.Asks = s.cfg.MonthlyLimits()
-
 	return a, nil
-}
-
-func thisMonth() time.Time {
-	now := time.Now().UTC()
-
-	return time.Date(now.Year(), now.Month(), 1, 0, 0, 0, 0, time.UTC)
 }
 
 func (s *accountService) Delete(ctx context.Context) error {

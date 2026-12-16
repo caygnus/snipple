@@ -158,12 +158,11 @@ func ColumnsOf(p sources.SavedPost) PostColumns {
 type Changes struct {
 	Only types.Only
 
-	RecordStatus                   *types.RecordStatus
-	Status, Error, Depth, Note     *string
-	CanonicalURL, ExternalID       *string
-	OpenedAt, ProcessedAt          *time.Time
-	SourceGoneAt                   *time.Time
-	SavesChargedAt, AudioChargedAt *time.Time
+	RecordStatus               *types.RecordStatus
+	Status, Error, Depth, Note *string
+	CanonicalURL, ExternalID   *string
+	OpenedAt, ProcessedAt      *time.Time
+	SourceGoneAt               *time.Time
 }
 
 var ErrURLTaken = errors.New("items: another item has this url")

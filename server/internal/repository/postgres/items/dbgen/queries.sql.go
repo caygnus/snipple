@@ -470,11 +470,9 @@ update app.items set
   opened_at = coalesce(opened_at, $8),
   processed_at = coalesce(processed_at, $9),
   source_gone_at = coalesce(source_gone_at, $10),
-  saves_charged_at = coalesce(saves_charged_at, $11),
-  audio_charged_at = coalesce(audio_charged_at, $12),
   updated_at = now()
-where id = any($13::text[]) and record_status = any($14::text[])
-  and (cardinality($15::text[]) = 0 or status = any($15::text[]))
+where id = any($11::text[]) and record_status = any($12::text[])
+  and (cardinality($13::text[]) = 0 or status = any($13::text[]))
 returning id, url, platform, kind, author_name, author_handle, author_url, author_ext_id, author_avatar_url,
   saved_at, opened_at, title, summary, tags, thumbnail_url, sensitive, status, depth, note, source_gone_at
 `
@@ -490,8 +488,6 @@ type UpdateItemsParams struct {
 	OpenedAt       pgtype.Timestamptz `json:"opened_at"`
 	ProcessedAt    pgtype.Timestamptz `json:"processed_at"`
 	SourceGoneAt   pgtype.Timestamptz `json:"source_gone_at"`
-	SavesChargedAt pgtype.Timestamptz `json:"saves_charged_at"`
-	AudioChargedAt pgtype.Timestamptz `json:"audio_charged_at"`
 	Ids            []string           `json:"ids"`
 	RecordStatuses []string           `json:"record_statuses"`
 	Statuses       []string           `json:"statuses"`
@@ -532,8 +528,6 @@ func (q *Queries) UpdateItems(ctx context.Context, arg UpdateItemsParams) ([]Upd
 		arg.OpenedAt,
 		arg.ProcessedAt,
 		arg.SourceGoneAt,
-		arg.SavesChargedAt,
-		arg.AudioChargedAt,
 		arg.Ids,
 		arg.RecordStatuses,
 		arg.Statuses,

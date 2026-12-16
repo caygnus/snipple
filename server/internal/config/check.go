@@ -56,11 +56,3 @@ func (c *Configuration) WebAppURL() string {
 
 	return c.Server.PublicURL
 }
-
-func (c *Configuration) MonthlyLimits() (saves, audioSeconds, asks int64) {
-	if c.Limits.Mode != "on" {
-		return -1, -1, -1
-	}
-
-	return c.Limits.Saves, c.Limits.AudioSeconds, c.Limits.Asks
-}

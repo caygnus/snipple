@@ -3,12 +3,15 @@ package v1
 import (
 	"context"
 	"runtime/debug"
+	"time"
 
 	"github.com/omkar273/snipple/server/internal/api/dto"
 	"github.com/omkar273/snipple/server/internal/config"
 	domain "github.com/omkar273/snipple/server/internal/domain/account"
 	svc "github.com/omkar273/snipple/server/internal/service/account"
 )
+
+const unlimited = -1
 
 type AccountHandler struct {
 	service svc.AccountService
@@ -77,9 +80,8 @@ func me(a domain.Account) dto.Me {
 		ID: a.ID, Email: a.Email, Timezone: a.Timezone,
 		Digest: dto.DigestSettings{Enabled: a.DigestEnabled, Day: a.DigestDay, Hour: a.DigestHour},
 		Usage: dto.Usage{
-			Month: a.Month, Saves: a.Usage.Saves, AudioSeconds: a.Usage.AudioSeconds, Asks: a.Usage.Asks,
-			AITokens: int(a.Usage.AITokens),
-			Limits:   dto.UsageLimits{Saves: int(a.Limits.Saves), AudioSeconds: int(a.Limits.AudioSeconds), Asks: int(a.Limits.Asks)},
+			Month:  time.Now().UTC().Format("2006-01"),
+			Limits: dto.UsageLimits{Saves: unlimited, AudioSeconds: unlimited, Asks: unlimited},
 		},
 		TelegramLinked: a.TelegramLinked, ShareUsageData: a.ShareUsageData, AutoFile: a.AutoFile,
 	}
