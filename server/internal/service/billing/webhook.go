@@ -68,7 +68,7 @@ func (s *Service) processEvent(ctx context.Context, rc *river.Client[pgx.Tx], ev
 
 		seen, err = dbgen.New(tx).PaymentEventSeen(ctx, ev.ID)
 
-		return err //nolint:wrapcheck // wrapped below
+		return err
 	})
 	if err != nil {
 		return nil, fmt.Errorf("check payment event: %w", err)
@@ -163,7 +163,7 @@ func (s *Service) webhookUser(ctx context.Context, ev payments.Event) (uuid.UUID
 
 			id, err = dbgen.New(tx).UserForDodoCustomer(ctx, ev.CustomerID)
 
-			return err //nolint:wrapcheck // wrapped below
+			return err
 		})
 		if err == nil {
 			return id, true, nil
@@ -183,7 +183,7 @@ func (s *Service) recordEvent(ctx context.Context, ev payments.Event) error {
 	err := db.WithSystem(ctx, s.pool, func(tx pgx.Tx) error {
 		_, err := dbgen.New(tx).InsertPaymentEvent(ctx, dbgen.InsertPaymentEventParams{WebhookID: ev.ID, Type: ev.Type})
 
-		return err //nolint:wrapcheck // wrapped below
+		return err
 	})
 	if err != nil {
 		return fmt.Errorf("record payment event: %w", err)

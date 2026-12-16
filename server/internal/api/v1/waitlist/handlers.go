@@ -17,7 +17,7 @@ func joinWaitlist(s *svc.Service) func(context.Context, *dto.JoinWaitlistInput) 
 		}
 
 		if err := s.JoinIOS(ctx, in.Body.Email); err != nil {
-			return nil, err //nolint:wrapcheck // service errors are already classified
+			return nil, err
 		}
 
 		return &dto.JoinWaitlistOutput{}, nil

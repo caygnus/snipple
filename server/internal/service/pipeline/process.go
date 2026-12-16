@@ -131,7 +131,7 @@ type run struct {
 }
 
 func (r *run) tx(ctx context.Context, fn func(tx pgx.Tx) error) error {
-	return db.WithUser(ctx, r.w.pool, r.userID, fn) //nolint:wrapcheck // the job logger records the failure
+	return db.WithUser(ctx, r.w.pool, r.userID, fn)
 }
 
 func (r *run) key(name string) string { return "items/" + r.itemID + "/" + name }
@@ -171,7 +171,7 @@ func (r *run) load(ctx context.Context) error {
 	err := r.tx(ctx, func(tx pgx.Tx) error {
 		item, err := repo.LoadItem(ctx, tx, r.userID, r.itemID)
 		if err != nil {
-			return err //nolint:wrapcheck // see above
+			return err
 		}
 
 		r.item = item
@@ -205,7 +205,7 @@ func (r *run) gather() error {
 func (r *run) readMedia() error {
 	dir, err := r.w.store.Path(strings.TrimSuffix(r.key(""), "/"))
 	if err != nil {
-		return err //nolint:wrapcheck // the key is built from an item id
+		return err
 	}
 
 	entries, err := os.ReadDir(dir)
@@ -220,7 +220,7 @@ func (r *run) readMedia() error {
 	for _, name := range lo.Slice(names, 0, maxFrames) {
 		path, err := r.w.store.Path(r.key(name))
 		if err != nil {
-			return err //nolint:wrapcheck // see above
+			return err
 		}
 
 		b, err := os.ReadFile(path) //nolint:gosec // the path is built from a validated key
@@ -233,7 +233,7 @@ func (r *run) readMedia() error {
 
 	audio, err := r.w.store.Path(r.key(audioFile))
 	if err != nil {
-		return err //nolint:wrapcheck // see above
+		return err
 	}
 
 	if _, err := os.Stat(audio); err == nil {
@@ -261,7 +261,7 @@ func (r *run) reserve(ctx context.Context, kind ports.QuotaKind, n int64, mark f
 		var err error
 
 		if ok, err = r.w.quota.ReserveTx(ctx, tx, r.userID, kind, n); err != nil || !ok {
-			return err //nolint:wrapcheck // see above
+			return err
 		}
 
 		return mark(ctx, tx, r.userID, r.itemID)
@@ -308,7 +308,7 @@ func (r *run) transcribe(ctx context.Context) (*outcome, error) {
 
 	t, err := r.w.ai.Transcribe(ctx, r.audio, r.userID)
 	if err != nil {
-		return nil, err //nolint:wrapcheck // settle classifies AI errors
+		return nil, err
 	}
 
 	err = r.tx(ctx, func(tx pgx.Tx) error {
@@ -345,7 +345,7 @@ func (r *run) understand(ctx context.Context) (*outcome, error) {
 		MaxTokens: understandTokens, JSONSchema: understandSchema, UserID: r.userID,
 	})
 	if err != nil {
-		return nil, err //nolint:wrapcheck // settle classifies AI errors
+		return nil, err
 	}
 
 	if resp.Refused {
@@ -363,12 +363,12 @@ func (r *run) understand(ctx context.Context) (*outcome, error) {
 func (r *run) autoFileContext(ctx context.Context) (eligible bool, folders []string, err error) { //nolint:nonamedreturns // named results tell the two apart
 	err = r.tx(ctx, func(tx pgx.Tx) error {
 		if eligible, err = repo.AutoFileEligible(ctx, tx, r.userID, r.itemID); err != nil || !eligible {
-			return err //nolint:wrapcheck // see above
+			return err
 		}
 
 		folders, err = repo.ActiveFolderNames(ctx, tx, r.userID)
 
-		return err //nolint:wrapcheck // see above
+		return err
 	})
 
 	return eligible, folders, err
@@ -391,25 +391,25 @@ func (r *run) autoFile(ctx context.Context, tx pgx.Tx, name string) {
 
 func (r *run) fileInto(ctx context.Context, tx pgx.Tx, name string) error {
 	if ok, err := repo.AutoFileEligible(ctx, tx, r.userID, r.itemID); err != nil || !ok {
-		return err //nolint:wrapcheck // the caller logs it
+		return err
 	}
 
 	if linked, err := repo.LinkAutoFolder(ctx, tx, r.userID, r.itemID, name); err != nil || linked {
-		return err //nolint:wrapcheck // see above
+		return err
 	}
 
 	n, err := repo.CountAutoFolders(ctx, tx, r.userID)
 	if err != nil || n >= maxAutoFolders {
-		return err //nolint:wrapcheck // see above
+		return err
 	}
 
 	if err := repo.InsertAutoFolder(ctx, tx, r.userID, types.GenerateUIDWithPrefix(types.PrefixFolder), name); err != nil {
-		return err //nolint:wrapcheck // see above
+		return err
 	}
 
 	_, err = repo.LinkAutoFolder(ctx, tx, r.userID, r.itemID, name)
 
-	return err //nolint:wrapcheck // see above
+	return err
 }
 
 func (r *run) saveUnderstood(ctx context.Context, u understood, autoFile bool) error {
@@ -437,7 +437,7 @@ func (r *run) saveUnderstood(ctx context.Context, u understood, autoFile bool) e
 			r.autoFile(ctx, tx, u.Folder)
 		}
 
-		return err //nolint:wrapcheck // see above
+		return err
 	})
 }
 
@@ -447,7 +447,7 @@ func (r *run) embed(ctx context.Context) (outcome, error) {
 		Note: r.item.Note, Caption: r.item.Caption, OCRText: r.saved.OCRText, Transcript: lo.FromPtr(r.item.Transcript), PageText: r.item.PageText,
 	})}, embedDocument)
 	if err != nil {
-		return outcome{}, err //nolint:wrapcheck // settle classifies AI errors
+		return outcome{}, err
 	}
 
 	vec, ok := lo.First(vecs)
@@ -464,12 +464,12 @@ func (r *run) finish(ctx context.Context, out outcome) error {
 	err := r.tx(ctx, func(tx pgx.Tx) error {
 		if r.vec != nil {
 			if err := repo.UpsertEmbedding(ctx, tx, r.userID, r.itemID, r.w.cfg.AI.Models.Embed, r.vec); err != nil {
-				return err //nolint:wrapcheck // see above
+				return err
 			}
 		}
 
 		if err := repo.Finalize(ctx, tx, r.userID, r.itemID, out.status, out.reason, r.depth); err != nil {
-			return err //nolint:wrapcheck // see above
+			return err
 		}
 
 		if r.item.Source != sourceTelegram {
@@ -478,7 +478,7 @@ func (r *run) finish(ctx context.Context, out outcome) error {
 
 		_, err := river.ClientFromContext[pgx.Tx](ctx).InsertTx(ctx, tx, jobs.TelegramItemReady{UserID: r.userID, ItemID: r.itemID}, nil)
 
-		return err //nolint:wrapcheck // see above
+		return err
 	})
 	if err != nil {
 		return err

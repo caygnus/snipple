@@ -91,7 +91,7 @@ func (s *Service) run(ctx context.Context, userID uuid.UUID, question string, fi
 
 	found, err := s.search.Search(ctx, userID, filters)
 	if err != nil {
-		return result{}, err //nolint:wrapcheck // service errors are already classified
+		return result{}, err
 	}
 
 	if len(found.Items) == 0 {
@@ -100,7 +100,7 @@ func (s *Service) run(ctx context.Context, userID uuid.UUID, question string, fi
 
 	ok, err := s.quota.Reserve(ctx, userID, quotaAsks, 1)
 	if err != nil {
-		return result{}, err //nolint:wrapcheck // see above
+		return result{}, err
 	}
 
 	if !ok {
@@ -150,10 +150,10 @@ func (s *Service) load(ctx context.Context, userID uuid.UUID, cards []items.Card
 
 		rows, err = repo.Items(ctx, tx, lo.Map(cards, func(c items.Card, _ int) string { return c.ID }))
 
-		return err //nolint:wrapcheck // repository errors are already classified
+		return err
 	})
 	if err != nil {
-		return nil, nil, err //nolint:wrapcheck // see above
+		return nil, nil, err
 	}
 
 	byID := lo.KeyBy(rows, func(r askItem) string { return r.ID })

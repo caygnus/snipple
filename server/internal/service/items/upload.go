@@ -150,5 +150,5 @@ func (s *Saver) put(ctx context.Context, key string, r io.Reader, maxBytes int64
 		return ierr.Wrap(err, tooLarge, "upload is too large")
 	}
 
-	return err //nolint:wrapcheck // an unclassified storage error is a generic 500
+	return err
 }

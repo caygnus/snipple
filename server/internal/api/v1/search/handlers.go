@@ -26,7 +26,7 @@ func search(s ports.Searcher) func(context.Context, *dto.SearchInput) (*dto.Sear
 			To:           lo.Ternary(in.To.IsZero(), nil, &in.To),
 		})
 		if err != nil {
-			return nil, err //nolint:wrapcheck // service errors are already classified
+			return nil, err
 		}
 
 		out := &dto.SearchOutput{}

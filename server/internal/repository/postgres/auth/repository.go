@@ -29,7 +29,7 @@ func (r *Repository) EnsureUser(ctx context.Context, user domain.User) (domain.U
 			ID: user.ID, Email: pgtype.Text{String: user.Email, Valid: user.Email != ""},
 		})
 		if err != nil {
-			return err //nolint:wrapcheck // classified below
+			return err
 		}
 
 		stored = domain.User{ID: row.ID, Email: row.Email.String}
@@ -41,7 +41,7 @@ func (r *Repository) EnsureUser(ctx context.Context, user domain.User) (domain.U
 			return domain.User{}, ierr.Wrap(err, ierr.CodeAccountDeleted, "account deleted")
 		}
 
-		return domain.User{}, err //nolint:wrapcheck // an unclassified database error is a generic 500
+		return domain.User{}, err
 	}
 
 	return stored, nil

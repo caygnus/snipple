@@ -26,7 +26,7 @@ func createReminder(s *svc.Service) func(context.Context, *dto.CreateReminderInp
 	return func(ctx context.Context, in *dto.CreateReminderInput) (*dto.CreateReminderOutput, error) {
 		r, err := s.CreateReminder(ctx, auth.UserID(ctx), string(in.Body.ItemID), in.Body.Days, in.Body.DueAt)
 		if err != nil {
-			return nil, err //nolint:wrapcheck // service errors are already classified
+			return nil, err
 		}
 
 		return &dto.CreateReminderOutput{Body: reminder(r)}, nil
@@ -37,7 +37,7 @@ func listReminders(s *svc.Service) func(context.Context, *dto.ListRemindersInput
 	return func(ctx context.Context, _ *dto.ListRemindersInput) (*dto.ListRemindersOutput, error) {
 		rows, err := s.ListReminders(ctx, auth.UserID(ctx))
 		if err != nil {
-			return nil, err //nolint:wrapcheck // service errors are already classified
+			return nil, err
 		}
 
 		return &dto.ListRemindersOutput{Body: lo.Map(rows, func(r domain.Reminder, _ int) dto.Reminder { return reminder(r) })}, nil
@@ -46,19 +46,19 @@ func listReminders(s *svc.Service) func(context.Context, *dto.ListRemindersInput
 
 func deleteReminder(s *svc.Service) func(context.Context, *dto.DeleteReminderInput) (*dto.DeleteReminderOutput, error) {
 	return func(ctx context.Context, in *dto.DeleteReminderInput) (*dto.DeleteReminderOutput, error) {
-		return &dto.DeleteReminderOutput{}, s.DeleteReminder(ctx, auth.UserID(ctx), string(in.ID)) //nolint:wrapcheck // service errors are already classified
+		return &dto.DeleteReminderOutput{}, s.DeleteReminder(ctx, auth.UserID(ctx), string(in.ID))
 	}
 }
 
 func registerDevice(s *svc.Service) func(context.Context, *dto.RegisterDeviceInput) (*dto.RegisterDeviceOutput, error) {
 	return func(ctx context.Context, in *dto.RegisterDeviceInput) (*dto.RegisterDeviceOutput, error) {
-		return &dto.RegisterDeviceOutput{}, s.RegisterDevice(ctx, auth.UserID(ctx), in.Body.FCMToken) //nolint:wrapcheck // service errors are already classified
+		return &dto.RegisterDeviceOutput{}, s.RegisterDevice(ctx, auth.UserID(ctx), in.Body.FCMToken)
 	}
 }
 
 func unregisterDevice(s *svc.Service) func(context.Context, *dto.UnregisterDeviceInput) (*dto.UnregisterDeviceOutput, error) {
 	return func(ctx context.Context, in *dto.UnregisterDeviceInput) (*dto.UnregisterDeviceOutput, error) {
-		return &dto.UnregisterDeviceOutput{}, s.UnregisterDevice(ctx, auth.UserID(ctx), in.FCMToken) //nolint:wrapcheck // service errors are already classified
+		return &dto.UnregisterDeviceOutput{}, s.UnregisterDevice(ctx, auth.UserID(ctx), in.FCMToken)
 	}
 }
 
@@ -66,7 +66,7 @@ func getLatestDigest(s *svc.Service) func(context.Context, *dto.GetLatestDigestI
 	return func(ctx context.Context, _ *dto.GetLatestDigestInput) (*dto.GetLatestDigestOutput, error) {
 		d, err := s.GetLatestDigest(ctx, auth.UserID(ctx))
 		if err != nil {
-			return nil, err //nolint:wrapcheck // service errors are already classified
+			return nil, err
 		}
 
 		return &dto.GetLatestDigestOutput{Body: dto.Digest{
@@ -77,7 +77,7 @@ func getLatestDigest(s *svc.Service) func(context.Context, *dto.GetLatestDigestI
 
 func markDigestOpened(s *svc.Service) func(context.Context, *dto.MarkDigestOpenedInput) (*dto.MarkDigestOpenedOutput, error) {
 	return func(ctx context.Context, in *dto.MarkDigestOpenedInput) (*dto.MarkDigestOpenedOutput, error) {
-		return &dto.MarkDigestOpenedOutput{}, s.MarkDigestOpened(ctx, auth.UserID(ctx), string(in.ID)) //nolint:wrapcheck // service errors are already classified
+		return &dto.MarkDigestOpenedOutput{}, s.MarkDigestOpened(ctx, auth.UserID(ctx), string(in.ID))
 	}
 }
 

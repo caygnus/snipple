@@ -163,10 +163,10 @@ type ctxReader struct {
 
 func (c *ctxReader) Read(p []byte) (int, error) {
 	if err := c.ctx.Err(); err != nil {
-		return 0, err //nolint:wrapcheck // the context's own error
+		return 0, err
 	}
 
-	return c.r.Read(p) //nolint:wrapcheck // the underlying reader's error
+	return c.r.Read(p)
 }
 
 type Config struct{ Dir string }

@@ -20,13 +20,13 @@ func InsertReminder(ctx context.Context, tx pgx.Tx, id, itemID string, dueAt tim
 		ID: id, ItemID: itemID, DueAt: pgtype.Timestamptz{Time: dueAt, Valid: true},
 	})
 
-	return err //nolint:wrapcheck // an unclassified database error is a generic 500
+	return err
 }
 
 func ListReminders(ctx context.Context, tx pgx.Tx) ([]domain.Reminder, error) {
 	rows, err := dbgen.New(tx).ListReminders(ctx)
 	if err != nil {
-		return nil, err //nolint:wrapcheck // an unclassified database error is a generic 500
+		return nil, err
 	}
 
 	return lo.Map(rows, func(r dbgen.ListRemindersRow, _ int) domain.Reminder {
@@ -42,15 +42,15 @@ func ListReminders(ctx context.Context, tx pgx.Tx) ([]domain.Reminder, error) {
 func ArchiveReminder(ctx context.Context, tx pgx.Tx, id string) (bool, error) {
 	n, err := dbgen.New(tx).ArchiveReminder(ctx, id)
 
-	return n > 0, err //nolint:wrapcheck // an unclassified database error is a generic 500
+	return n > 0, err
 }
 
 func ClaimDevice(ctx context.Context, tx pgx.Tx, token string) error {
-	return dbgen.New(tx).ClaimDevice(ctx, token) //nolint:wrapcheck // an unclassified database error is a generic 500
+	return dbgen.New(tx).ClaimDevice(ctx, token)
 }
 
 func ArchiveDevice(ctx context.Context, tx pgx.Tx, token string) error {
-	return dbgen.New(tx).ArchiveDevice(ctx, token) //nolint:wrapcheck // an unclassified database error is a generic 500
+	return dbgen.New(tx).ArchiveDevice(ctx, token)
 }
 
 func GetUnsentReminder(ctx context.Context, tx pgx.Tx, id string) (domain.DueReminder, bool, error) {
@@ -60,20 +60,20 @@ func GetUnsentReminder(ctx context.Context, tx pgx.Tx, id string) (domain.DueRem
 	}
 
 	if err != nil {
-		return domain.DueReminder{}, false, err //nolint:wrapcheck // an unclassified database error is a generic 500
+		return domain.DueReminder{}, false, err
 	}
 
 	return domain.DueReminder{ItemID: row.ItemID, Title: row.Title.String, URL: row.Url}, true, nil
 }
 
 func MarkReminderSent(ctx context.Context, tx pgx.Tx, id string) error {
-	return dbgen.New(tx).MarkReminderSent(ctx, id) //nolint:wrapcheck // an unclassified database error is a generic 500
+	return dbgen.New(tx).MarkReminderSent(ctx, id)
 }
 
 func ListActiveDevices(ctx context.Context, tx pgx.Tx) ([]domain.Device, error) {
 	rows, err := dbgen.New(tx).ListActiveDevices(ctx)
 	if err != nil {
-		return nil, err //nolint:wrapcheck // an unclassified database error is a generic 500
+		return nil, err
 	}
 
 	return lo.Map(rows, func(r dbgen.ListActiveDevicesRow, _ int) domain.Device {
@@ -82,13 +82,13 @@ func ListActiveDevices(ctx context.Context, tx pgx.Tx) ([]domain.Device, error) 
 }
 
 func ArchiveDeviceByID(ctx context.Context, tx pgx.Tx, id uuid.UUID) error {
-	return dbgen.New(tx).ArchiveDeviceByID(ctx, id) //nolint:wrapcheck // an unclassified database error is a generic 500
+	return dbgen.New(tx).ArchiveDeviceByID(ctx, id)
 }
 
 func DigestCandidates(ctx context.Context, tx pgx.Tx, now time.Time) ([]domain.DigestCandidate, error) {
 	rows, err := dbgen.New(tx).DigestCandidates(ctx, pgtype.Timestamptz{Time: now, Valid: true})
 	if err != nil {
-		return nil, err //nolint:wrapcheck // an unclassified database error is a generic 500
+		return nil, err
 	}
 
 	return lo.Map(rows, func(r dbgen.DigestCandidatesRow, _ int) domain.DigestCandidate {
@@ -102,7 +102,7 @@ func LatestDigest(ctx context.Context, tx pgx.Tx) (domain.Digest, error) {
 		return domain.Digest{}, ierr.New(ierr.CodeNotFound, "no digest yet")
 	}
 
-	return domain.Digest{ID: r.ID, SentAt: r.SentAt.Time, ItemIDs: r.ItemIds}, err //nolint:wrapcheck // an unclassified database error is a generic 500
+	return domain.Digest{ID: r.ID, SentAt: r.SentAt.Time, ItemIDs: r.ItemIds}, err
 }
 
 func MarkDigestOpened(ctx context.Context, tx pgx.Tx, id string) (bool, time.Time, error) {
@@ -111,13 +111,13 @@ func MarkDigestOpened(ctx context.Context, tx pgx.Tx, id string) (bool, time.Tim
 		return false, time.Time{}, ierr.New(ierr.CodeNotFound, "digest not found")
 	}
 
-	return r.FirstOpen, r.SentAt.Time, err //nolint:wrapcheck // an unclassified database error is a generic 500
+	return r.FirstOpen, r.SentAt.Time, err
 }
 
 func UsersDueForDigest(ctx context.Context, tx pgx.Tx, now time.Time) ([]uuid.UUID, error) {
 	ids, err := dbgen.New(tx).UsersDueForDigest(ctx, pgtype.Timestamptz{Time: now, Valid: true})
 
-	return ids, err //nolint:wrapcheck // an unclassified database error is a generic 500
+	return ids, err
 }
 
 func RecentDigest(ctx context.Context, tx pgx.Tx, now time.Time) (domain.DigestRecord, bool, error) {
@@ -126,19 +126,19 @@ func RecentDigest(ctx context.Context, tx pgx.Tx, now time.Time) (domain.DigestR
 		return domain.DigestRecord{}, false, nil
 	}
 
-	return domain.DigestRecord{ID: r.ID, ItemIDs: r.ItemIds, Channels: r.Channels}, err == nil, err //nolint:wrapcheck // an unclassified database error is a generic 500
+	return domain.DigestRecord{ID: r.ID, ItemIDs: r.ItemIds, Channels: r.Channels}, err == nil, err
 }
 
 func InsertDigest(ctx context.Context, tx pgx.Tx, id string, itemIDs []string) (domain.DigestRecord, error) {
 	r, err := dbgen.New(tx).InsertDigest(ctx, dbgen.InsertDigestParams{ID: id, ItemIds: itemIDs})
 
-	return domain.DigestRecord{ID: r.ID, ItemIDs: r.ItemIds, Channels: r.Channels}, err //nolint:wrapcheck // an unclassified database error is a generic 500
+	return domain.DigestRecord{ID: r.ID, ItemIDs: r.ItemIds, Channels: r.Channels}, err
 }
 
 func DigestItems(ctx context.Context, tx pgx.Tx, ids []string) ([]domain.DigestItem, error) {
 	rows, err := dbgen.New(tx).DigestItems(ctx, ids)
 	if err != nil {
-		return nil, err //nolint:wrapcheck // an unclassified database error is a generic 500
+		return nil, err
 	}
 
 	return lo.Map(rows, func(r dbgen.DigestItemsRow, _ int) domain.DigestItem {
@@ -147,5 +147,5 @@ func DigestItems(ctx context.Context, tx pgx.Tx, ids []string) ([]domain.DigestI
 }
 
 func AddDigestChannel(ctx context.Context, tx pgx.Tx, id, channel string) error {
-	return dbgen.New(tx).AddDigestChannel(ctx, dbgen.AddDigestChannelParams{ID: id, Channel: channel}) //nolint:wrapcheck // an unclassified database error is a generic 500
+	return dbgen.New(tx).AddDigestChannel(ctx, dbgen.AddDigestChannelParams{ID: id, Channel: channel})
 }

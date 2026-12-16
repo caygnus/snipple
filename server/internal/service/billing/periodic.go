@@ -201,12 +201,12 @@ func (s *Service) requeueUser(ctx context.Context, rc *river.Client[pgx.Tx], use
 
 			ids, err = q.OverQuotaBatch(ctx, dbgen.OverQuotaBatchParams{AfterID: after, LiveOnly: liveOnly, BatchLimit: requeueBatch})
 			if err != nil || len(ids) == 0 {
-				return err //nolint:wrapcheck // wrapped below
+				return err
 			}
 
 			n, err := q.RequeueItems(ctx, ids)
 			if err != nil {
-				return err //nolint:wrapcheck // wrapped below
+				return err
 			}
 
 			total += int(n)
@@ -215,7 +215,7 @@ func (s *Service) requeueUser(ctx context.Context, rc *river.Client[pgx.Tx], use
 				return river.InsertManyParams{Args: jobs.ProcessItem{UserID: userID, ItemID: id, Depth: "text"}}
 			}))
 
-			return err //nolint:wrapcheck // wrapped below
+			return err
 		})
 		if err != nil {
 			return fmt.Errorf("requeue batch: %w", err)

@@ -118,7 +118,7 @@ func (p *Pacing) Paused(ctx context.Context) (map[string]bool, error) {
 
 		keys, err = dbgen.New(tx).PausedFetchKeys(ctx)
 
-		return err //nolint:wrapcheck // wrapped below
+		return err
 	})
 	if err != nil {
 		return nil, fmt.Errorf("read paused fetch keys: %w", err)
@@ -132,12 +132,12 @@ func (p *Pacing) apply(ctx context.Context, key string, rule func(fetch.State) f
 		q := dbgen.New(tx)
 
 		if err := q.EnsureFetchPacing(ctx, key); err != nil {
-			return err //nolint:wrapcheck // callers wrap
+			return err
 		}
 
 		row, err := q.LockFetchPacing(ctx, key)
 		if err != nil {
-			return err //nolint:wrapcheck // callers wrap
+			return err
 		}
 
 		before := fetch.State{
@@ -151,7 +151,7 @@ func (p *Pacing) apply(ctx context.Context, key string, rule func(fetch.State) f
 			return nil
 		}
 
-		return q.SaveFetchPacing(ctx, dbgen.SaveFetchPacingParams{ //nolint:wrapcheck // callers wrap
+		return q.SaveFetchPacing(ctx, dbgen.SaveFetchPacingParams{
 			Platform:       key,
 			NextAllowedAt:  pgtype.Timestamptz{Time: after.NextAllowedAt, Valid: true},
 			PausedUntil:    pgtype.Timestamptz{Time: after.PausedUntil, Valid: true},

@@ -88,7 +88,7 @@ func (w *FetchWorker) startRuns(ctx context.Context, job *river.Job[jobs.FetchIt
 		for i := range group {
 			attempts, started, err := repo.StartAttempt(ctx, tx, job.Args.UserID, group[i].ID)
 			if err != nil {
-				return err //nolint:wrapcheck // the job logger records the failure
+				return err
 			}
 
 			if started {
@@ -99,7 +99,7 @@ func (w *FetchWorker) startRuns(ctx context.Context, job *river.Job[jobs.FetchIt
 		return nil
 	})
 
-	return runs, err //nolint:wrapcheck // the job logger records the failure
+	return runs, err
 }
 
 func (r *run) metaResult(found map[string]sources.SavedPost, lookupErr error) result {
@@ -127,7 +127,7 @@ func (w *FetchWorker) metaFallback(ctx context.Context, job *river.Job[jobs.Fetc
 
 	err := db.WithUser(ctx, w.pool, args.UserID, func(tx pgx.Tx) error {
 		if err := repo.RequeueForFetcher(ctx, tx, args.UserID, lo.Map(runs, func(r *run, _ int) string { return r.item.ID })); err != nil {
-			return err //nolint:wrapcheck // the job logger records the failure
+			return err
 		}
 
 		if inline {
@@ -138,10 +138,10 @@ func (w *FetchWorker) metaFallback(ctx context.Context, job *river.Job[jobs.Fetc
 			return river.InsertManyParams{Args: jobs.FetchItem{UserID: args.UserID, ItemIDs: []string{r.item.ID}, Want: args.Want, Live: args.Live}}
 		}))
 
-		return err //nolint:wrapcheck // the job logger records the failure
+		return err
 	})
 	if err != nil || !inline {
-		return err //nolint:wrapcheck // the job logger records the failure
+		return err
 	}
 
 	return w.fetchOne(ctx, job, runs[0].item)

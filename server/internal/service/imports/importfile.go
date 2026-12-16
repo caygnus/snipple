@@ -103,7 +103,7 @@ func (w *ImportFileWorker) claim(ctx context.Context, a jobs.ImportFile) (domain
 	err := db.WithUser(ctx, w.service.pool, a.UserID, func(tx pgx.Tx) error {
 		loaded, err := repo.Load(ctx, tx, a.ImportID)
 		if err != nil {
-			return err //nolint:wrapcheck // the caller classifies a missing import
+			return err
 		}
 
 		if loaded.Status != statusUploaded && loaded.Status != statusParsing {
@@ -123,7 +123,7 @@ func (w *ImportFileWorker) fail(ctx context.Context, a jobs.ImportFile, work dom
 		return repo.SetStatus(ctx, tx, a.ImportID, statusFailed, message)
 	})
 	if err != nil {
-		return err //nolint:wrapcheck // the job logger records the failure
+		return err
 	}
 
 	w.service.logger.Warn("import_failed", zap.String("import_id", a.ImportID), zap.String(keyPlatform, work.Platform), zap.String("reason", message))
@@ -167,14 +167,14 @@ func (w *ImportFileWorker) parse(ctx context.Context, work domain.Work) ([]entry
 	}
 
 	if err != nil {
-		return nil, 0, err //nolint:wrapcheck // an unclassified storage error is retried
+		return nil, 0, err
 	}
 
 	defer func() { _ = f.Close() }()
 
 	info, err := f.Stat()
 	if err != nil {
-		return nil, 0, err //nolint:wrapcheck // an unclassified storage error is retried
+		return nil, 0, err
 	}
 
 	fsys, err := w.fsys(f, info.Size(), work.Filename)
@@ -225,12 +225,12 @@ func (w *ImportFileWorker) read(ctx context.Context, fsys *limitFS, work domain.
 
 		r, err := fsys.Open(fsys.name)
 		if err != nil {
-			return err //nolint:wrapcheck // the limit and storage errors are classified by the caller
+			return err
 		}
 
 		defer func() { _ = r.Close() }()
 
-		return sources.ParsePostFile(r, emit) //nolint:wrapcheck // a malformed file is retried, then reported as a generic failure
+		return sources.ParsePostFile(r, emit)
 	}
 
 	a, _ := w.service.registry.Lookup(work.Platform)
@@ -240,7 +240,7 @@ func (w *ImportFileWorker) read(ctx context.Context, fsys *limitFS, work domain.
 		return errNoPosts
 	}
 
-	return p.Parse(ctx, fsys, emit) //nolint:wrapcheck // the limit and parser errors are classified by the caller
+	return p.Parse(ctx, fsys, emit)
 }
 
 type entry struct {
@@ -337,7 +337,7 @@ func insertItems(ctx context.Context, tx pgx.Tx, a jobs.ImportFile, entries []en
 
 		placed, err := repo.InsertItems(ctx, tx, a.ImportID, rows)
 		if err != nil {
-			return err //nolint:wrapcheck // the job logger records the failure
+			return err
 		}
 
 		restored := lo.CountBy(placed, func(p domain.Placed) bool { return p.Restored })
@@ -361,12 +361,12 @@ func fileFolders(ctx context.Context, tx pgx.Tx, entries []entry, t *tally) erro
 
 	newIDs := lo.Map(names, func(_ string, _ int) string { return types.GenerateUIDWithPrefix(types.PrefixFolder) })
 	if err := repo.InsertFolders(ctx, tx, newIDs, names); err != nil {
-		return err //nolint:wrapcheck // the job logger records the failure
+		return err
 	}
 
 	folderIDs, err := repo.FolderIDs(ctx, tx, spellings)
 	if err != nil {
-		return err //nolint:wrapcheck // the job logger records the failure
+		return err
 	}
 
 	itemIDs := map[string]string{}
@@ -374,7 +374,7 @@ func fileFolders(ctx context.Context, tx pgx.Tx, entries []entry, t *tally) erro
 	for _, batch := range lo.Chunk(entries, itemBatch) {
 		ids, err := repo.ActiveItemIDs(ctx, tx, lo.Map(batch, func(e entry, _ int) string { return e.canonical }))
 		if err != nil {
-			return err //nolint:wrapcheck // the job logger records the failure
+			return err
 		}
 
 		maps.Copy(itemIDs, ids)
@@ -392,7 +392,7 @@ func fileFolders(ctx context.Context, tx pgx.Tx, entries []entry, t *tally) erro
 	for _, batch := range lo.Chunk(links, linkBatch) {
 		err := repo.LinkItems(ctx, tx, lo.Map(batch, func(l link, _ int) string { return l.folder }), lo.Map(batch, func(l link, _ int) string { return l.item }))
 		if err != nil {
-			return err //nolint:wrapcheck // the job logger records the failure
+			return err
 		}
 	}
 

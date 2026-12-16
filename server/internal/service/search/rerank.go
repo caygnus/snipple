@@ -80,7 +80,7 @@ func (s *Searcher) rerankOrder(ctx context.Context, userID uuid.UUID, query stri
 		MaxTokens: rerankTokens, JSONSchema: rerankSchema, UserID: userID, Purpose: rerankPurpose,
 	})
 	if err != nil {
-		return nil, err //nolint:wrapcheck // the caller only logs it
+		return nil, err
 	}
 
 	if resp.Refused {

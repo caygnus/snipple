@@ -53,11 +53,11 @@ func (s *Service) Reserve(ctx context.Context, userID uuid.UUID, kind ports.Quot
 		return err
 	})
 
-	return ok, err //nolint:wrapcheck // an unclassified database error is a generic 500
+	return ok, err
 }
 
 func (s *Service) Record(ctx context.Context, userID uuid.UUID, kind ports.QuotaKind, n int64) error {
-	return db.WithUser(ctx, s.pool, userID, func(tx pgx.Tx) error { //nolint:wrapcheck // an unclassified database error is a generic 500
+	return db.WithUser(ctx, s.pool, userID, func(tx pgx.Tx) error {
 		return s.recordTx(ctx, tx, userID, kind, n)
 	})
 }
@@ -138,7 +138,7 @@ func (s *Service) reserve(ctx context.Context, tx pgx.Tx, userID uuid.UUID, kind
 		return false, fmt.Errorf("reserve: %w", err)
 	}
 
-	return true, sp.Commit(ctx) //nolint:wrapcheck // an unclassified database error is a generic 500
+	return true, sp.Commit(ctx)
 }
 
 func (s *Service) recordTx(ctx context.Context, tx pgx.Tx, userID uuid.UUID, kind ports.QuotaKind, n int64) error {

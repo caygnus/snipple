@@ -19,7 +19,7 @@ func New(pool *pgxpool.Pool) *Repository { return &Repository{queries: dbgen.New
 func (r *Repository) Page(ctx context.Context, slug string) (domain.Page, error) {
 	rows, err := r.queries.PublicItems(ctx, pgtype.Text{String: slug, Valid: true})
 	if err != nil {
-		return domain.Page{}, err //nolint:wrapcheck // an unclassified database error is a generic 500
+		return domain.Page{}, err
 	}
 
 	if len(rows) == 0 {

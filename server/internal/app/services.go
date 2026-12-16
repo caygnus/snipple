@@ -152,10 +152,10 @@ func newAdminRoute(lc fx.Lifecycle, cfg *config.Configuration, rc *river.Client[
 
 	ui, err := riverui.NewHandler(&riverui.HandlerOpts{Endpoints: riverui.NewEndpoints(rc, nil), Logger: logger, Prefix: adminRiverPrefix})
 	if err != nil {
-		return Route{}, err //nolint:wrapcheck // riverui names the failure
+		return Route{}, err
 	}
 
-	lc.Append(fx.Hook{OnStart: func(ctx context.Context) error { return ui.Start(ctx) }}) //nolint:wrapcheck // riverui names the failure
+	lc.Append(fx.Hook{OnStart: func(ctx context.Context) error { return ui.Start(ctx) }})
 
 	route.Handler = admin.BasicAuth(ui, cfg.Admin.Password)
 

@@ -167,7 +167,7 @@ func (c *Client) mapErr(err error) error {
 		return fmt.Errorf("%w: %w", ports.ErrAIPermanent, err)
 	}
 
-	return err //nolint:wrapcheck // other errors reach the caller unchanged
+	return err
 }
 
 func (c *Client) logUnavailable(e *aigw.UnavailableError) {
@@ -204,7 +204,7 @@ func (s *spendStore) SpentOn(ctx context.Context, day time.Time) (int64, error) 
 			return nil
 		}
 
-		return err //nolint:wrapcheck // wrapped below
+		return err
 	})
 	if err != nil {
 		return 0, fmt.Errorf("read ai spend: %w", err)
@@ -215,7 +215,7 @@ func (s *spendStore) SpentOn(ctx context.Context, day time.Time) (int64, error) 
 
 func (s *spendStore) Add(ctx context.Context, day time.Time, usdMicros int64) error {
 	err := db.WithSystem(ctx, s.pool, func(tx pgx.Tx) error {
-		return dbgen.New(tx).AddSpend(ctx, dbgen.AddSpendParams{Day: pgtype.Date{Time: day, Valid: true}, Micros: usdMicros}) //nolint:wrapcheck // wrapped below
+		return dbgen.New(tx).AddSpend(ctx, dbgen.AddSpendParams{Day: pgtype.Date{Time: day, Valid: true}, Micros: usdMicros})
 	})
 	if err != nil {
 		return fmt.Errorf("add ai spend: %w", err)

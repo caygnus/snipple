@@ -17,7 +17,7 @@ func createLinkCode(l *svc.Linker) func(context.Context, *dto.CreateTelegramLink
 	return func(ctx context.Context, _ *dto.CreateTelegramLinkCodeInput) (*dto.CreateTelegramLinkCodeOutput, error) {
 		c, err := l.CreateLinkCode(ctx, auth.UserID(ctx))
 		if err != nil {
-			return nil, err //nolint:wrapcheck // service errors are already classified
+			return nil, err
 		}
 
 		return &dto.CreateTelegramLinkCodeOutput{Body: dto.TelegramLinkCode{Code: c.Code, DeepLink: c.DeepLink, ExpiresAt: c.ExpiresAt}}, nil
@@ -26,6 +26,6 @@ func createLinkCode(l *svc.Linker) func(context.Context, *dto.CreateTelegramLink
 
 func unlink(l *svc.Linker) func(context.Context, *dto.UnlinkTelegramInput) (*dto.UnlinkTelegramOutput, error) {
 	return func(ctx context.Context, _ *dto.UnlinkTelegramInput) (*dto.UnlinkTelegramOutput, error) {
-		return &dto.UnlinkTelegramOutput{}, l.Unlink(ctx, auth.UserID(ctx)) //nolint:wrapcheck // service errors are already classified
+		return &dto.UnlinkTelegramOutput{}, l.Unlink(ctx, auth.UserID(ctx))
 	}
 }

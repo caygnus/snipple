@@ -30,14 +30,14 @@ func (r *Repository) Get(ctx context.Context, userID uuid.UUID, month time.Time)
 
 		u, err := q.GetAccount(ctx, userID)
 		if err != nil {
-			return err //nolint:wrapcheck // an unclassified database error is a generic 500
+			return err
 		}
 
 		usage, err := q.GetMonthUsage(ctx, dbgen.GetMonthUsageParams{
 			UserID: userID, Month: pgtype.Date{Time: month, Valid: true},
 		})
 		if err != nil && !errors.Is(err, pgx.ErrNoRows) {
-			return err //nolint:wrapcheck // an unclassified database error is a generic 500
+			return err
 		}
 
 		out = domain.Account{
@@ -53,11 +53,11 @@ func (r *Repository) Get(ctx context.Context, userID uuid.UUID, month time.Time)
 		return nil
 	})
 
-	return out, err //nolint:wrapcheck // an unclassified database error is a generic 500
+	return out, err
 }
 
 func (r *Repository) Update(ctx context.Context, userID uuid.UUID, s domain.Settings) error {
-	return db.WithUser(ctx, r.pool, userID, func(tx pgx.Tx) error { //nolint:wrapcheck // an unclassified database error is a generic 500
+	return db.WithUser(ctx, r.pool, userID, func(tx pgx.Tx) error {
 		return dbgen.New(tx).UpdateSettings(ctx, dbgen.UpdateSettingsParams{
 			ID:             userID,
 			Timezone:       pgtype.Text{String: lo.FromPtr(s.Timezone), Valid: s.Timezone != nil},
@@ -77,13 +77,13 @@ func (r *Repository) MediaOwners(ctx context.Context, userID uuid.UUID) (domain.
 		q := dbgen.New(tx)
 
 		if out.ItemIDs, err = q.ListItemIDs(ctx); err != nil {
-			return err //nolint:wrapcheck // an unclassified database error is a generic 500
+			return err
 		}
 
 		out.ImportIDs, err = q.ListImportIDs(ctx)
 
-		return err //nolint:wrapcheck // an unclassified database error is a generic 500
+		return err
 	})
 
-	return out, err //nolint:wrapcheck // an unclassified database error is a generic 500
+	return out, err
 }
