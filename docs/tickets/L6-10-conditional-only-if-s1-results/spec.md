@@ -25,7 +25,7 @@ Run this ticket only if spike S1 finds that Supabase's OAuth server can't serve 
 - `revokeToken` archives → 204; unknown, foreign or already revoked → 404.
 - `/mcp`: `apiTokens` implements `mcpgw.TokenChecker` and is set as `Config.ExtraTokens`.
   - A bearer not starting with `sb_` → `ok = false`, falls through to OAuth.
-  - Otherwise hash it and call `app.user_for_api_token` inside `db.WithSystem`. Hit → claims `{Subject: userID, Role: "authenticated", ClientID: "api-token"}`; miss or DB error → error, which the MCP gateway turns into 401 `invalid_token` without falling through.
+  - Otherwise hash it and call `app.user_for_api_token` inside `db.WithTx`. Hit → claims `{Subject: userID, Role: "authenticated", ClientID: "api-token"}`; miss or DB error → error, which the MCP gateway turns into 401 `invalid_token` without falling through.
   - Each hit writes `last_used_at` (one small update per MCP request; fine at v1 volume).
 - REST never accepts `sb_` tokens (`internal/auth` is untouched).
 - Tests: `TestAPITokenSearches`, `TestRevokedTokenRejected`, `TestAPITokenNotAcceptedOnREST`, `TestTokenIsolation`, `TestArchivedTokenRejected`, `TestTokenStoredHashed`, `TestCreateTokenValidation`, and `TestAPITokensTable` in `migration_test.go`. the `RLS|SecurityDefiner|CrossUser` tests and `go test ./internal/api/` pass.
