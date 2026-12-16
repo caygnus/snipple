@@ -96,7 +96,7 @@ func LockItemByCanonicalURL(ctx context.Context, tx pgx.Tx, userID uuid.UUID, ca
 		return domain.Existing{}, err //nolint:wrapcheck // an unclassified database error is a generic 500
 	}
 
-	return domain.Existing{ID: row.ID, Status: row.Status, RecordStatus: row.RecordStatus, Title: row.Title.String}, nil
+	return domain.Existing{ID: row.ID, Status: row.Status, RecordStatus: domain.RecordStatus(row.RecordStatus), Title: row.Title.String}, nil
 }
 
 func FillItem(ctx context.Context, tx pgx.Tx, userID uuid.UUID, id string, c domain.PostColumns, restore, requeue bool) (hasText bool, err error) { //nolint:nonamedreturns // names tell the two results apart
@@ -247,8 +247,8 @@ func MarkDeepenQueued(ctx context.Context, tx pgx.Tx, id string) error {
 	return dbgen.New(tx).MarkDeepenQueued(ctx, id) //nolint:wrapcheck // an unclassified database error is a generic 500
 }
 
-func SetRecordStatus(ctx context.Context, tx pgx.Tx, userID uuid.UUID, ids []string, from, to string) (int, error) {
-	n, err := dbgen.New(tx).SetRecordStatus(ctx, dbgen.SetRecordStatusParams{ToStatus: to, UserID: userID, Ids: ids, FromStatus: from})
+func SetRecordStatus(ctx context.Context, tx pgx.Tx, userID uuid.UUID, ids []string, from, to domain.RecordStatus) (int, error) {
+	n, err := dbgen.New(tx).SetRecordStatus(ctx, dbgen.SetRecordStatusParams{ToStatus: string(to), UserID: userID, Ids: ids, FromStatus: string(from)})
 
 	return int(n), err //nolint:wrapcheck // an unclassified database error is a generic 500
 }

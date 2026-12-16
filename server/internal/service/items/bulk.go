@@ -10,25 +10,17 @@ import (
 	"github.com/samber/lo"
 
 	"github.com/omkar273/snipple/server/internal/db"
+	domain "github.com/omkar273/snipple/server/internal/domain/items"
 	"github.com/omkar273/snipple/server/internal/domain/jobs"
 	ierr "github.com/omkar273/snipple/server/internal/errors"
 	repo "github.com/omkar273/snipple/server/internal/repository/postgres/items"
 	"github.com/omkar273/snipple/server/internal/types"
 )
 
-const (
-	BulkArchive = "archive"
-	BulkRestore = "restore"
-	BulkRemind  = "remind"
-	BulkMove    = "move"
-
-	itemActive   = "active"
-	itemArchived = "archived"
-	day          = 24 * time.Hour
-)
+const day = 24 * time.Hour
 
 type BulkInput struct {
-	Action       string
+	Action       domain.BulkAction
 	IDs          []string
 	Days         int
 	CollectionID string
@@ -43,7 +35,7 @@ func (s *Service) Bulk(ctx context.Context, userID uuid.UUID, in BulkInput) (Bul
 	ids := lo.Uniq(in.IDs)
 	res := BulkResult{ReminderIDs: []string{}}
 
-	if (in.Action == BulkRemind && in.Days < 1) || (in.Action == BulkMove && in.CollectionID == "") {
+	if (in.Action == domain.BulkRemind && in.Days < 1) || (in.Action == domain.BulkMove && in.CollectionID == "") {
 		return res, ierr.New(ierr.CodeUnprocessable, "remind needs days and move needs collection_id")
 	}
 
@@ -51,14 +43,14 @@ func (s *Service) Bulk(ctx context.Context, userID uuid.UUID, in BulkInput) (Bul
 		var err error
 
 		switch in.Action {
-		case BulkArchive:
-			res.Done, err = repo.SetRecordStatus(ctx, tx, userID, ids, itemActive, itemArchived)
-		case BulkRestore:
-			res.Done, err = repo.SetRecordStatus(ctx, tx, userID, ids, itemArchived, itemActive)
-		case BulkRemind:
+		case domain.BulkArchive:
+			res.Done, err = repo.SetRecordStatus(ctx, tx, userID, ids, domain.RecordActive, domain.RecordArchived)
+		case domain.BulkRestore:
+			res.Done, err = repo.SetRecordStatus(ctx, tx, userID, ids, domain.RecordArchived, domain.RecordActive)
+		case domain.BulkRemind:
 			res.ReminderIDs, err = s.remind(ctx, tx, userID, ids, time.Now().Add(time.Duration(in.Days)*day))
 			res.Done = len(res.ReminderIDs)
-		case BulkMove:
+		case domain.BulkMove:
 			res.Done, err = moveToFolder(ctx, tx, userID, in.CollectionID, ids)
 		default:
 			err = ierr.New(ierr.CodeUnprocessable, "unknown action")

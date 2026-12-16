@@ -224,7 +224,7 @@ func refill(ctx context.Context, tx pgx.Tx, p *pending) (res ports.SaveResult, h
 		return res, false, err //nolint:wrapcheck // repository errors are already classified
 	}
 
-	requeue, restore := lo.Contains(retryable, ex.Status), ex.RecordStatus == "archived"
+	requeue, restore := lo.Contains(retryable, ex.Status), ex.RecordStatus == domain.RecordArchived
 
 	hasText, err = repo.FillItem(ctx, tx, p.userID, ex.ID, p.item.Columns, restore, requeue)
 	if err != nil {
