@@ -35,7 +35,7 @@ type BillingService interface {
 	Portal(ctx context.Context) (string, error)
 	Webhook(ctx context.Context, rc *river.Client[pgx.Tx], in *dto.DodoWebhookInput) error
 	MonthlyReset(ctx context.Context, rc *river.Client[pgx.Tx]) error
-	Requeue(ctx context.Context, rc *river.Client[pgx.Tx]) error
+	Requeue(ctx context.Context, rc *river.Client[pgx.Tx], liveOnly bool) error
 }
 
 type billingService struct {
