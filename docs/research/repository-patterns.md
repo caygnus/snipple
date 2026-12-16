@@ -1,6 +1,6 @@
 # Repository layer: interfaces, a factory and shared filters
 
-Status: approved by the owner on 2026-12-16, with the recommended answer to each question in section 9. Decisions 72 to 74 in `docs/architecture.md` are the binding form.
+Status: approved by the owner on 2026-12-16, with the recommended answer to each question in section 9. The base filter and shared paging were added at the owner's request the same day. Decisions 72 to 74 and 77 in `docs/architecture.md` are the binding form. Decision 75 later made `db.WithTx` the only transaction helper, so where this page says `db.WithUser`, read `db.WithTx`.
 
 ## The answer
 
@@ -10,6 +10,7 @@ Use **one repository interface per feature**, one factory file that builds them 
 | --- | --- |
 | User isolation | Postgres RLS, as today. New: the server refuses to start with a database role that skips RLS |
 | Repeated `user_id` conditions | Removed. They pick the same index as RLS does and aren't a real second guard (section 3) |
+| What every list needs: active rows, order, page | `types.BaseFilter`, turned into SQL by one package, `listquery` |
 | Platform, author, tag, folder and date filters | One type `items.Filter` and one function `Conds`, used by list and search |
 | Not-found and ownership checks | In the repository, which returns the finished `ierr` error |
 | Opening transactions | The repository opens its own. A service opens one only to group several steps |
@@ -44,7 +45,7 @@ flowchart LR
 | One filter struct per entity | Yes, for items | List, search, ask and MCP share six filters |
 | Tenant filter added by each repository | No | RLS does this for every query |
 | Generic `{field, operator, value}` search | No | Nobody needs it, and it lets a client filter on any column |
-| Offset pages | No | Our cursor pages stay fast on page 100 |
+| Base filter that every entity embeds | Yes | Active rows, order, limit, cursor and offset work the same for every table |
 | Cache and read replica inside repositories | No | We have neither |
 | `fx.In` on the params struct | No | Decision 69 |
 
@@ -171,7 +172,7 @@ It has the nicest filters. It also means rewriting 135 queries. Full-text rankin
 
 Times are the heavy user's first page; column C is the function. I expected A to slow down once Postgres reuses a plan. It doesn't: over 9 runs it planned for the real values each time. **So B wins because it removes the copy, not because it's faster.**
 
-**Recommendation: B for the six shared item filters, sqlc for everything else.** Export's cursor stays as it is, since two short copies don't need a helper. `record_status = 'active'` also stays in the SQL: some queries read archived rows on purpose, and `TestQueriesFilterArchived` already fails a query that never mentions `record_status`.
+**Recommendation: B for the six shared item filters, sqlc for everything else.** Paging is shared by every list (section 5), which removes export's copy of the cursor. `record_status = 'active'` also stays in the SQL: some queries read archived rows on purpose, and `TestQueriesFilterArchived` already fails a query that never mentions `record_status`.
 
 I prototyped B in a scratch copy and compared it with today's list query: 1,600 filter combinations, both sort orders, with and without a cursor. All 1,600 returned the same rows (7,144 in total).
 
@@ -270,21 +271,10 @@ err := db.WithUser(ctx, s.pool, func(tx pgx.Tx) error {
 })
 ```
 
-**After:** one call in the service, and one filter type in the domain.
+**After:** one call in the service. The filter carries the page, and the repository returns a `types.Page`.
 
 ```go
-cards, err := s.items.List(ctx, f)
-if err != nil {
-	return nil, err
-}
-
-if len(cards) > limit {
-	cards = cards[:limit]
-	last := cards[limit-1]
-	page.NextCursor = encodeCursor(domain.Cursor{SavedAt: last.SavedAt, ID: last.ID})
-}
-
-page.Items = cards
+return s.items.List(ctx, f)
 ```
 
 ```go
@@ -298,38 +288,65 @@ type Filter struct {
 }
 
 type ListFilter struct {
+	types.BaseFilter
 	Filter
 
 	Statuses []string
 	Opened   *bool
-	Oldest   bool
-	After    *Cursor
-	Limit    int
 }
 ```
 
 `ports.SearchParams` embeds the same `items.Filter`, so list, search, ask and MCP fill in one type. The repository turns it into SQL once:
 
 ```go
-func Conds(f domain.Filter) []hybridsearch.Cond {
-	var out []hybridsearch.Cond
+func Conds(f domain.Filter) listquery.Conds {
+	var out listquery.Conds
 
-	add := func(apply bool, sql string, args ...any) {
-		if apply {
-			out = append(out, hybridsearch.Cond{SQL: sql, Args: args})
-		}
-	}
-
-	add(len(f.Platforms) > 0, "d.platform = any(?)", f.Platforms)
-	add(f.Tag != "", "? = any(d.tags)", f.Tag)
-	add(f.From != nil, "d.saved_at >= ?", f.From)
+	out.Add(len(f.Platforms) > 0, "d.platform = any(?)", f.Platforms)
+	out.Add(f.Tag != "", "? = any(d.tags)", f.Tag)
+	out.Add(f.From != nil, "d.saved_at >= ?", f.From)
 	// author, folder and to follow the same form
 
 	return out
 }
 ```
 
-The list query numbers the placeholders with a new exported `hybridsearch.Where`, 12 lines around the code `Build` already uses.
+The list query numbers the placeholders with a new exported `hybridsearch.Where`, around the code `Build` already uses.
+
+### The base filter and paging
+
+Every list embeds one base filter. A table adds only its own conditions:
+
+```mermaid
+flowchart LR
+  base["types.BaseFilter<br/>limit, cursor or offset, oldest"] --> q["listquery.IDs<br/>active rows, order, page"]
+  own["the table's own conditions"] --> q
+  q --> page["types.Page of ids<br/>NextCursor, HasMore"]
+  page --> rows["sqlc query by ids"]
+```
+
+```go
+var table = listquery.Table{Name: "app.items", SortBy: "saved_at"}
+
+func ListItemIDs(ctx context.Context, tx pgx.Tx, f domain.ListFilter) (*types.Page[string], error) {
+	conds := Conds(f.Filter)
+	conds.Add(len(f.Statuses) > 0, "d.status = any(?)", f.Statuses)
+	conds.Add(f.Opened != nil, "(d.opened_at is not null) = ?", f.Opened)
+
+	return listquery.IDs(ctx, tx, table, f.BaseFilter, conds)
+}
+```
+
+| | Cursor | Offset |
+| --- | --- | --- |
+| The client sends | `next_cursor` from the last page | how many rows to skip |
+| New rows while paging | No gaps or repeats | Rows shift, so one can repeat or go missing |
+| Page 100 | As fast as page 1 | Slower with every page, because Postgres reads the skipped rows |
+| Use it for | Anything a person scrolls, and exports | Small lists with page numbers |
+
+Cursor is the default. Sending both is a 400. No endpoint takes an offset yet.
+
+`listquery` picks the ids for one page, and a sqlc query reads the rows, so sqlc still checks the columns. The base filter suits a table with `id`, `record_status` and a time to sort by. Lists that return everything, such as folders, stay in sqlc until they need pages.
 
 **Update a note. Before** (`service/items/service.go:158`): the service handles the transaction, the missing row, River's transaction and the re-read.
 
@@ -370,7 +387,7 @@ The interface:
 
 ```go
 type Repository interface {
-	List(ctx context.Context, f ListFilter) ([]Card, error)
+	List(ctx context.Context, f ListFilter) (*types.Page[Card], error)
 	Card(ctx context.Context, id string) (*Card, error)
 	Cards(ctx context.Context, ids []string) ([]Card, error)
 	Detail(ctx context.Context, id string) (*Detail, error)
@@ -397,7 +414,7 @@ Any service may take another feature's repository interface, because repositorie
 
 ## 6. Decisions
 
-Rows 72 (interfaces, factory, shared filters), 73 (transactions) and 74 (RLS as the only user guard) in the decision log of `docs/architecture.md`.
+Rows 72 (interfaces, factory, shared filters), 73 (transactions), 74 (RLS as the only user guard) and 77 (the base filter and paging) in the decision log of `docs/architecture.md`.
 
 ## 7. Plan
 
@@ -407,7 +424,7 @@ Every PR stands alone and leaves `main` working. All stay far below 100 changed 
 | --- | --- | --- | --- |
 | 1 | `docs`: this document, rows 72 to 74, the layout rules, `AGENTS.md` | 4 | The rules are agreed before code |
 | 2 | `feat(server)`: refuse a database role that skips RLS | 2 | Starting with the `postgres` URL fails, with `app_rw` it works |
-| 3 | `refactor(server)`: `items.Filter` and `Conds`, used by list, search, ask and MCP | 14 | One copy of the filters; list returns the same rows as before |
+| 3 | `refactor(server)`: the base filter and paging, plus `items.Filter` and `Conds` for list, search, ask and MCP | 20 | One copy of the filters and of paging; list returns the same rows as before |
 | 4 | `feat(server)`: `WithTx`, the factory, and the 5 repositories that already have interfaces | 12 | Wiring works with no service change |
 | 5 | `refactor(server)`: the items repository and `ports.JobQueue` | 22 | The hardest feature fits the shape. **Stop here and review** |
 | 6 | search, ask and MCP | 18 | Readers share item lookups |
