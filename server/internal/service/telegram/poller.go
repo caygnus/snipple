@@ -346,7 +346,7 @@ func readyText(it dbgen.ItemForReplyRow, related []items.Card) string {
 		}
 
 		return body + "\n\nRelated:\n" + strings.Join(lo.Map(related, func(c items.Card, i int) string {
-			return fmt.Sprintf("%d. %s\n%s", i+1, cardLabel(c), c.URL)
+			return fmt.Sprintf("%d. %s\n%s", i+1, lo.CoalesceOrEmpty(c.Title, c.URL), c.URL)
 		}), "\n")
 	case statusBlocked:
 		if it.Title == "" {
@@ -375,10 +375,6 @@ func readyBody(it dbgen.ItemForReplyRow) string {
 	}), " ")
 
 	return strings.Join(lo.Compact([]string{lo.CoalesceOrEmpty(it.Title, it.Url), it.Summary, tags}), "\n")
-}
-
-func cardLabel(c items.Card) string {
-	return lo.CoalesceOrEmpty(c.Title, c.URL)
 }
 
 func clip(s string) string {
