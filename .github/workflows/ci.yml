@@ -175,6 +175,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      # GitHub's preconfigured Docker Hub login is rejected; pull without it until actions/runner-images#15549 closes.
+      - run: docker logout
       - run: docker build -f deploy/server.Dockerfile -t snipple-server .
       - run: docker build -f deploy/fetcher.Dockerfile -t snipple-fetcher .
       - run: docker build -t snipple-egress-proxy deploy/egress-proxy
@@ -188,6 +190,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      # GitHub's preconfigured Docker Hub login is rejected; pull without it until actions/runner-images#15549 closes.
+      - run: docker logout
       - run: |
           if [ -f deploy/egress-proxy/compose.ssrf.yaml ]; then
             docker compose --env-file deploy/.env.example -f deploy/compose.yaml -f deploy/egress-proxy/compose.ssrf.yaml --profile ssrf run --rm --build ssrf-gate
