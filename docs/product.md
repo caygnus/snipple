@@ -69,7 +69,7 @@ Rollout: all features ship together in v1 (the user's call; staged milestones we
 ## 4. Deployment
 
 - **Offering:** hosted (people sign up) **and** self-hostable (the repo ships Docker Compose), like Karakeep.
-- **Hosted access:** free, with the same monthly limits for everyone. There is no paid plan for now (architecture decision 86). Self-host has no limits.
+- **Hosted access:** free. There is no paid plan and no monthly limit for now (architecture decisions 86 and 90).
 - **Public folders:** show the title, our summary, the owner's note and the link; never others' transcripts, captions or thumbnails.
 - **Database and auth (hosted):** Supabase: Postgres + pgvector, Supabase Auth (Google sign-in, magic links), storage if needed. The Go server verifies Supabase login tokens.
 - **Compute:** the user's existing VPS, deployed with Kamal (api, worker, fetcher, egress proxy); self-hosters use the same images with Docker Compose.

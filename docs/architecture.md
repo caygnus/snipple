@@ -190,20 +190,19 @@ River job kinds:
 - `fetch_item`: ask the fetcher for metadata (and media for live saves); two priorities: live saves (app, extension, Telegram) first, imports after.
 - `import_file`: parse an export into items (links plus whatever the export carries); mark them `queued` at import priority.
 - `import_tick` (periodic): takes the next few import items round-robin across users with active imports, so one big import never starves another user.
-- `deepen_item`: audio + frames + transcription + OCR for an import item the user opened or selected. Text-only processing of import items doesn't count against the saves quota; the first deepen of an item does.
-- `digest_tick` (periodic) enqueues one `weekly_digest` per user due, so one user's failure never blocks others; `send_reminder`; `telegram_item_ready` (the bot's reply once a Telegram-saved item reaches a final status: `ready`, `needs_retry`, `blocked`, `failed` or `over_quota`); `monthly_quota_reset` re-enqueues every `over_quota` item on the 1st, imports included; `ops_alerts` (operator alerts); `reembed`; `media_sweep` (deletes files left by failed or abandoned jobs after the retention window, decision 61).
+- `deepen_item`: audio + frames + transcription + OCR for an import item the user opened or selected.
+- `digest_tick` (periodic) enqueues one `weekly_digest` per user due, so one user's failure never blocks others; `send_reminder`; `telegram_item_ready` (the bot's reply once a Telegram-saved item reaches a final status: `ready`, `needs_retry`, `blocked` or `failed`); `ops_alerts` (operator alerts); `reembed`; `media_sweep` (deletes files left by failed or abandoned jobs after the retention window, decision 61).
 - The Telegram bot's long-poller also runs here (exactly one worker instance).
 - The worker calls only fixed, allowlisted hosts itself (Gateway, YouTube Data API, TikTok oEmbed, Reddit, FCM, Telegram). Every user-supplied URL is fetched by the fetcher.
 
 ### Processing pipeline (`process_item`)
 1. Inputs: caption/description, page text, audio (uploaded or fetched), up to 3 frames.
-2. Reserve quota (see Limits); if the reservation fails, the item stays searchable by raw text as `over_quota`.
-3. Transcribe audio via the Gateway (model from S1), unless the post arrived with its own transcript or captions. Transcript kept in the original language.
-4. Understand: **one** Claude call with the frames as images plus transcript and caption, structured JSON out: title, 2-line summary, key points, tags, language, content type, on-screen text (OCR), structured info (recipe / place / product / tool). Summary in English plus the original language when not English.
-5. Embed with Voyage over title + summary + tags + transcript + caption + OCR + note (truncated to the model limit).
-6. Each step's output is saved before the next runs, so a retry never re-pays transcription.
-6a. When the item reaches a final status, its files in `media` are deleted (decision 61); a retry or snooze keeps them.
-7. Related-on-save: the 3 nearest earlier items, computed on read (no stored ids).
+2. Transcribe audio via the Gateway (model from S1), unless the post arrived with its own transcript or captions. Transcript kept in the original language.
+3. Understand: **one** Claude call with the frames as images plus transcript and caption, structured JSON out: title, 2-line summary, key points, tags, language, content type, on-screen text (OCR), structured info (recipe / place / product / tool). Summary in English plus the original language when not English.
+4. Embed with Voyage over title + summary + tags + transcript + caption + OCR + note (truncated to the model limit).
+5. Each step's output is saved before the next runs, so a retry never re-pays transcription.
+5a. When the item reaches a final status, its files in `media` are deleted (decision 61); a retry or snooze keeps them.
+6. Related-on-save: the 3 nearest earlier items, computed on read (no stored ids).
 
 Import items without media run steps 2, 4 (text only) and 5: searchable at once and cheap. Audio and frames come later through `deepen_item`.
 
@@ -243,9 +242,8 @@ The main client. Built the way Runable v3's Android app is (`core-runable/v3/app
 Few visitors expected; the desktop home for import upload, search, settings, the MCP consent page, export and account deletion. It has no Ask, collections, reminders or digest view (those are on Android and Telegram), and no server-URL field: it talks to the server it was built for (`PUBLIC_API_URL`). SvelteKit SPA (`adapter-static`, `ssr = false`, base path `PUBLIC_BASE_PATH`, `/app` hosted); the static build is served by the edge Worker under `/app` (decision 63) with an `index.html` fallback for SPA routes; the Go `api` neither embeds nor serves it (decision 60). Sign-in with `@supabase/supabase-js` (PKCE). No push; web-only users get digests and reminders on Telegram. The Android app and extension accept a custom server URL for self-hosted servers.
 
 ### Limits
-- Everyone has the same monthly limits; there are no plans and no payments (decision 86). The numbers are config (`limits.saves`, `limits.audio_seconds`, `limits.asks`; `-1` is no limit) and `LIMITS=on` turns them on. Hosted sets it in `config/deploy.yml`. Self-host leaves it off, so only the daily AI spend cap applies.
-- `usage` per user per month: saves processed, audio seconds, AI tokens, asks. Hard limits apply to saves, audio seconds and asks; AI tokens are recorded, not limited (the global daily spend cap bounds cost). Quota is **reserved atomically** before each AI step: `UPDATE usage SET x = x + $n WHERE user_id = $u AND month = $m AND x + $n <= $limit RETURNING x`; no row returned means over quota.
-- Over quota: items are saved with link + caption as `over_quota`. The reset on the 1st re-enqueues all of them, imports included.
+- There are no per-user limits (decision 90). The global daily AI spend cap and the per-user request rate limit are what bound cost.
+- The API still answers with `usage` (zeros), `limits` (`-1`, no limit) and `over_quota` (false), so the apps need no change until billing software replaces them.
 - Sign-up abuse limits: Supabase Auth's built-in rate limits and email verification.
 
 ### Folders and auto-filing
@@ -380,7 +378,7 @@ internal/
 │   ├── dto/          request/response types, error shape, JSON schema (one file per area); never tested
 │   └── v1/           Huma handlers in one package, one file and one handler struct per feature: items.go, search.go, account.go
 ├── rest/middleware/  RequestLog, Recover, CORS, auth glue (Huma and net/http middleware)
-├── service/<feature>/    business logic, job workers, tests; one `XService` each, listed in `cmd/snipple/main.go` (decision 69) (items, quota, pipeline, ...)
+├── service/<feature>/    business logic, job workers, tests; one `XService` each, listed in `cmd/snipple/main.go` (decision 69) (items, search, pipeline, ...)
 ├── domain/<feature>/     model.go (entities, no database types) and the repository interface; domain/ports and domain/jobs are the shared ones
 ├── repository/       factory.go builds every repository; postgres/<feature>/ has queries.sql, generated dbgen and repository.go, only through db.WithTx
 ├── config/ db/ auth/ analytics/ testdb/   infrastructure, unchanged names
@@ -402,7 +400,7 @@ Where the old per-lane paths went (every doc and ticket uses the new ones):
 | `internal/app/health` | `internal/api/v1/health.go` (package `v1`) |
 | `internal/{config,db,auth,analytics,testdb,testfixture}`, `internal/app/modules`, `pkg/*` | unchanged |
 
-Rules: a layer imports only the layers below it (`api` → `service` → `domain`, `repository`); `repository` and `service` never import `api`; features don't import each other (they talk through `domain/ports` and `domain/jobs`), except that any feature may import `service/quota`, which sits below them; depguard's `features-are-peers` enforces it (decision 68). What two or more features need moves to a layer below them. `pkg/` blocks stay outside the layers and keep their depguard rules.
+Rules: a layer imports only the layers below it (`api` → `service` → `domain`, `repository`); `repository` and `service` never import `api`; features don't import each other (they talk through `domain/ports` and `domain/jobs`); depguard's `features-are-peers` enforces it (decision 68). What two or more features need moves to a layer below them. `pkg/` blocks stay outside the layers and keep their depguard rules.
 
 ## Spikes (compressed into the first hours of the build; see roadmap)
 
@@ -656,3 +654,4 @@ Decisions made with the user while reviewing the draft architecture. "User" mean
 | 87 | (Corrects the Ask part of 17.) Ask uses Haiku 5.5, like understand and rerank, and every Claude call runs at low effort. Ask's output limit goes from 800 to 4,000 tokens, the same as rerank, because thinking counts toward it and an answer cut off at the limit is shown as a failure. `MODEL_ASK` still overrides the model | User (owner), 2026-12-17 | An Ask costs about $0.0015 instead of $0.03, and Ask only reads up to 8 saves that search already found. Cost: the answers have not been compared on real questions, Hindi and Marathi included, so it may write weaker answers than Sonnet 5.5 |
 | 88 | (Corrects the mode part of 83.) The config loads first, and everything else is built from it: `main` reads and checks the config, builds the logger, then runs the mode. A plain `switch` picks what each mode starts; there is no map of modes, and one stop timeout covers all of them. An optional part is switched on or off in config, never guessed from whether its key is set: `logging.enabled`, `logging.level` and `posthog.enabled` join `ai.enabled`, `push.mode` and `limits.mode`. A part that is on without its key stops the start and names the variable. A fatal error goes to stderr, so it shows with logging off. `process_started` logs which parts are on | User (owner), 2026-12-17 | The logger was built before the config, so nothing could turn it off or change its level, and an empty key silently meant no analytics. Cost: hosted must set `SNIPPLE_POSTHOG_KEY` before its first deploy. The Telegram bot still turns on with its token |
 | 89 | (Corrects the mode parts of 83 and 88.) The server takes no command argument. `main` is `fx.New(options()...).Run()`: one list of constructors that starts with the config and the logger and ends in `fx.Invoke(startServer)`, which switches on `deployment.mode` (`SNIPPLE_DEPLOYMENT_MODE`). `api` and `worker` run one part each; `local`, the default, runs both. Work that is not the server is its own program: `cmd/migrate`, shipped in the server image as `/migrate`; `cmd/openapi`; and `cmd/fetcher`, whose image holds no server binary. `api` and `worker` build the same things and need the same settings, so one check covers both. Only the API waits for the login keys, for 10 seconds, so the worker still starts when Supabase Auth is down | User (owner), 2026-12-17 | One way to start, read top to bottom, and the config decides everything. Cost: the worker also builds the API's handlers, and leaving the mode out runs both parts instead of failing |
+| 90 | (Corrects the limits part of 86 and the quota part of 9; replaces D14, D15 and D31 in the plans.) The quota service, the monthly limits and their settings are removed. Limits and usage come back through third-party billing software, not code of our own. The API keeps its `usage`, `limits` and `over_quota` fields, and the `usage` and `usage_daily` tables stay empty, until that work decides their shape. Ticket steps that test or lift the monthly limits (C-02, C-03, C-06b, C-09) are dropped | User (owner), 2026-12-17 | Metering is a solved problem and the product is still in development. Cost: until then one user can use up the daily AI spend cap for everyone |
