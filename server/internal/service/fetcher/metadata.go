@@ -8,17 +8,12 @@ import (
 	"sync"
 	"time"
 
-	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgtype"
-	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/riverqueue/river"
 	"github.com/samber/lo"
 
 	"github.com/omkar273/snipple/server/internal/db"
 	domain "github.com/omkar273/snipple/server/internal/domain/fetcher"
 	"github.com/omkar273/snipple/server/internal/domain/jobs"
-	repo "github.com/omkar273/snipple/server/internal/repository/postgres/fetcher"
-	"github.com/omkar273/snipple/server/internal/repository/postgres/fetcher/dbgen"
 	"github.com/omkar273/snipple/server/pkg/fetch"
 	"github.com/omkar273/snipple/server/pkg/sources"
 )
@@ -87,24 +82,16 @@ func (w *FetchWorker) fetchMeta(ctx context.Context, job *river.Job[jobs.FetchIt
 }
 
 func (w *FetchWorker) startRuns(ctx context.Context, job *river.Job[jobs.FetchItem], group []domain.Item) ([]*run, error) {
-	var runs []*run
+	attempts, err := w.repo.StartAttempts(ctx, lo.Map(group, func(i domain.Item, _ int) string { return i.ID }))
+	if err != nil {
+		return nil, err
+	}
 
-	err := db.WithTx(ctx, w.pool, func(tx pgx.Tx) error {
-		for i := range group {
-			attempts, started, err := repo.StartAttempt(ctx, tx, group[i].ID)
-			if err != nil {
-				return err
-			}
+	return lo.FilterMap(group, func(i domain.Item, _ int) (*run, bool) {
+		n, started := attempts[i.ID]
 
-			if started {
-				runs = append(runs, &run{w: w, job: job, item: group[i], url: group[i].URL, attempts: attempts, start: time.Now()})
-			}
-		}
-
-		return nil
-	})
-
-	return runs, err
+		return &run{w: w, job: job, item: i, url: i.URL, attempts: n, start: time.Now()}, started
+	}), nil
 }
 
 func (r *run) metaResult(found map[string]sources.SavedPost, lookupErr error) result {
@@ -117,8 +104,8 @@ func (r *run) metaResult(found map[string]sources.SavedPost, lookupErr error) re
 		return r.gone()
 	}
 
-	return done(depthText, func(ctx context.Context, tx pgx.Tx) error {
-		return writePost(ctx, tx, r.item.ID, post, thumbnail(post, nil))
+	return done(depthText, func(ctx context.Context) error {
+		return r.w.writePost(ctx, r.item.ID, post, thumbnail(post, nil))
 	})
 }
 
@@ -130,16 +117,13 @@ func (w *FetchWorker) metaFallback(ctx context.Context, job *river.Job[jobs.Fetc
 	args := job.Args
 	inline := len(args.ItemIDs) == 1
 
-	err := db.WithTx(ctx, w.pool, func(tx pgx.Tx) error {
-		if err := repo.RequeueForFetcher(ctx, tx, lo.Map(runs, func(r *run, _ int) string { return r.item.ID })); err != nil {
+	err := db.WithGroupTx(ctx, w.pool, func(ctx context.Context) error {
+		_, err := w.repo.Requeue(ctx, lo.Map(runs, func(r *run, _ int) string { return r.item.ID }), []string{statusFetching})
+		if err != nil || inline {
 			return err
 		}
 
-		if inline {
-			return nil
-		}
-
-		_, err := river.ClientFromContext[pgx.Tx](ctx).InsertManyTx(ctx, tx, lo.Map(runs, func(r *run, _ int) river.InsertManyParams {
+		_, err = w.queue.InsertMany(ctx, lo.Map(runs, func(r *run, _ int) river.InsertManyParams {
 			return river.InsertManyParams{Args: jobs.FetchItem{UserID: args.UserID, ItemIDs: []string{r.item.ID}, Want: args.Want, Live: args.Live}}
 		}))
 
@@ -158,14 +142,14 @@ const (
 )
 
 type pacing struct {
-	pool *pgxpool.Pool
+	repo domain.Repository
 	now  func() time.Time
 	mu   sync.Mutex
 	live map[string]time.Time
 }
 
-func newPacing(pool *pgxpool.Pool) *pacing {
-	return &pacing{pool: pool, now: time.Now, live: map[string]time.Time{}}
+func newPacing(repo domain.Repository) *pacing {
+	return &pacing{repo: repo, now: time.Now, live: map[string]time.Time{}}
 }
 
 func (p *pacing) Acquire(ctx context.Context, key string, g fetch.Gap, live bool) (func(ok bool), time.Duration, error) {
@@ -188,7 +172,7 @@ func (p *pacing) Acquire(ctx context.Context, key string, g fetch.Gap, live bool
 
 	var wait time.Duration
 
-	err := p.apply(ctx, key, func(s fetch.State) fetch.State {
+	err := p.repo.UpdatePacing(ctx, key, func(s fetch.State) fetch.State {
 		var next fetch.State
 
 		next, wait = fetch.Acquire(s, g, now)
@@ -213,7 +197,7 @@ func (p *pacing) Acquire(ctx context.Context, key string, g fetch.Gap, live bool
 		rctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), releaseTimeout)
 		defer cancel()
 
-		_ = p.apply(rctx, key, func(s fetch.State) fetch.State {
+		_ = p.repo.UpdatePacing(rctx, key, func(s fetch.State) fetch.State {
 			s = fetch.Release(s, g, p.now(), rand.Float64()) //nolint:gosec // jitter, not security
 			if ok {
 				s = fetch.OK(s)
@@ -232,7 +216,7 @@ func (p *pacing) Block(ctx context.Context, key string) (time.Time, time.Duratio
 		backoff time.Duration
 	)
 
-	err := p.apply(ctx, key, func(s fetch.State) fetch.State {
+	err := p.repo.UpdatePacing(ctx, key, func(s fetch.State) fetch.State {
 		next, u := fetch.Block(s, p.now())
 		until, backoff = u, next.Backoff
 
@@ -243,54 +227,4 @@ func (p *pacing) Block(ctx context.Context, key string) (time.Time, time.Duratio
 	}
 
 	return until, backoff, nil
-}
-
-func (p *pacing) Paused(ctx context.Context) (map[string]bool, error) {
-	var keys []string
-
-	err := db.WithTx(ctx, p.pool, func(tx pgx.Tx) error {
-		var err error
-
-		keys, err = dbgen.New(tx).PausedFetchKeys(ctx)
-
-		return err
-	})
-	if err != nil {
-		return nil, fmt.Errorf("read paused fetch keys: %w", err)
-	}
-
-	return lo.SliceToMap(keys, func(k string) (string, bool) { return k, true }), nil
-}
-
-func (p *pacing) apply(ctx context.Context, key string, rule func(fetch.State) fetch.State) error {
-	return db.WithTx(ctx, p.pool, func(tx pgx.Tx) error {
-		q := dbgen.New(tx)
-
-		if err := q.EnsureFetchPacing(ctx, key); err != nil {
-			return err
-		}
-
-		row, err := q.LockFetchPacing(ctx, key)
-		if err != nil {
-			return err
-		}
-
-		before := fetch.State{
-			NextAllowedAt: row.NextAllowedAt.Time,
-			PausedUntil:   row.PausedUntil.Time,
-			Backoff:       time.Duration(row.BackoffSeconds) * time.Second,
-		}
-
-		after := rule(before)
-		if after == before {
-			return nil
-		}
-
-		return q.SaveFetchPacing(ctx, dbgen.SaveFetchPacingParams{
-			Platform:       key,
-			NextAllowedAt:  pgtype.Timestamptz{Time: after.NextAllowedAt, Valid: true},
-			PausedUntil:    pgtype.Timestamptz{Time: after.PausedUntil, Valid: true},
-			BackoffSeconds: int32(after.Backoff / time.Second), //nolint:gosec // at most 86400
-		})
-	})
 }

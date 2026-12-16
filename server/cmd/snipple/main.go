@@ -180,6 +180,7 @@ func serviceProviders() fx.Option {
 		repository.NewExportRepository,
 		repository.NewItemRepository,
 		repository.NewImportRepository,
+		repository.NewFetchRepository,
 		repository.NewPublicRepository,
 		repository.NewReminderRepository,
 		repository.NewDeviceRepository,

@@ -7,7 +7,6 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/riverqueue/river"
 	"github.com/samber/lo"
@@ -16,10 +15,10 @@ import (
 	"github.com/omkar273/snipple/server/internal/analytics"
 	"github.com/omkar273/snipple/server/internal/db"
 	domain "github.com/omkar273/snipple/server/internal/domain/fetcher"
-	items "github.com/omkar273/snipple/server/internal/domain/items"
+	"github.com/omkar273/snipple/server/internal/domain/items"
 	"github.com/omkar273/snipple/server/internal/domain/jobs"
-	repo "github.com/omkar273/snipple/server/internal/repository/postgres/fetcher"
-	itemsrepo "github.com/omkar273/snipple/server/internal/repository/postgres/items"
+	"github.com/omkar273/snipple/server/internal/domain/ports"
+	ierr "github.com/omkar273/snipple/server/internal/errors"
 	"github.com/omkar273/snipple/server/internal/service"
 	"github.com/omkar273/snipple/server/internal/types"
 	"github.com/omkar273/snipple/server/pkg/fetch"
@@ -33,10 +32,12 @@ const (
 	depthText = "text"
 	depthFull = "full"
 
-	statusQueued  = "queued"
-	statusReady   = "ready"
-	statusFailed  = "failed"
-	statusBlocked = "blocked"
+	statusQueued     = "queued"
+	statusFetching   = "fetching"
+	statusNeedsRetry = "needs_retry"
+	statusReady      = "ready"
+	statusFailed     = "failed"
+	statusBlocked    = "blocked"
 
 	outcomeOK       = "ok"
 	outcomeBlocked  = "blocked"
@@ -63,6 +64,9 @@ type FetchWorker struct {
 	GapFor func(slug string) fetch.Gap
 
 	pool       *pgxpool.Pool
+	repo       domain.Repository
+	items      items.Repository
+	queue      ports.JobQueue
 	client     *fetch.Client
 	store      *media.Store
 	registry   *sources.Registry
@@ -72,9 +76,12 @@ type FetchWorker struct {
 	logger     *zap.Logger
 }
 
-func NewFetchWorker(p service.Params, client *fetch.Client, store *media.Store, registry *sources.Registry, httpClient *http.Client) *FetchWorker {
+func NewFetchWorker(
+	p service.Params, repo domain.Repository, itemRepository items.Repository, queue ports.JobQueue,
+	client *fetch.Client, store *media.Store, registry *sources.Registry, httpClient *http.Client,
+) *FetchWorker {
 	return &FetchWorker{
-		pool: p.Pool, client: client, store: store, registry: registry, pacing: newPacing(p.Pool), httpClient: httpClient,
+		pool: p.Pool, repo: repo, items: itemRepository, queue: queue, client: client, store: store, registry: registry, pacing: newPacing(repo), httpClient: httpClient,
 		analytics: p.Analytics, logger: p.Logger,
 	}
 }
@@ -107,11 +114,11 @@ func (w *FetchWorker) mapper(slug string) (sources.FetchMapper, bool) {
 	return m, ok
 }
 
-func writePost(ctx context.Context, tx pgx.Tx, itemID string, p sources.SavedPost, thumbnail string) error {
+func (w *FetchWorker) writePost(ctx context.Context, itemID string, p sources.SavedPost, thumbnail string) error {
 	c := items.ColumnsOf(p)
 	c.ThumbnailURL = thumbnail
 
-	_, err := itemsrepo.FillItem(ctx, tx, itemID, c, false, false)
+	_, err := w.items.Fill(ctx, itemID, c, false, false)
 
 	return err
 }
@@ -119,18 +126,12 @@ func writePost(ctx context.Context, tx pgx.Tx, itemID string, p sources.SavedPos
 func (w *FetchWorker) Work(ctx context.Context, job *river.Job[jobs.FetchItem]) error {
 	ctx = types.WithUserID(ctx, job.Args.UserID)
 
-	var loaded []domain.Item
-
-	err := db.WithTx(ctx, w.pool, func(tx pgx.Tx) (err error) {
-		loaded, err = repo.LoadItems(ctx, tx, job.Args.ItemIDs)
-
-		return err
-	})
+	loaded, err := w.repo.Items(ctx, job.Args.ItemIDs)
 	if err != nil {
 		return err
 	}
 
-	pending := lo.Filter(loaded, func(i domain.Item, _ int) bool { return i.Status == statusQueued || i.Status == "fetching" })
+	pending := lo.Filter(loaded, func(i domain.Item, _ int) bool { return i.Status == statusQueued || i.Status == statusFetching })
 
 	meta, rest := lo.FilterReject(pending, func(i domain.Item, _ int) bool {
 		_, ok := w.metaSource(i.Platform)
@@ -168,7 +169,7 @@ type result struct {
 	capture bool
 	caption string
 	snooze  time.Duration
-	save    func(ctx context.Context, tx pgx.Tx) error
+	save    func(ctx context.Context) error
 }
 
 type run struct {
@@ -179,10 +180,6 @@ type run struct {
 	attempts int
 	start    time.Time
 	ok       bool
-}
-
-func (r *run) tx(ctx context.Context, fn func(tx pgx.Tx) error) error {
-	return db.WithTx(ctx, r.w.pool, fn)
 }
 
 func (w *FetchWorker) fetchOne(ctx context.Context, job *river.Job[jobs.FetchItem], item domain.Item) error {
@@ -203,16 +200,12 @@ func (w *FetchWorker) fetchOne(ctx context.Context, job *river.Job[jobs.FetchIte
 		defer func() { release(r.ok) }()
 	}
 
-	started := false
-
-	err := r.tx(ctx, func(tx pgx.Tx) (err error) {
-		r.attempts, started, err = repo.StartAttempt(ctx, tx, item.ID)
-
-		return err
-	})
-	if err != nil || !started {
+	attempts, err := w.repo.StartAttempts(ctx, []string{item.ID})
+	if err != nil || !lo.HasKey(attempts, item.ID) {
 		return err
 	}
+
+	r.attempts = attempts[item.ID]
 
 	res, err := r.resolve(ctx)
 	if errors.Is(err, errMerged) {
@@ -297,10 +290,8 @@ func (r *run) resolve(ctx context.Context) (result, error) {
 		return failed(fetch.ErrUnsupported), nil //nolint:nilerr // a link that stays unresolved is an unsupported outcome
 	}
 
-	err = r.tx(ctx, func(tx pgx.Tx) error {
-		return repo.SetResolved(ctx, tx, r.item.ID, final.Canonical, final.ExternalID)
-	})
-	if repo.IsCanonicalTaken(err) {
+	taken, err := r.w.repo.SetResolved(ctx, r.item.ID, final.Canonical, final.ExternalID)
+	if taken {
 		return result{}, r.merge(ctx, final.Canonical)
 	}
 
@@ -312,17 +303,26 @@ func (r *run) resolve(ctx context.Context) (result, error) {
 func (r *run) merge(ctx context.Context, canonical string) error {
 	args := r.job.Args
 
-	err := r.tx(ctx, func(tx pgx.Tx) error {
-		intoID, requeued, err := repo.MergeDuplicate(ctx, tx, r.item.ID, canonical)
-		if err != nil || !requeued {
+	err := db.WithGroupTx(ctx, r.w.pool, func(ctx context.Context) error {
+		into, err := r.w.items.LockByCanonicalURL(ctx, canonical)
+		if err != nil {
 			return err
 		}
 
-		_, err = river.ClientFromContext[pgx.Tx](ctx).InsertTx(ctx, tx, jobs.FetchItem{
-			UserID: args.UserID, ItemIDs: []string{intoID}, Want: args.Want, Live: args.Live,
-		}, nil)
+		if err := r.w.repo.MoveInto(ctx, r.item.ID, into.ID); err != nil {
+			return err
+		}
 
-		return err
+		if err := r.w.items.Archive(ctx, r.item.ID); err != nil && !ierr.Is(err, ierr.CodeNotFound) {
+			return err
+		}
+
+		requeued, err := r.w.repo.Requeue(ctx, []string{into.ID}, []string{statusFailed, statusNeedsRetry, statusBlocked})
+		if err != nil || requeued == 0 {
+			return err
+		}
+
+		return r.w.queue.Insert(ctx, jobs.FetchItem{UserID: args.UserID, ItemIDs: []string{into.ID}, Want: args.Want, Live: args.Live}, nil)
 	})
 	if err != nil {
 		return err
@@ -341,12 +341,12 @@ func (r *run) prepare(ctx context.Context) (result, error) {
 
 	seconds := min(resp.DurationSeconds, audioCapSecond)
 
-	return done(depthFull, func(ctx context.Context, tx pgx.Tx) error {
-		return repo.SaveFetched(ctx, tx, r.item.ID, domain.Fetched{AudioSeconds: &seconds})
+	return done(depthFull, func(ctx context.Context) error {
+		return r.w.repo.SaveFetched(ctx, r.item.ID, domain.Fetched{AudioSeconds: &seconds})
 	}), nil
 }
 
-func done(depth string, save func(ctx context.Context, tx pgx.Tx) error) result {
+func done(depth string, save func(ctx context.Context) error) result {
 	return result{code: outcomeOK, status: statusQueued, depth: depth, save: save}
 }
 
@@ -385,12 +385,12 @@ func (r *run) fetch(ctx context.Context) (result, error) {
 
 	res.caption = r.caption(ctx, res.code, post, &f)
 
-	res.save = func(ctx context.Context, tx pgx.Tx) error {
-		if err := writePost(ctx, tx, r.item.ID, post, f.ThumbnailURL); err != nil {
+	res.save = func(ctx context.Context) error {
+		if err := r.w.writePost(ctx, r.item.ID, post, f.ThumbnailURL); err != nil {
 			return err
 		}
 
-		return repo.SaveFetched(ctx, tx, r.item.ID, f)
+		return r.w.repo.SaveFetched(ctx, r.item.ID, f)
 	}
 
 	return res, nil
@@ -491,7 +491,7 @@ func (r *run) conclude(ctx context.Context, res result) error {
 		out.Error = "blocked: " + res.reason
 	}
 
-	err := r.tx(ctx, func(tx pgx.Tx) error { return r.persist(ctx, tx, res, out) })
+	err := db.WithGroupTx(ctx, r.w.pool, func(ctx context.Context) error { return r.persist(ctx, res, out) })
 	if err != nil {
 		return err
 	}
@@ -509,33 +509,27 @@ func (r *run) conclude(ctx context.Context, res result) error {
 	return nil
 }
 
-func (r *run) persist(ctx context.Context, tx pgx.Tx, res result, out domain.Outcome) error {
+func (r *run) persist(ctx context.Context, res result, out domain.Outcome) error {
 	args := r.job.Args
 
 	if res.save != nil {
-		if err := res.save(ctx, tx); err != nil {
+		if err := res.save(ctx); err != nil {
 			return err
 		}
 	}
 
-	if err := repo.SetOutcome(ctx, tx, r.item.ID, out); err != nil {
+	if err := r.w.repo.SetOutcome(ctx, r.item.ID, out); err != nil {
 		return err
 	}
 
-	var next river.JobArgs
-
 	switch {
 	case res.depth != "":
-		next = jobs.ProcessItem{UserID: args.UserID, ItemID: r.item.ID, Depth: res.depth, Live: args.Live}
+		return r.w.queue.Insert(ctx, jobs.ProcessItem{UserID: args.UserID, ItemID: r.item.ID, Depth: res.depth, Live: args.Live}, nil)
 	case r.item.Source == sourceTelegram:
-		next = jobs.TelegramItemReady{UserID: args.UserID, ItemID: r.item.ID}
-	default:
-		return nil
+		return r.w.queue.Insert(ctx, jobs.TelegramItemReady{UserID: args.UserID, ItemID: r.item.ID}, nil)
 	}
 
-	_, err := river.ClientFromContext[pgx.Tx](ctx).InsertTx(ctx, tx, next, nil)
-
-	return err
+	return nil
 }
 
 func (r *run) finish(ctx context.Context, res result) {
