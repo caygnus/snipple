@@ -9,7 +9,6 @@ import (
 	"unicode/utf16"
 
 	"github.com/go-telegram/bot"
-	"go.uber.org/fx"
 
 	"github.com/omkar273/snipple/server/pkg/notifications"
 )
@@ -97,5 +96,3 @@ func CapText(s string) string {
 
 	return s
 }
-
-func Module() fx.Option { return fx.Module("notify-telegram", fx.Provide(New)) } //nolint:ireturn // fx modules are only available as fx.Option

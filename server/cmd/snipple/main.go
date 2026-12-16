@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"os"
-	"path/filepath"
 	"slices"
 	"time"
 
@@ -13,9 +12,7 @@ import (
 	"go.uber.org/fx"
 	"go.uber.org/zap"
 
-	"github.com/omkar273/snipple/server/internal/api"
 	"github.com/omkar273/snipple/server/internal/config"
-	"github.com/omkar273/snipple/server/internal/db"
 )
 
 var errStopped = errors.New("stopped after a failure")
@@ -99,46 +96,4 @@ func stopTimeout(mode string) time.Duration {
 	}
 
 	return 10 * time.Second
-}
-
-const migrateTimeout = 5 * time.Minute
-
-func runMigrate(logger *zap.Logger) error {
-	cfg, err := config.New()
-	if err != nil {
-		return err
-	}
-
-	if err := cfg.Check(config.ModeMigrate); err != nil {
-		return err
-	}
-
-	ctx, cancel := context.WithTimeout(context.Background(), migrateTimeout)
-	defer cancel()
-
-	return db.Migrate(ctx, cfg.Database.MigrateURL, cfg.Database.AppRWPassword, logger)
-}
-
-func runOpenAPI() error {
-	files, err := api.Spec()
-	if err != nil {
-		return err
-	}
-
-	out := map[string][]byte{
-		filepath.Join("..", "api", "openapi.yaml"):                  files.OpenAPI,
-		filepath.Join("..", "api", "schemas", "saved-post.v1.json"): files.SavedPost,
-	}
-
-	for path, data := range out {
-		if err := os.MkdirAll(filepath.Dir(path), 0o750); err != nil {
-			return fmt.Errorf("create %s: %w", filepath.Dir(path), err)
-		}
-
-		if err := os.WriteFile(path, data, 0o600); err != nil {
-			return fmt.Errorf("write %s: %w", path, err)
-		}
-	}
-
-	return nil
 }

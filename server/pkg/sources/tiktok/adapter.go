@@ -2,14 +2,11 @@ package tiktok
 
 import (
 	_ "embed"
-	"encoding/json"
 	"net/url"
 	"strings"
-	"time"
 
 	"github.com/omkar273/snipple/server/pkg/sources"
 	"github.com/omkar273/snipple/server/pkg/sources/web"
-	"github.com/omkar273/snipple/server/pkg/sources/ytdlp"
 )
 
 //go:embed icon.svg
@@ -45,60 +42,4 @@ func (Adapter) Canonical(u *url.URL) (string, string, bool, error) {
 	}
 
 	return id, "https://tiktok.com/video/" + id, false, nil
-}
-
-func policy() sources.Policy {
-	return sources.Policy{
-		MinDelay: 3 * time.Second, MaxDelay: 8 * time.Second,
-		BlockedBy: []string{},
-		Names:     []string{"tiktok.*", `vm\.tiktok`},
-	}
-}
-
-//nolint:revive,gocritic // the pair is fixed by sources.FetchPolicy
-func (Adapter) Pace() (time.Duration, time.Duration) { return policy().Pace() }
-
-func (Adapter) Blocked(stderr string) bool { return policy().Blocked(stderr) }
-
-func (Adapter) Extractors() []string { return policy().Extractors() }
-
-const (
-	extraMusic       = "music"
-	subtypeSlideshow = "slideshow"
-)
-
-type music struct {
-	Track   string   `json:"track,omitempty"`
-	Artists []string `json:"artists,omitempty"`
-	Album   string   `json:"album,omitempty"`
-}
-
-func (Adapter) MapFetch(base sources.SavedPost, raw []json.RawMessage) (sources.SavedPost, error) {
-	if len(raw) == 0 {
-		return base, nil
-	}
-
-	entries, err := ytdlp.Decode(raw)
-	if err != nil {
-		return base, err
-	}
-
-	first := entries[0]
-	post := ytdlp.Common(base, entries)
-	post.Tags = ytdlp.Hashtags(first.Description)
-	post.Author = ytdlp.Author(first.UploaderID, first.Channel, first.Uploader, first.UploaderURL)
-
-	if m := (music{Track: first.Track, Artists: first.Artists, Album: first.Album}); m.Track != "" || len(m.Artists) > 0 || m.Album != "" {
-		ytdlp.SetExtra(&post, extraMusic, m)
-	}
-
-	if first.HasVideo() {
-		post.Kind = sources.KindVideo
-
-		return post, nil
-	}
-
-	post.Kind, post.Subtype, post.Media = sources.KindImage, subtypeSlideshow, nil
-
-	return post, nil
 }

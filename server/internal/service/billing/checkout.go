@@ -12,7 +12,6 @@ import (
 	"github.com/omkar273/snipple/server/internal/db"
 	ierr "github.com/omkar273/snipple/server/internal/errors"
 	"github.com/omkar273/snipple/server/internal/repository/postgres/billing/dbgen"
-	"github.com/omkar273/snipple/server/internal/types"
 	"github.com/omkar273/snipple/server/pkg/payments"
 )
 
@@ -57,7 +56,7 @@ func (s *Service) Checkout(ctx context.Context, userID uuid.UUID) (string, error
 		return "", err
 	}
 
-	if types.Plan(u.Plan) == types.PlanPaid && u.SubscriptionStatus.String == statusActive {
+	if u.Plan == planPaid && u.SubscriptionStatus.String == statusActive {
 		return s.portal(ctx, u)
 	}
 

@@ -18,7 +18,6 @@ import (
 	"github.com/omkar273/snipple/server/internal/domain/ports"
 	"github.com/omkar273/snipple/server/internal/repository/postgres/quota/dbgen"
 	"github.com/omkar273/snipple/server/internal/service"
-	"github.com/omkar273/snipple/server/internal/types"
 )
 
 const (
@@ -26,6 +25,8 @@ const (
 	kindAudioSeconds ports.QuotaKind = "audio_seconds"
 	kindAsks         ports.QuotaKind = "asks"
 	kindAITokens     ports.QuotaKind = "ai_tokens"
+
+	planPaid = "paid"
 )
 
 var errBadUsage = errors.New("quota: unknown kind or negative amount")
@@ -78,7 +79,7 @@ func (s *Service) ReserveTx(ctx context.Context, tx pgx.Tx, userID uuid.UUID, ki
 		return false, fmt.Errorf("read plan: %w", err)
 	}
 
-	monthLim, dayLim, err := s.limits(types.Plan(plan), kind)
+	monthLim, dayLim, err := s.limits(plan, kind)
 	if err != nil {
 		return false, err
 	}
@@ -97,13 +98,13 @@ func (s *Service) ReserveTx(ctx context.Context, tx pgx.Tx, userID uuid.UUID, ki
 	return ok, err
 }
 
-func (s *Service) limits(plan types.Plan, kind ports.QuotaKind) (int64, int64, error) { //nolint:revive,gocritic // nonamedreturns bans names, so the order is documented: monthly, daily
+func (s *Service) limits(plan string, kind ports.QuotaKind) (int64, int64, error) { //nolint:revive,gocritic // nonamedreturns bans names, so the order is documented: monthly, daily
 	monthLim, err := s.monthlyLimit(plan, kind)
 	if err != nil {
 		return 0, 0, err
 	}
 
-	if plan != types.PlanPaid {
+	if plan != planPaid {
 		return monthLim, -1, nil
 	}
 
@@ -165,7 +166,7 @@ func (s *Service) refused(ctx context.Context, userID uuid.UUID, kind ports.Quot
 	s.analytics.Track(ctx, userID, "quota_refused", map[string]any{"kind": string(kind)})
 }
 
-func (s *Service) monthlyLimit(plan types.Plan, kind ports.QuotaKind) (int64, error) {
+func (s *Service) monthlyLimit(plan string, kind ports.QuotaKind) (int64, error) {
 	saves, audio, asks := s.cfg.PlanLimits(plan)
 
 	switch kind {

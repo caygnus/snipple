@@ -5,56 +5,20 @@ import (
 	"context"
 	"errors"
 	"strings"
-	"sync"
-	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgxpool"
-	"github.com/riverqueue/river"
 	"github.com/samber/lo"
-	"go.uber.org/fx"
 	"go.uber.org/zap"
-	"golang.org/x/time/rate"
 
-	"github.com/omkar273/snipple/server/internal/analytics"
 	"github.com/omkar273/snipple/server/internal/db"
 	domain "github.com/omkar273/snipple/server/internal/domain/items"
-	"github.com/omkar273/snipple/server/internal/domain/jobs"
 	"github.com/omkar273/snipple/server/internal/domain/ports"
 	ierr "github.com/omkar273/snipple/server/internal/errors"
 	repo "github.com/omkar273/snipple/server/internal/repository/postgres/items"
-	"github.com/omkar273/snipple/server/internal/service"
 	"github.com/omkar273/snipple/server/internal/types"
-	"github.com/omkar273/snipple/server/pkg/media"
 	"github.com/omkar273/snipple/server/pkg/sources"
 )
-
-type Saver struct {
-	pool        *pgxpool.Pool
-	riverClient *river.Client[pgx.Tx]
-	registry    *sources.Registry
-	store       *media.Store
-	analytics   *analytics.Client
-	logger      *zap.Logger
-	limiter     *limiter
-}
-
-type SaverParams struct {
-	fx.In
-	service.Params
-
-	RiverClient    *river.Client[pgx.Tx]
-	SourceRegistry *sources.Registry
-	MediaStore     *media.Store
-}
-
-func NewSaver(p SaverParams) *Saver {
-	return &Saver{
-		pool: p.Pool, riverClient: p.RiverClient, registry: p.SourceRegistry, store: p.MediaStore, analytics: p.Analytics, logger: p.Logger,
-		limiter: newLimiter(p.Config.Server.RateLimitItemsPerMinute),
-	}
-}
 
 const (
 	maxFolderNames = 20
@@ -294,60 +258,4 @@ func folderNames(names []string) []string {
 	names = lo.Compact(lo.Map(names, func(n string, _ int) string { return strings.TrimSpace(n) }))
 
 	return lo.Slice(lo.UniqBy(names, strings.ToLower), 0, maxFolderNames)
-}
-
-func firstJob(info sources.Info, userID uuid.UUID, itemID string, hasText, hasAudio bool, frames int) river.JobArgs { //nolint:ireturn // River takes any job args
-	switch {
-	case hasAudio:
-		return jobs.FetchItem{UserID: userID, ItemIDs: []string{itemID}, Want: "prepare", Live: true}
-	case frames > 0 || (hasText && !info.HasMedia):
-		return jobs.ProcessItem{UserID: userID, ItemID: itemID, Depth: "full", Live: true}
-	default:
-		return jobs.FetchItem{UserID: userID, ItemIDs: []string{itemID}, Want: "media", Live: true}
-	}
-}
-
-const (
-	pruneAbove = 10_000
-	idleAfter  = 10 * time.Minute
-)
-
-type limiter struct {
-	mu        sync.Mutex
-	perMinute int
-	users     map[uuid.UUID]*userLimit
-}
-
-type userLimit struct {
-	r    *rate.Limiter
-	seen time.Time
-}
-
-func newLimiter(perMinute int) *limiter {
-	return &limiter{perMinute: perMinute, users: map[uuid.UUID]*userLimit{}}
-}
-
-func (l *limiter) allow(userID uuid.UUID) bool {
-	l.mu.Lock()
-	defer l.mu.Unlock()
-
-	now := time.Now()
-
-	if len(l.users) > pruneAbove {
-		for id, u := range l.users {
-			if now.Sub(u.seen) > idleAfter {
-				delete(l.users, id)
-			}
-		}
-	}
-
-	u, ok := l.users[userID]
-	if !ok {
-		u = &userLimit{r: rate.NewLimiter(rate.Limit(l.perMinute)/60, l.perMinute)}
-		l.users[userID] = u
-	}
-
-	u.seen = now
-
-	return u.r.AllowN(now, 1)
 }

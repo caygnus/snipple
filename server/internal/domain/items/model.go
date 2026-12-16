@@ -31,7 +31,7 @@ type Card struct {
 type PostColumns struct {
 	ExternalID      string                 `json:"external_id,omitempty"`
 	Kind            sources.Kind           `json:"kind,omitempty"`
-	Subtype         sources.Subtype        `json:"subtype,omitempty"`
+	Subtype         string                 `json:"subtype,omitempty"`
 	Title           string                 `json:"title,omitempty"`
 	Caption         string                 `json:"caption,omitempty"`
 	TextPartial     bool                   `json:"text_partial"`
@@ -87,8 +87,7 @@ type Detail struct {
 	Caption, PageText, Transcript    string
 	OCRText, Error                   string
 	CreatedAt                        time.Time
-	Subtype                          sources.Subtype
-	SourceSummary                    string
+	Subtype, SourceSummary           string
 	SourceTags                       []string
 	Community, SiteName              string
 	TextPartial                      bool

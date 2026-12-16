@@ -4,29 +4,25 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"regexp"
-	"strconv"
 	"strings"
 	"time"
 
-	"github.com/go-telegram/bot/models"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/riverqueue/river"
 	"github.com/samber/lo"
-	"go.uber.org/fx"
 	"go.uber.org/zap"
+
+	"go.uber.org/fx"
 
 	"github.com/omkar273/snipple/server/internal/config"
 	"github.com/omkar273/snipple/server/internal/db"
 	"github.com/omkar273/snipple/server/internal/domain/items"
 	"github.com/omkar273/snipple/server/internal/domain/jobs"
 	"github.com/omkar273/snipple/server/internal/domain/ports"
-	repo "github.com/omkar273/snipple/server/internal/repository/postgres/resurface"
 	"github.com/omkar273/snipple/server/internal/repository/postgres/telegram/dbgen"
 	"github.com/omkar273/snipple/server/internal/service"
-	"github.com/omkar273/snipple/server/internal/types"
 	"github.com/omkar273/snipple/server/pkg/sources"
 )
 
@@ -302,121 +298,4 @@ func (h *Handler) find(ctx context.Context, uid uuid.UUID, query string) string 
 	return strings.Join(lo.Map(cards, func(c items.Card, i int) string {
 		return fmt.Sprintf("%d. %s\n%s", i+1, lo.CoalesceOrEmpty(c.Title, c.URL), c.URL)
 	}), "\n")
-}
-
-const helpText = "Forward me a post or send a link and I will save it.\nPlain text adds a note to the last save.\n/find <query> searches your saves.\n/remind <days> reminds you about the last save."
-
-var urlRE = regexp.MustCompile(`https?://\S+`)
-
-func messageText(m *models.Message) string {
-	text, entities := m.Text, m.Entities
-	if text == "" {
-		text = m.Caption
-	}
-	if len(entities) == 0 {
-		entities = m.CaptionEntities
-	}
-	parts := []string{text}
-	for _, e := range entities {
-		if e.Type == models.MessageEntityTypeTextLink && e.URL != "" {
-			parts = append(parts, e.URL)
-		}
-	}
-
-	return strings.TrimSpace(strings.Join(parts, " "))
-}
-
-func extractURLs(text string) []string {
-	return lo.Uniq(lo.Map(urlRE.FindAllString(text, -1), func(u string, _ int) string {
-		return strings.TrimRight(u, ".,);]>'\"")
-	}))
-}
-
-//nolint:nonamedreturns // named results tell cmd from arg
-func parseCommand(text string) (cmd, arg string, ok bool) {
-	if !strings.HasPrefix(text, "/") {
-		return "", "", false
-	}
-
-	head := strings.Fields(text)[0]
-	cmd, _, _ = strings.Cut(strings.ToLower(head), "@")
-
-	return cmd, strings.TrimSpace(strings.TrimPrefix(text, head)), true
-}
-
-const (
-	remindUsageText = "Usage: /remind <days> (1-365)"
-	maxRemindDays   = 365
-	remindDateFmt   = "Mon 2 Jan"
-)
-
-func (h *Handler) remind(ctx context.Context, uid uuid.UUID, arg string) string {
-	days, err := strconv.Atoi(arg)
-	if err != nil || days < 1 || days > maxRemindDays {
-		return remindUsageText
-	}
-
-	dueAt := h.now().Add(time.Duration(days) * 24 * time.Hour)
-	reply, set := noSavesText, false
-
-	err = db.WithUser(ctx, h.pool, uid, func(tx pgx.Tx) error {
-		q := dbgen.New(tx)
-
-		last, err := q.LastItem(ctx)
-		if errors.Is(err, pgx.ErrNoRows) {
-			return nil
-		}
-
-		if err != nil {
-			return fmt.Errorf("last item: %w", err)
-		}
-
-		if err := h.scheduleReminder(ctx, tx, uid, last.ID, dueAt); err != nil {
-			return err
-		}
-
-		set = true
-		reply = fmt.Sprintf("I'll remind you about %s on %s.", last.Title, dueAt.In(userLocation(ctx, q)).Format(remindDateFmt))
-
-		return nil
-	})
-	if err != nil {
-		h.tracker.CaptureError(ctx, err, map[string]string{tagStep: "remind"})
-		h.logger.Warn("telegram_remind_failed", zap.String("user_id", uid.String()), zap.Error(err))
-
-		return failedText
-	}
-
-	if set {
-		h.tracker.Track(ctx, uid, "reminder_set", map[string]any{"source": sourceTG})
-	}
-
-	return reply
-}
-
-func (h *Handler) scheduleReminder(ctx context.Context, tx pgx.Tx, uid uuid.UUID, itemID string, dueAt time.Time) error {
-	id := types.GenerateUIDWithPrefix(types.PrefixReminder)
-	if err := repo.InsertReminder(ctx, tx, id, itemID, dueAt); err != nil {
-		return fmt.Errorf("insert reminder: %w", err)
-	}
-
-	if _, err := h.riverClient.InsertTx(ctx, tx, jobs.SendReminder{UserID: uid, ReminderID: id}, &river.InsertOpts{ScheduledAt: dueAt}); err != nil {
-		return fmt.Errorf("insert send reminder: %w", err)
-	}
-
-	return nil
-}
-
-func userLocation(ctx context.Context, q *dbgen.Queries) *time.Location {
-	tz, err := q.UserTimezone(ctx)
-	if err != nil {
-		return time.UTC
-	}
-
-	loc, err := time.LoadLocation(tz)
-	if err != nil {
-		return time.UTC
-	}
-
-	return loc
 }

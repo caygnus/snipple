@@ -200,7 +200,7 @@ func Detail(ctx context.Context, tx pgx.Tx, card domain.Card) (domain.Detail, er
 		PublishedAt: optionalTime(r.PublishedAt), EditedAt: optionalTime(r.EditedAt), SummaryOriginal: r.SummaryOriginal.String,
 		Language: r.Language.String, ContentType: r.ContentType.String, Structured: r.Structured, Caption: r.Caption.String,
 		PageText: r.PageText.String, Transcript: r.Transcript.String, OCRText: r.OcrText.String, Error: r.Error.String,
-		CreatedAt: r.CreatedAt.Time, Subtype: sources.Subtype(r.Subtype.String), SourceSummary: r.SourceSummary.String,
+		CreatedAt: r.CreatedAt.Time, Subtype: r.Subtype.String, SourceSummary: r.SourceSummary.String,
 		SourceTags: r.SourceTags, Community: r.Community.String, SiteName: r.SiteName.String, TextPartial: r.TextPartial,
 		Folders: lo.Map(folders, func(f dbgen.ItemFoldersRow, _ int) domain.Folder {
 			return domain.Folder{ID: f.ID, Name: f.Name, Origin: f.Origin}

@@ -7,7 +7,6 @@ import (
 	"errors"
 	"math"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"strings"
 	"time"
@@ -234,48 +233,4 @@ func durationOf(raw json.RawMessage) float64 { //nolint:forbidigo // a duration 
 	}
 
 	return d
-}
-
-func classify(exit error, stderr string, t Target) (blocked bool, reason BlockReason, code ErrorCode) { //nolint:nonamedreturns // the results are documented by name
-	if t.Blocked != nil && t.Blocked(stderr) {
-		return true, BlockPlatform, ""
-	}
-
-	low := strings.ToLower(stderr)
-	has := func(subs ...string) bool {
-		return lo.SomeBy(subs, func(s string) bool { return strings.Contains(low, strings.ToLower(s)) })
-	}
-
-	switch {
-	case has("HTTP Error 429"):
-		return true, BlockRateLimited, ""
-	case has("Private video", "This video is private", "login required", "This account is private"):
-		return false, "", ErrPrivate
-	case has("Video unavailable", "has been removed", "HTTP Error 404", "does not exist", "content isn't available"):
-		return false, "", ErrGone
-	case has("Unsupported URL", "No suitable extractor"):
-		return false, "", ErrUnsupported
-	case has("larger than max-filesize"):
-		return false, "", ErrTooLarge
-	case errors.Is(exit, context.DeadlineExceeded):
-		return false, "", ErrTimeout
-	default:
-		return false, "", ErrFetchFailed
-	}
-}
-
-func ExecRun(ctx context.Context, name string, args ...string) (stdout, stderr []byte, err error) { //nolint:nonamedreturns // the results are documented by name
-	var out, errb bytes.Buffer
-
-	cmd := exec.CommandContext(ctx, name, args...) //nolint:gosec // the caller chooses the tool; Config.Tools holds fixed paths
-	cmd.Stdout = &out
-	cmd.Stderr = &errb
-	cmd.WaitDelay = time.Second
-
-	err = cmd.Run()
-	if ctx.Err() != nil {
-		err = ctx.Err()
-	}
-
-	return out.Bytes(), errb.Bytes(), err
 }
