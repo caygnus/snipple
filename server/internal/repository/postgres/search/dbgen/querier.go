@@ -10,7 +10,7 @@ import (
 
 type Querier interface {
 	Ping(ctx context.Context) (int32, error)
-	RelatedTarget(ctx context.Context, arg RelatedTargetParams) (RelatedTargetRow, error)
+	RelatedTarget(ctx context.Context, itemID string) (RelatedTargetRow, error)
 }
 
 var _ Querier = (*Queries)(nil)

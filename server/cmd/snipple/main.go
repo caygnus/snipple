@@ -174,10 +174,12 @@ func packageModules() fx.Option {
 func serviceProviders() fx.Option {
 	return fx.Provide(
 		repository.NewAccountRepository,
+		repository.NewAskRepository,
 		repository.NewCollectionRepository,
 		repository.NewExportRepository,
 		repository.NewItemRepository,
 		repository.NewPublicRepository,
+		repository.NewSearchRepository,
 		repository.NewJobQueue,
 
 		service.NewParams,

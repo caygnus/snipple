@@ -9,18 +9,14 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/samber/lo"
 	"go.uber.org/zap"
 
 	"github.com/omkar273/snipple/server/internal/analytics"
 	"github.com/omkar273/snipple/server/internal/api/dto"
-	"github.com/omkar273/snipple/server/internal/db"
 	domain "github.com/omkar273/snipple/server/internal/domain/ask"
 	"github.com/omkar273/snipple/server/internal/domain/items"
 	"github.com/omkar273/snipple/server/internal/domain/ports"
-	repo "github.com/omkar273/snipple/server/internal/repository/postgres/ask"
 	"github.com/omkar273/snipple/server/internal/service"
 	"github.com/omkar273/snipple/server/internal/types"
 )
@@ -41,7 +37,7 @@ type AskService interface {
 }
 
 type askService struct {
-	pool      *pgxpool.Pool
+	repo      domain.Repository
 	search    ports.SearchService
 	ai        ports.AIService
 	quota     ports.QuotaService
@@ -56,9 +52,9 @@ type result struct {
 	results int
 }
 
-func NewAskService(p service.Params, search ports.SearchService, ai ports.AIService, quota ports.QuotaService) AskService {
+func NewAskService(p service.Params, repo domain.Repository, search ports.SearchService, ai ports.AIService, quota ports.QuotaService) AskService {
 	return &askService{
-		pool: p.Pool, search: search, ai: ai, quota: quota, model: p.Config.AI.Models.Ask, analytics: p.Analytics, logger: p.Logger,
+		repo: repo, search: search, ai: ai, quota: quota, model: p.Config.AI.Models.Ask, analytics: p.Analytics, logger: p.Logger,
 	}
 }
 
@@ -149,15 +145,7 @@ func (s *askService) complete(ctx context.Context, question string, cards []item
 }
 
 func (s *askService) load(ctx context.Context, cards []items.Card) ([]items.Card, []askItem, error) {
-	var rows []askItem
-
-	err := db.WithTx(ctx, s.pool, func(tx pgx.Tx) error {
-		var err error
-
-		rows, err = repo.Items(ctx, tx, lo.Map(cards, func(c items.Card, _ int) string { return c.ID }))
-
-		return err
-	})
+	rows, err := s.repo.Items(ctx, lo.Map(cards, func(c items.Card, _ int) string { return c.ID }))
 	if err != nil {
 		return nil, nil, err
 	}

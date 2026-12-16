@@ -386,7 +386,7 @@ linters:
         linters: [forbidigo]
         text: os\.(Getenv|LookupEnv|Environ)
       # Relevance scores, embedding vectors and media durations, never money
-      - path: (internal/(service|domain)/(search|resurface)/|internal/domain/ports/|pkg/(fetch|hybridsearch|sources)/)
+      - path: (internal/(service|domain|repository/postgres)/(search|resurface)/|internal/domain/ports/|pkg/(fetch|hybridsearch|sources)/)
         linters: [forbidigo]
         text: (float(32|64)|math\.|strconv\.)
       - path: cmd/.*/main\.go

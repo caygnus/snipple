@@ -8,19 +8,14 @@ import (
 	"strings"
 	"time"
 
-	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/samber/lo"
 	"go.uber.org/zap"
 
 	"github.com/omkar273/snipple/server/internal/analytics"
 	"github.com/omkar273/snipple/server/internal/config"
-	"github.com/omkar273/snipple/server/internal/db"
 	"github.com/omkar273/snipple/server/internal/domain/items"
 	"github.com/omkar273/snipple/server/internal/domain/ports"
 	domain "github.com/omkar273/snipple/server/internal/domain/search"
-	itemsrepo "github.com/omkar273/snipple/server/internal/repository/postgres/items"
-	repo "github.com/omkar273/snipple/server/internal/repository/postgres/search"
 	"github.com/omkar273/snipple/server/internal/service"
 	"github.com/omkar273/snipple/server/internal/types"
 	"github.com/omkar273/snipple/server/pkg/hybridsearch"
@@ -32,29 +27,21 @@ const (
 	modeRerank   = "rerank"
 )
 
-var itemsSchema = hybridsearch.Schema{
-	Docs: "app.items", ID: "id", Owner: "user_id", TSV: "search_tsv", Sort: "saved_at",
-	Vecs: "app.item_embeddings", VecDoc: "item_id", VecOwner: "user_id", Vec: "embedding",
-	TSConfig: "simple", DocScope: "d.record_status = 'active'",
-}
-
 var modes = []string{"keyword", "embedding", "hybrid", modeRerank}
 
 type searchService struct {
-	pool      *pgxpool.Pool
+	repo      domain.Repository
 	ai        ports.AIService
 	cfg       *config.Configuration
 	analytics *analytics.Client
 	logger    *zap.Logger
 }
 
-func NewSearchService(p service.Params, ai ports.AIService) ports.SearchService {
-	return &searchService{pool: p.Pool, ai: ai, cfg: p.Config, analytics: p.Analytics, logger: p.Logger}
+func NewSearchService(p service.Params, repo domain.Repository, ai ports.AIService) ports.SearchService {
+	return &searchService{repo: repo, ai: ai, cfg: p.Config, analytics: p.Analytics, logger: p.Logger}
 }
 
 func (s *searchService) Search(ctx context.Context, p ports.SearchParams) (*ports.SearchResult, error) {
-	userID := types.UserID(ctx)
-
 	start := time.Now()
 	text := types.CleanText(p.Query)
 	requested := s.mode(ctx, p.Mode)
@@ -77,22 +64,17 @@ func (s *searchService) Search(ctx context.Context, p ports.SearchParams) (*port
 		}
 	}
 
-	sql, args, err := itemsSchema.Build(hybridsearch.Query{
-		Mode: hybridsearch.Mode(res.ModeUsed), Text: text, Vector: vector, Owner: userID, Where: itemsrepo.Conds(p.Filter),
+	found, err := s.repo.Search(ctx, domain.Query{
+		Filter: p.Filter, Mode: hybridsearch.Mode(res.ModeUsed), Text: text, Vector: vector,
 		Limit: lo.Ternary(requested == modeRerank, max(limit, rerankN), limit),
 	})
 	if err != nil {
 		return nil, err
 	}
 
-	cards, scores, err := s.run(ctx, sql, args)
-	if err != nil {
-		return nil, err
-	}
+	res.Items, res.Scores = found.Items, found.Scores
 
-	res.Items, res.Scores = cards, scores
-
-	if requested == modeRerank && res.ModeUsed == string(hybridsearch.ModeHybrid) && len(cards) > 0 {
+	if requested == modeRerank && res.ModeUsed == string(hybridsearch.ModeHybrid) && len(res.Items) > 0 {
 		res = s.rerank(ctx, text, limit, res)
 	} else {
 		res = head(res, limit)
@@ -110,41 +92,11 @@ func (s *searchService) Search(ctx context.Context, p ports.SearchParams) (*port
 }
 
 func (s *searchService) Related(ctx context.Context, itemID string, n int) ([]items.Card, error) {
-	userID := types.UserID(ctx)
-
-	cards := []items.Card{}
 	if n <= 0 {
-		return cards, nil
+		return []items.Card{}, nil
 	}
 
-	err := db.WithTx(ctx, s.pool, func(tx pgx.Tx) error {
-		target, found, err := repo.RelatedTarget(ctx, tx, itemID)
-		if err != nil || !found {
-			return err
-		}
-
-		sql, args, err := itemsSchema.Build(hybridsearch.Query{
-			Mode: hybridsearch.ModeEmbedding, Vector: target.Vector, Owner: userID, Limit: n,
-			Where: []hybridsearch.Cond{
-				{SQL: "d.saved_at < ?", Args: []any{target.SavedAt}},
-				{SQL: "d.id <> ?", Args: []any{itemID}},
-			},
-		})
-		if err != nil {
-			return err
-		}
-
-		hits, err := repo.Rank(ctx, tx, sql, args)
-		if err != nil {
-			return err
-		}
-
-		cards, err = itemsrepo.Cards(ctx, tx, lo.Map(hits, func(h domain.Hit, _ int) string { return h.ID }))
-
-		return err
-	})
-
-	return cards, err
+	return s.repo.Related(ctx, itemID, n)
 }
 
 func (s *searchService) mode(ctx context.Context, requested string) string {
@@ -191,32 +143,6 @@ func errorClass(err error) string {
 	default:
 		return "embed_error"
 	}
-}
-
-func (s *searchService) run(ctx context.Context, sql string, args []any) ([]items.Card, []float64, error) {
-	var (
-		cards  []items.Card
-		scores []float64
-	)
-
-	err := db.WithTx(ctx, s.pool, func(tx pgx.Tx) error {
-		hits, err := repo.Rank(ctx, tx, sql, args)
-		if err != nil {
-			return err
-		}
-
-		cards, err = itemsrepo.Cards(ctx, tx, lo.Map(hits, func(h domain.Hit, _ int) string { return h.ID }))
-		if err != nil {
-			return err
-		}
-
-		byID := lo.SliceToMap(hits, func(h domain.Hit) (string, float64) { return h.ID, h.Score })
-		scores = lo.Map(cards, func(c items.Card, _ int) float64 { return byID[c.ID] })
-
-		return nil
-	})
-
-	return lo.Ternary(cards == nil, []items.Card{}, cards), lo.Ternary(scores == nil, []float64{}, scores), err
 }
 
 const (

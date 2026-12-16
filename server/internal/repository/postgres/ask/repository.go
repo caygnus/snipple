@@ -5,13 +5,25 @@ import (
 	"encoding/json"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/omkar273/snipple/server/internal/db"
 	domain "github.com/omkar273/snipple/server/internal/domain/ask"
 	"github.com/omkar273/snipple/server/internal/repository/postgres/ask/dbgen"
 )
 
-func Items(ctx context.Context, tx pgx.Tx, ids []string) ([]domain.Item, error) {
-	rows, err := dbgen.New(tx).AskItems(ctx, ids)
+type Repository struct{ pool *pgxpool.Pool }
+
+func New(pool *pgxpool.Pool) *Repository { return &Repository{pool: pool} }
+
+func (r *Repository) Items(ctx context.Context, ids []string) ([]domain.Item, error) {
+	var rows []dbgen.AskItemsRow
+
+	err := db.WithTx(ctx, r.pool, func(tx pgx.Tx) (err error) {
+		rows, err = dbgen.New(tx).AskItems(ctx, ids)
+
+		return err
+	})
 	if err != nil {
 		return nil, err
 	}

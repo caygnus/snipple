@@ -8,7 +8,6 @@ package dbgen
 import (
 	"context"
 
-	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgtype"
 	pgvector_go "github.com/pgvector/pgvector-go"
 )
@@ -27,22 +26,17 @@ func (q *Queries) Ping(ctx context.Context) (int32, error) {
 const relatedTarget = `-- name: RelatedTarget :one
 select e.embedding, i.saved_at
 from app.item_embeddings e
-join app.items i on i.id = e.item_id and i.user_id = e.user_id
-where e.item_id = $1 and e.user_id = $2 and i.record_status = 'active'
+join app.items i on i.id = e.item_id
+where e.item_id = $1 and i.record_status = 'active'
 `
-
-type RelatedTargetParams struct {
-	ItemID string    `json:"item_id"`
-	UserID uuid.UUID `json:"user_id"`
-}
 
 type RelatedTargetRow struct {
 	Embedding pgvector_go.Vector `json:"embedding"`
 	SavedAt   pgtype.Timestamptz `json:"saved_at"`
 }
 
-func (q *Queries) RelatedTarget(ctx context.Context, arg RelatedTargetParams) (RelatedTargetRow, error) {
-	row := q.db.QueryRow(ctx, relatedTarget, arg.ItemID, arg.UserID)
+func (q *Queries) RelatedTarget(ctx context.Context, itemID string) (RelatedTargetRow, error) {
+	row := q.db.QueryRow(ctx, relatedTarget, itemID)
 	var i RelatedTargetRow
 	err := row.Scan(&i.Embedding, &i.SavedAt)
 	return i, err
