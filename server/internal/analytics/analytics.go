@@ -43,10 +43,7 @@ func New(cfg *config.Configuration, optOut UsageOptOut, logger *zap.Logger) *Cli
 		return c
 	}
 
-	ph, err := posthog.NewWithConfig(cfg.PostHog.Key, posthog.Config{
-		Endpoint:  cfg.PostHog.Host,
-		SecretKey: cfg.PostHog.PersonalAPIKey,
-	})
+	ph, err := posthog.NewWithConfig(cfg.PostHog.Key, posthog.Config{Endpoint: cfg.PostHog.Host})
 	if err != nil {
 		logger.Warn("posthog_disabled", zap.Error(err))
 
@@ -139,45 +136,6 @@ func (c *Client) CaptureError(ctx context.Context, err error, tags map[string]st
 	}
 
 	_ = c.ph.Enqueue(exc)
-}
-
-func (c *Client) FlagBool(ctx context.Context, key string, def bool) bool {
-	userID := types.UserID(ctx)
-
-	res := c.flag(key, userID)
-	if res == nil || res.Variant != nil {
-		return def
-	}
-
-	return res.Enabled
-}
-
-func (c *Client) FlagString(ctx context.Context, key string, def string) string {
-	userID := types.UserID(ctx)
-
-	res := c.flag(key, userID)
-	if res == nil || res.Variant == nil {
-		return def
-	}
-
-	return *res.Variant
-}
-
-func (c *Client) flag(key string, userID uuid.UUID) *posthog.FeatureFlagResult {
-	if !c.on() {
-		return nil
-	}
-
-	noEvent := false
-
-	res, err := c.ph.GetFeatureFlagResult(posthog.FeatureFlagPayload{
-		Key: key, DistinctId: userID.String(), OnlyEvaluateLocally: true, SendFeatureFlagEvents: &noEvent,
-	})
-	if err != nil {
-		return nil
-	}
-
-	return res
 }
 
 func (c *Client) Close() error {

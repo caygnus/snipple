@@ -2,8 +2,6 @@ package com.caygnus.snipple.ask
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.caygnus.snipple.analytics.Analytics
-import com.caygnus.snipple.analytics.AnalyticsEvent
 import com.caygnus.snipple.api.ApiError
 import com.caygnus.snipple.item.Filters
 import com.caygnus.snipple.item.ItemCard
@@ -42,7 +40,6 @@ class AskViewModel(
     fun ask(question: String, filters: Filters) {
         val q = question.trim()
         if (q.isEmpty()) return
-        Analytics.track(AnalyticsEvent.ASK_SENT)
         pending?.cancel()
         _state.value = AskState(loading = true)
         pending = viewModelScope.launch {

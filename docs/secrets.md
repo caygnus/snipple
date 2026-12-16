@@ -55,7 +55,6 @@ Read by the `api` and `worker` containers. Delivered by Kamal: `.kamal/secrets` 
 | `SNIPPLE_FIREBASE_SERVICE_ACCOUNT_JSON` | `/push` | FCM sender |
 | `SNIPPLE_ADMIN_PASSWORD` | `/app` | River dashboard |
 | `SNIPPLE_POSTHOG_KEY` | `/analytics` | |
-| `SNIPPLE_POSTHOG_PERSONAL_API_KEY` | `/analytics` | |
 | `SNIPPLE_RESEND_API_KEY` | `/mail` | |
 
 Config values that are not secret sit in the same folder as the key they belong with: `SNIPPLE_SUPABASE_URL` in `/supabase`, `SNIPPLE_DODO_PRODUCT_ID` and `SNIPPLE_DODO_PAYMENTS_ENVIRONMENT` in `/billing`, `SNIPPLE_TELEGRAM_BOT_USERNAME` and `SNIPPLE_OPERATOR_TELEGRAM_CHAT_ID` in `/telegram`, `SNIPPLE_FIREBASE_PROJECT_ID` in `/push`, `SNIPPLE_WAITLIST_IOS_SEGMENT_ID` in `/mail`, `SNIPPLE_PUBLIC_URL`, `SNIPPLE_WEB_APP_URL` and `SNIPPLE_ANDROID_CERT_SHA256` (prod: the upload and Play signing fingerprints) in `/app`, and the rest of `deploy/.env.example` by the same rule. Real hostnames live here, not in git.

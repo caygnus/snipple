@@ -85,11 +85,10 @@ func (w *DigestTickWorker) Work(ctx context.Context, _ *river.Job[jobs.DigestTic
 type digestChannel string
 
 const (
-	digestSize                       = 5
-	digestGap                        = 6 * day
-	channelPush        digestChannel = "push"
-	channelTG          digestChannel = "telegram"
-	weightsFlagDefault               = "2,1,2"
+	digestSize                = 5
+	digestGap                 = 6 * day
+	channelPush digestChannel = "push"
+	channelTG   digestChannel = "telegram"
 )
 
 type WeeklyDigestWorker struct {
@@ -229,9 +228,7 @@ func (w *WeeklyDigestWorker) create(ctx context.Context, now time.Time) (*domain
 		return nil, err
 	}
 
-	weights := parseWeights(w.notifier.analytics.FlagString(ctx, "digest_weights", weightsFlagDefault))
-
-	picked := pick(candidates, now, weights, seedFor(now, types.UserID(ctx)), digestSize)
+	picked := pick(candidates, now, seedFor(now, types.UserID(ctx)), digestSize)
 	if len(picked) == 0 {
 		return nil, nil //nolint:nilnil // nothing to send is not an error
 	}
@@ -274,55 +271,32 @@ func telegramText(head string, cards []items.Card) string {
 
 const (
 	ageCapDays     = 365
-	maxCoefficient = 10
 	relatedFloor   = 0.3
 	relatedSpan    = 0.5
-	weightParts    = 3
+	ageWeight      = 2
+	unopenedWeight = 1
+	relatedWeight  = 2
 )
 
 type candidate = domain.DigestCandidate
 
-type weights struct{ Ka, Ko, Ks float64 }
-
-var defaultWeights = weights{2, 1, 2}
-
-func parseWeights(s string) weights {
-	parts := strings.Split(s, ",")
-	if len(parts) != weightParts {
-		return defaultWeights
-	}
-
-	vals := make([]float64, 0, weightParts)
-
-	for _, p := range parts {
-		v, err := strconv.ParseFloat(strings.TrimSpace(p), 64)
-		if err != nil || math.IsNaN(v) || v < 0 || v > maxCoefficient {
-			return defaultWeights
-		}
-
-		vals = append(vals, v)
-	}
-
-	return weights{Ka: vals[0], Ko: vals[1], Ks: vals[2]}
-}
-
-func weight(c candidate, now time.Time, w weights) float64 {
+func weight(c candidate, now time.Time) float64 {
 	age := min(now.Sub(c.SavedAt).Hours()/24, ageCapDays) / ageCapDays
 	age = max(age, 0)
 	opened := lo.Ternary(c.Opened, 0.0, 1.0)
 	related := min(max((c.Related-relatedFloor)/relatedSpan, 0), 1)
 
-	return 1 + w.Ka*age + w.Ko*opened + w.Ks*related
+	return 1 + ageWeight*age + unopenedWeight*opened + relatedWeight*related
 }
 
-func pick(cands []candidate, now time.Time, w weights, r *rand.Rand, n int) []string {
+func pick(cands []candidate, now time.Time, r *rand.Rand, n int) []string {
 	type keyed struct {
 		id  string
 		key float64
 	}
 
 	keys := lo.Map(cands, func(c candidate, _ int) keyed {
-		return keyed{id: c.ID, key: math.Pow(1-r.Float64(), 1/weight(c, now, w))}
+		return keyed{id: c.ID, key: math.Pow(1-r.Float64(), 1/weight(c, now))}
 	})
 	slices.SortStableFunc(keys, func(a, b keyed) int {
 		switch {
