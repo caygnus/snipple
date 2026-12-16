@@ -21,14 +21,14 @@ import (
 type CollectionService interface {
 	PublicURL(slug string) string
 	List(ctx context.Context, userID uuid.UUID) ([]domain.Collection, error)
-	Create(ctx context.Context, userID uuid.UUID, name string) (domain.Collection, error)
-	Rename(ctx context.Context, userID uuid.UUID, id, name string) (domain.Collection, error)
+	Create(ctx context.Context, userID uuid.UUID, name string) (*domain.Collection, error)
+	Rename(ctx context.Context, userID uuid.UUID, id, name string) (*domain.Collection, error)
 	Delete(ctx context.Context, userID uuid.UUID, id string) error
 	AddItems(ctx context.Context, userID uuid.UUID, id string, itemIDs []string) error
 	RemoveItem(ctx context.Context, userID uuid.UUID, id, itemID string) error
-	Publish(ctx context.Context, userID uuid.UUID, id string) (domain.Collection, error)
-	Unpublish(ctx context.Context, userID uuid.UUID, id string) (domain.Collection, error)
-	Outcome(ctx context.Context, userID uuid.UUID, id, kind string) (Outcome, error)
+	Publish(ctx context.Context, userID uuid.UUID, id string) (*domain.Collection, error)
+	Unpublish(ctx context.Context, userID uuid.UUID, id string) (*domain.Collection, error)
+	Outcome(ctx context.Context, userID uuid.UUID, id, kind string) (*Outcome, error)
 }
 
 type collectionService struct {
@@ -53,19 +53,19 @@ func (s *collectionService) List(ctx context.Context, userID uuid.UUID) ([]domai
 	return s.repo.List(ctx, userID)
 }
 
-func (s *collectionService) Create(ctx context.Context, userID uuid.UUID, name string) (domain.Collection, error) {
+func (s *collectionService) Create(ctx context.Context, userID uuid.UUID, name string) (*domain.Collection, error) {
 	name, err := cleanName(name)
 	if err != nil {
-		return domain.Collection{}, err
+		return nil, err
 	}
 
 	return s.repo.Create(ctx, userID, types.GenerateUIDWithPrefix(types.PrefixFolder), name)
 }
 
-func (s *collectionService) Rename(ctx context.Context, userID uuid.UUID, id, name string) (domain.Collection, error) {
+func (s *collectionService) Rename(ctx context.Context, userID uuid.UUID, id, name string) (*domain.Collection, error) {
 	name, err := cleanName(name)
 	if err != nil {
-		return domain.Collection{}, err
+		return nil, err
 	}
 
 	return s.repo.Rename(ctx, userID, id, name)
@@ -83,11 +83,11 @@ func (s *collectionService) RemoveItem(ctx context.Context, userID uuid.UUID, id
 	return s.repo.RemoveItem(ctx, userID, id, itemID)
 }
 
-func (s *collectionService) Publish(ctx context.Context, userID uuid.UUID, id string) (domain.Collection, error) {
+func (s *collectionService) Publish(ctx context.Context, userID uuid.UUID, id string) (*domain.Collection, error) {
 	return s.repo.Publish(ctx, userID, id, strings.ToLower(rand.Text()))
 }
 
-func (s *collectionService) Unpublish(ctx context.Context, userID uuid.UUID, id string) (domain.Collection, error) {
+func (s *collectionService) Unpublish(ctx context.Context, userID uuid.UUID, id string) (*domain.Collection, error) {
 	return s.repo.Unpublish(ctx, userID, id)
 }
 
@@ -125,10 +125,10 @@ type OutcomeItem struct {
 	ItemIDs    []string
 }
 
-func (s *collectionService) Outcome(ctx context.Context, userID uuid.UUID, id, kind string) (Outcome, error) {
+func (s *collectionService) Outcome(ctx context.Context, userID uuid.UUID, id, kind string) (*Outcome, error) {
 	rows, err := s.repo.OutcomeRows(ctx, userID, id)
 	if err != nil {
-		return Outcome{}, err
+		return nil, err
 	}
 
 	list := shoppingList(rows)
@@ -136,21 +136,21 @@ func (s *collectionService) Outcome(ctx context.Context, userID uuid.UUID, id, k
 
 	paid, err := s.billing.IsPaid(ctx, userID)
 	if err != nil {
-		return Outcome{}, fmt.Errorf("check paid plan: %w", err)
+		return nil, fmt.Errorf("check paid plan: %w", err)
 	}
 
 	if !paid {
-		return Outcome{}, ierr.New(ierr.CodePaidFeature, "Folder outcomes are on the paid plan.").WithDetails(map[string]any{
+		return nil, ierr.New(ierr.CodePaidFeature, "Folder outcomes are on the paid plan.").WithDetails(map[string]any{
 			"kinds":  outcomeKinds(list.recipes, len(places)),
 			"counts": map[string]int{"ingredients": len(list.items), "recipes": list.recipes, "places": len(places)},
 		})
 	}
 
 	if kind == KindMap {
-		return Outcome{Kind: kind, Items: places, MapsURLs: mapsURLs(lo.Map(places, placeLabel))}, nil
+		return &Outcome{Kind: kind, Items: places, MapsURLs: mapsURLs(lo.Map(places, placeLabel))}, nil
 	}
 
-	return Outcome{Kind: kind, Items: list.items, MapsURLs: []string{}}, nil
+	return &Outcome{Kind: kind, Items: list.items, MapsURLs: []string{}}, nil
 }
 
 func outcomeKinds(recipes, places int) []string {

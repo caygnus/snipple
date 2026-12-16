@@ -68,13 +68,13 @@ func (w *ImportFileWorker) Work(ctx context.Context, job *river.Job[jobs.ImportF
 		return err
 	}
 
-	err = w.run(ctx, a, work)
+	err = w.run(ctx, a, *work)
 	if err == nil {
 		return nil
 	}
 
 	if message := failMessage(err); message != "" {
-		return w.fail(ctx, a, work, message)
+		return w.fail(ctx, a, *work, message)
 	}
 
 	if job.Attempt < job.MaxAttempts {
@@ -83,7 +83,7 @@ func (w *ImportFileWorker) Work(ctx context.Context, job *river.Job[jobs.ImportF
 
 	w.service.analytics.CaptureError(ctx, err, map[string]string{"kind": "import_file", keyPlatform: work.Platform})
 
-	return w.fail(ctx, a, work, messageInternal)
+	return w.fail(ctx, a, *work, messageInternal)
 }
 
 func failMessage(err error) string {
@@ -99,7 +99,7 @@ func failMessage(err error) string {
 	return ""
 }
 
-func (w *ImportFileWorker) claim(ctx context.Context, a jobs.ImportFile) (domain.Work, error) {
+func (w *ImportFileWorker) claim(ctx context.Context, a jobs.ImportFile) (*domain.Work, error) {
 	var work domain.Work
 
 	err := db.WithUser(ctx, w.service.pool, a.UserID, func(tx pgx.Tx) error {
@@ -112,12 +112,15 @@ func (w *ImportFileWorker) claim(ctx context.Context, a jobs.ImportFile) (domain
 			return nil
 		}
 
-		work = loaded
+		work = *loaded
 
 		return repo.SetStatus(ctx, tx, a.ImportID, statusParsing, "")
 	})
+	if err != nil {
+		return nil, err
+	}
 
-	return work, err
+	return &work, nil
 }
 
 func (w *ImportFileWorker) fail(ctx context.Context, a jobs.ImportFile, work domain.Work, message string) error {

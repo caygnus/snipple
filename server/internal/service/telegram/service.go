@@ -77,7 +77,7 @@ type tracker interface {
 
 type TelegramService interface {
 	ports.TelegramService
-	CreateLinkCode(ctx context.Context, userID uuid.UUID) (LinkCode, error)
+	CreateLinkCode(ctx context.Context, userID uuid.UUID) (*LinkCode, error)
 	Unlink(ctx context.Context, userID uuid.UUID) error
 	Start(ctx context.Context) error
 	Stop(ctx context.Context) error
@@ -455,9 +455,9 @@ type LinkCode struct {
 	ExpiresAt time.Time
 }
 
-func (s *telegramService) CreateLinkCode(ctx context.Context, userID uuid.UUID) (LinkCode, error) {
+func (s *telegramService) CreateLinkCode(ctx context.Context, userID uuid.UUID) (*LinkCode, error) {
 	if s.cfg.Telegram.BotUsername == "" {
-		return LinkCode{}, ierr.New(ierr.CodeTelegramDisabled, "Telegram is not set up on this server")
+		return nil, ierr.New(ierr.CodeTelegramDisabled, "Telegram is not set up on this server")
 	}
 
 	var (
@@ -474,12 +474,12 @@ func (s *telegramService) CreateLinkCode(ctx context.Context, userID uuid.UUID) 
 	}
 
 	if err != nil {
-		return LinkCode{}, err
+		return nil, err
 	}
 
 	s.logger.Info("telegram_link_code_created", zap.String("user_id", userID.String()))
 
-	return LinkCode{Code: code, DeepLink: "https://t.me/" + s.cfg.Telegram.BotUsername + "?start=" + code, ExpiresAt: expires}, nil
+	return &LinkCode{Code: code, DeepLink: "https://t.me/" + s.cfg.Telegram.BotUsername + "?start=" + code, ExpiresAt: expires}, nil
 }
 
 func (s *telegramService) issue(ctx context.Context, userID uuid.UUID) (string, time.Time, error) {

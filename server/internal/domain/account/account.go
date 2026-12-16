@@ -51,7 +51,7 @@ type MediaOwners struct {
 }
 
 type Repository interface {
-	Get(ctx context.Context, userID uuid.UUID, month time.Time) (Account, error)
+	Get(ctx context.Context, userID uuid.UUID, month time.Time) (*Account, error)
 	Update(ctx context.Context, userID uuid.UUID, s Settings) error
-	MediaOwners(ctx context.Context, userID uuid.UUID) (MediaOwners, error)
+	MediaOwners(ctx context.Context, userID uuid.UUID) (*MediaOwners, error)
 }

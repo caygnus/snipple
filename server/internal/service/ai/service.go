@@ -54,7 +54,7 @@ func NewAIService(p service.Params, gateway *aigw.Client, quota ports.QuotaServi
 	return &aiService{gateway: gateway, cfg: p.Config, quota: quota, logger: p.Logger, logged: map[aigw.Reason]time.Time{}}
 }
 
-func (c *aiService) Complete(ctx context.Context, r ports.CompleteRequest) (ports.CompleteResponse, error) {
+func (c *aiService) Complete(ctx context.Context, r ports.CompleteRequest) (*ports.CompleteResponse, error) {
 	req := aigw.Request{
 		Model: r.Model, System: r.System, Prompt: r.Prompt, Images: r.Images, JSONSchema: r.JSONSchema, MaxTokens: r.MaxTokens,
 	}
@@ -76,9 +76,13 @@ func (c *aiService) Complete(ctx context.Context, r ports.CompleteRequest) (port
 
 	c.after(ctx, r.UserID, r.Purpose, r.Model, resp.Usage, resp.Refused, err, start)
 
-	return ports.CompleteResponse{
+	if err != nil {
+		return nil, c.mapErr(err)
+	}
+
+	return &ports.CompleteResponse{
 		Text: resp.Text, JSON: resp.JSON, Refused: resp.Refused, InputTokens: resp.Usage.InputTokens, OutputTokens: resp.Usage.OutputTokens,
-	}, c.mapErr(err)
+	}, nil
 }
 
 func (c *aiService) Embed(ctx context.Context, texts []string, kind ports.EmbedKind) ([][]float32, error) { //nolint:forbidigo // embedding vectors are floats
@@ -89,17 +93,21 @@ func (c *aiService) Embed(ctx context.Context, texts []string, kind ports.EmbedK
 	return vectors, c.mapErr(err)
 }
 
-func (c *aiService) Transcribe(ctx context.Context, audioPath string, userID uuid.UUID) (ports.Transcript, error) {
+func (c *aiService) Transcribe(ctx context.Context, audioPath string, userID uuid.UUID) (*ports.Transcript, error) {
 	audio, err := os.ReadFile(audioPath) //nolint:gosec // the pipeline passes a path from media.Store
 	if err != nil {
-		return ports.Transcript{}, fmt.Errorf("read audio: %w", err)
+		return nil, fmt.Errorf("read audio: %w", err)
 	}
 
 	start := time.Now()
 	t, err := c.gateway.Transcribe(ctx, c.cfg.AI.Models.Transcribe, audio, audioMediaType)
 	c.after(ctx, userID, "transcribe", c.cfg.AI.Models.Transcribe, t.Usage, false, err, start)
 
-	return ports.Transcript{Text: t.Text, Language: t.Language, Seconds: t.Usage.Seconds}, c.mapErr(err)
+	if err != nil {
+		return nil, c.mapErr(err)
+	}
+
+	return &ports.Transcript{Text: t.Text, Language: t.Language, Seconds: t.Usage.Seconds}, nil
 }
 
 func (c *aiService) after(ctx context.Context, user uuid.UUID, purpose, reqModel string, u aigw.Usage, refused bool, err error, start time.Time) {

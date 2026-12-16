@@ -68,25 +68,25 @@ type pending struct {
 	wrote   bool
 }
 
-func (s *itemService) SaveURL(ctx context.Context, userID uuid.UUID, r ports.SaveRequest) (ports.SaveResult, error) {
+func (s *itemService) SaveURL(ctx context.Context, userID uuid.UUID, r ports.SaveRequest) (*ports.SaveResult, error) {
 	req := CreateInput{SavedPost: r.Post, Source: r.Source, ThumbnailURL: r.ThumbnailURL, CollectionID: lo.FromPtr(r.CollectionID)}
 	req.Note = cmp.Or(r.Note, r.Post.Note)
 
 	return s.save(ctx, userID, saveInput{CreateInput: req})
 }
 
-func (s *itemService) Create(ctx context.Context, userID uuid.UUID, req CreateInput) (domain.Card, ports.SaveResult, error) {
+func (s *itemService) Create(ctx context.Context, userID uuid.UUID, req CreateInput) (*domain.Card, *ports.SaveResult, error) {
 	return s.create(ctx, userID, saveInput{CreateInput: req})
 }
 
-func (s *itemService) create(ctx context.Context, userID uuid.UUID, in saveInput) (domain.Card, ports.SaveResult, error) {
+func (s *itemService) create(ctx context.Context, userID uuid.UUID, in saveInput) (*domain.Card, *ports.SaveResult, error) {
 	if !s.limiter.allow(userID) {
-		return domain.Card{}, ports.SaveResult{}, ierr.New(ierr.CodeRateLimited, "too many saves, try again in a minute")
+		return nil, nil, ierr.New(ierr.CodeRateLimited, "too many saves, try again in a minute")
 	}
 
 	res, err := s.save(ctx, userID, in)
 	if err != nil {
-		return domain.Card{}, ports.SaveResult{}, err
+		return nil, nil, err
 	}
 
 	var cards []domain.Card
@@ -97,24 +97,24 @@ func (s *itemService) create(ctx context.Context, userID uuid.UUID, in saveInput
 		return err
 	})
 	if err != nil {
-		return domain.Card{}, ports.SaveResult{}, err
+		return nil, nil, err
 	}
 
 	card, ok := lo.First(cards)
 	if !ok {
-		return domain.Card{}, ports.SaveResult{}, ierr.New(ierr.CodeInternal, "saved item not found")
+		return nil, nil, ierr.New(ierr.CodeInternal, "saved item not found")
 	}
 
-	return card, res, nil
+	return &card, res, nil
 }
 
-func (s *itemService) save(ctx context.Context, userID uuid.UUID, in saveInput) (ports.SaveResult, error) {
+func (s *itemService) save(ctx context.Context, userID uuid.UUID, in saveInput) (*ports.SaveResult, error) {
 	p, err := s.prepare(userID, in)
 	if err != nil {
-		return ports.SaveResult{}, err
+		return nil, err
 	}
 
-	var res ports.SaveResult
+	var res *ports.SaveResult
 
 	err = db.WithUser(ctx, s.pool, userID, func(tx pgx.Tx) (err error) {
 		res, err = s.saveIn(ctx, tx, p)
@@ -128,7 +128,7 @@ func (s *itemService) save(ctx context.Context, userID uuid.UUID, in saveInput) 
 			}
 		}
 
-		return ports.SaveResult{}, err
+		return nil, err
 	}
 
 	s.logger.Info("item_saved", zap.String("item_id", res.ItemID), zap.String("platform", p.item.Platform),
@@ -177,24 +177,24 @@ func (s *itemService) prepare(userID uuid.UUID, in saveInput) (*pending, error) 
 	}, nil
 }
 
-func (s *itemService) saveIn(ctx context.Context, tx pgx.Tx, p *pending) (ports.SaveResult, error) {
+func (s *itemService) saveIn(ctx context.Context, tx pgx.Tx, p *pending) (*ports.SaveResult, error) {
 	folderIDs := lo.Compact([]string{p.in.CollectionID})
 
 	if err := requireOwned(ctx, tx, p.userID, folderIDs); err != nil {
-		return ports.SaveResult{}, err
+		return nil, err
 	}
 
 	inserted, err := repo.InsertItem(ctx, tx, p.item)
 	if err != nil {
-		return ports.SaveResult{}, err
+		return nil, err
 	}
 
-	res := ports.SaveResult{ItemID: p.item.ID, Status: statusQueued, Title: p.in.Title}
+	res := &ports.SaveResult{ItemID: p.item.ID, Status: statusQueued, Title: p.in.Title}
 	enqueue, hasText := inserted, p.hasText
 
 	if !inserted {
 		if res, hasText, err = refill(ctx, tx, p); err != nil {
-			return ports.SaveResult{}, err
+			return nil, err
 		}
 
 		p.item.ID, enqueue = res.ItemID, res.Requeued
@@ -203,14 +203,16 @@ func (s *itemService) saveIn(ctx context.Context, tx pgx.Tx, p *pending) (ports.
 	err = repo.LinkFolders(ctx, tx, p.userID, p.item.ID, folderIDs, p.names,
 		func() string { return types.GenerateUIDWithPrefix(types.PrefixFolder) })
 	if err != nil {
-		return ports.SaveResult{}, err
+		return nil, err
 	}
 
 	if enqueue {
-		err = s.enqueue(ctx, tx, p, hasText)
+		if err := s.enqueue(ctx, tx, p, hasText); err != nil {
+			return nil, err
+		}
 	}
 
-	return res, err
+	return res, nil
 }
 
 func requireOwned(ctx context.Context, tx pgx.Tx, userID uuid.UUID, folderIDs []string) error {
@@ -228,20 +230,20 @@ func requireOwned(ctx context.Context, tx pgx.Tx, userID uuid.UUID, folderIDs []
 	return nil
 }
 
-func refill(ctx context.Context, tx pgx.Tx, p *pending) (res ports.SaveResult, hasText bool, err error) {
+func refill(ctx context.Context, tx pgx.Tx, p *pending) (res *ports.SaveResult, hasText bool, err error) {
 	ex, err := repo.LockItemByCanonicalURL(ctx, tx, p.userID, p.item.CanonicalURL)
 	if err != nil {
-		return res, false, err
+		return nil, false, err
 	}
 
 	requeue, restore := lo.Contains(retryable, ex.Status), ex.RecordStatus == domain.RecordArchived
 
 	hasText, err = repo.FillItem(ctx, tx, p.userID, ex.ID, p.item.Columns, restore, requeue)
 	if err != nil {
-		return res, false, err
+		return nil, false, err
 	}
 
-	return ports.SaveResult{
+	return &ports.SaveResult{
 		ItemID: ex.ID, Duplicate: true, Requeued: requeue, Restored: restore,
 		Status: lo.Ternary(requeue, statusQueued, ex.Status), Title: cmp.Or(ex.Title, p.in.Title),
 	}, hasText, nil
@@ -351,10 +353,10 @@ type UploadInput struct {
 	Frames []Part
 }
 
-func (s *itemService) Upload(ctx context.Context, userID uuid.UUID, in UploadInput) (domain.Card, ports.SaveResult, error) {
+func (s *itemService) Upload(ctx context.Context, userID uuid.UUID, in UploadInput) (*domain.Card, *ports.SaveResult, error) {
 	exts, err := checkParts(in)
 	if err != nil {
-		return domain.Card{}, ports.SaveResult{}, err
+		return nil, nil, err
 	}
 
 	return s.create(ctx, userID, saveInput{

@@ -37,7 +37,7 @@ func (r rig) folder(t *testing.T) domain.Collection {
 	c, err := r.svc.Create(t.Context(), r.user, "Dinner "+uuid.NewString())
 	require.NoError(t, err)
 
-	return c
+	return *c
 }
 
 func (r rig) find(t *testing.T, user uuid.UUID, id string) (domain.Collection, bool) {

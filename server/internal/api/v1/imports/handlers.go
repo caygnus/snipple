@@ -29,7 +29,7 @@ func createImport(s svc.ImportService) func(context.Context, *dto.CreateImportIn
 			return nil, err
 		}
 
-		return &dto.CreateImportOutput{Body: toImport(im)}, nil
+		return &dto.CreateImportOutput{Body: toImport(*im)}, nil
 	}
 }
 
@@ -51,7 +51,7 @@ func getImport(s svc.ImportService) func(context.Context, *dto.GetImportInput) (
 			return nil, err
 		}
 
-		return &dto.GetImportOutput{Body: toImport(im)}, nil
+		return &dto.GetImportOutput{Body: toImport(*im)}, nil
 	}
 }
 

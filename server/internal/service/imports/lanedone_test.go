@@ -317,7 +317,7 @@ func importsAPI(t *testing.T, s ImportService, userID uuid.UUID) humatest.TestAP
 				return nil, err
 			}
 
-			return &dto.CreateImportOutput{Body: laneImport(im)}, nil
+			return &dto.CreateImportOutput{Body: laneImport(*im)}, nil
 		},
 		GetImport: func(ctx context.Context, in *dto.GetImportInput) (*dto.GetImportOutput, error) {
 			im, err := s.Get(ctx, userID, string(in.ID))
@@ -325,7 +325,7 @@ func importsAPI(t *testing.T, s ImportService, userID uuid.UUID) humatest.TestAP
 				return nil, err
 			}
 
-			return &dto.GetImportOutput{Body: laneImport(im)}, nil
+			return &dto.GetImportOutput{Body: laneImport(*im)}, nil
 		},
 	})
 

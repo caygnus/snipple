@@ -37,12 +37,12 @@ const (
 )
 
 type ResurfaceService interface {
-	CreateReminder(ctx context.Context, userID uuid.UUID, itemID string, days *int, dueAt *time.Time) (domain.Reminder, error)
+	CreateReminder(ctx context.Context, userID uuid.UUID, itemID string, days *int, dueAt *time.Time) (*domain.Reminder, error)
 	ListReminders(ctx context.Context, userID uuid.UUID) ([]domain.Reminder, error)
 	DeleteReminder(ctx context.Context, userID uuid.UUID, id string) error
 	RegisterDevice(ctx context.Context, userID uuid.UUID, token string) error
 	UnregisterDevice(ctx context.Context, userID uuid.UUID, token string) error
-	GetLatestDigest(ctx context.Context, userID uuid.UUID) (domain.Digest, error)
+	GetLatestDigest(ctx context.Context, userID uuid.UUID) (*domain.Digest, error)
 	MarkDigestOpened(ctx context.Context, userID uuid.UUID, id string) error
 }
 
@@ -57,12 +57,12 @@ func NewResurfaceService(p service.Params, riverClient *river.Client[pgx.Tx]) Re
 	return &resurfaceService{pool: p.Pool, riverClient: riverClient, analytics: p.Analytics, logger: p.Logger}
 }
 
-func (s *resurfaceService) CreateReminder(ctx context.Context, userID uuid.UUID, itemID string, days *int, dueAt *time.Time) (domain.Reminder, error) {
+func (s *resurfaceService) CreateReminder(ctx context.Context, userID uuid.UUID, itemID string, days *int, dueAt *time.Time) (*domain.Reminder, error) {
 	now := time.Now()
 
 	due, err := dueTime(now, days, dueAt)
 	if err != nil {
-		return domain.Reminder{}, err
+		return nil, err
 	}
 
 	r := domain.Reminder{ID: types.GenerateUIDWithPrefix(types.PrefixReminder), ItemID: itemID, DueAt: due}
@@ -89,14 +89,14 @@ func (s *resurfaceService) CreateReminder(ctx context.Context, userID uuid.UUID,
 		return err
 	})
 	if err != nil {
-		return domain.Reminder{}, err
+		return nil, err
 	}
 
 	s.logger.Info("reminder_created", zap.String("reminder_id", r.ID), zap.String("item_id", itemID),
 		zap.Int("days_ahead", int(due.Sub(now)/day)))
 	s.analytics.Track(ctx, userID, "reminder_set", map[string]any{"source": sourceApp})
 
-	return r, nil
+	return &r, nil
 }
 
 func dueTime(now time.Time, days *int, dueAt *time.Time) (time.Time, error) {
@@ -173,8 +173,8 @@ func (s *resurfaceService) UnregisterDevice(ctx context.Context, userID uuid.UUI
 	})
 }
 
-func (s *resurfaceService) GetLatestDigest(ctx context.Context, userID uuid.UUID) (domain.Digest, error) {
-	var d domain.Digest
+func (s *resurfaceService) GetLatestDigest(ctx context.Context, userID uuid.UUID) (*domain.Digest, error) {
+	var d *domain.Digest
 
 	err := db.WithUser(ctx, s.pool, userID, func(tx pgx.Tx) error {
 		var err error
@@ -334,7 +334,7 @@ func (w *SendReminderWorker) Work(ctx context.Context, job *river.Job[jobs.SendR
 	userID, id := job.Args.UserID, job.Args.ReminderID
 
 	var (
-		due   domain.DueReminder
+		due   *domain.DueReminder
 		found bool
 	)
 

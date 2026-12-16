@@ -12,5 +12,5 @@ type User struct {
 }
 
 type Repository interface {
-	EnsureUser(ctx context.Context, user User) (User, error)
+	EnsureUser(ctx context.Context, user User) (*User, error)
 }

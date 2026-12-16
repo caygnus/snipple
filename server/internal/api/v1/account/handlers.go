@@ -50,7 +50,7 @@ func getMe(s svc.AccountService) func(context.Context, *dto.GetMeInput) (*dto.Ge
 			return nil, err
 		}
 
-		return &dto.GetMeOutput{Body: me(a)}, nil
+		return &dto.GetMeOutput{Body: me(*a)}, nil
 	}
 }
 
@@ -68,7 +68,7 @@ func updateMe(s svc.AccountService) func(context.Context, *dto.UpdateMeInput) (*
 			return nil, err
 		}
 
-		return &dto.UpdateMeOutput{Body: me(a)}, nil
+		return &dto.UpdateMeOutput{Body: me(*a)}, nil
 	}
 }
 

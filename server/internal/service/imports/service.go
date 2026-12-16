@@ -43,9 +43,9 @@ const (
 var maxUpload int64 = 100 << 20
 
 type ImportService interface {
-	Create(ctx context.Context, userID uuid.UUID, file Upload, size int64, filename, platformHint string) (domain.Import, error)
+	Create(ctx context.Context, userID uuid.UUID, file Upload, size int64, filename, platformHint string) (*domain.Import, error)
 	List(ctx context.Context, userID uuid.UUID) ([]domain.Import, error)
-	Get(ctx context.Context, userID uuid.UUID, id string) (domain.Import, error)
+	Get(ctx context.Context, userID uuid.UUID, id string) (*domain.Import, error)
 	Platforms() []Platform
 	IconHandler() http.Handler
 }
@@ -77,27 +77,27 @@ func storedName(filename string) string {
 	return lo.Ternary(name == "." || name == "/" || name == "", defaultName, name)
 }
 
-func (s *importService) Create(ctx context.Context, userID uuid.UUID, file Upload, size int64, filename, platformHint string) (domain.Import, error) {
+func (s *importService) Create(ctx context.Context, userID uuid.UUID, file Upload, size int64, filename, platformHint string) (*domain.Import, error) {
 	head, err := readHead(file, size, sniffBytes)
 	if err != nil {
-		return domain.Import{}, err
+		return nil, err
 	}
 
 	if !supportedType(head) {
-		return domain.Import{}, ierr.New(ierr.CodeUnsupportedFile, "upload a .zip, .json, .ndjson or .csv file")
+		return nil, ierr.New(ierr.CodeUnsupportedFile, "upload a .zip, .json, .ndjson or .csv file")
 	}
 
 	name := storedName(filename)
 
 	slug, err := s.detectOrHint(file, size, name, platformHint)
 	if err != nil {
-		return domain.Import{}, err
+		return nil, err
 	}
 
 	format := formatOf(slug)
 
 	if err := s.checkActive(ctx, userID); err != nil {
-		return domain.Import{}, err
+		return nil, err
 	}
 
 	id := types.GenerateUIDWithPrefix(types.PrefixImport)
@@ -107,16 +107,16 @@ func (s *importService) Create(ctx context.Context, userID uuid.UUID, file Uploa
 		s.discard(dir)
 
 		if errors.Is(err, media.ErrTooLarge) {
-			return domain.Import{}, ierr.Wrap(err, ierr.CodeFileTooLarge, "the file is over 100 MB")
+			return nil, ierr.Wrap(err, ierr.CodeFileTooLarge, "the file is over 100 MB")
 		}
 
-		return domain.Import{}, err
+		return nil, err
 	}
 
 	if err := s.insert(ctx, userID, id, slug, format, name, key); err != nil {
 		s.discard(dir)
 
-		return domain.Import{}, err
+		return nil, err
 	}
 
 	s.analytics.Track(ctx, userID, "import_started", map[string]any{keyPlatform: slug, "format": format})
@@ -187,18 +187,18 @@ func (s *importService) List(ctx context.Context, userID uuid.UUID) ([]domain.Im
 	return s.list(ctx, userID, "")
 }
 
-func (s *importService) Get(ctx context.Context, userID uuid.UUID, id string) (domain.Import, error) {
+func (s *importService) Get(ctx context.Context, userID uuid.UUID, id string) (*domain.Import, error) {
 	rows, err := s.list(ctx, userID, id)
 	if err != nil {
-		return domain.Import{}, err
+		return nil, err
 	}
 
 	im, ok := lo.First(rows)
 	if !ok {
-		return domain.Import{}, ierr.New(ierr.CodeNotFound, "import not found")
+		return nil, ierr.New(ierr.CodeNotFound, "import not found")
 	}
 
-	return im, nil
+	return &im, nil
 }
 
 const iconPath = "/platform-icons/"

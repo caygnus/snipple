@@ -26,8 +26,8 @@ import (
 const adminTimeout = 10 * time.Second
 
 type AccountService interface {
-	Me(ctx context.Context, userID uuid.UUID) (domain.Account, error)
-	UpdateMe(ctx context.Context, userID uuid.UUID, in domain.Settings) (domain.Account, error)
+	Me(ctx context.Context, userID uuid.UUID) (*domain.Account, error)
+	UpdateMe(ctx context.Context, userID uuid.UUID, in domain.Settings) (*domain.Account, error)
 	Delete(ctx context.Context, userID uuid.UUID) error
 }
 
@@ -48,12 +48,12 @@ func NewAccountService(p service.Params, repository domain.Repository, billing p
 	}
 }
 
-func (s *accountService) Me(ctx context.Context, userID uuid.UUID) (domain.Account, error) {
+func (s *accountService) Me(ctx context.Context, userID uuid.UUID) (*domain.Account, error) {
 	now := time.Now().UTC()
 
 	a, err := s.repo.Get(ctx, userID, time.Date(now.Year(), now.Month(), 1, 0, 0, 0, 0, time.UTC))
 	if err != nil {
-		return domain.Account{}, err
+		return nil, err
 	}
 
 	a.Limits.Saves, a.Limits.AudioSeconds, a.Limits.Asks = s.cfg.PlanLimits(types.Plan(a.Plan))
@@ -61,15 +61,15 @@ func (s *accountService) Me(ctx context.Context, userID uuid.UUID) (domain.Accou
 	return a, nil
 }
 
-func (s *accountService) UpdateMe(ctx context.Context, userID uuid.UUID, in domain.Settings) (domain.Account, error) {
+func (s *accountService) UpdateMe(ctx context.Context, userID uuid.UUID, in domain.Settings) (*domain.Account, error) {
 	if in.Timezone != nil {
 		if _, err := time.LoadLocation(*in.Timezone); err != nil || *in.Timezone == "" || *in.Timezone == "Local" {
-			return domain.Account{}, ierr.New(ierr.CodeBadTimezone, "timezone must be an IANA zone such as Asia/Kolkata")
+			return nil, ierr.New(ierr.CodeBadTimezone, "timezone must be an IANA zone such as Asia/Kolkata")
 		}
 	}
 
 	if err := s.repo.Update(ctx, userID, in); err != nil {
-		return domain.Account{}, err
+		return nil, err
 	}
 
 	return s.Me(ctx, userID)

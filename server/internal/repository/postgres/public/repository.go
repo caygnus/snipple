@@ -16,19 +16,19 @@ type Repository struct{ queries *dbgen.Queries }
 
 func New(pool *pgxpool.Pool) *Repository { return &Repository{queries: dbgen.New(pool)} }
 
-func (r *Repository) Page(ctx context.Context, slug string) (domain.Page, error) {
+func (r *Repository) Page(ctx context.Context, slug string) (*domain.Page, error) {
 	rows, err := r.queries.PublicItems(ctx, pgtype.Text{String: slug, Valid: true})
 	if err != nil {
-		return domain.Page{}, err
+		return nil, err
 	}
 
 	if len(rows) == 0 {
-		return domain.Page{}, ierr.New(ierr.CodeNotFound, "not found")
+		return nil, ierr.New(ierr.CodeNotFound, "not found")
 	}
 
 	linked := lo.Filter(rows, func(row dbgen.PublicItemsRow, _ int) bool { return row.Url.Valid })
 
-	return domain.Page{
+	return &domain.Page{
 		Name: rows[0].CollectionName,
 		Items: lo.Map(linked, func(row dbgen.PublicItemsRow, _ int) domain.Item {
 			return domain.Item{Title: row.Title.String, Summary: row.Summary.String, Note: row.Note.String, URL: row.Url.String}

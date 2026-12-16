@@ -60,17 +60,17 @@ func List(ctx context.Context, tx pgx.Tx, id string) ([]domain.Import, error) {
 
 var ErrGone = errors.New("imports: import not found")
 
-func Load(ctx context.Context, tx pgx.Tx, id string) (domain.Work, error) {
+func Load(ctx context.Context, tx pgx.Tx, id string) (*domain.Work, error) {
 	r, err := dbgen.New(tx).LoadImportForWork(ctx, id)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return domain.Work{}, ErrGone
+		return nil, ErrGone
 	}
 
 	if err != nil {
-		return domain.Work{}, err
+		return nil, err
 	}
 
-	return domain.Work{Platform: r.Platform, Format: r.Format, Filename: r.Filename, Status: r.Status, UploadPath: r.UploadPath.String}, nil
+	return &domain.Work{Platform: r.Platform, Format: r.Format, Filename: r.Filename, Status: r.Status, UploadPath: r.UploadPath.String}, nil
 }
 
 func SetStatus(ctx context.Context, tx pgx.Tx, id, status, message string) error {
