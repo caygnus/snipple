@@ -16,8 +16,7 @@ import (
 	"github.com/omkar273/snipple/server/internal/auth"
 	"github.com/omkar273/snipple/server/internal/config"
 	"github.com/omkar273/snipple/server/internal/db"
-	domainauth "github.com/omkar273/snipple/server/internal/domain/auth"
-	postgresauth "github.com/omkar273/snipple/server/internal/repository/postgres/auth"
+	"github.com/omkar273/snipple/server/internal/repository"
 	"github.com/omkar273/snipple/server/internal/types"
 	"github.com/omkar273/snipple/server/pkg/media"
 	"github.com/omkar273/snipple/server/pkg/sources"
@@ -63,7 +62,8 @@ func CoreModule() fx.Option {
 		fx.Provide(NewUsageOptOut),
 		fx.Provide(newAnalytics),
 		fx.Provide(auth.JWTConfig),
-		fx.Provide(fx.Annotate(postgresauth.New, fx.As(new(domainauth.Repository)))),
+		fx.Provide(repository.NewParams),
+		fx.Provide(repository.NewAuthRepository),
 		fx.Provide(auth.NewVerifier),
 	)
 }
@@ -74,11 +74,14 @@ func newPool(lc fx.Lifecycle, cfg *config.Configuration) (*pgxpool.Pool, error) 
 		return nil, err
 	}
 
-	lc.Append(fx.Hook{OnStop: func(context.Context) error {
-		pool.Close()
+	lc.Append(fx.Hook{
+		OnStart: func(ctx context.Context) error { return db.CheckRole(ctx, pool) },
+		OnStop: func(context.Context) error {
+			pool.Close()
 
-		return nil
-	}})
+			return nil
+		},
+	})
 
 	return pool, nil
 }
@@ -98,7 +101,7 @@ func NewUsageOptOut(pool *pgxpool.Pool) analytics.UsageOptOut {
 	return func(ctx context.Context) (bool, error) {
 		var optedOut bool
 
-		err := db.WithUser(ctx, pool, func(tx pgx.Tx) error {
+		err := db.WithTx(ctx, pool, func(tx pgx.Tx) error {
 			err := tx.QueryRow(ctx, "select not share_usage_data from app.users where id = $1", types.UserID(ctx)).Scan(&optedOut)
 			if errors.Is(err, pgx.ErrNoRows) {
 				return nil

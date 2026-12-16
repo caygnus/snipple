@@ -25,7 +25,7 @@ func New(pool *pgxpool.Pool) *Repository { return &Repository{pool: pool} }
 func (r *Repository) EnsureUser(ctx context.Context, user domain.User) (*domain.User, error) {
 	var stored domain.User
 
-	err := db.WithUser(types.WithUserID(ctx, user.ID), r.pool, func(tx pgx.Tx) error {
+	err := db.WithTx(types.WithUserID(ctx, user.ID), r.pool, func(tx pgx.Tx) error {
 		row, err := dbgen.New(tx).EnsureUser(ctx, dbgen.EnsureUserParams{
 			ID: user.ID, Email: pgtype.Text{String: user.Email, Valid: user.Email != ""},
 		})

@@ -10,6 +10,7 @@ import (
 
 	"github.com/samber/lo"
 
+	"github.com/omkar273/snipple/server/internal/api/dto"
 	"github.com/omkar273/snipple/server/internal/config"
 	domain "github.com/omkar273/snipple/server/internal/domain/collections"
 	"github.com/omkar273/snipple/server/internal/domain/ports"
@@ -20,10 +21,10 @@ import (
 type CollectionService interface {
 	PublicURL(slug string) string
 	List(ctx context.Context) ([]domain.Collection, error)
-	Create(ctx context.Context, name string) (*domain.Collection, error)
-	Rename(ctx context.Context, id, name string) (*domain.Collection, error)
+	Create(ctx context.Context, req dto.CollectionName) (*domain.Collection, error)
+	Rename(ctx context.Context, id string, req dto.CollectionName) (*domain.Collection, error)
 	Delete(ctx context.Context, id string) error
-	AddItems(ctx context.Context, id string, itemIDs []string) error
+	AddItems(ctx context.Context, id string, req dto.AddCollectionItemsRequest) error
 	RemoveItem(ctx context.Context, id, itemID string) error
 	Publish(ctx context.Context, id string) (*domain.Collection, error)
 	Unpublish(ctx context.Context, id string) (*domain.Collection, error)
@@ -52,30 +53,28 @@ func (s *collectionService) List(ctx context.Context) ([]domain.Collection, erro
 	return s.repo.List(ctx)
 }
 
-func (s *collectionService) Create(ctx context.Context, name string) (*domain.Collection, error) {
-	name, err := cleanName(name)
-	if err != nil {
+func (s *collectionService) Create(ctx context.Context, req dto.CollectionName) (*domain.Collection, error) {
+	if err := req.Validate(); err != nil {
 		return nil, err
 	}
 
-	return s.repo.Create(ctx, types.GenerateUIDWithPrefix(types.PrefixFolder), name)
+	return s.repo.Create(ctx, types.GenerateUIDWithPrefix(types.PrefixFolder), req.Name)
 }
 
-func (s *collectionService) Rename(ctx context.Context, id, name string) (*domain.Collection, error) {
-	name, err := cleanName(name)
-	if err != nil {
+func (s *collectionService) Rename(ctx context.Context, id string, req dto.CollectionName) (*domain.Collection, error) {
+	if err := req.Validate(); err != nil {
 		return nil, err
 	}
 
-	return s.repo.Rename(ctx, id, name)
+	return s.repo.Rename(ctx, id, req.Name)
 }
 
 func (s *collectionService) Delete(ctx context.Context, id string) error {
 	return s.repo.Archive(ctx, id)
 }
 
-func (s *collectionService) AddItems(ctx context.Context, id string, itemIDs []string) error {
-	return s.repo.AddItems(ctx, id, itemIDs)
+func (s *collectionService) AddItems(ctx context.Context, id string, req dto.AddCollectionItemsRequest) error {
+	return s.repo.AddItems(ctx, id, dto.ItemIDStrings(req.ItemIDs))
 }
 
 func (s *collectionService) RemoveItem(ctx context.Context, id, itemID string) error {
@@ -88,14 +87,6 @@ func (s *collectionService) Publish(ctx context.Context, id string) (*domain.Col
 
 func (s *collectionService) Unpublish(ctx context.Context, id string) (*domain.Collection, error) {
 	return s.repo.Unpublish(ctx, id)
-}
-
-func cleanName(name string) (string, error) {
-	if name = strings.TrimSpace(name); name == "" {
-		return "", ierr.New(ierr.CodeUnprocessable, "a folder needs a name")
-	}
-
-	return name, nil
 }
 
 const (

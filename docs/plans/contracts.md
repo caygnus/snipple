@@ -8,7 +8,7 @@ The rules every lane builds against: global constraints, package ownership, the 
 - `<domain>` in this plan is the hosted web host, `<web-host>` (architecture decisions 43, 58, 63: one Cloudflare Worker with the marketing site at `/` and the web app at `/app`); the API, `/mcp` and OAuth redirects are on `<api-host>`. Hostnames are config, not written in the repo: code and config read the API host from `SNIPPLE_PUBLIC_URL` and the web app's from `SNIPPLE_WEB_APP_URL`; nothing hard-codes them.
 - Only the packages in architecture.md "Tools and packages", plus: a pinned `deno` binary in the fetcher image only (user decision, README D5), and `github.com/google/uuid` for the UUID inside an id and for user ids (user decision D11).
 - All app tables in schema `app`; never in `public`. Server connects as `app_rw` (`NOBYPASSRLS`). Never `FORCE ROW LEVEL SECURITY` (the public view relies on the owner bypass).
-- Every user-scoped query runs inside `db.WithUser`. Cross-user reads only through `app.public_collection_items` or `SECURITY DEFINER` functions that return ids (README P2).
+- Every user-scoped query runs inside `db.WithTx`. Cross-user reads only through `app.public_collection_items` or `SECURITY DEFINER` functions that return ids (README P2).
 - Entity ids are **`<prefix>_<ulid>` strings** (user decision D11, format per decision 55): every entity `id` column is `text` with no database default; Go code that needs an id before inserting calls `types.GenerateUIDWithPrefix(types.Prefix<Kind>)`, never `uuid.New*`. User ids are Supabase's own (`auth.users.id`) and stay plain uuids (`format: uuid`); the API shows entity ids as prefixed strings with a per-kind pattern.
 - Database URL is the Supabase **session** pooler or direct connection, never the transaction pooler.
 - Embeddings are `vector(1024)`.
@@ -23,7 +23,7 @@ The rules every lane builds against: global constraints, package ownership, the 
 
 ## Review Focus
 
-1. A query run outside `WithUser` must fail loudly, not return another user's rows: `current_setting('app.user_id')` without `missing_ok` raises; the `WithUser` and isolation tests pin it.
+1. A query run without a user in the context must fail loudly, not return another user's rows: `current_setting('app.user_id')` without `missing_ok` raises; the isolation tests pin it.
 2. A table added later by a lane without RLS: the isolation tests' catalog check fails for any `app` table without RLS and a policy (allowlist: `ai_spend`, `payment_events`, `fetch_pacing`, `goose_db_version`).
 3. Supabase OAuth tokens (MCP) must not work on the REST API, and app session tokens must not work on `/mcp`: the auth tests cover both directions.
 4. SECURITY DEFINER functions are callable by PUBLIC by default: the migrations revoke that, and the isolation tests check that `anon` cannot call them through PostgREST.

@@ -137,9 +137,10 @@ func (q *Queries) ImportFolderIDs(ctx context.Context, names []string) ([]Import
 	return items, nil
 }
 
-const insertImport = `-- name: InsertImport :exec
+const insertImport = `-- name: InsertImport :one
 insert into app.imports (id, user_id, platform, format, filename, upload_path)
 values ($1, app.current_user_id(), $2, $3, $4, $5)
+returning id, platform, format, filename, status, error, created_at, finished_at
 `
 
 type InsertImportParams struct {
@@ -150,15 +151,37 @@ type InsertImportParams struct {
 	UploadPath pgtype.Text `json:"upload_path"`
 }
 
-func (q *Queries) InsertImport(ctx context.Context, arg InsertImportParams) error {
-	_, err := q.db.Exec(ctx, insertImport,
+type InsertImportRow struct {
+	ID         string             `json:"id"`
+	Platform   string             `json:"platform"`
+	Format     string             `json:"format"`
+	Filename   string             `json:"filename"`
+	Status     string             `json:"status"`
+	Error      pgtype.Text        `json:"error"`
+	CreatedAt  pgtype.Timestamptz `json:"created_at"`
+	FinishedAt pgtype.Timestamptz `json:"finished_at"`
+}
+
+func (q *Queries) InsertImport(ctx context.Context, arg InsertImportParams) (InsertImportRow, error) {
+	row := q.db.QueryRow(ctx, insertImport,
 		arg.ID,
 		arg.Platform,
 		arg.Format,
 		arg.Filename,
 		arg.UploadPath,
 	)
-	return err
+	var i InsertImportRow
+	err := row.Scan(
+		&i.ID,
+		&i.Platform,
+		&i.Format,
+		&i.Filename,
+		&i.Status,
+		&i.Error,
+		&i.CreatedAt,
+		&i.FinishedAt,
+	)
+	return i, err
 }
 
 const insertImportFolders = `-- name: InsertImportFolders :exec

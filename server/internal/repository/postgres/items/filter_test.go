@@ -72,7 +72,7 @@ func (l library) id(name string) string {
 func (l library) page(t *testing.T, f domain.ListFilter) (page *types.Page[string], err error) {
 	t.Helper()
 
-	err = db.WithUser(l.ctx, l.env.Pool, func(tx pgx.Tx) (err error) {
+	err = db.WithTx(l.ctx, l.env.Pool, func(tx pgx.Tx) (err error) {
 		page, err = repo.ListItemIDs(l.ctx, tx, f)
 
 		return err

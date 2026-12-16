@@ -54,9 +54,9 @@ linters:
           files: ["**/pkg/**"]
           deny:
             - pkg: github.com/jackc/pgx
-              desc: blocks need no Snipple database; SQL lives in internal/ behind db.WithUser
+              desc: blocks need no Snipple database; SQL lives in internal/ behind db.WithTx
             - pkg: github.com/pgvector/pgvector-go
-              desc: blocks need no Snipple database; SQL lives in internal/ behind db.WithUser
+              desc: blocks need no Snipple database; SQL lives in internal/ behind db.WithTx
         goose-only-in-db:
           files: ["$all", "!**/internal/db/**"]
           deny:
@@ -93,8 +93,15 @@ linters:
               "**/internal/domain/**",
             ]
           deny:
-            - pkg: github.com/omkar273/snipple/server/internal/api
+            - pkg: github.com/omkar273/snipple/server/internal/api$
               desc: layers import downward only (api, then service, then domain and repository)
+            - pkg: github.com/omkar273/snipple/server/internal/api/v1
+              desc: layers import downward only (api, then service, then domain and repository)
+        dto-stops-at-service:
+          files: ["**/internal/repository/**", "**/internal/domain/**"]
+          deny:
+            - pkg: github.com/omkar273/snipple/server/internal/api/dto
+              desc: a service takes the request; domain and repository work on domain models
         layers-domain:
           files: ["**/internal/domain/**"]
           deny:

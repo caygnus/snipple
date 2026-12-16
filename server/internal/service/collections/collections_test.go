@@ -8,11 +8,12 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/omkar273/snipple/server/internal/api/dto"
 	"github.com/omkar273/snipple/server/internal/config"
 	domain "github.com/omkar273/snipple/server/internal/domain/collections"
 	"github.com/omkar273/snipple/server/internal/domain/ports/portstest"
 	ierr "github.com/omkar273/snipple/server/internal/errors"
-	repo "github.com/omkar273/snipple/server/internal/repository/postgres/collections"
+	"github.com/omkar273/snipple/server/internal/repository"
 	"github.com/omkar273/snipple/server/internal/service/collections"
 	"github.com/omkar273/snipple/server/internal/testdb"
 	"github.com/omkar273/snipple/server/internal/types"
@@ -29,13 +30,13 @@ func newRig(t *testing.T) rig {
 
 	env := testdb.New(t)
 
-	return rig{env: env, svc: collections.NewCollectionService(repo.New(env.Pool), &portstest.FakeBilling{Paid: true}, &config.Configuration{}), user: env.NewUser(t).ID}
+	return rig{env: env, svc: collections.NewCollectionService(repository.NewCollectionRepository(repository.NewParams(env.Pool)), &portstest.FakeBilling{Paid: true}, &config.Configuration{}), user: env.NewUser(t).ID}
 }
 
 func (r rig) folder(t *testing.T) domain.Collection {
 	t.Helper()
 
-	c, err := r.svc.Create(types.WithUserID(t.Context(), r.user), "Dinner "+uuid.NewString())
+	c, err := r.svc.Create(types.WithUserID(t.Context(), r.user), dto.CollectionName{Name: "Dinner " + uuid.NewString()})
 	require.NoError(t, err)
 
 	return *c
@@ -56,7 +57,7 @@ func TestAddCollectionItemsIsolation(t *testing.T) {
 	mine, theirs := r.env.NewItem(t, r.user, testdb.Item{Title: "mine"}), r.env.NewItem(t, other, testdb.Item{Title: "theirs"})
 	folder := r.folder(t)
 
-	require.NoError(t, r.svc.AddItems(types.WithUserID(t.Context(), r.user), folder.ID, []string{mine, theirs}))
+	require.NoError(t, r.svc.AddItems(types.WithUserID(t.Context(), r.user), folder.ID, dto.AddCollectionItemsRequest{ItemIDs: []dto.ItemID{dto.ItemID(mine), dto.ItemID(theirs)}}))
 
 	got, ok := r.find(t, r.user, folder.ID)
 	require.True(t, ok)
@@ -66,7 +67,7 @@ func TestAddCollectionItemsIsolation(t *testing.T) {
 	require.NoError(t, r.env.Owner.QueryRow(t.Context(), `select count(*) from app.collection_items where item_id = $1`, theirs).Scan(&foreign))
 	assert.Zero(t, foreign)
 
-	err := r.svc.AddItems(types.WithUserID(t.Context(), other), folder.ID, []string{theirs})
+	err := r.svc.AddItems(types.WithUserID(t.Context(), other), folder.ID, dto.AddCollectionItemsRequest{ItemIDs: []dto.ItemID{dto.ItemID(theirs)}})
 	assert.True(t, ierr.Is(err, ierr.CodeCollectionNotFound))
 
 	_, visible := r.find(t, other, folder.ID)
@@ -83,8 +84,8 @@ func TestCollectionsArchived(t *testing.T) {
 	archivedItem := r.env.NewItem(t, r.user, testdb.Item{Title: "archived", Archived: true})
 	kept, deleted := r.folder(t), r.folder(t)
 
-	require.NoError(t, r.svc.AddItems(types.WithUserID(t.Context(), r.user), kept.ID, []string{item, archivedItem}))
-	require.NoError(t, r.svc.AddItems(types.WithUserID(t.Context(), r.user), deleted.ID, []string{item}))
+	require.NoError(t, r.svc.AddItems(types.WithUserID(t.Context(), r.user), kept.ID, dto.AddCollectionItemsRequest{ItemIDs: []dto.ItemID{dto.ItemID(item), dto.ItemID(archivedItem)}}))
+	require.NoError(t, r.svc.AddItems(types.WithUserID(t.Context(), r.user), deleted.ID, dto.AddCollectionItemsRequest{ItemIDs: []dto.ItemID{dto.ItemID(item)}}))
 	require.NoError(t, r.svc.Delete(types.WithUserID(t.Context(), r.user), deleted.ID))
 
 	got, ok := r.find(t, r.user, kept.ID)
@@ -94,7 +95,7 @@ func TestCollectionsArchived(t *testing.T) {
 	_, ok = r.find(t, r.user, deleted.ID)
 	assert.False(t, ok)
 
-	assert.True(t, ierr.Is(r.svc.AddItems(types.WithUserID(t.Context(), r.user), deleted.ID, []string{item}), ierr.CodeCollectionNotFound))
+	assert.True(t, ierr.Is(r.svc.AddItems(types.WithUserID(t.Context(), r.user), deleted.ID, dto.AddCollectionItemsRequest{ItemIDs: []dto.ItemID{dto.ItemID(item)}}), ierr.CodeCollectionNotFound))
 	assert.True(t, ierr.Is(r.svc.Delete(types.WithUserID(t.Context(), r.user), deleted.ID), ierr.CodeCollectionNotFound))
 
 	require.NoError(t, r.svc.RemoveItem(types.WithUserID(t.Context(), r.user), kept.ID, item))

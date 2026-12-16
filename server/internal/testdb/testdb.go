@@ -137,7 +137,7 @@ func (e *Env) NewUser(t *testing.T) User {
 	created := post[createUser, userID](ctx, t, e, "/auth/v1/admin/users", e.ServiceKey, createUser{Email: email, Password: password, EmailConfirm: true})
 	session := post[signIn, tokens](ctx, t, e, "/auth/v1/token?grant_type=password", e.AnonKey, signIn{Email: email, Password: password})
 
-	err := db.WithUser(types.WithUserID(ctx, created.ID), e.Pool, func(tx pgx.Tx) error {
+	err := db.WithTx(types.WithUserID(ctx, created.ID), e.Pool, func(tx pgx.Tx) error {
 		_, err := tx.Exec(ctx, "insert into app.users (id, email) values ($1, $2)", created.ID, email)
 
 		return err

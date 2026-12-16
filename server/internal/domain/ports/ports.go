@@ -7,7 +7,6 @@ import (
 	"time"
 
 	"github.com/omkar273/snipple/server/internal/domain/items"
-	"github.com/omkar273/snipple/server/pkg/sources"
 )
 
 type QuotaKind string
@@ -76,14 +75,6 @@ type SearchService interface {
 	Related(ctx context.Context, itemID string, n int) ([]items.Card, error)
 }
 
-type SaveRequest struct {
-	Post         sources.SavedPost
-	Source       string
-	ThumbnailURL string
-	Note         string
-	CollectionID *string
-}
-
 type SaveResult struct {
 	ItemID              string
 	Duplicate, Requeued bool
@@ -92,7 +83,7 @@ type SaveResult struct {
 }
 
 type ItemService interface {
-	SaveURL(ctx context.Context, r SaveRequest) (*SaveResult, error)
+	SaveURL(ctx context.Context, url, source string) (*SaveResult, error)
 }
 
 type BillingService interface {

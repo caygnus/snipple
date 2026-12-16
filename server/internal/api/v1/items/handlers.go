@@ -2,10 +2,7 @@ package items
 
 import (
 	"context"
-	"encoding/json"
-	"errors"
 	"net/http"
-	"reflect"
 
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/samber/lo"
@@ -15,7 +12,6 @@ import (
 	v1 "github.com/omkar273/snipple/server/internal/api/v1"
 	"github.com/omkar273/snipple/server/internal/domain/items"
 	"github.com/omkar273/snipple/server/internal/domain/ports"
-	ierr "github.com/omkar273/snipple/server/internal/errors"
 	itemsvc "github.com/omkar273/snipple/server/internal/service/items"
 )
 
@@ -29,7 +25,7 @@ func Handlers(svc itemsvc.ItemService) api.Handlers {
 
 func createItem(svc itemsvc.ItemService) func(context.Context, *dto.CreateItemInput) (*dto.CreateItemOutput, error) {
 	return func(ctx context.Context, in *dto.CreateItemInput) (*dto.CreateItemOutput, error) {
-		card, res, err := svc.Create(ctx, createInput(in.Body))
+		card, res, err := svc.Create(ctx, in.Body)
 		if err != nil {
 			return nil, err
 		}
@@ -44,23 +40,7 @@ func uploadItem(svc itemsvc.ItemService) func(context.Context, *dto.UploadItemIn
 
 		defer closeParts(form)
 
-		req, err := decodeMeta(form.Meta)
-		if err != nil {
-			return nil, err
-		}
-
-		up := itemsvc.UploadInput{
-			CreateInput: createInput(req),
-			Frames: lo.FilterMap(form.Frames, func(f huma.FormFile, _ int) (itemsvc.Part, bool) {
-				return itemsvc.Part{Body: f, Size: f.Size}, f.IsSet
-			}),
-		}
-
-		if form.Audio.IsSet {
-			up.Audio = &itemsvc.Part{Body: form.Audio, Size: form.Audio.Size}
-		}
-
-		card, res, err := svc.Upload(ctx, up)
+		card, res, err := svc.Upload(ctx, form)
 		if err != nil {
 			return nil, err
 		}
@@ -74,31 +54,6 @@ func closeParts(form *dto.UploadItemForm) {
 		if f.IsSet {
 			_ = f.Close()
 		}
-	}
-}
-
-func decodeMeta(meta string) (dto.CreateItemRequest, error) {
-	var raw any
-
-	if err := json.Unmarshal([]byte(meta), &raw); err != nil {
-		return dto.CreateItemRequest{}, ierr.Wrap(err, ierr.CodeUnprocessable, "meta must be a JSON object")
-	}
-
-	if errs := huma.NewModelValidator().Validate(reflect.TypeFor[dto.CreateItemRequest](), raw); len(errs) > 0 {
-		return dto.CreateItemRequest{}, ierr.Wrap(errors.Join(errs...), ierr.CodeUnprocessable, "meta does not match the createItem body")
-	}
-
-	var req dto.CreateItemRequest
-	if err := json.Unmarshal([]byte(meta), &req); err != nil {
-		return dto.CreateItemRequest{}, ierr.Wrap(err, ierr.CodeUnprocessable, "meta must be a JSON object")
-	}
-
-	return req, nil
-}
-
-func createInput(req dto.CreateItemRequest) itemsvc.CreateInput {
-	return itemsvc.CreateInput{
-		SavedPost: req.SavedPost, Source: req.Source, ThumbnailURL: req.ThumbnailURL, CollectionID: string(req.CollectionID),
 	}
 }
 
@@ -152,7 +107,7 @@ func getItem(svc itemsvc.ItemService) func(context.Context, *dto.GetItemInput) (
 
 func updateItem(svc itemsvc.ItemService) func(context.Context, *dto.UpdateItemInput) (*dto.UpdateItemOutput, error) {
 	return func(ctx context.Context, in *dto.UpdateItemInput) (*dto.UpdateItemOutput, error) {
-		card, err := svc.UpdateNote(ctx, string(in.ID), in.Body.Note)
+		card, err := svc.Update(ctx, string(in.ID), in.Body)
 		if err != nil {
 			return nil, err
 		}
@@ -183,9 +138,7 @@ func openItem(svc itemsvc.ItemService) func(context.Context, *dto.OpenItemInput)
 
 func transcribeItems(svc itemsvc.ItemService) func(context.Context, *dto.TranscribeItemsInput) (*dto.TranscribeItemsOutput, error) {
 	return func(ctx context.Context, in *dto.TranscribeItemsInput) (*dto.TranscribeItemsOutput, error) {
-		ids := lo.Map(in.Body.ItemIDs, func(id dto.ItemID, _ int) string { return string(id) })
-
-		queued, skipped, err := svc.Transcribe(ctx, ids)
+		queued, skipped, err := svc.Transcribe(ctx, in.Body)
 		if err != nil {
 			return nil, err
 		}
@@ -199,12 +152,7 @@ func transcribeItems(svc itemsvc.ItemService) func(context.Context, *dto.Transcr
 
 func bulkItems(svc itemsvc.ItemService) func(context.Context, *dto.BulkItemsInput) (*dto.BulkItemsOutput, error) {
 	return func(ctx context.Context, in *dto.BulkItemsInput) (*dto.BulkItemsOutput, error) {
-		res, err := svc.Bulk(ctx, itemsvc.BulkInput{
-			Action:       in.Body.Action,
-			IDs:          lo.Map(in.Body.ItemIDs, func(id dto.ItemID, _ int) string { return string(id) }),
-			Days:         lo.FromPtr(in.Body.Days),
-			CollectionID: string(in.Body.CollectionID),
-		})
+		res, err := svc.Bulk(ctx, in.Body)
 		if err != nil {
 			return nil, err
 		}

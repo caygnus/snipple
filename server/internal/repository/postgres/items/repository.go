@@ -22,29 +22,7 @@ func Cards(ctx context.Context, tx pgx.Tx, ids []string) ([]domain.Card, error) 
 		return nil, err
 	}
 
-	cards := make([]domain.Card, len(rows))
-	for i := range rows {
-		r := &rows[i]
-		cards[i] = domain.Card{
-			ID:           r.ID,
-			URL:          r.Url,
-			Platform:     r.Platform,
-			Kind:         sources.Kind(r.Kind.String),
-			Author:       author(r),
-			SavedAt:      r.SavedAt.Time,
-			OpenedAt:     optionalTime(r.OpenedAt),
-			Title:        r.Title.String,
-			Summary:      r.Summary.String,
-			Tags:         r.Tags,
-			ThumbnailURL: r.ThumbnailUrl.String,
-			Sensitive:    r.Sensitive,
-			Status:       r.Status,
-			Depth:        r.Depth,
-			Note:         r.Note.String,
-			SourceGoneAt: optionalTime(r.SourceGoneAt),
-		}
-	}
-
+	cards := lo.Map(rows, func(r dbgen.CardsByIDsRow, _ int) domain.Card { return *card(r) })
 	byID := lo.KeyBy(cards, func(c domain.Card) string { return c.ID })
 
 	return lo.FilterMap(ids, func(id string, _ int) (domain.Card, bool) {
@@ -54,7 +32,28 @@ func Cards(ctx context.Context, tx pgx.Tx, ids []string) ([]domain.Card, error) 
 	}), nil
 }
 
-func author(r *dbgen.CardsByIDsRow) *sources.Author {
+func card(r dbgen.CardsByIDsRow) *domain.Card {
+	return &domain.Card{
+		ID:           r.ID,
+		URL:          r.Url,
+		Platform:     r.Platform,
+		Kind:         sources.Kind(r.Kind.String),
+		Author:       author(r),
+		SavedAt:      r.SavedAt.Time,
+		OpenedAt:     optionalTime(r.OpenedAt),
+		Title:        r.Title.String,
+		Summary:      r.Summary.String,
+		Tags:         r.Tags,
+		ThumbnailURL: r.ThumbnailUrl.String,
+		Sensitive:    r.Sensitive,
+		Status:       r.Status,
+		Depth:        r.Depth,
+		Note:         r.Note.String,
+		SourceGoneAt: optionalTime(r.SourceGoneAt),
+	}
+}
+
+func author(r dbgen.CardsByIDsRow) *sources.Author {
 	a := sources.Author{
 		Name:      r.AuthorName.String,
 		Handle:    r.AuthorHandle.String,
@@ -77,21 +76,25 @@ func optionalTime(t pgtype.Timestamptz) *time.Time {
 	return &t.Time
 }
 
-func InsertItem(ctx context.Context, tx pgx.Tx, n domain.NewItem) (bool, error) {
+func InsertItem(ctx context.Context, tx pgx.Tx, n domain.NewItem) (inserted *domain.Card, duplicate bool, err error) {
 	columns, err := json.Marshal(n.Columns)
 	if err != nil {
-		return false, err
+		return nil, false, err
 	}
 
-	_, err = dbgen.New(tx).InsertItem(ctx, dbgen.InsertItemParams{
+	row, err := dbgen.New(tx).InsertItem(ctx, dbgen.InsertItemParams{
 		ID: n.ID, UserID: n.UserID, Url: n.URL, CanonicalUrl: n.CanonicalURL, Platform: n.Platform, Source: n.Source,
 		Columns: columns,
 	})
 	if errors.Is(err, pgx.ErrNoRows) {
-		return false, nil
+		return nil, true, nil
 	}
 
-	return err == nil, err
+	if err != nil {
+		return nil, false, err
+	}
+
+	return card(dbgen.CardsByIDsRow(row)), false, nil
 }
 
 func LockItemByCanonicalURL(ctx context.Context, tx pgx.Tx, canonicalURL string) (*domain.Existing, error) {
@@ -104,20 +107,25 @@ func LockItemByCanonicalURL(ctx context.Context, tx pgx.Tx, canonicalURL string)
 		return nil, err
 	}
 
-	return &domain.Existing{ID: row.ID, Status: row.Status, RecordStatus: domain.RecordStatus(row.RecordStatus), Title: row.Title.String}, nil
+	return &domain.Existing{
+		ID: row.ID, Status: row.Status, RecordStatus: domain.RecordStatus(row.RecordStatus), Title: row.Title.String, HasText: row.HasText,
+	}, nil
 }
 
-func FillItem(ctx context.Context, tx pgx.Tx, id string, c domain.PostColumns, restore, requeue bool) (hasText bool, err error) {
-	userID := types.UserID(ctx)
-
+func FillItem(ctx context.Context, tx pgx.Tx, id string, c domain.PostColumns, restore, requeue bool) (*domain.Card, error) {
 	columns, err := json.Marshal(c)
 	if err != nil {
-		return false, err
+		return nil, err
 	}
 
-	return dbgen.New(tx).FillItem(ctx, dbgen.FillItemParams{
-		ID: id, UserID: userID, Columns: columns, Restore: restore, Requeue: requeue,
+	row, err := dbgen.New(tx).FillItem(ctx, dbgen.FillItemParams{
+		ID: id, UserID: types.UserID(ctx), Columns: columns, Restore: restore, Requeue: requeue,
 	})
+	if err != nil {
+		return nil, err
+	}
+
+	return card(dbgen.CardsByIDsRow(row)), nil
 }
 
 func OwnedFolderExists(ctx context.Context, tx pgx.Tx, id string) (bool, error) {
@@ -204,8 +212,17 @@ func decode[T any](raw []byte, into *T) error {
 	return json.Unmarshal(raw, into)
 }
 
-func UpdateNote(ctx context.Context, tx pgx.Tx, id, note string) (hasEmbedding bool, err error) {
-	return dbgen.New(tx).UpdateNote(ctx, dbgen.UpdateNoteParams{ID: id, Note: pgtype.Text{String: note, Valid: note != ""}})
+func UpdateNote(ctx context.Context, tx pgx.Tx, id, note string) (*domain.Card, error) {
+	row, err := dbgen.New(tx).UpdateNote(ctx, dbgen.UpdateNoteParams{ID: id, Note: pgtype.Text{String: note, Valid: note != ""}})
+	if err != nil {
+		return nil, err
+	}
+
+	return card(dbgen.CardsByIDsRow(row)), nil
+}
+
+func HasEmbedding(ctx context.Context, tx pgx.Tx, id string) (bool, error) {
+	return dbgen.New(tx).HasEmbedding(ctx, id)
 }
 
 func ArchiveItem(ctx context.Context, tx pgx.Tx, id string) (bool, error) {
@@ -214,13 +231,13 @@ func ArchiveItem(ctx context.Context, tx pgx.Tx, id string) (bool, error) {
 	return n > 0, err
 }
 
-func OpenItem(ctx context.Context, tx pgx.Tx, id string) (*domain.DeepenTarget, error) {
-	r, err := dbgen.New(tx).OpenItem(ctx, id)
+func OpenItem(ctx context.Context, tx pgx.Tx, id string) (*domain.Card, error) {
+	row, err := dbgen.New(tx).OpenItem(ctx, id)
 	if err != nil {
 		return nil, err
 	}
 
-	return &domain.DeepenTarget{ID: r.ID, Platform: r.Platform, Depth: r.Depth, Status: r.Status}, nil
+	return card(dbgen.CardsByIDsRow(row)), nil
 }
 
 func LockDeepenTargets(ctx context.Context, tx pgx.Tx, ids []string) ([]domain.DeepenTarget, error) {

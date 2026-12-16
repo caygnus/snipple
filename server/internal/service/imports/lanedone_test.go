@@ -278,7 +278,7 @@ type recordedProcess struct {
 }
 
 func (w *recordedProcess) Work(ctx context.Context, job *river.Job[jobs.ProcessItem]) error {
-	err := db.WithUser(types.WithUserID(ctx, job.Args.UserID), w.pool, func(tx pgx.Tx) error {
+	err := db.WithTx(types.WithUserID(ctx, job.Args.UserID), w.pool, func(tx pgx.Tx) error {
 		_, err := tx.Exec(ctx, "update app.items set processed_at = now(), status = case when status = 'blocked' then status else 'ready' end where id = $1", job.Args.ItemID)
 
 		return err
@@ -312,7 +312,7 @@ func importsAPI(t *testing.T, s ImportService, userID uuid.UUID) humatest.TestAP
 
 			defer form.File.Close() //nolint:errcheck // a close failure on a read-only upload part changes nothing
 
-			im, err := s.Create(types.WithUserID(ctx, userID), form.File, form.File.Size, form.File.Filename, form.Platform)
+			im, err := s.Create(types.WithUserID(ctx, userID), form)
 			if err != nil {
 				return nil, err
 			}

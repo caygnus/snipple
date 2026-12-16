@@ -32,7 +32,7 @@ func list(s svc.CollectionService) func(context.Context, *dto.ListCollectionsInp
 
 func create(s svc.CollectionService) func(context.Context, *dto.CreateCollectionInput) (*dto.CreateCollectionOutput, error) {
 	return func(ctx context.Context, in *dto.CreateCollectionInput) (*dto.CreateCollectionOutput, error) {
-		c, err := s.Create(ctx, in.Body.Name)
+		c, err := s.Create(ctx, in.Body)
 		if err != nil {
 			return nil, err
 		}
@@ -43,7 +43,7 @@ func create(s svc.CollectionService) func(context.Context, *dto.CreateCollection
 
 func update(s svc.CollectionService) func(context.Context, *dto.UpdateCollectionInput) (*dto.UpdateCollectionOutput, error) {
 	return func(ctx context.Context, in *dto.UpdateCollectionInput) (*dto.UpdateCollectionOutput, error) {
-		c, err := s.Rename(ctx, string(in.ID), in.Body.Name)
+		c, err := s.Rename(ctx, string(in.ID), in.Body)
 		if err != nil {
 			return nil, err
 		}
@@ -60,9 +60,7 @@ func remove(s svc.CollectionService) func(context.Context, *dto.DeleteCollection
 
 func addItems(s svc.CollectionService) func(context.Context, *dto.AddCollectionItemsInput) (*dto.AddCollectionItemsOutput, error) {
 	return func(ctx context.Context, in *dto.AddCollectionItemsInput) (*dto.AddCollectionItemsOutput, error) {
-		ids := lo.Map(in.Body.ItemIDs, func(id dto.ItemID, _ int) string { return string(id) })
-
-		return &dto.AddCollectionItemsOutput{}, s.AddItems(ctx, string(in.ID), ids)
+		return &dto.AddCollectionItemsOutput{}, s.AddItems(ctx, string(in.ID), in.Body)
 	}
 }
 

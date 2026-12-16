@@ -18,7 +18,7 @@ type Querier interface {
 	// reads-archived: account deletion removes the media of every row
 	ListItemIDs(ctx context.Context) ([]string, error)
 	Ping(ctx context.Context) (int32, error)
-	UpdateSettings(ctx context.Context, arg UpdateSettingsParams) error
+	UpdateSettings(ctx context.Context, arg UpdateSettingsParams) (UpdateSettingsRow, error)
 }
 
 var _ Querier = (*Queries)(nil)

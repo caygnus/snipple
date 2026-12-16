@@ -129,7 +129,7 @@ func (r *rig) note(t *testing.T, item string) string {
 
 type stubSaver struct{ res ports.SaveResult }
 
-func (s stubSaver) SaveURL(context.Context, ports.SaveRequest) (*ports.SaveResult, error) {
+func (s stubSaver) SaveURL(context.Context, string, string) (*ports.SaveResult, error) {
 	return &s.res, nil
 }
 
@@ -306,11 +306,10 @@ func TestSavesEveryLinkInAMessage(t *testing.T) {
 
 	assert.Equal(t, "Saved: https://a.com/1\n\nSaved: https://b.com/2\n\nSaved: https://c.com/3", reply)
 	assert.Equal(t, 1, progress)
-	assert.Equal(t, []string{urlA1, "https://b.com/2", "https://c.com/3"}, lo.Map(r.saver.Calls, func(c portstest.SaveCall, _ int) string { return c.Req.Post.URL }))
+	assert.Equal(t, []string{urlA1, "https://b.com/2", "https://c.com/3"}, lo.Map(r.saver.Calls, func(c portstest.SaveCall, _ int) string { return c.URL }))
 
 	for _, c := range r.saver.Calls {
-		assert.Equal(t, "telegram", c.Req.Source)
-		assert.Equal(t, sources.SavedPost{URL: c.Req.Post.URL}, c.Req.Post)
+		assert.Equal(t, "telegram", c.Source)
 		assert.Equal(t, r.user, c.UserID)
 	}
 }

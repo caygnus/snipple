@@ -1,9 +1,10 @@
 -- name: Ping :one
 select 1;
 
--- name: InsertImport :exec
+-- name: InsertImport :one
 insert into app.imports (id, user_id, platform, format, filename, upload_path)
-values (@id, app.current_user_id(), @platform, @format, @filename, @upload_path);
+values (@id, app.current_user_id(), @platform, @format, @filename, @upload_path)
+returning id, platform, format, filename, status, error, created_at, finished_at;
 
 -- name: CountActiveImports :one
 select count(*)::int from app.imports

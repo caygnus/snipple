@@ -49,7 +49,7 @@ func NewQuotaService(p service.Params) QuotaService {
 func (s *quotaService) Reserve(ctx context.Context, kind ports.QuotaKind, n int64) (bool, error) {
 	var ok bool
 
-	err := db.WithUser(ctx, s.pool, func(tx pgx.Tx) error {
+	err := db.WithTx(ctx, s.pool, func(tx pgx.Tx) error {
 		var err error
 
 		ok, err = s.ReserveTx(ctx, tx, kind, n)
@@ -61,7 +61,7 @@ func (s *quotaService) Reserve(ctx context.Context, kind ports.QuotaKind, n int6
 }
 
 func (s *quotaService) Record(ctx context.Context, kind ports.QuotaKind, n int64) error {
-	return db.WithUser(ctx, s.pool, func(tx pgx.Tx) error {
+	return db.WithTx(ctx, s.pool, func(tx pgx.Tx) error {
 		return s.recordTx(ctx, tx, kind, n)
 	})
 }
