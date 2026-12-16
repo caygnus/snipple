@@ -13,7 +13,7 @@ type Card struct {
 	ID           string
 	URL          string
 	Platform     string
-	Kind         string
+	Kind         sources.Kind
 	Author       *sources.Author
 	SavedAt      time.Time
 	OpenedAt     *time.Time
@@ -30,7 +30,7 @@ type Card struct {
 
 type PostColumns struct {
 	ExternalID      string                 `json:"external_id,omitempty"`
-	Kind            string                 `json:"kind,omitempty"`
+	Kind            sources.Kind           `json:"kind,omitempty"`
 	Subtype         string                 `json:"subtype,omitempty"`
 	Title           string                 `json:"title,omitempty"`
 	Caption         string                 `json:"caption,omitempty"`

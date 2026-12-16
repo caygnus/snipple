@@ -18,7 +18,7 @@ type ItemCard struct {
 	ID           ItemID          `json:"id"`
 	URL          string          `json:"url"`
 	Platform     string          `json:"platform" pattern:"^[a-z0-9][a-z0-9-]{0,39}$"`
-	Kind         string          `json:"kind,omitempty"`
+	Kind         sources.Kind    `json:"kind,omitempty"`
 	Author       *sources.Author `json:"author,omitempty"`
 	SavedAt      time.Time       `json:"saved_at"`
 	OpenedAt     *time.Time      `json:"opened_at" nullable:"true"`

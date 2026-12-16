@@ -133,7 +133,7 @@ func (r *Repository) Reminders(ctx context.Context, userID uuid.UUID) ([]domain.
 
 func detail(r *dbgen.ExportItemsRow, folders []items.Folder) (items.Detail, error) {
 	card := items.Card{
-		ID: r.ID, URL: r.Url, Platform: r.Platform, Kind: r.Kind.String, Author: author(r), SavedAt: r.SavedAt.Time,
+		ID: r.ID, URL: r.Url, Platform: r.Platform, Kind: sources.Kind(r.Kind.String), Author: author(r), SavedAt: r.SavedAt.Time,
 		OpenedAt: optionalTime(r.OpenedAt), Title: r.Title.String, Summary: r.Summary.String, Tags: r.Tags,
 		ThumbnailURL: r.ThumbnailUrl.String, Sensitive: r.Sensitive, Status: r.Status, Depth: r.Depth, Note: r.Note.String,
 		SourceGoneAt: optionalTime(r.SourceGoneAt),
