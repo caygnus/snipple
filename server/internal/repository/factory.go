@@ -16,7 +16,6 @@ import (
 	"github.com/omkar273/snipple/server/internal/domain/pipeline"
 	"github.com/omkar273/snipple/server/internal/domain/ports"
 	"github.com/omkar273/snipple/server/internal/domain/public"
-	"github.com/omkar273/snipple/server/internal/domain/quota"
 	"github.com/omkar273/snipple/server/internal/domain/resurface"
 	"github.com/omkar273/snipple/server/internal/domain/search"
 	"github.com/omkar273/snipple/server/internal/domain/telegram"
@@ -32,7 +31,6 @@ import (
 	"github.com/omkar273/snipple/server/internal/repository/postgres/jobqueue"
 	pipelinepostgres "github.com/omkar273/snipple/server/internal/repository/postgres/pipeline"
 	publicpostgres "github.com/omkar273/snipple/server/internal/repository/postgres/public"
-	quotapostgres "github.com/omkar273/snipple/server/internal/repository/postgres/quota"
 	resurfacepostgres "github.com/omkar273/snipple/server/internal/repository/postgres/resurface"
 	searchpostgres "github.com/omkar273/snipple/server/internal/repository/postgres/search"
 	telegrampostgres "github.com/omkar273/snipple/server/internal/repository/postgres/telegram"
@@ -58,8 +56,6 @@ func NewExportRepository(p Params) export.Repository { return exportpostgres.New
 func NewFetchRepository(p Params) fetcher.Repository { return fetcherpostgres.New(p.Pool) }
 
 func NewImportRepository(p Params) imports.Repository { return importspostgres.New(p.Pool) }
-
-func NewQuotaRepository(p Params) quota.Repository { return quotapostgres.New(p.Pool) }
 
 func NewSpendStore(p Params) aigw.SpendStore { return aipostgres.NewSpend(p.Pool) }
 

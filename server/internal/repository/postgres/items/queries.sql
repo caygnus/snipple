@@ -108,8 +108,6 @@ update app.items set
   opened_at = coalesce(opened_at, sqlc.narg(opened_at)),
   processed_at = coalesce(processed_at, sqlc.narg(processed_at)),
   source_gone_at = coalesce(source_gone_at, sqlc.narg(source_gone_at)),
-  saves_charged_at = coalesce(saves_charged_at, sqlc.narg(saves_charged_at)),
-  audio_charged_at = coalesce(audio_charged_at, sqlc.narg(audio_charged_at)),
   updated_at = now()
 where id = any(@ids::text[]) and record_status = any(@record_statuses::text[])
   and (cardinality(@statuses::text[]) = 0 or status = any(@statuses::text[]))

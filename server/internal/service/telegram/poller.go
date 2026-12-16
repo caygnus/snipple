@@ -271,7 +271,6 @@ const (
 	statusReady      = "ready"
 	statusBlocked    = "blocked"
 	statusFailed     = "failed"
-	statusOverQuota  = "over_quota"
 	statusNeedsRetry = "needs_retry"
 
 	blockedSuffix = "\n\nCouldn't download the post itself, so it's searchable by its link and caption. Reply with a note to add context."
@@ -350,8 +349,6 @@ func readyText(it *items.Detail, related []items.Card) string {
 		}
 
 		return fmt.Sprintf("Saved %s, but could not read it: %s. To add context, reply with a note.", it.URL, clip(it.Error))
-	case statusOverQuota:
-		return fmt.Sprintf("Saved %s, but you've used this month's processing allowance, so it isn't summarised yet. It will be when your allowance resets next month.", it.URL)
 	case statusNeedsRetry:
 		return fmt.Sprintf("Saved %s, but couldn't summarise it yet. It's searchable by its caption; send it again to retry.", it.URL)
 	default:

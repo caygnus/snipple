@@ -1,6 +1,6 @@
 -- name: LoadItems :many
 select id, platform, source, status, depth, title, language, caption, source_summary, page_text, transcript,
-       audio_seconds, understood_depth, saves_charged_at, audio_charged_at, author_name, author_handle, community,
+       understood_depth, author_name, author_handle, community,
        site_name, source_tags, note, summary, summary_original, tags, ocr_text
 from app.items
 where id = any(@ids::text[]) and record_status = 'active';

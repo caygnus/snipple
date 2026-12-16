@@ -12,8 +12,6 @@ type Item struct {
 	AuthorName, AuthorHandle, Community, SiteName, Note string
 	Summary, SummaryOriginal, OCRText, UnderstoodDepth  string
 	Transcript                                          *string
-	AudioSeconds                                        *int
-	SavesCharged, AudioCharged                          bool
 	SourceTags, Tags                                    []string
 }
 

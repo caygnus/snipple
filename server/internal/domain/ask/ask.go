@@ -33,7 +33,6 @@ type Answer struct {
 	Citations []Citation
 	Fallback  []items.Card
 	FellBack  bool
-	OverQuota bool
 }
 
 type Repository interface {

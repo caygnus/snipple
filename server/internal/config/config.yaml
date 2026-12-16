@@ -26,11 +26,6 @@ ai:
     transcribe: openai/gpt-transcribe
 search:
   default_mode: hybrid
-limits:
-  mode: "off"
-  saves: 100
-  audio_seconds: 3600
-  asks: 30
 telegram:
   operator_chat_id: 0
 push:

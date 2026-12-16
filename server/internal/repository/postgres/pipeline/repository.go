@@ -43,9 +43,7 @@ func item(r dbgen.LoadItemsRow) domain.Item {
 		PageText: r.PageText.String, AuthorName: r.AuthorName.String, AuthorHandle: r.AuthorHandle.String,
 		Community: r.Community.String, SiteName: r.SiteName.String, Note: r.Note.String, Summary: r.Summary.String,
 		SummaryOriginal: r.SummaryOriginal.String, OCRText: r.OcrText.String, UnderstoodDepth: r.UnderstoodDepth.String,
-		Transcript:   lo.Ternary(r.Transcript.Valid, &r.Transcript.String, nil),
-		AudioSeconds: lo.Ternary(r.AudioSeconds.Valid, new(int(r.AudioSeconds.Int32)), nil),
-		SavesCharged: r.SavesChargedAt.Valid, AudioCharged: r.AudioChargedAt.Valid,
+		Transcript: lo.Ternary(r.Transcript.Valid, &r.Transcript.String, nil),
 		SourceTags: r.SourceTags, Tags: r.Tags,
 	}
 }

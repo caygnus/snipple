@@ -113,7 +113,6 @@ linters:
           list-mode: lax
           files: ["**/internal/service/**", "!$test"]
           allow:
-            - github.com/omkar273/snipple/server/internal/service/quota
             - github.com/omkar273/snipple/server/internal/service/fetcher/ssrfgate
           deny:
             - pkg: github.com/omkar273/snipple/server/internal/service/

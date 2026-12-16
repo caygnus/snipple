@@ -28,38 +28,35 @@ func (q *Queries) AutoFileEligible(ctx context.Context, itemID string) (bool, er
 
 const loadItems = `-- name: LoadItems :many
 select id, platform, source, status, depth, title, language, caption, source_summary, page_text, transcript,
-       audio_seconds, understood_depth, saves_charged_at, audio_charged_at, author_name, author_handle, community,
+       understood_depth, author_name, author_handle, community,
        site_name, source_tags, note, summary, summary_original, tags, ocr_text
 from app.items
 where id = any($1::text[]) and record_status = 'active'
 `
 
 type LoadItemsRow struct {
-	ID              string             `json:"id"`
-	Platform        string             `json:"platform"`
-	Source          string             `json:"source"`
-	Status          string             `json:"status"`
-	Depth           string             `json:"depth"`
-	Title           pgtype.Text        `json:"title"`
-	Language        pgtype.Text        `json:"language"`
-	Caption         pgtype.Text        `json:"caption"`
-	SourceSummary   pgtype.Text        `json:"source_summary"`
-	PageText        pgtype.Text        `json:"page_text"`
-	Transcript      pgtype.Text        `json:"transcript"`
-	AudioSeconds    pgtype.Int4        `json:"audio_seconds"`
-	UnderstoodDepth pgtype.Text        `json:"understood_depth"`
-	SavesChargedAt  pgtype.Timestamptz `json:"saves_charged_at"`
-	AudioChargedAt  pgtype.Timestamptz `json:"audio_charged_at"`
-	AuthorName      pgtype.Text        `json:"author_name"`
-	AuthorHandle    pgtype.Text        `json:"author_handle"`
-	Community       pgtype.Text        `json:"community"`
-	SiteName        pgtype.Text        `json:"site_name"`
-	SourceTags      []string           `json:"source_tags"`
-	Note            pgtype.Text        `json:"note"`
-	Summary         pgtype.Text        `json:"summary"`
-	SummaryOriginal pgtype.Text        `json:"summary_original"`
-	Tags            []string           `json:"tags"`
-	OcrText         pgtype.Text        `json:"ocr_text"`
+	ID              string      `json:"id"`
+	Platform        string      `json:"platform"`
+	Source          string      `json:"source"`
+	Status          string      `json:"status"`
+	Depth           string      `json:"depth"`
+	Title           pgtype.Text `json:"title"`
+	Language        pgtype.Text `json:"language"`
+	Caption         pgtype.Text `json:"caption"`
+	SourceSummary   pgtype.Text `json:"source_summary"`
+	PageText        pgtype.Text `json:"page_text"`
+	Transcript      pgtype.Text `json:"transcript"`
+	UnderstoodDepth pgtype.Text `json:"understood_depth"`
+	AuthorName      pgtype.Text `json:"author_name"`
+	AuthorHandle    pgtype.Text `json:"author_handle"`
+	Community       pgtype.Text `json:"community"`
+	SiteName        pgtype.Text `json:"site_name"`
+	SourceTags      []string    `json:"source_tags"`
+	Note            pgtype.Text `json:"note"`
+	Summary         pgtype.Text `json:"summary"`
+	SummaryOriginal pgtype.Text `json:"summary_original"`
+	Tags            []string    `json:"tags"`
+	OcrText         pgtype.Text `json:"ocr_text"`
 }
 
 func (q *Queries) LoadItems(ctx context.Context, ids []string) ([]LoadItemsRow, error) {
@@ -83,10 +80,7 @@ func (q *Queries) LoadItems(ctx context.Context, ids []string) ([]LoadItemsRow, 
 			&i.SourceSummary,
 			&i.PageText,
 			&i.Transcript,
-			&i.AudioSeconds,
 			&i.UnderstoodDepth,
-			&i.SavesChargedAt,
-			&i.AudioChargedAt,
 			&i.AuthorName,
 			&i.AuthorHandle,
 			&i.Community,

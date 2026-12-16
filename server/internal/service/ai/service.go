@@ -9,21 +9,18 @@ import (
 	"sync"
 	"time"
 
-	"github.com/google/uuid"
 	"go.uber.org/zap"
 
 	"github.com/omkar273/snipple/server/internal/config"
 	"github.com/omkar273/snipple/server/internal/domain/ports"
 	"github.com/omkar273/snipple/server/internal/service"
-	"github.com/omkar273/snipple/server/internal/types"
 	aigw "github.com/omkar273/snipple/server/pkg/ai"
 )
 
 const (
-	purposeUnderstand                 = "understand"
-	kindAITokens      ports.QuotaKind = "ai_tokens"
-	audioMediaType                    = "audio/mp4"
-	unpricedPrefix                    = "unpriced:"
+	purposeUnderstand = "understand"
+	audioMediaType    = "audio/mp4"
+	unpricedPrefix    = "unpriced:"
 )
 
 func GatewayConfig(cfg *config.Configuration) aigw.Config {
@@ -38,15 +35,14 @@ func GatewayConfig(cfg *config.Configuration) aigw.Config {
 type aiService struct {
 	gateway *aigw.Client
 	cfg     *config.Configuration
-	quota   ports.QuotaService
 	logger  *zap.Logger
 
 	mu     sync.Mutex
 	logged map[aigw.Reason]time.Time
 }
 
-func NewAIService(p service.Params, gateway *aigw.Client, quota ports.QuotaService) ports.AIService {
-	return &aiService{gateway: gateway, cfg: p.Config, quota: quota, logger: p.Logger, logged: map[aigw.Reason]time.Time{}}
+func NewAIService(p service.Params, gateway *aigw.Client) ports.AIService {
+	return &aiService{gateway: gateway, cfg: p.Config, logger: p.Logger, logged: map[aigw.Reason]time.Time{}}
 }
 
 func (c *aiService) Complete(ctx context.Context, r ports.CompleteRequest) (*ports.CompleteResponse, error) {
@@ -67,7 +63,7 @@ func (c *aiService) Complete(ctx context.Context, r ports.CompleteRequest) (*por
 		resp, err = c.gateway.Complete(ctx, req)
 	}
 
-	c.after(ctx, r.Purpose, r.Model, resp.Usage, resp.Refused, err, start)
+	c.after(r.Purpose, r.Model, resp.Usage, resp.Refused, err, start)
 
 	if err != nil {
 		return nil, c.mapErr(err)
@@ -81,7 +77,7 @@ func (c *aiService) Complete(ctx context.Context, r ports.CompleteRequest) (*por
 func (c *aiService) Embed(ctx context.Context, texts []string, kind ports.EmbedKind) ([][]float32, error) { //nolint:forbidigo // embedding vectors are floats
 	start := time.Now()
 	vectors, usage, err := c.gateway.Embed(ctx, c.cfg.AI.Models.Embed, texts, string(kind))
-	c.after(types.WithUserID(ctx, uuid.Nil), "embed", c.cfg.AI.Models.Embed, usage, false, err, start)
+	c.after("embed", c.cfg.AI.Models.Embed, usage, false, err, start)
 
 	return vectors, c.mapErr(err)
 }
@@ -94,7 +90,7 @@ func (c *aiService) Transcribe(ctx context.Context, audioPath string) (*ports.Tr
 
 	start := time.Now()
 	t, err := c.gateway.Transcribe(ctx, c.cfg.AI.Models.Transcribe, audio, audioMediaType)
-	c.after(ctx, "transcribe", c.cfg.AI.Models.Transcribe, t.Usage, false, err, start)
+	c.after("transcribe", c.cfg.AI.Models.Transcribe, t.Usage, false, err, start)
 
 	if err != nil {
 		return nil, c.mapErr(err)
@@ -103,9 +99,7 @@ func (c *aiService) Transcribe(ctx context.Context, audioPath string) (*ports.Tr
 	return &ports.Transcript{Text: t.Text, Language: t.Language, Seconds: t.Usage.Seconds}, nil
 }
 
-func (c *aiService) after(ctx context.Context, purpose, reqModel string, u aigw.Usage, refused bool, err error, start time.Time) {
-	user := types.UserID(ctx)
-
+func (c *aiService) after(purpose, reqModel string, u aigw.Usage, refused bool, err error, start time.Time) {
 	model, unpriced := strings.CutPrefix(u.Model, unpricedPrefix)
 	if unpriced {
 		c.logger.Error("ai_price_unknown", zap.String("model", model))
@@ -118,12 +112,6 @@ func (c *aiService) after(ctx context.Context, purpose, reqModel string, u aigw.
 		zap.Int64("input_tokens", u.InputTokens), zap.Int64("output_tokens", u.OutputTokens), zap.Int("seconds", u.Seconds),
 		zap.Int64("cost_usd_micros", u.CostMicros), zap.Int64("duration_ms", time.Since(start).Milliseconds()),
 		zap.String("outcome", outcome(err, refused)))
-
-	if tokens := u.InputTokens + u.OutputTokens; user != uuid.Nil && tokens > 0 {
-		if qerr := c.quota.Record(ctx, kindAITokens, tokens); qerr != nil {
-			c.logger.Error("ai_usage_record_failed", zap.String("user_id", user.String()), zap.Error(qerr))
-		}
-	}
 }
 
 func outcome(err error, refused bool) string {

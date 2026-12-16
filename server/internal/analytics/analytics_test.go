@@ -145,12 +145,12 @@ func TestTrackRespectsOptOut(t *testing.T) {
 
 	an := analytics.New(cfgFor(fake.URL), optOut, zap.NewNop())
 	for _, id := range []uuid.UUID{a, a, b, c} {
-		an.Track(types.WithUserID(t.Context(), id), "quota_refused", map[string]any{"kind": "saves"})
+		an.Track(types.WithUserID(t.Context(), id), "reminder_set", map[string]any{"source": "app"})
 	}
 
 	_ = an.Close()
 
-	got := fake.named("quota_refused")
+	got := fake.named("reminder_set")
 	if len(got) != 1 || got[0].DistinctID != b.String() {
 		t.Fatalf("only B's event should arrive, got %+v", got)
 	}

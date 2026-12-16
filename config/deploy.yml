@@ -45,7 +45,6 @@ volumes:
 
 env:
   clear:
-    SNIPPLE_LIMITS: "on"
     SNIPPLE_POSTHOG_ENABLED: "true"
     SNIPPLE_MEDIA_DIR: /media
     SNIPPLE_FETCHER_URL: http://snipple-fetcher:8081

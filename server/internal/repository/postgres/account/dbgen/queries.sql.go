@@ -48,36 +48,6 @@ func (q *Queries) GetAccount(ctx context.Context, id uuid.UUID) (GetAccountRow, 
 	return i, err
 }
 
-const getMonthUsage = `-- name: GetMonthUsage :one
-select saves, audio_seconds, asks, ai_tokens
-from app.usage
-where user_id = $1 and month = $2
-`
-
-type GetMonthUsageParams struct {
-	UserID uuid.UUID   `json:"user_id"`
-	Month  pgtype.Date `json:"month"`
-}
-
-type GetMonthUsageRow struct {
-	Saves        int32 `json:"saves"`
-	AudioSeconds int32 `json:"audio_seconds"`
-	Asks         int32 `json:"asks"`
-	AiTokens     int64 `json:"ai_tokens"`
-}
-
-func (q *Queries) GetMonthUsage(ctx context.Context, arg GetMonthUsageParams) (GetMonthUsageRow, error) {
-	row := q.db.QueryRow(ctx, getMonthUsage, arg.UserID, arg.Month)
-	var i GetMonthUsageRow
-	err := row.Scan(
-		&i.Saves,
-		&i.AudioSeconds,
-		&i.Asks,
-		&i.AiTokens,
-	)
-	return i, err
-}
-
 const updateSettings = `-- name: UpdateSettings :one
 update app.users set
   timezone = coalesce($1, timezone),

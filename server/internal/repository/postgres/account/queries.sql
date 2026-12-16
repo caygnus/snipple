@@ -4,11 +4,6 @@ select id, email, timezone, digest_enabled, digest_dow, digest_hour,
 from app.users
 where id = @id;
 
--- name: GetMonthUsage :one
-select saves, audio_seconds, asks, ai_tokens
-from app.usage
-where user_id = @user_id and month = @month;
-
 -- name: UpdateSettings :one
 update app.users set
   timezone = coalesce(sqlc.narg('timezone'), timezone),

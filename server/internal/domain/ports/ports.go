@@ -11,13 +11,6 @@ import (
 	"github.com/omkar273/snipple/server/internal/domain/items"
 )
 
-type QuotaKind string
-
-type QuotaService interface {
-	Reserve(ctx context.Context, kind QuotaKind, n int64) (ok bool, err error)
-	Record(ctx context.Context, kind QuotaKind, n int64) error
-}
-
 type CompleteRequest struct {
 	Model, System, Prompt string
 	Images                [][]byte

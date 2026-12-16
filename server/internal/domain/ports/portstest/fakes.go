@@ -190,46 +190,6 @@ func (f *FakeAI) Transcribe(_ context.Context, audioPath string) (*ports.Transcr
 	return &transcript, nil
 }
 
-type QuotaCall struct {
-	UserID uuid.UUID
-	Kind   ports.QuotaKind
-	N      int64
-	Record bool
-}
-
-type FakeQuota struct {
-	mu     sync.Mutex
-	Calls  []QuotaCall
-	Refuse map[ports.QuotaKind]bool
-	Err    error
-}
-
-func (f *FakeQuota) Reserve(ctx context.Context, kind ports.QuotaKind, n int64) (bool, error) {
-	userID := types.UserID(ctx)
-
-	f.mu.Lock()
-	defer f.mu.Unlock()
-
-	f.Calls = append(f.Calls, QuotaCall{UserID: userID, Kind: kind, N: n})
-
-	if f.Err != nil {
-		return false, f.Err
-	}
-
-	return !f.Refuse[kind], nil
-}
-
-func (f *FakeQuota) Record(ctx context.Context, kind ports.QuotaKind, n int64) error {
-	userID := types.UserID(ctx)
-
-	f.mu.Lock()
-	defer f.mu.Unlock()
-
-	f.Calls = append(f.Calls, QuotaCall{UserID: userID, Kind: kind, N: n, Record: true})
-
-	return f.Err
-}
-
 type TelegramCall struct {
 	UserID uuid.UUID
 	Text   string
