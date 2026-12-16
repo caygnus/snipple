@@ -13,9 +13,11 @@ import (
 	"github.com/omkar273/snipple/server/internal/analytics"
 	"github.com/omkar273/snipple/server/internal/api/dto"
 	"github.com/omkar273/snipple/server/internal/db"
+	"github.com/omkar273/snipple/server/internal/domain/collections"
 	domain "github.com/omkar273/snipple/server/internal/domain/items"
 	"github.com/omkar273/snipple/server/internal/domain/jobs"
 	"github.com/omkar273/snipple/server/internal/domain/ports"
+	"github.com/omkar273/snipple/server/internal/domain/resurface"
 	ierr "github.com/omkar273/snipple/server/internal/errors"
 	"github.com/omkar273/snipple/server/internal/service"
 	"github.com/omkar273/snipple/server/internal/types"
@@ -41,6 +43,8 @@ type ItemService interface {
 type itemService struct {
 	pool      *pgxpool.Pool
 	repo      domain.Repository
+	folders   collections.Repository
+	reminders resurface.ReminderRepository
 	queue     ports.JobQueue
 	registry  *sources.Registry
 	store     *media.Store
@@ -51,11 +55,11 @@ type itemService struct {
 }
 
 func NewItemService(
-	p service.Params, repo domain.Repository, queue ports.JobQueue,
+	p service.Params, repo domain.Repository, folders collections.Repository, reminders resurface.ReminderRepository, queue ports.JobQueue,
 	registry *sources.Registry, store *media.Store, search ports.SearchService,
 ) ItemService {
 	return &itemService{
-		pool: p.Pool, repo: repo, queue: queue, registry: registry, store: store, search: search,
+		pool: p.Pool, repo: repo, folders: folders, reminders: reminders, queue: queue, registry: registry, store: store, search: search,
 		analytics: p.Analytics, logger: p.Logger,
 		limiter: newLimiter(p.Config.Server.RateLimitItemsPerMinute),
 	}
@@ -85,7 +89,7 @@ func (s *itemService) Update(ctx context.Context, req dto.UpdateItemRequest) (*d
 	var card *domain.Card
 
 	err := db.WithGroupTx(ctx, s.pool, func(ctx context.Context) (err error) {
-		card, err = s.repo.UpdateNote(ctx, id, req.Note)
+		card, err = s.repo.Update(ctx, id, domain.Changes{Note: &req.Note})
 		if err != nil {
 			return err
 		}
@@ -105,7 +109,7 @@ func (s *itemService) Update(ctx context.Context, req dto.UpdateItemRequest) (*d
 }
 
 func (s *itemService) Delete(ctx context.Context, id string) error {
-	if err := s.repo.Archive(ctx, id); err != nil {
+	if err := s.repo.Delete(ctx, id); err != nil {
 		return err
 	}
 
@@ -118,7 +122,7 @@ func (s *itemService) Delete(ctx context.Context, id string) error {
 
 func (s *itemService) Open(ctx context.Context, id string) (card *domain.Card, deepening bool, err error) {
 	err = db.WithGroupTx(ctx, s.pool, func(ctx context.Context) (err error) {
-		card, err = s.repo.Open(ctx, id)
+		card, err = s.repo.Update(ctx, id, domain.Changes{OpenedAt: new(time.Now())})
 		if err != nil {
 			return err
 		}
@@ -198,7 +202,7 @@ func (w *deepenWorker) Work(ctx context.Context, job *river.Job[jobs.DeepenItem]
 			return nil
 		}
 
-		if err := w.repo.MarkDeepenQueued(ctx, t.ID); err != nil {
+		if _, err := w.repo.Update(ctx, t.ID, domain.Changes{Status: new(statusQueued), Error: new("")}); err != nil {
 			return err
 		}
 
@@ -225,14 +229,16 @@ func (s *itemService) Bulk(ctx context.Context, req dto.BulkItemsRequest) (*Bulk
 
 	switch req.Action {
 	case domain.BulkArchive:
-		res.Done, err = s.repo.SetRecordStatus(ctx, ids, types.RecordActive, types.RecordArchived)
+		res.Done, err = s.repo.UpdateMany(ctx, ids, domain.Changes{RecordStatus: new(types.RecordArchived)})
 	case domain.BulkRestore:
-		res.Done, err = s.repo.SetRecordStatus(ctx, ids, types.RecordArchived, types.RecordActive)
+		res.Done, err = s.repo.UpdateMany(ctx, ids, domain.Changes{
+			Only: types.Only{RecordStatuses: []types.RecordStatus{types.RecordArchived}}, RecordStatus: new(types.RecordActive),
+		})
 	case domain.BulkRemind:
 		res.ReminderIDs, err = s.remind(ctx, ids, time.Now().Add(time.Duration(*req.Days)*day))
 		res.Done = len(res.ReminderIDs)
 	case domain.BulkMove:
-		res.Done, err = s.repo.MoveToFolder(ctx, string(req.CollectionID), ids)
+		res.Done, err = s.folders.AddItems(ctx, string(req.CollectionID), ids)
 	default:
 		err = ierr.New(ierr.CodeUnprocessable, "unknown action")
 	}
@@ -246,7 +252,7 @@ func (s *itemService) Bulk(ctx context.Context, req dto.BulkItemsRequest) (*Bulk
 
 func (s *itemService) remind(ctx context.Context, ids []string, due time.Time) (reminderIDs []string, err error) {
 	err = db.WithGroupTx(ctx, s.pool, func(ctx context.Context) (err error) {
-		reminderIDs, err = s.repo.AddReminders(ctx, ids, due)
+		reminderIDs, err = s.reminders.CreateMany(ctx, ids, due)
 		if err != nil {
 			return err
 		}

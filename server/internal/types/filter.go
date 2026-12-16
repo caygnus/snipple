@@ -7,6 +7,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/samber/lo"
+
 	ierr "github.com/omkar273/snipple/server/internal/errors"
 )
 
@@ -38,6 +40,17 @@ const (
 	RecordActive   RecordStatus = "active"
 	RecordArchived RecordStatus = "archived"
 )
+
+var AnyRecord = []RecordStatus{RecordActive, RecordArchived}
+
+type Only struct {
+	RecordStatuses []RecordStatus
+	Statuses       []string
+}
+
+func (o Only) Records() []string {
+	return lo.Map(lo.Ternary(len(o.RecordStatuses) > 0, o.RecordStatuses, AnyRecord[:1]), func(s RecordStatus, _ int) string { return string(s) })
+}
 
 type Expand string
 

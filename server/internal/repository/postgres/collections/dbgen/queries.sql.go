@@ -11,7 +11,7 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
-const addCollectionItems = `-- name: AddCollectionItems :exec
+const addCollectionItems = `-- name: AddCollectionItems :execrows
 insert into app.collection_items (collection_id, item_id, user_id)
 select $1, i.id, app.current_user_id()
 from app.items i
@@ -24,17 +24,30 @@ type AddCollectionItemsParams struct {
 	ItemIds      []string `json:"item_ids"`
 }
 
-func (q *Queries) AddCollectionItems(ctx context.Context, arg AddCollectionItemsParams) error {
-	_, err := q.db.Exec(ctx, addCollectionItems, arg.CollectionID, arg.ItemIds)
-	return err
+func (q *Queries) AddCollectionItems(ctx context.Context, arg AddCollectionItemsParams) (int64, error) {
+	result, err := q.db.Exec(ctx, addCollectionItems, arg.CollectionID, arg.ItemIds)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }
 
-const archiveCollection = `-- name: ArchiveCollection :execrows
-update app.collections set record_status = 'archived' where id = $1 and record_status = 'active'
+const addItemByName = `-- name: AddItemByName :execrows
+insert into app.collection_items as ci (collection_id, item_id, user_id, added_by)
+select c.id, $1::text, app.current_user_id(), $2::text
+from app.collections c
+where c.record_status = 'active' and lower(c.name) in (select lower(n) from unnest($3::text[]) as n)
+on conflict (collection_id, item_id) do update set record_status = 'active' where excluded.added_by = 'user'
 `
 
-func (q *Queries) ArchiveCollection(ctx context.Context, id string) (int64, error) {
-	result, err := q.db.Exec(ctx, archiveCollection, id)
+type AddItemByNameParams struct {
+	ItemID  string   `json:"item_id"`
+	AddedBy string   `json:"added_by"`
+	Names   []string `json:"names"`
+}
+
+func (q *Queries) AddItemByName(ctx context.Context, arg AddItemByNameParams) (int64, error) {
+	result, err := q.db.Exec(ctx, addItemByName, arg.ItemID, arg.AddedBy, arg.Names)
 	if err != nil {
 		return 0, err
 	}
@@ -123,13 +136,14 @@ func (q *Queries) CollectionsByIDs(ctx context.Context, arg CollectionsByIDsPara
 }
 
 const insertCollection = `-- name: InsertCollection :one
-insert into app.collections (id, user_id, name) values ($1, app.current_user_id(), $2)
+insert into app.collections (id, user_id, name, origin) values ($1, app.current_user_id(), $2, $3)
 returning id, name, origin, public_slug, created_at, 0::int as item_count, '{}'::text[] as outcomes
 `
 
 type InsertCollectionParams struct {
-	ID   string `json:"id"`
-	Name string `json:"name"`
+	ID     string `json:"id"`
+	Name   string `json:"name"`
+	Origin string `json:"origin"`
 }
 
 type InsertCollectionRow struct {
@@ -143,7 +157,7 @@ type InsertCollectionRow struct {
 }
 
 func (q *Queries) InsertCollection(ctx context.Context, arg InsertCollectionParams) (InsertCollectionRow, error) {
-	row := q.db.QueryRow(ctx, insertCollection, arg.ID, arg.Name)
+	row := q.db.QueryRow(ctx, insertCollection, arg.ID, arg.Name, arg.Origin)
 	var i InsertCollectionRow
 	err := row.Scan(
 		&i.ID,
@@ -155,6 +169,23 @@ func (q *Queries) InsertCollection(ctx context.Context, arg InsertCollectionPara
 		&i.Outcomes,
 	)
 	return i, err
+}
+
+const insertMissingCollections = `-- name: InsertMissingCollections :exec
+insert into app.collections (id, user_id, name, origin)
+select unnest($1::text[]), app.current_user_id(), unnest($2::text[]), $3::text
+on conflict (user_id, lower(name)) where record_status = 'active' do nothing
+`
+
+type InsertMissingCollectionsParams struct {
+	Ids    []string `json:"ids"`
+	Names  []string `json:"names"`
+	Origin string   `json:"origin"`
+}
+
+func (q *Queries) InsertMissingCollections(ctx context.Context, arg InsertMissingCollectionsParams) error {
+	_, err := q.db.Exec(ctx, insertMissingCollections, arg.Ids, arg.Names, arg.Origin)
+	return err
 }
 
 const outcomeRows = `-- name: OutcomeRows :many
@@ -192,22 +223,12 @@ func (q *Queries) OutcomeRows(ctx context.Context, id string) ([]OutcomeRowsRow,
 	return items, nil
 }
 
-const ping = `-- name: Ping :one
-select 1
-`
-
-func (q *Queries) Ping(ctx context.Context) (int32, error) {
-	row := q.db.QueryRow(ctx, ping)
-	var column_1 int32
-	err := row.Scan(&column_1)
-	return column_1, err
-}
-
 const updateCollection = `-- name: UpdateCollection :one
 update app.collections c set
   name = coalesce($1, c.name),
-  public_slug = case when $2::boolean then null else coalesce(c.public_slug, $3) end,
-  published_at = case when $2::boolean then null when $3 is null then c.published_at else coalesce(c.published_at, now()) end
+  public_slug = case when $2::text = '' then null else coalesce(c.public_slug, $2) end,
+  published_at = case when $2::text = '' then null when $2::text is null then c.published_at else coalesce(c.published_at, now()) end,
+  record_status = coalesce($3, c.record_status)
 where c.id = $4 and c.record_status = 'active'
 returning c.id, c.name, c.origin, c.public_slug, c.created_at,
   (select count(*) from app.collection_items ci join app.items i on i.id = ci.item_id
@@ -225,10 +246,10 @@ returning c.id, c.name, c.origin, c.public_slug, c.created_at,
 `
 
 type UpdateCollectionParams struct {
-	Name      pgtype.Text `json:"name"`
-	Unpublish bool        `json:"unpublish"`
-	Slug      pgtype.Text `json:"slug"`
-	ID        string      `json:"id"`
+	Name         pgtype.Text `json:"name"`
+	PublicSlug   pgtype.Text `json:"public_slug"`
+	RecordStatus pgtype.Text `json:"record_status"`
+	ID           string      `json:"id"`
 }
 
 type UpdateCollectionRow struct {
@@ -244,8 +265,8 @@ type UpdateCollectionRow struct {
 func (q *Queries) UpdateCollection(ctx context.Context, arg UpdateCollectionParams) (UpdateCollectionRow, error) {
 	row := q.db.QueryRow(ctx, updateCollection,
 		arg.Name,
-		arg.Unpublish,
-		arg.Slug,
+		arg.PublicSlug,
+		arg.RecordStatus,
 		arg.ID,
 	)
 	var i UpdateCollectionRow

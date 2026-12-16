@@ -18,6 +18,7 @@ import (
 type Table struct {
 	Name      string
 	Record    string
+	NotFound  ierr.Code
 	SortBy    []types.SortField
 	NoArchive bool
 }
@@ -41,7 +42,7 @@ func (t Table) sortBy(f types.BaseFilter) (string, error) {
 
 func (t Table) Missing(err error) error {
 	if errors.Is(err, pgx.ErrNoRows) {
-		return ierr.New(ierr.CodeNotFound, t.Record+" not found")
+		return ierr.New(lo.CoalesceOrEmpty(t.NotFound, ierr.CodeNotFound), t.Record+" not found")
 	}
 
 	return err

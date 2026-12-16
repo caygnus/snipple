@@ -13,7 +13,9 @@ import (
 
 	"github.com/omkar273/snipple/server/internal/db"
 	domain "github.com/omkar273/snipple/server/internal/domain/fetcher"
+	"github.com/omkar273/snipple/server/internal/domain/items"
 	"github.com/omkar273/snipple/server/internal/domain/jobs"
+	"github.com/omkar273/snipple/server/internal/types"
 	"github.com/omkar273/snipple/server/pkg/fetch"
 	"github.com/omkar273/snipple/server/pkg/sources"
 )
@@ -118,7 +120,9 @@ func (w *FetchWorker) metaFallback(ctx context.Context, job *river.Job[jobs.Fetc
 	inline := len(args.ItemIDs) == 1
 
 	err := db.WithGroupTx(ctx, w.pool, func(ctx context.Context) error {
-		_, err := w.repo.Requeue(ctx, lo.Map(runs, func(r *run, _ int) string { return r.item.ID }), []string{statusFetching})
+		_, err := w.items.UpdateMany(ctx, lo.Map(runs, func(r *run, _ int) string { return r.item.ID }), items.Changes{
+			Only: types.Only{Statuses: []string{statusFetching}}, Status: new(statusQueued), Error: new(""),
+		})
 		if err != nil || inline {
 			return err
 		}

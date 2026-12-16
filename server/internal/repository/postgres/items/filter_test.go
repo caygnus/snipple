@@ -93,7 +93,7 @@ func (l library) list(t *testing.T, f domain.ListFilter) []string {
 func (l library) count(t *testing.T, f domain.ListFilter) int {
 	t.Helper()
 
-	n, err := db.WithTxReturning(l.ctx, l.env.Pool, func(tx pgx.Tx) (int, error) { return repo.Count(l.ctx, tx, f) })
+	n, err := db.WithTxReturning(l.ctx, l.env.Pool, func(pgx.Tx) (int, error) { return repo.New(l.env.Pool).Count(l.ctx, f) })
 	require.NoError(t, err)
 
 	return n

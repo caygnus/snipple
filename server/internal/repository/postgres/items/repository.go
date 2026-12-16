@@ -7,40 +7,33 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/samber/lo"
 
 	"github.com/omkar273/snipple/server/internal/db"
-	"github.com/omkar273/snipple/server/internal/domain/collections"
 	domain "github.com/omkar273/snipple/server/internal/domain/items"
-	ierr "github.com/omkar273/snipple/server/internal/errors"
-	collectionspostgres "github.com/omkar273/snipple/server/internal/repository/postgres/collections"
 	"github.com/omkar273/snipple/server/internal/repository/postgres/items/dbgen"
+	"github.com/omkar273/snipple/server/internal/repository/postgres/listquery"
 	"github.com/omkar273/snipple/server/internal/types"
 	"github.com/omkar273/snipple/server/pkg/sources"
 )
 
-type Repository struct{ pool *pgxpool.Pool }
+const uniqueViolation = "23505"
 
-func New(pool *pgxpool.Pool) *Repository { return &Repository{pool: pool} }
-
-func errNotFound() error { return ierr.New(ierr.CodeNotFound, "item not found") }
-
-func notFound(err error) error {
-	if errors.Is(err, pgx.ErrNoRows) {
-		return errNotFound()
-	}
-
-	return err
+type Repository struct {
+	listquery.Reader[domain.Card, domain.ListFilter]
 }
 
-func (r *Repository) List(ctx context.Context, f domain.ListFilter) (*types.Page[domain.Card], error) {
-	return db.WithTxReturning(ctx, r.pool, func(tx pgx.Tx) (*types.Page[domain.Card], error) { return List(ctx, tx, f) })
+func New(pool *pgxpool.Pool) *Repository {
+	return &Repository{listquery.Reader[domain.Card, domain.ListFilter]{
+		Pool: pool, Table: table, Conds: conds, Load: load, ID: func(c domain.Card) string { return c.ID },
+	}}
 }
 
-func (r *Repository) Count(ctx context.Context, f domain.ListFilter) (int, error) {
-	return db.WithTxReturning(ctx, r.pool, func(tx pgx.Tx) (int, error) { return Count(ctx, tx, f) })
+func load(ctx context.Context, tx pgx.Tx, ids []string, _ []types.Expand) ([]domain.Card, error) {
+	return Cards(ctx, tx, ids)
 }
 
 func Cards(ctx context.Context, tx pgx.Tx, ids []string) ([]domain.Card, error) {
@@ -103,13 +96,13 @@ func optionalTime(t pgtype.Timestamptz) *time.Time {
 	return &t.Time
 }
 
-func (r *Repository) Insert(ctx context.Context, n domain.NewItem) (inserted *domain.Card, duplicate bool, err error) {
+func (r *Repository) Create(ctx context.Context, n domain.NewItem) (created *domain.Card, duplicate bool, err error) {
 	columns, err := json.Marshal(n.Columns)
 	if err != nil {
 		return nil, false, err
 	}
 
-	row, err := db.WithTxReturning(ctx, r.pool, func(tx pgx.Tx) (dbgen.InsertItemRow, error) {
+	row, err := db.WithTxReturning(ctx, r.Pool, func(tx pgx.Tx) (dbgen.InsertItemRow, error) {
 		return dbgen.New(tx).InsertItem(ctx, dbgen.InsertItemParams{
 			ID: n.ID, Url: n.URL, CanonicalUrl: n.CanonicalURL, Platform: n.Platform, Source: n.Source, Columns: columns,
 		})
@@ -126,11 +119,11 @@ func (r *Repository) Insert(ctx context.Context, n domain.NewItem) (inserted *do
 }
 
 func (r *Repository) LockByCanonicalURL(ctx context.Context, canonicalURL string) (*domain.Existing, error) {
-	row, err := db.WithTxReturning(ctx, r.pool, func(tx pgx.Tx) (dbgen.LockItemByCanonicalURLRow, error) {
+	row, err := db.WithTxReturning(ctx, r.Pool, func(tx pgx.Tx) (dbgen.LockItemByCanonicalURLRow, error) {
 		return dbgen.New(tx).LockItemByCanonicalURL(ctx, canonicalURL)
 	})
 	if err != nil {
-		return nil, notFound(err)
+		return nil, r.Table.Missing(err)
 	}
 
 	return &domain.Existing{
@@ -138,94 +131,90 @@ func (r *Repository) LockByCanonicalURL(ctx context.Context, canonicalURL string
 	}, nil
 }
 
-func (r *Repository) Fill(ctx context.Context, id string, c domain.PostColumns, restore, requeue bool) (filled *domain.Card, err error) {
-	err = db.WithTx(ctx, r.pool, func(tx pgx.Tx) (err error) {
-		filled, err = FillItem(ctx, tx, id, c, restore, requeue)
-
-		return notFound(err)
-	})
-
-	return filled, err
-}
-
-func FillItem(ctx context.Context, tx pgx.Tx, id string, c domain.PostColumns, restore, requeue bool) (*domain.Card, error) {
+func (r *Repository) Fill(ctx context.Context, id string, c domain.PostColumns, restore, requeue bool) (*domain.Card, error) {
 	columns, err := json.Marshal(c)
 	if err != nil {
 		return nil, err
 	}
 
-	row, err := dbgen.New(tx).FillItem(ctx, dbgen.FillItemParams{
-		ID: id, Columns: columns, Restore: restore, Requeue: requeue,
+	row, err := db.WithTxReturning(ctx, r.Pool, func(tx pgx.Tx) (dbgen.FillItemRow, error) {
+		return dbgen.New(tx).FillItem(ctx, dbgen.FillItemParams{ID: id, Columns: columns, Restore: restore, Requeue: requeue})
 	})
 	if err != nil {
-		return nil, err
+		return nil, r.Table.Missing(err)
 	}
 
 	return card(dbgen.CardsByIDsRow(row)), nil
 }
 
-func (r *Repository) RequireFolder(ctx context.Context, id string) error {
-	return db.WithTx(ctx, r.pool, func(tx pgx.Tx) error { return collectionspostgres.Require(ctx, tx, id) })
+func (r *Repository) update(ctx context.Context, ids []string, c domain.Changes) ([]dbgen.UpdateItemsRow, error) {
+	rows, err := db.WithTxReturning(ctx, r.Pool, func(tx pgx.Tx) ([]dbgen.UpdateItemsRow, error) {
+		return dbgen.New(tx).UpdateItems(ctx, dbgen.UpdateItemsParams{
+			Ids: ids, RecordStatuses: c.Only.Records(), Statuses: lo.CoalesceSliceOrEmpty(c.Only.Statuses),
+			RecordStatus: listquery.Text(c.RecordStatus), Status: listquery.Text(c.Status), Error: listquery.Text(c.Error),
+			Depth: listquery.Text(c.Depth), Note: listquery.Text(c.Note),
+			CanonicalUrl: listquery.Text(c.CanonicalURL), ExternalID: listquery.Text(c.ExternalID),
+			OpenedAt: listquery.Time(c.OpenedAt), ProcessedAt: listquery.Time(c.ProcessedAt), SourceGoneAt: listquery.Time(c.SourceGoneAt),
+			SavesChargedAt: listquery.Time(c.SavesChargedAt), AudioChargedAt: listquery.Time(c.AudioChargedAt),
+		})
+	})
+	if pgErr, ok := errors.AsType[*pgconn.PgError](err); ok && pgErr.Code == uniqueViolation {
+		return nil, domain.ErrURLTaken
+	}
+
+	return rows, err
 }
 
-func (r *Repository) LinkFolders(ctx context.Context, itemID string, folderIDs, names []string) error {
-	return db.WithTx(ctx, r.pool, func(tx pgx.Tx) error {
-		q := dbgen.New(tx)
-
-		if len(names) > 0 {
-			ids := lo.Times(len(names), func(int) string { return types.GenerateUIDWithPrefix(types.PrefixFolder) })
-			if err := q.InsertFolders(ctx, dbgen.InsertFoldersParams{Ids: ids, Names: names}); err != nil {
-				return err
-			}
-
-			named, err := collectionspostgres.IDs(ctx, tx, collections.ListFilter{Limit: types.NoLimit, Names: names})
-			if err != nil {
-				return err
-			}
-
-			folderIDs = append(folderIDs, named.Items...)
-		}
-
-		if len(folderIDs) == 0 {
-			return nil
-		}
-
-		return q.LinkFolders(ctx, dbgen.LinkFoldersParams{FolderIds: lo.Uniq(folderIDs), ItemID: itemID})
-	})
-}
-
-func (r *Repository) Detail(ctx context.Context, id string) (d *domain.Detail, err error) {
-	err = db.WithTx(ctx, r.pool, func(tx pgx.Tx) error {
-		q := dbgen.New(tx)
-
-		cards, err := Cards(ctx, tx, []string{id})
-		if err != nil {
-			return err
-		}
-
-		if len(cards) == 0 {
-			return errNotFound()
-		}
-
-		row, err := q.ItemDetail(ctx, id)
-		if err != nil {
-			return notFound(err)
-		}
-
-		folders, err := q.ItemFolders(ctx, id)
-		if err != nil {
-			return err
-		}
-
-		d, err = detail(cards[0], row, folders)
-
-		return err
-	})
+func (r *Repository) Update(ctx context.Context, id string, c domain.Changes) (*domain.Card, error) {
+	rows, err := r.update(ctx, []string{id}, c)
 	if err != nil {
 		return nil, err
 	}
 
-	return d, nil
+	if len(rows) == 0 {
+		return nil, r.Table.Missing(pgx.ErrNoRows)
+	}
+
+	return card(dbgen.CardsByIDsRow(rows[0])), nil
+}
+
+func (r *Repository) UpdateMany(ctx context.Context, ids []string, c domain.Changes) (int, error) {
+	rows, err := r.update(ctx, ids, c)
+
+	return len(rows), err
+}
+
+func (r *Repository) Delete(ctx context.Context, id string) error {
+	_, err := r.Update(ctx, id, domain.Changes{RecordStatus: new(types.RecordArchived)})
+
+	return err
+}
+
+func (r *Repository) Detail(ctx context.Context, id string) (*domain.Detail, error) {
+	return db.WithTxReturning(ctx, r.Pool, func(tx pgx.Tx) (*domain.Detail, error) {
+		q := dbgen.New(tx)
+
+		row, err := q.ItemDetail(ctx, id)
+		if err != nil {
+			return nil, r.Table.Missing(err)
+		}
+
+		cards, err := Cards(ctx, tx, []string{id})
+		if err != nil {
+			return nil, err
+		}
+
+		folders, err := q.ItemFolders(ctx, id)
+		if err != nil {
+			return nil, err
+		}
+
+		if len(cards) == 0 {
+			return nil, r.Table.Missing(pgx.ErrNoRows)
+		}
+
+		return detail(cards[0], row, folders)
+	})
 }
 
 func detail(card domain.Card, r dbgen.ItemDetailRow, folders []dbgen.ItemFoldersRow) (*domain.Detail, error) {
@@ -256,41 +245,12 @@ func decode[T any](raw []byte, into *T) error {
 	return json.Unmarshal(raw, into)
 }
 
-func (r *Repository) UpdateNote(ctx context.Context, id, note string) (*domain.Card, error) {
-	row, err := db.WithTxReturning(ctx, r.pool, func(tx pgx.Tx) (dbgen.UpdateNoteRow, error) {
-		return dbgen.New(tx).UpdateNote(ctx, dbgen.UpdateNoteParams{ID: id, Note: pgtype.Text{String: note, Valid: note != ""}})
-	})
-	if err != nil {
-		return nil, notFound(err)
-	}
-
-	return card(dbgen.CardsByIDsRow(row)), nil
-}
-
 func (r *Repository) HasEmbedding(ctx context.Context, id string) (bool, error) {
-	return db.WithTxReturning(ctx, r.pool, func(tx pgx.Tx) (bool, error) { return dbgen.New(tx).HasEmbedding(ctx, id) })
-}
-
-func (r *Repository) Archive(ctx context.Context, id string) error {
-	n, err := db.WithTxReturning(ctx, r.pool, func(tx pgx.Tx) (int64, error) { return dbgen.New(tx).ArchiveItem(ctx, id) })
-	if err == nil && n == 0 {
-		err = errNotFound()
-	}
-
-	return err
-}
-
-func (r *Repository) Open(ctx context.Context, id string) (*domain.Card, error) {
-	row, err := db.WithTxReturning(ctx, r.pool, func(tx pgx.Tx) (dbgen.OpenItemRow, error) { return dbgen.New(tx).OpenItem(ctx, id) })
-	if err != nil {
-		return nil, notFound(err)
-	}
-
-	return card(dbgen.CardsByIDsRow(row)), nil
+	return db.WithTxReturning(ctx, r.Pool, func(tx pgx.Tx) (bool, error) { return dbgen.New(tx).HasEmbedding(ctx, id) })
 }
 
 func (r *Repository) LockDeepenTargets(ctx context.Context, ids []string) ([]domain.DeepenTarget, error) {
-	rows, err := db.WithTxReturning(ctx, r.pool, func(tx pgx.Tx) ([]dbgen.LockDeepenTargetsRow, error) {
+	rows, err := db.WithTxReturning(ctx, r.Pool, func(tx pgx.Tx) ([]dbgen.LockDeepenTargetsRow, error) {
 		return dbgen.New(tx).LockDeepenTargets(ctx, ids)
 	})
 	if err != nil {
@@ -300,48 +260,4 @@ func (r *Repository) LockDeepenTargets(ctx context.Context, ids []string) ([]dom
 	return lo.Map(rows, func(r dbgen.LockDeepenTargetsRow, _ int) domain.DeepenTarget {
 		return domain.DeepenTarget{ID: r.ID, Platform: r.Platform, Depth: r.Depth, Status: r.Status}
 	}), nil
-}
-
-func (r *Repository) MarkDeepenQueued(ctx context.Context, id string) error {
-	return db.WithTx(ctx, r.pool, func(tx pgx.Tx) error { return dbgen.New(tx).MarkDeepenQueued(ctx, id) })
-}
-
-func (r *Repository) SetRecordStatus(ctx context.Context, ids []string, from, to types.RecordStatus) (int, error) {
-	n, err := db.WithTxReturning(ctx, r.pool, func(tx pgx.Tx) (int64, error) {
-		return dbgen.New(tx).SetRecordStatus(ctx, dbgen.SetRecordStatusParams{ToStatus: string(to), Ids: ids, FromStatus: string(from)})
-	})
-
-	return int(n), err
-}
-
-func (r *Repository) AddReminders(ctx context.Context, itemIDs []string, dueAt time.Time) ([]string, error) {
-	rows, err := db.WithTxReturning(ctx, r.pool, func(tx pgx.Tx) ([]dbgen.InsertRemindersRow, error) {
-		return dbgen.New(tx).InsertReminders(ctx, dbgen.InsertRemindersParams{
-			DueAt: pgtype.Timestamptz{Time: dueAt, Valid: true}, ItemIds: itemIDs,
-			ReminderIds: lo.Times(len(itemIDs), func(int) string { return types.GenerateUIDWithPrefix(types.PrefixReminder) }),
-		})
-	})
-	if err != nil {
-		return nil, err
-	}
-
-	byItem := lo.SliceToMap(rows, func(r dbgen.InsertRemindersRow) (string, string) { return r.ItemID, r.ID })
-
-	return lo.FilterMap(itemIDs, func(id string, _ int) (string, bool) {
-		reminderID, ok := byItem[id]
-
-		return reminderID, ok
-	}), nil
-}
-
-func (r *Repository) MoveToFolder(ctx context.Context, folderID string, ids []string) (int, error) {
-	n, err := db.WithTxReturning(ctx, r.pool, func(tx pgx.Tx) (int64, error) {
-		if err := collectionspostgres.Require(ctx, tx, folderID); err != nil {
-			return 0, err
-		}
-
-		return dbgen.New(tx).MoveToFolder(ctx, dbgen.MoveToFolderParams{CollectionID: folderID, Ids: ids})
-	})
-
-	return int(n), err
 }

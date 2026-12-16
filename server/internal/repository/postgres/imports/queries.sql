@@ -21,10 +21,15 @@ from app.imports
 where id = @id and record_status = 'active'
 for update;
 
--- name: SetImportStatus :exec
-update app.imports
-set status = @status::text, error = sqlc.narg('error'), finished_at = case when @status::text = 'failed' then now() else finished_at end
-where id = @id;
+-- name: UpdateImport :one
+update app.imports set
+  status = coalesce(sqlc.narg(status), status),
+  error = case when sqlc.narg(error)::text is null then error else nullif(sqlc.narg(error)::text, '') end,
+  total = coalesce(sqlc.narg(total), total),
+  upload_path = case when sqlc.narg(upload_path)::text is null then upload_path else nullif(sqlc.narg(upload_path)::text, '') end,
+  finished_at = case when sqlc.narg(status)::text = 'failed' then now() else finished_at end
+where id = @id and record_status = 'active'
+returning id, platform, format, filename, status, error, created_at, finished_at;
 
 -- name: InsertImportItems :many
 insert into app.items (
@@ -45,11 +50,6 @@ on conflict (user_id, canonical_url) do update
   where items.record_status = 'archived'
 returning id, canonical_url, (created_at <> updated_at)::boolean as restored;
 
--- name: InsertImportFolders :exec
-insert into app.collections (id, user_id, name, origin)
-select unnest(@ids::text[]), app.current_user_id(), unnest(@names::text[]), 'import'
-on conflict (user_id, lower(name)) where record_status = 'active' do nothing;
-
 -- name: LinkImportItems :exec
 insert into app.collection_items (collection_id, item_id, user_id, added_by)
 select c.id, i.id, app.current_user_id(), 'import'
@@ -57,14 +57,6 @@ from (select unnest(@folders::text[]) as folder, unnest(@urls::text[]) as url) l
 join app.collections c on lower(c.name) = lower(l.folder) and c.record_status = 'active'
 join app.items i on i.canonical_url = l.url and i.record_status = 'active'
 on conflict (collection_id, item_id) do nothing;
-
--- name: MarkImportRunning :exec
-update app.imports set status = 'running', total = @total::int
-where id = @id;
-
--- name: ClearImportUpload :exec
-update app.imports set upload_path = null
-where id = @id;
 
 -- name: PausedFetchKeys :many
 select platform from app.fetch_pacing where paused_until > now();

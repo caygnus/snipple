@@ -13,11 +13,8 @@ type Querier interface {
 	LockFetchPacing(ctx context.Context, platform string) (LockFetchPacingRow, error)
 	MoveFolderLinks(ctx context.Context, arg MoveFolderLinksParams) error
 	MoveNote(ctx context.Context, arg MoveNoteParams) error
-	RequeueItems(ctx context.Context, arg RequeueItemsParams) (int64, error)
 	SaveFetchPacing(ctx context.Context, arg SaveFetchPacingParams) error
 	SaveFetched(ctx context.Context, arg SaveFetchedParams) error
-	SetFetchOutcome(ctx context.Context, arg SetFetchOutcomeParams) error
-	SetResolvedURL(ctx context.Context, arg SetResolvedURLParams) error
 	StartFetchAttempts(ctx context.Context, ids []string) ([]StartFetchAttemptsRow, error)
 }
 

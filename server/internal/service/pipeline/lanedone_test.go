@@ -98,7 +98,10 @@ func newLane(t *testing.T, gatewayURL, gatewayKey string) *lane {
 	store := media.New(t.TempDir())
 	repos := repository.NewParams(env.Pool)
 	searcher := search.NewSearchService(common, repository.NewSearchRepository(repos), ai)
-	itemService := itemsvc.NewItemService(common, repository.NewItemRepository(repos), repository.NewJobQueue(repos, rc), reg, store, searcher)
+	itemService := itemsvc.NewItemService(
+		common, repository.NewItemRepository(repos), repository.NewCollectionRepository(repos), repository.NewReminderRepository(repos),
+		repository.NewJobQueue(repos, rc), reg, store, searcher,
+	)
 	user := env.NewUser(t)
 
 	return &lane{

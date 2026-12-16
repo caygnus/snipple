@@ -13,7 +13,6 @@ import (
 	"github.com/omkar273/snipple/server/internal/db"
 	"github.com/omkar273/snipple/server/internal/domain/items"
 	domain "github.com/omkar273/snipple/server/internal/domain/resurface"
-	ierr "github.com/omkar273/snipple/server/internal/errors"
 	itemspostgres "github.com/omkar273/snipple/server/internal/repository/postgres/items"
 	"github.com/omkar273/snipple/server/internal/repository/postgres/listquery"
 	"github.com/omkar273/snipple/server/internal/repository/postgres/resurface/dbgen"
@@ -73,34 +72,50 @@ func NewReminders(pool *pgxpool.Pool) *Reminders {
 }
 
 func (r *Reminders) Create(ctx context.Context, n domain.Reminder) (*domain.Reminder, error) {
-	return db.WithTxReturning(ctx, r.Pool, func(tx pgx.Tx) (*domain.Reminder, error) {
-		found, err := itemspostgres.List(ctx, tx, items.ListFilter{IDs: []string{n.ItemID}})
-		if err != nil {
-			return nil, err
-		}
+	card, err := itemspostgres.New(r.Pool).Get(ctx, n.ItemID)
+	if err != nil {
+		return nil, err
+	}
 
-		if len(found.Items) == 0 {
-			return nil, ierr.New(ierr.CodeNotFound, "item not found")
-		}
-
-		row, err := dbgen.New(tx).InsertReminder(ctx, dbgen.InsertReminderParams{ID: n.ID, ItemID: n.ItemID, DueAt: timestamptz(n.DueAt)})
-		if err != nil {
-			return nil, err
-		}
-
-		created := reminder(dbgen.RemindersByIDsRow(row))
-		created.Card = found.Items[0]
-
-		return &created, nil
+	row, err := db.WithTxReturning(ctx, r.Pool, func(tx pgx.Tx) (dbgen.InsertReminderRow, error) {
+		return dbgen.New(tx).InsertReminder(ctx, dbgen.InsertReminderParams{ID: n.ID, ItemID: n.ItemID, DueAt: timestamptz(n.DueAt)})
 	})
+	if err != nil {
+		return nil, err
+	}
+
+	created := reminder(dbgen.RemindersByIDsRow(row))
+	created.Card = *card
+
+	return &created, nil
+}
+
+func (r *Reminders) CreateMany(ctx context.Context, itemIDs []string, dueAt time.Time) ([]string, error) {
+	rows, err := db.WithTxReturning(ctx, r.Pool, func(tx pgx.Tx) ([]dbgen.InsertRemindersRow, error) {
+		return dbgen.New(tx).InsertReminders(ctx, dbgen.InsertRemindersParams{
+			DueAt: timestamptz(dueAt), ItemIds: itemIDs,
+			ReminderIds: lo.Times(len(itemIDs), func(int) string { return types.GenerateUIDWithPrefix(types.PrefixReminder) }),
+		})
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	byItem := lo.SliceToMap(rows, func(r dbgen.InsertRemindersRow) (string, string) { return r.ItemID, r.ID })
+
+	return lo.FilterMap(itemIDs, func(id string, _ int) (string, bool) {
+		reminderID, ok := byItem[id]
+
+		return reminderID, ok
+	}), nil
 }
 
 func (r *Reminders) Update(ctx context.Context, id string, c domain.ReminderChanges) (*domain.Reminder, error) {
 	row, err := db.WithTxReturning(ctx, r.Pool, func(tx pgx.Tx) (dbgen.UpdateReminderRow, error) {
 		return dbgen.New(tx).UpdateReminder(ctx, dbgen.UpdateReminderParams{
 			ID:           id,
-			SentAt:       pgtype.Timestamptz{Time: lo.FromPtr(c.SentAt), Valid: c.SentAt != nil},
-			RecordStatus: pgtype.Text{String: string(lo.FromPtr(c.RecordStatus)), Valid: c.RecordStatus != nil},
+			SentAt:       listquery.Time(c.SentAt),
+			RecordStatus: listquery.Text(c.RecordStatus),
 		})
 	})
 	if err != nil {

@@ -21,6 +21,7 @@ import (
 
 	"github.com/omkar273/snipple/server/internal/api/dto"
 	"github.com/omkar273/snipple/server/internal/db"
+	"github.com/omkar273/snipple/server/internal/domain/collections"
 	domain "github.com/omkar273/snipple/server/internal/domain/items"
 	"github.com/omkar273/snipple/server/internal/domain/jobs"
 	"github.com/omkar273/snipple/server/internal/domain/ports"
@@ -164,15 +165,7 @@ func (s *itemService) prepare(req dto.CreateItemRequest, up *upload) (*pending, 
 }
 
 func (s *itemService) saveIn(ctx context.Context, p *pending) (*domain.Card, *ports.SaveResult, error) {
-	folderIDs := lo.Compact([]string{string(p.req.CollectionID)})
-
-	for _, id := range folderIDs {
-		if err := s.repo.RequireFolder(ctx, id); err != nil {
-			return nil, nil, err
-		}
-	}
-
-	card, duplicate, err := s.repo.Insert(ctx, p.item)
+	card, duplicate, err := s.repo.Create(ctx, p.item)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -185,7 +178,7 @@ func (s *itemService) saveIn(ctx context.Context, p *pending) (*domain.Card, *po
 		}
 	}
 
-	if err := s.repo.LinkFolders(ctx, res.ItemID, folderIDs, p.names); err != nil {
+	if err := s.file(ctx, p, res.ItemID); err != nil {
 		return nil, nil, err
 	}
 
@@ -196,6 +189,26 @@ func (s *itemService) saveIn(ctx context.Context, p *pending) (*domain.Card, *po
 	}
 
 	return card, res, nil
+}
+
+func (s *itemService) file(ctx context.Context, p *pending, itemID string) error {
+	if folderID := string(p.req.CollectionID); folderID != "" {
+		if _, err := s.folders.AddItems(ctx, folderID, []string{itemID}); err != nil {
+			return err
+		}
+	}
+
+	if len(p.names) == 0 {
+		return nil
+	}
+
+	if err := s.folders.CreateMissing(ctx, p.names, collections.AddedByUser); err != nil {
+		return err
+	}
+
+	_, err := s.folders.AddItemByName(ctx, itemID, p.names, collections.AddedByUser)
+
+	return err
 }
 
 func (s *itemService) refill(ctx context.Context, p *pending) (*domain.Card, *ports.SaveResult, error) {

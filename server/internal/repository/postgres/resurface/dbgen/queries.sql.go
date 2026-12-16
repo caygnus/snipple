@@ -215,6 +215,47 @@ func (q *Queries) InsertReminder(ctx context.Context, arg InsertReminderParams) 
 	return i, err
 }
 
+const insertReminders = `-- name: InsertReminders :many
+insert into app.reminders (id, user_id, item_id, due_at)
+select r.id, app.current_user_id(), i.id, $1::timestamptz
+from unnest($2::text[]) with ordinality as r(id, n)
+join unnest($3::text[]) with ordinality as t(item_id, n) on t.n = r.n
+join app.items i on i.id = t.item_id
+where i.record_status = 'active'
+returning id, item_id
+`
+
+type InsertRemindersParams struct {
+	DueAt       pgtype.Timestamptz `json:"due_at"`
+	ReminderIds []string           `json:"reminder_ids"`
+	ItemIds     []string           `json:"item_ids"`
+}
+
+type InsertRemindersRow struct {
+	ID     string `json:"id"`
+	ItemID string `json:"item_id"`
+}
+
+func (q *Queries) InsertReminders(ctx context.Context, arg InsertRemindersParams) ([]InsertRemindersRow, error) {
+	rows, err := q.db.Query(ctx, insertReminders, arg.DueAt, arg.ReminderIds, arg.ItemIds)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []InsertRemindersRow{}
+	for rows.Next() {
+		var i InsertRemindersRow
+		if err := rows.Scan(&i.ID, &i.ItemID); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const markDigestOpened = `-- name: MarkDigestOpened :one
 with prev as (select e.id, e.opened_at from app.digest_events e where e.id = $1 for update)
 update app.digest_events d set opened_at = coalesce(prev.opened_at, now())

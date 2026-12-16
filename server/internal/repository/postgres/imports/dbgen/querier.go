@@ -9,18 +9,15 @@ import (
 )
 
 type Querier interface {
-	ClearImportUpload(ctx context.Context, id string) error
 	ImportCounts(ctx context.Context, ids []string) ([]ImportCountsRow, error)
 	// reads-archived: the list already decided which rows to return
 	ImportsByIDs(ctx context.Context, ids []string) ([]ImportsByIDsRow, error)
 	InsertImport(ctx context.Context, arg InsertImportParams) (InsertImportRow, error)
-	InsertImportFolders(ctx context.Context, arg InsertImportFoldersParams) error
 	InsertImportItems(ctx context.Context, arg InsertImportItemsParams) ([]InsertImportItemsRow, error)
 	LinkImportItems(ctx context.Context, arg LinkImportItemsParams) error
 	LoadImportForWork(ctx context.Context, id string) (LoadImportForWorkRow, error)
-	MarkImportRunning(ctx context.Context, arg MarkImportRunningParams) error
 	PausedFetchKeys(ctx context.Context) ([]string, error)
-	SetImportStatus(ctx context.Context, arg SetImportStatusParams) error
+	UpdateImport(ctx context.Context, arg UpdateImportParams) (UpdateImportRow, error)
 }
 
 var _ Querier = (*Queries)(nil)

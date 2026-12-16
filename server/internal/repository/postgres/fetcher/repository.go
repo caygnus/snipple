@@ -3,11 +3,9 @@ package fetcher
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"time"
 
 	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/samber/lo"
@@ -18,8 +16,6 @@ import (
 	"github.com/omkar273/snipple/server/pkg/fetch"
 	"github.com/omkar273/snipple/server/pkg/sources"
 )
-
-const uniqueViolation = "23505"
 
 type Repository struct{ pool *pgxpool.Pool }
 
@@ -67,25 +63,6 @@ func (r *Repository) SaveFetched(ctx context.Context, id string, f domain.Fetche
 	})
 }
 
-func (r *Repository) SetOutcome(ctx context.Context, id string, o domain.Outcome) error {
-	return db.WithTx(ctx, r.pool, func(tx pgx.Tx) error {
-		return dbgen.New(tx).SetFetchOutcome(ctx, dbgen.SetFetchOutcomeParams{ID: id, Status: o.Status, Error: o.Error, Gone: o.Gone})
-	})
-}
-
-func (r *Repository) SetResolved(ctx context.Context, id, canonicalURL, externalID string) (taken bool, err error) {
-	err = db.WithTx(ctx, r.pool, func(tx pgx.Tx) error {
-		return dbgen.New(tx).SetResolvedURL(ctx, dbgen.SetResolvedURLParams{
-			ID: id, CanonicalUrl: canonicalURL, ExternalID: pgtype.Text{String: externalID, Valid: true},
-		})
-	})
-	if pgErr, ok := errors.AsType[*pgconn.PgError](err); ok && pgErr.Code == uniqueViolation {
-		return true, nil
-	}
-
-	return false, err
-}
-
 func (r *Repository) MoveInto(ctx context.Context, fromID, intoID string) error {
 	return db.WithTx(ctx, r.pool, func(tx pgx.Tx) error {
 		q := dbgen.New(tx)
@@ -96,14 +73,6 @@ func (r *Repository) MoveInto(ctx context.Context, fromID, intoID string) error 
 
 		return q.MoveNote(ctx, dbgen.MoveNoteParams{IntoID: intoID, FromID: fromID})
 	})
-}
-
-func (r *Repository) Requeue(ctx context.Context, ids, fromStatuses []string) (int, error) {
-	n, err := db.WithTxReturning(ctx, r.pool, func(tx pgx.Tx) (int64, error) {
-		return dbgen.New(tx).RequeueItems(ctx, dbgen.RequeueItemsParams{Ids: ids, Statuses: fromStatuses})
-	})
-
-	return int(n), err
 }
 
 func (r *Repository) UpdatePacing(ctx context.Context, key string, rule func(fetch.State) fetch.State) error {

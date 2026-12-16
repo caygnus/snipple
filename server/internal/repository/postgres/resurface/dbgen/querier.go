@@ -21,6 +21,7 @@ type Querier interface {
 	DigestsByIDs(ctx context.Context, ids []string) ([]DigestsByIDsRow, error)
 	InsertDigest(ctx context.Context, arg InsertDigestParams) (InsertDigestRow, error)
 	InsertReminder(ctx context.Context, arg InsertReminderParams) (InsertReminderRow, error)
+	InsertReminders(ctx context.Context, arg InsertRemindersParams) ([]InsertRemindersRow, error)
 	MarkDigestOpened(ctx context.Context, id string) (MarkDigestOpenedRow, error)
 	// reads-archived: the list already decided which rows to return
 	RemindersByIDs(ctx context.Context, ids []string) ([]RemindersByIDsRow, error)

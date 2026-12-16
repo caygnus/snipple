@@ -9,14 +9,14 @@ import (
 )
 
 type Querier interface {
-	AddCollectionItems(ctx context.Context, arg AddCollectionItemsParams) error
-	ArchiveCollection(ctx context.Context, id string) (int64, error)
+	AddCollectionItems(ctx context.Context, arg AddCollectionItemsParams) (int64, error)
+	AddItemByName(ctx context.Context, arg AddItemByNameParams) (int64, error)
 	ArchiveCollectionItem(ctx context.Context, arg ArchiveCollectionItemParams) (int64, error)
 	// reads-archived: the list already decided which rows to return
 	CollectionsByIDs(ctx context.Context, arg CollectionsByIDsParams) ([]CollectionsByIDsRow, error)
 	InsertCollection(ctx context.Context, arg InsertCollectionParams) (InsertCollectionRow, error)
+	InsertMissingCollections(ctx context.Context, arg InsertMissingCollectionsParams) error
 	OutcomeRows(ctx context.Context, id string) ([]OutcomeRowsRow, error)
-	Ping(ctx context.Context) (int32, error)
 	UpdateCollection(ctx context.Context, arg UpdateCollectionParams) (UpdateCollectionRow, error)
 }
 

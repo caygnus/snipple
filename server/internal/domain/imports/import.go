@@ -68,20 +68,21 @@ type Finished struct {
 	Failed   int
 }
 
+type Changes struct {
+	Status, Error, UploadPath *string
+	Total                     *int
+}
+
 type Repository interface {
-	List(ctx context.Context, f types.BaseFilter) (*types.Page[Import], error)
-	Count(ctx context.Context, f types.BaseFilter) (int, error)
+	types.Reader[Import, types.BaseFilter]
 	Create(ctx context.Context, n NewImport) (*Import, error)
+	Update(ctx context.Context, id string, c Changes) (*Import, error)
+
 	Lock(ctx context.Context, id string) (*Work, error)
-	SetStatus(ctx context.Context, id, status, message string) error
-	MarkRunning(ctx context.Context, id string, total int) error
-	ClearUpload(ctx context.Context, id string) error
-
 	AddItems(ctx context.Context, importID string, batch []items.NewItem) ([]Placed, error)
-	AddFolders(ctx context.Context, ids, names []string) error
 	LinkItems(ctx context.Context, links []FolderLink) error
-
-	PickItems(ctx context.Context, p PickParams) ([]Picked, error)
-	FinishImports(ctx context.Context) ([]Finished, error)
 	PausedKeys(ctx context.Context) ([]string, error)
+
+	PickItemsAllUsers(ctx context.Context, p PickParams) ([]Picked, error)
+	FinishAllUsers(ctx context.Context) ([]Finished, error)
 }
