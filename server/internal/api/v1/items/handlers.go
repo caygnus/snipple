@@ -118,8 +118,8 @@ func listItems(svc itemsvc.ItemService) func(context.Context, *dto.ListItemsInpu
 			From:     lo.Ternary(in.From.IsZero(), nil, &in.From),
 			To:       lo.Ternary(in.To.IsZero(), nil, &in.To),
 			Statuses: in.Status, Opened: lo.Ternary(in.Opened.IsSet, &in.Opened.Value, nil),
-			Oldest: in.Sort == "oldest", Limit: in.Limit,
-		}, in.Cursor)
+			Oldest: in.Sort == "oldest", Limit: in.Limit, Cursor: in.Cursor,
+		})
 		if err != nil {
 			return nil, err
 		}

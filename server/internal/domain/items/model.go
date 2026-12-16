@@ -6,6 +6,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/omkar273/snipple/server/internal/types"
 	"github.com/omkar273/snipple/server/pkg/sources"
 )
 
@@ -126,18 +127,11 @@ type Filter struct {
 }
 
 type ListFilter struct {
+	types.BaseFilter
 	Filter
 
 	Statuses []string
 	Opened   *bool
-	Oldest   bool
-	After    *Cursor
-	Limit    int
-}
-
-type Cursor struct {
-	SavedAt time.Time
-	ID      string
 }
 
 type DeepenTarget struct {

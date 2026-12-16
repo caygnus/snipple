@@ -13,11 +13,8 @@ select id, url, canonical_url, platform, external_id, source, author_name, autho
        language, content_type, structured, caption, page_text, transcript, ocr_text, note, thumbnail_url, depth,
        status, error, opened_at, source_gone_at, created_at
 from app.items
-where user_id = @user_id and record_status = 'active'
-  and (sqlc.narg(cursor_saved_at)::timestamptz is null
-    or (saved_at, id) < (sqlc.narg(cursor_saved_at)::timestamptz, @cursor_id::text))
-order by saved_at desc, id desc
-limit @row_limit::int;
+where id = any(@ids::text[]) and user_id = @user_id and record_status = 'active'
+order by saved_at desc, id desc;
 
 -- name: ExportItemFolders :many
 select ci.item_id, c.id, c.name, c.origin

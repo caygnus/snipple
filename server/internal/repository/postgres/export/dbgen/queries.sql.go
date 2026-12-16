@@ -138,18 +138,13 @@ select id, url, canonical_url, platform, external_id, source, author_name, autho
        language, content_type, structured, caption, page_text, transcript, ocr_text, note, thumbnail_url, depth,
        status, error, opened_at, source_gone_at, created_at
 from app.items
-where user_id = $1 and record_status = 'active'
-  and ($2::timestamptz is null
-    or (saved_at, id) < ($2::timestamptz, $3::text))
+where id = any($1::text[]) and user_id = $2 and record_status = 'active'
 order by saved_at desc, id desc
-limit $4::int
 `
 
 type ExportItemsParams struct {
-	UserID        uuid.UUID          `json:"user_id"`
-	CursorSavedAt pgtype.Timestamptz `json:"cursor_saved_at"`
-	CursorID      string             `json:"cursor_id"`
-	RowLimit      int32              `json:"row_limit"`
+	Ids    []string  `json:"ids"`
+	UserID uuid.UUID `json:"user_id"`
 }
 
 type ExportItemsRow struct {
@@ -200,12 +195,7 @@ type ExportItemsRow struct {
 }
 
 func (q *Queries) ExportItems(ctx context.Context, arg ExportItemsParams) ([]ExportItemsRow, error) {
-	rows, err := q.db.Query(ctx, exportItems,
-		arg.UserID,
-		arg.CursorSavedAt,
-		arg.CursorID,
-		arg.RowLimit,
-	)
+	rows, err := q.db.Query(ctx, exportItems, arg.Ids, arg.UserID)
 	if err != nil {
 		return nil, err
 	}

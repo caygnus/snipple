@@ -13,6 +13,7 @@ import (
 
 	"github.com/omkar273/snipple/server/internal/db"
 	domain "github.com/omkar273/snipple/server/internal/domain/items"
+	ierr "github.com/omkar273/snipple/server/internal/errors"
 	repo "github.com/omkar273/snipple/server/internal/repository/postgres/items"
 	"github.com/omkar273/snipple/server/internal/testdb"
 	"github.com/omkar273/snipple/server/internal/types"
@@ -68,19 +69,25 @@ func (l library) id(name string) string {
 	return id
 }
 
-func (l library) list(t *testing.T, f domain.ListFilter) []domain.Cursor {
+func (l library) page(t *testing.T, f domain.ListFilter) (page *types.Page[string], err error) {
 	t.Helper()
 
-	var keys []domain.Cursor
-
-	err := db.WithUser(l.ctx, l.env.Pool, func(tx pgx.Tx) (err error) {
-		keys, err = repo.ListItemIDs(l.ctx, tx, f)
+	err = db.WithUser(l.ctx, l.env.Pool, func(tx pgx.Tx) (err error) {
+		page, err = repo.ListItemIDs(l.ctx, tx, f)
 
 		return err
 	})
+
+	return page, err
+}
+
+func (l library) list(t *testing.T, f domain.ListFilter) []string {
+	t.Helper()
+
+	page, err := l.page(t, f)
 	require.NoError(t, err)
 
-	return keys
+	return lo.Map(page.Items, func(id string, _ int) string { return l.names[id] })
 }
 
 func TestListItemIDsFilters(t *testing.T) {
@@ -107,10 +114,7 @@ func TestListItemIDsFilters(t *testing.T) {
 
 	for name, c := range cases {
 		t.Run(name, func(t *testing.T) {
-			c.filter.Limit = 10
-			got := lo.Map(l.list(t, c.filter), func(k domain.Cursor, _ int) string { return l.names[k.ID] })
-
-			assert.ElementsMatch(t, c.want, got)
+			assert.ElementsMatch(t, c.want, l.list(t, c.filter))
 		})
 	}
 }
@@ -118,20 +122,42 @@ func TestListItemIDsFilters(t *testing.T) {
 func TestListItemIDsPagesWithoutGapsOrRepeats(t *testing.T) {
 	l := newLibrary(t)
 
-	for _, oldest := range []bool{false, true} {
-		f := domain.ListFilter{Oldest: oldest, Limit: 10}
-		all := l.list(t, f)
-		require.Len(t, all, 3)
-		assert.Equal(t, oldest, l.names[all[0].ID] == "reel")
-
-		var walked []domain.Cursor
-
-		f.Limit = 1
-		for page := l.list(t, f); len(page) > 0; page = l.list(t, f) {
-			walked = append(walked, page...)
-			f.After = &page[0]
-		}
-
-		assert.Equal(t, all, walked)
+	advance := map[string]func(f *domain.ListFilter, page *types.Page[string]){
+		"cursor": func(f *domain.ListFilter, page *types.Page[string]) { f.Cursor = page.NextCursor },
+		"offset": func(f *domain.ListFilter, page *types.Page[string]) { f.Offset += len(page.Items) },
 	}
+
+	for name, next := range advance {
+		for _, oldest := range []bool{false, true} {
+			all, err := l.page(t, domain.ListFilter{Oldest: oldest})
+			require.NoError(t, err)
+			require.Len(t, all.Items, 3)
+			assert.False(t, all.HasMore)
+			assert.Equal(t, oldest, l.names[all.Items[0]] == "reel")
+
+			f, walked, more := domain.ListFilter{Oldest: oldest, Limit: 1}, []string{}, true
+			for more && len(walked) < 5 {
+				page, err := l.page(t, f)
+				require.NoError(t, err)
+
+				walked, more = append(walked, page.Items...), page.HasMore
+				next(&f, page)
+			}
+
+			assert.Equal(t, all.Items, walked, name)
+		}
+	}
+}
+
+func TestListItemIDsRefusesABadPage(t *testing.T) {
+	l := newLibrary(t)
+
+	_, err := l.page(t, domain.ListFilter{Cursor: "nonsense"})
+	assert.True(t, ierr.Is(err, ierr.CodeBadCursor))
+
+	first, err := l.page(t, domain.ListFilter{Limit: 1})
+	require.NoError(t, err)
+
+	_, err = l.page(t, domain.ListFilter{Cursor: first.NextCursor, Offset: 1})
+	assert.True(t, ierr.Is(err, ierr.CodeBadRequest))
 }

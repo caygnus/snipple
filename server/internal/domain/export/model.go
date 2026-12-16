@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/omkar273/snipple/server/internal/domain/items"
+	"github.com/omkar273/snipple/server/internal/types"
 )
 
 type User struct {
@@ -30,7 +31,7 @@ type Reminder struct {
 
 type Repository interface {
 	User(ctx context.Context) (*User, error)
-	Items(ctx context.Context, after *items.Cursor, limit int) ([]items.Detail, error)
+	Items(ctx context.Context, f types.BaseFilter) (*types.Page[items.Detail], error)
 	Collections(ctx context.Context) ([]Collection, error)
 	Reminders(ctx context.Context) ([]Reminder, error)
 }
