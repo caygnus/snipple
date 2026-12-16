@@ -3,6 +3,7 @@ package db
 import (
 	"context"
 	"embed"
+	"errors"
 	"fmt"
 	"io/fs"
 
@@ -31,15 +32,60 @@ func Open(ctx context.Context, url string) (*pgxpool.Pool, error) {
 	return pgxpool.NewWithConfig(ctx, cfg)
 }
 
+var ErrRoleSkipsRLS = errors.New("db: the role in SNIPPLE_DATABASE_URL skips row-level security, connect as app_rw")
+
+const roleSkipsRLS = `select r.rolsuper or r.rolbypassrls or exists (
+  select 1 from pg_class c join pg_namespace n on n.oid = c.relnamespace
+  where n.nspname = 'app' and c.relkind = 'r' and pg_has_role(r.oid, c.relowner, 'usage'))
+from pg_roles r where r.rolname = current_user`
+
+func CheckRole(ctx context.Context, pool *pgxpool.Pool) error {
+	var skips bool
+	if err := pool.QueryRow(ctx, roleSkipsRLS).Scan(&skips); err != nil {
+		return fmt.Errorf("check database role: %w", err)
+	}
+
+	if skips {
+		return ErrRoleSkipsRLS
+	}
+
+	return nil
+}
+
+var ErrOtherUser = errors.New("db: the open transaction belongs to another user")
+
+type openTxKey struct{}
+
+type openTx struct {
+	tx     pgx.Tx
+	userID uuid.UUID
+}
+
 func WithTx(ctx context.Context, pool *pgxpool.Pool, fn func(tx pgx.Tx) error) error {
+	userID := types.UserID(ctx)
+
+	if open, ok := ctx.Value(openTxKey{}).(openTx); ok {
+		if open.userID != userID {
+			return ErrOtherUser
+		}
+
+		return fn(open.tx)
+	}
+
 	return pgx.BeginFunc(ctx, pool, func(tx pgx.Tx) error {
-		if userID := types.UserID(ctx); userID != uuid.Nil {
+		if userID != uuid.Nil {
 			if _, err := tx.Exec(ctx, "select set_config('app.user_id', $1, true)", userID.String()); err != nil {
 				return fmt.Errorf("set app.user_id: %w", err)
 			}
 		}
 
 		return fn(tx)
+	})
+}
+
+func WithGroupTx(ctx context.Context, pool *pgxpool.Pool, fn func(ctx context.Context) error) error {
+	return WithTx(ctx, pool, func(tx pgx.Tx) error {
+		return fn(context.WithValue(ctx, openTxKey{}, openTx{tx: tx, userID: types.UserID(ctx)}))
 	})
 }
 

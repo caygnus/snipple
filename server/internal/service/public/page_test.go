@@ -12,6 +12,7 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.uber.org/zap"
 
+	"github.com/omkar273/snipple/server/internal/repository"
 	"github.com/omkar273/snipple/server/internal/service/public"
 	"github.com/omkar273/snipple/server/internal/testdb"
 )
@@ -28,7 +29,7 @@ func fetch(t *testing.T, env *testdb.Env, slug string) page {
 	t.Helper()
 
 	mux := http.NewServeMux()
-	mux.Handle("GET /c/{slug}", public.NewHandler(env.Pool, zap.NewNop()))
+	mux.Handle("GET /c/{slug}", public.NewHandler(repository.NewPublicRepository(repository.NewParams(env.Pool)), zap.NewNop()))
 
 	srv := httptest.NewServer(mux)
 	t.Cleanup(srv.Close)
