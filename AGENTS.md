@@ -2,7 +2,7 @@
 
 Snipple (a Caygnus product, `github.com/omkar273/snipple`, AGPL-3.0) lets people save reels, TikToks, YouTube videos and posts, then find them later by describing what they half remember. The repo holds two generations of code:
 
-- **Today's code:** the public retrieval benchmark under `bench/` (Python; `bench/README.md` explains it, `uv run --project bench pytest` runs its tests). It keeps the name "savebench". The old Python Telegram-bot prototype is removed; it lives in git history.
+- **Today's code:** the public retrieval benchmark under `bench/` (Python; `bench/README.md` explains it, `cd bench && uv run pytest` runs its tests). It keeps the name "savebench". The old Python Telegram-bot prototype is removed; it lives in git history.
 - **v1, being built:** a Go server, a native Android app, a SvelteKit web app, a WXT browser extension, the Telegram bot and an MCP server. It's fully specified in `docs/`, and the build follows the ticket plans.
 
 ## Where the truth lives
