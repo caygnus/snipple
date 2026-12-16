@@ -7,12 +7,10 @@ import (
 	"net/http"
 	"regexp"
 
-	"github.com/jackc/pgx/v5/pgxpool"
 	"go.uber.org/zap"
 
 	domain "github.com/omkar273/snipple/server/internal/domain/public"
 	ierr "github.com/omkar273/snipple/server/internal/errors"
-	postgres "github.com/omkar273/snipple/server/internal/repository/postgres/public"
 )
 
 //go:embed page.html
@@ -36,8 +34,8 @@ type handler struct {
 	template *template.Template
 }
 
-func NewHandler(pool *pgxpool.Pool, logger *zap.Logger) http.Handler {
-	return &handler{repo: postgres.New(pool), logger: logger, template: template.Must(template.New("page").Parse(pageHTML))}
+func NewHandler(repo domain.Repository, logger *zap.Logger) http.Handler {
+	return &handler{repo: repo, logger: logger, template: template.Must(template.New("page").Parse(pageHTML))}
 }
 
 func (h *handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {

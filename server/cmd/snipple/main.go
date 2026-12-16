@@ -11,7 +11,6 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/riverqueue/river"
 	"go.uber.org/dig"
 	"go.uber.org/fx"
@@ -34,13 +33,9 @@ import (
 	"github.com/omkar273/snipple/server/internal/app"
 	"github.com/omkar273/snipple/server/internal/config"
 	"github.com/omkar273/snipple/server/internal/db"
-	domainaccount "github.com/omkar273/snipple/server/internal/domain/account"
-	domaincollections "github.com/omkar273/snipple/server/internal/domain/collections"
-	domainexport "github.com/omkar273/snipple/server/internal/domain/export"
 	"github.com/omkar273/snipple/server/internal/domain/ports"
-	postgresaccount "github.com/omkar273/snipple/server/internal/repository/postgres/account"
-	postgrescollections "github.com/omkar273/snipple/server/internal/repository/postgres/collections"
-	postgresexport "github.com/omkar273/snipple/server/internal/repository/postgres/export"
+	domainpublic "github.com/omkar273/snipple/server/internal/domain/public"
+	"github.com/omkar273/snipple/server/internal/repository"
 	"github.com/omkar273/snipple/server/internal/service"
 	"github.com/omkar273/snipple/server/internal/service/account"
 	"github.com/omkar273/snipple/server/internal/service/admin"
@@ -177,9 +172,10 @@ func packageModules() fx.Option {
 
 func serviceProviders() fx.Option {
 	return fx.Provide(
-		fx.Annotate(postgresaccount.New, fx.As(new(domainaccount.Repository))),
-		fx.Annotate(postgrescollections.New, fx.As(new(domaincollections.Repository))),
-		fx.Annotate(postgresexport.New, fx.As(new(domainexport.Repository))),
+		repository.NewAccountRepository,
+		repository.NewCollectionRepository,
+		repository.NewExportRepository,
+		repository.NewPublicRepository,
 
 		service.NewParams,
 		fx.Annotate(quota.NewQuotaService, fx.As(fx.Self()), fx.As(new(ports.QuotaService))),
@@ -250,13 +246,13 @@ func provideAdminRoute(lc fx.Lifecycle, cfg *config.Configuration, riverClient *
 	return route, nil
 }
 
-func provideRoutes(cfg *config.Configuration, gateway *mcpgw.Gateway, pool *pgxpool.Pool, logger *zap.Logger, importService imports.ImportService, adminRoute app.Route) []app.Route {
+func provideRoutes(cfg *config.Configuration, gateway *mcpgw.Gateway, publicRepository domainpublic.Repository, logger *zap.Logger, importService imports.ImportService, adminRoute app.Route) []app.Route {
 	return []app.Route{
 		{Pattern: "GET /.well-known/assetlinks.json", Handler: account.AssetLinks(cfg)},
 		{Pattern: "/mcp", Handler: gateway.Handler()},
 		{Pattern: "GET /.well-known/oauth-protected-resource", Handler: gateway.MetadataHandler()},
 		{Pattern: "GET /.well-known/oauth-protected-resource/mcp", Handler: gateway.MetadataHandler()},
-		{Pattern: "GET /c/{slug}", Handler: public.NewHandler(pool, logger)},
+		{Pattern: "GET /c/{slug}", Handler: public.NewHandler(publicRepository, logger)},
 		{Pattern: "GET /platform-icons/{slug}", Handler: importService.IconHandler()},
 		adminRoute,
 	}
