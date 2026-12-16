@@ -68,9 +68,9 @@ import (
 )
 
 var serverModes = map[string]fx.Option{
-	config.ModeAPI:     fx.Options(fx.Invoke(app.StartHTTPServer), fx.StopTimeout(10*time.Second)),
+	config.ModeAPI:     fx.Options(fx.Invoke(app.StartAPIServer), fx.StopTimeout(10*time.Second)),
 	config.ModeWorker:  fx.Options(fx.Invoke(app.StartWorker), fx.StopTimeout(115*time.Second)),
-	config.ModeFetcher: fx.Options(fx.Invoke(fetcher.StartServer), fx.StopTimeout(10*time.Second)),
+	config.ModeFetcher: fx.Options(fx.Invoke(fetcher.StartFetcherServer), fx.StopTimeout(10*time.Second)),
 }
 
 func main() {
@@ -237,7 +237,7 @@ func providers() fx.Option { //nolint:funlen // the one list of everything the s
 			provideBackground,
 		)),
 
-		fx.Module("http", fx.Provide(
+		fx.Module("api", fx.Provide(
 			provideHandlers,
 			provideRiverDashboard,
 		)),
