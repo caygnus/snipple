@@ -4,6 +4,7 @@ values (@id, app.current_user_id(), @platform, @format, @filename, @upload_path)
 returning id, platform, format, filename, status, error, created_at, finished_at;
 
 -- name: ImportsByIDs :many
+-- reads-archived: the list already decided which rows to return
 select id, platform, format, filename, status, error, created_at, finished_at from app.imports where id = any(@ids::text[]);
 
 -- name: ImportCounts :many

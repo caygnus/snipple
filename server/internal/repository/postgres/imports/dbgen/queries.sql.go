@@ -77,6 +77,7 @@ type ImportsByIDsRow struct {
 	FinishedAt pgtype.Timestamptz `json:"finished_at"`
 }
 
+// reads-archived: the list already decided which rows to return
 func (q *Queries) ImportsByIDs(ctx context.Context, ids []string) ([]ImportsByIDsRow, error) {
 	rows, err := q.db.Query(ctx, importsByIDs, ids)
 	if err != nil {

@@ -11,6 +11,7 @@ import (
 type Querier interface {
 	ClearImportUpload(ctx context.Context, id string) error
 	ImportCounts(ctx context.Context, ids []string) ([]ImportCountsRow, error)
+	// reads-archived: the list already decided which rows to return
 	ImportsByIDs(ctx context.Context, ids []string) ([]ImportsByIDsRow, error)
 	InsertImport(ctx context.Context, arg InsertImportParams) (InsertImportRow, error)
 	InsertImportFolders(ctx context.Context, arg InsertImportFoldersParams) error
