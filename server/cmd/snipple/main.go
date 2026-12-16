@@ -68,12 +68,14 @@ import (
 )
 
 var serverModes = map[string]fx.Option{
-	config.ModeAPI:     fx.Options(fx.Invoke(app.StartHTTPServer), fx.StopTimeout(10*time.Second)),
+	config.ModeAPI:     fx.Options(fx.Invoke(app.StartAPIServer), fx.StopTimeout(10*time.Second)),
 	config.ModeWorker:  fx.Options(fx.Invoke(app.StartWorker), fx.StopTimeout(115*time.Second)),
-	config.ModeFetcher: fx.Options(fx.Invoke(fetcher.StartServer), fx.StopTimeout(10*time.Second)),
+	config.ModeFetcher: fx.Options(fx.Invoke(fetcher.StartFetcherServer), fx.StopTimeout(10*time.Second)),
 }
 
 func main() {
+	time.Local = time.UTC
+
 	modes := append(slices.Sorted(maps.Keys(serverModes)), config.ModeMigrate, config.ModeOpenAPI)
 	if len(os.Args) != 2 || !slices.Contains(modes, os.Args[1]) {
 		fmt.Fprintf(os.Stderr, "usage: snipple <%s>\n", strings.Join(modes, "|"))
@@ -130,7 +132,11 @@ func serve(mode string, logger *zap.Logger) error {
 		return dig.RootCause(err)
 	}
 
+	logger.Info("process_started", zap.String("mode", mode))
+
 	<-application.Done()
+
+	logger.Info("process_stopping", zap.String("mode", mode))
 
 	stopCtx, cancelStop := context.WithTimeout(context.Background(), application.StopTimeout())
 	defer cancelStop()
@@ -231,7 +237,7 @@ func providers() fx.Option { //nolint:funlen // the one list of everything the s
 			provideBackground,
 		)),
 
-		fx.Module("http", fx.Provide(
+		fx.Module("api", fx.Provide(
 			provideHandlers,
 			provideRiverDashboard,
 		)),
