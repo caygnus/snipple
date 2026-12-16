@@ -31,6 +31,7 @@ import (
 	"github.com/omkar273/snipple/server/internal/domain/jobs"
 	"github.com/omkar273/snipple/server/internal/domain/ports"
 	"github.com/omkar273/snipple/server/internal/domain/ports/portstest"
+	"github.com/omkar273/snipple/server/internal/repository"
 	"github.com/omkar273/snipple/server/internal/service"
 	aisvc "github.com/omkar273/snipple/server/internal/service/ai"
 	itemsvc "github.com/omkar273/snipple/server/internal/service/items"
@@ -96,7 +97,8 @@ func newLane(t *testing.T, gatewayURL, gatewayKey string) *lane {
 	reg := builtin.New(sources.Config{})
 	store := media.New(t.TempDir())
 	searcher := search.NewSearchService(common, ai)
-	itemService := itemsvc.NewItemService(common, rc, reg, store, searcher)
+	repos := repository.NewParams(env.Pool)
+	itemService := itemsvc.NewItemService(common, repository.NewItemRepository(repos), repository.NewJobQueue(repos, rc), reg, store, searcher)
 	user := env.NewUser(t)
 
 	return &lane{
