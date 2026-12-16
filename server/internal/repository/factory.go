@@ -10,6 +10,7 @@ import (
 	"github.com/omkar273/snipple/server/internal/domain/auth"
 	"github.com/omkar273/snipple/server/internal/domain/collections"
 	"github.com/omkar273/snipple/server/internal/domain/export"
+	"github.com/omkar273/snipple/server/internal/domain/fetcher"
 	"github.com/omkar273/snipple/server/internal/domain/imports"
 	"github.com/omkar273/snipple/server/internal/domain/items"
 	"github.com/omkar273/snipple/server/internal/domain/ports"
@@ -22,6 +23,7 @@ import (
 	authpostgres "github.com/omkar273/snipple/server/internal/repository/postgres/auth"
 	collectionspostgres "github.com/omkar273/snipple/server/internal/repository/postgres/collections"
 	exportpostgres "github.com/omkar273/snipple/server/internal/repository/postgres/export"
+	fetcherpostgres "github.com/omkar273/snipple/server/internal/repository/postgres/fetcher"
 	importspostgres "github.com/omkar273/snipple/server/internal/repository/postgres/imports"
 	itemspostgres "github.com/omkar273/snipple/server/internal/repository/postgres/items"
 	"github.com/omkar273/snipple/server/internal/repository/postgres/jobqueue"
@@ -46,6 +48,8 @@ func NewAuthRepository(p Params) auth.Repository { return authpostgres.New(p.Poo
 func NewCollectionRepository(p Params) collections.Repository { return collectionspostgres.New(p.Pool) }
 
 func NewExportRepository(p Params) export.Repository { return exportpostgres.New(p.Pool) }
+
+func NewFetchRepository(p Params) fetcher.Repository { return fetcherpostgres.New(p.Pool) }
 
 func NewImportRepository(p Params) imports.Repository { return importspostgres.New(p.Pool) }
 

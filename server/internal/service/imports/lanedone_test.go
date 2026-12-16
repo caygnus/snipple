@@ -466,12 +466,6 @@ func startLane(t *testing.T, env *testdb.Env, userIDs []uuid.UUID) *laneStack {
 	store := media.New(t.TempDir())
 
 	common := service.NewParams(cfg, logger, env.Pool, an)
-	fetchWorker := fetcher.NewFetchWorker(common, fetch.NewClient(fetch.Config{ServiceURL: fakeFetcher(t).URL}), store, reg, &http.Client{Timeout: 10 * time.Second})
-	fetchWorker.GapFor = func(string) fetch.Gap { return fetch.Gap{Max: time.Nanosecond} }
-
-	process := &recordedProcess{pool: env.Pool}
-
-	workers := river.NewWorkers()
 	repos := repository.NewParams(env.Pool)
 	repo := repository.NewImportRepository(repos)
 
@@ -480,6 +474,12 @@ func startLane(t *testing.T, env *testdb.Env, userIDs []uuid.UUID) *laneStack {
 
 	queue := repository.NewJobQueue(repos, inserter)
 
+	fetchWorker := fetcher.NewFetchWorker(common, repository.NewFetchRepository(repos), repository.NewItemRepository(repos), queue, fetch.NewClient(fetch.Config{ServiceURL: fakeFetcher(t).URL}), store, reg, &http.Client{Timeout: 10 * time.Second})
+	fetchWorker.GapFor = func(string) fetch.Gap { return fetch.Gap{Max: time.Nanosecond} }
+
+	process := &recordedProcess{pool: env.Pool}
+
+	workers := river.NewWorkers()
 	Register(common, repo, queue, reg, store)(workers)
 	fetcher.RegisterFetch(fetchWorker)(workers)
 	river.AddWorker(workers, process)
