@@ -11,6 +11,8 @@
         "package.json",
         "$TURBO_ROOT$/tooling/go-comments/check.ts",
         "$TURBO_ROOT$/tooling/go-tests/check.go",
+        "$TURBO_ROOT$/tooling/go-consts/check.go",
+        "$TURBO_ROOT$/tooling/go-consts/baseline.txt",
         "$TURBO_ROOT$/mise.toml"
       ]
     },
