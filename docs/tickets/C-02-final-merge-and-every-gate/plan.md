@@ -32,7 +32,6 @@ Depends on: C-01, L4A-17, L4B-13, L5-10 · Blocks: C-04a, L1-10 · Size: 2 h (da
 | Block boundaries (no `pkg` → `internal`, no block → block) | `cd server && golangci-lint run ./...` (depguard) | Phase A |
 | SSRF suite (proxy, redirects, rebinding, schemes, yt-dlp generic, ffmpeg playlists) | `docker compose --env-file deploy/.env.example -f deploy/compose.yaml -f deploy/egress-proxy/compose.ssrf.yaml --profile ssrf run --rm --build ssrf-gate` | Lane 2 |
 | Quota concurrency, spend cap, kill switch, circuit breaker | `cd server && go test -race ./internal/service/quota/ -run 'Concurrent' -count=1 && go test -race ./pkg/ai/ -count=1` | Lane 1 |
-| Payment webhook (Dodo): signature, stale timestamp, replay, reordering | `cd server && go test ./pkg/payments/... -count=1 && go test ./internal/service/billing/ -run 'TestWebhook|TestIsolation' -race -count=1` | Lane 7 |
 | Public page shows only title, summary, note, link | `cd server && go test ./internal/service/public/ -run 'PublicPage' -count=1` | Lane 6 |
 
 - [ ] **Step 4: Full suites.** Run `bun run ci` without `--affected` (`turbo run check-types test --filter='!android'`) and the Android unit tests locally (`turbo run test --filter=android`; push CI has no Android build, decision 31). Then run `cd server && go test -race ./... -count=1`. Both Docker images build: the `images` job is green on the PR. Paste the results into the PR description.

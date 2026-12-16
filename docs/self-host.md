@@ -5,7 +5,7 @@ Snipple is open source under AGPL-3.0, and the whole stack runs on your own serv
 You need a machine with Docker, a domain, a free Supabase project, and a Vercel AI Gateway key with transcription turned on. A Telegram bot token is optional.
 
 1. In Supabase, turn on Google and magic-link sign-in, the OAuth 2.1 server, and dynamic client registration (Claude and ChatGPT sign in through it).
-2. Copy `deploy/.env.example` to `deploy/.env`. Set `SNIPPLE_BILLING=off`, `SITE_DOMAIN=<your-domain>` and `SNIPPLE_PUBLIC_URL=https://<your-domain>` (no trailing slash). Point `SNIPPLE_DATABASE_URL` (the `app_rw` role) and `SNIPPLE_MIGRATE_DATABASE_URL` (the `postgres` role) at Supabase's session pooler (port 5432), not the transaction pooler, with their passwords.
+2. Copy `deploy/.env.example` to `deploy/.env`. Set `SITE_DOMAIN=<your-domain>` and `SNIPPLE_PUBLIC_URL=https://<your-domain>` (no trailing slash). Point `SNIPPLE_DATABASE_URL` (the `app_rw` role) and `SNIPPLE_MIGRATE_DATABASE_URL` (the `postgres` role) at Supabase's session pooler (port 5432), not the transaction pooler, with their passwords.
 3. From the repo root, run the migrations, then start the stack:
 
    ```sh
@@ -24,7 +24,7 @@ The `api` image holds the API only. To run the web app, build it and host the st
 PUBLIC_API_URL=https://<your-domain> bun run --cwd apps/web build   # writes apps/web/build/
 ```
 
-Add `PUBLIC_BASE_PATH=/app` (or another path) if the app does not sit at its host's root, and serve `index.html` for any path with no file (the app routes in the browser). Then set `SNIPPLE_WEB_APP_URL` in `deploy/.env` to the app's URL, such as `https://web.<your-domain>`: the API sends CORS headers for that origin, and sign-in and billing links return there. Add the same URL and `<url>/**` to Supabase Auth's redirect URLs.
+Add `PUBLIC_BASE_PATH=/app` (or another path) if the app does not sit at its host's root, and serve `index.html` for any path with no file (the app routes in the browser). Then set `SNIPPLE_WEB_APP_URL` in `deploy/.env` to the app's URL, such as `https://web.<your-domain>`: the API sends CORS headers for that origin, and sign-in links return there. Add the same URL and `<url>/**` to Supabase Auth's redirect URLs.
 
 Self-hosting has no quotas; only the daily AI spend cap you set applies. Phone notifications need the published app's Firebase project, so a self-hosted server sends your roundup and reminders through your own Telegram bot instead.
 

@@ -38,7 +38,6 @@ Draft for review, 2026-12-13. The [published brand page](https://claude.ai/artif
 ## Open for the owner to decide
 
 1. `snipple.com` is for sale: Afternic buy-now price $9,888 (make-an-offer also open), checked 2026-12-13. Registered since 2004, moved to Afternic parking in Sep 2026, so Snipple Animation no longer uses it. Recommendation: don't buy now; register `snipple.app` and `getsnipple.com` (both unregistered on 2026-12-13) and revisit with an offer once there is traction.
-2. Paid plan name: "Snipple Plus" proposed.
 
 ## Not done yet
 

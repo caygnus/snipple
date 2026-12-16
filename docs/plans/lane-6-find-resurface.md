@@ -76,7 +76,7 @@ Each ticket is its own folder under [docs/tickets/](../tickets/README.md): `spec
 ## Contract changes requested
 
 1. **Only on S1 no-go, done by L6-10 itself with the integration owner's review:** add operations `listTokens` GET `/v1/tokens`, `createToken` POST `/v1/tokens` and `revokeToken` DELETE `/v1/tokens/{id}`, with schemas `ApiToken {id, name, created_at, last_used_at?}` and `CreatedApiToken {id, name, token}`; add the three ids to `api.OperationIDs()` (44 operations). Also add one `CrossUser` fixture line for `app.api_tokens` (`internal/db/isolation_test.go`). `db.PhaseATables` stays as it is; Lane 6 tests its own table. Needed so Claude Desktop and Code can authenticate without OAuth.
-2. **Folder outcomes (D48), 402 body:** the 402 body of `getFolderOutcome` is `APIError` plus `kinds: ("shopping_list"|"map")[]` and `counts: OutcomeCounts {ingredients: int, recipes: int, places: int}`, from `ierr.New(ierr.CodePaidFeature, message).WithDetails(...)` (status 402, code `paid_feature`, in the `internal/errors` registry) that the error override passes through with its extra fields. `openapi.yaml` does not declare these fields yet.
+2. **Folder outcomes (D48)** are free for everyone (decision 86); `getFolderOutcome` has no 402.
 3. **Open owner decision:** the API-token prefix `sb_` (L6-10) predates the rename; AGENTS.md puts `snipple` in code. Recommended: `snp_`.
 
 `Collection.outcomes` and `FolderOutcome` (the 200 body of `getFolderOutcome`) are in the contract. The push deep links and data keys are pinned in `docs/plans/contracts.md` ("Push payload").

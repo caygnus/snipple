@@ -55,7 +55,7 @@ New personal Play accounts need a 14-day closed test with 12+ testers before pro
 
 ## Out of scope
 
-- Chrome and Firefox: C-08c. Dodo live: C-08d.
+- Chrome and Firefox: C-08c.
 - Play production release: after the 14-day closed test, post day 2.
 
 ## Done when

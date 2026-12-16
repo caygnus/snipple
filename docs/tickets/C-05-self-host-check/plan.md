@@ -30,7 +30,7 @@ Depends on: C-04a, C-04c · Blocks: C-09 · Size: 1.5 h · Owner: Lane 2 owner a
       - the published extensions' redirect URLs `https://<chrome-id>.chromiumapp.org/**` and `https://<hash>.extensions.allizom.org/**`, where `<chrome-id>` is the id in the extension's Chrome Web Store URL and the Firefox value is the one recorded in `docs/plans/checkpoint-day1.md`;
       - if the hosted instance has the OAuth server (S1 go): OAuth 2.1 server on, dynamic client registration on, authorization URL `https://<your-domain>/oauth/consent`, for claude.ai and ChatGPT connectors. Without it, Claude Desktop uses an API token.
   - **`deploy/.env`:** copy `deploy/.env.example` and set:
-    - `BILLING=off`, `PUSH=off`, `SITE_DOMAIN=<your-domain>`, `PUBLIC_URL=https://<your-domain>`;
+    - `PUSH=off`, `SITE_DOMAIN=<your-domain>`, `PUBLIC_URL=https://<your-domain>`;
     - `DATABASE_URL` = session pooler (port 5432) as `app_rw.<ref>`, never the transaction pooler;
     - `MIGRATE_DATABASE_URL` = the owner (`postgres.<ref>`) on the session pooler;
     - `APP_RW_PASSWORD` from `openssl rand -hex 24`;
@@ -45,6 +45,6 @@ Depends on: C-04a, C-04c · Blocks: C-09 · Size: 1.5 h · Owner: Lane 2 owner a
   - **Backups:** run `deploy/backup.sh` from cron as in `deploy/README.md` "Backups", restore as in "Restore", or use export.
   Then rewrite the root `README.md`: the new product description and a "Self-host" section linking `docs/self-host.md`.
 - [ ] **Step 2:** A team member who did not build the server follows the doc on a fresh machine (or a fresh VM) with a **new** Supabase project, without help.
-- [ ] **Step 3:** On that install: sign in on the web app, save a YouTube link, search it, connect Claude Desktop over MCP, confirm `/v1/me` shows unlimited limits (`-1`) and no billing screens.
+- [ ] **Step 3:** On that install: sign in on the web app, save a YouTube link, search it, connect Claude Desktop over MCP, confirm `/v1/me` shows unlimited limits (`-1`).
 
 **Done when:** Step 2-3 succeed with no undocumented step; every question the tester asked is now answered in `docs/self-host.md`.

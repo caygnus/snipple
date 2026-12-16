@@ -26,7 +26,6 @@ Snipple talks like a friend with a good memory: plain, warm, quick, sometimes a 
 | share to Snipple | download, grab, rip, save video, HD, no watermark |
 | private, yours | second brain, knowledge base, PKM, digital garden |
 | folder, Auto folder (filled by Snipple) | collection, board, list (architecture decision 47) |
-| Snipple Plus (paid plan) | Pro Max, Premium Elite, themed tier names |
 | keeps what was said, what they said in the video | archive, backup (sounds like a downloader) |
 | can't find it | lost, never lose a reel (users say "lost" when an app lost their data) |
 | chronic saver, your saves pile (fondly) | graveyard, hoarder (the joke is on the habit, never the user; video hooks only) |
@@ -110,7 +109,7 @@ Your saves are yours. Nothing is public unless you choose to share a folder. Sni
 Open source
 Anyone can read how Snipple works at github.com/omkar273/snipple.
 
-Free to start, with a free plan that's actually usable. Snipple Plus gives you more saves and more reminders, priced fairly for where you live.
+Free to start, with a monthly limit that's actually usable. Over it, only the transcript waits.
 
 Snipple is made by Caygnus, an independent studio in Bengaluru.
 ```

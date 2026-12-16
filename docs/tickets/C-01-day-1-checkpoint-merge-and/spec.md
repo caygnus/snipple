@@ -38,7 +38,6 @@ On the evening of day 1 the integration owner merges every lane branch that is g
   - images built and pushed to GHCR tagged with the commit SHA;
   - `kamal setup`, then deploys by hand with `kamal deploy` until C-04a's pipeline exists.
 - Values in Infisical `prod` until go-live:
-  - `BILLING=on` with Dodo `test_mode` keys and `BILLING_UPGRADE_ENABLED=true`;
   - a test Telegram bot's token and username. The production token stays out of Infisical until C-07 replaces the test one.
   - `POSTHOG_ENVIRONMENT=staging` until go-live (C-04a switches it to `production`).
 - Deploy only when the isolation tests and every merged lane's gate tests are green. If Lane 2's SSRF suite is not green, stop the Kamal `fetcher` role after each deploy (`kamal app stop --roles=fetcher`) and say so in `checkpoint-day1.md`.

@@ -40,7 +40,7 @@ Extension reviews take days, so both submissions must start on day 2 for the ext
 ## Out of scope
 
 - Writing the listing and store files.
-- Google Play: C-08b. Dodo live: C-08d.
+- Google Play: C-08b.
 
 ## Done when
 

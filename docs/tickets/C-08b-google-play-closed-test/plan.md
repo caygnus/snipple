@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Google Play closed test (split from C-08: Store submissions and Dodo live)
+**Goal:** Google Play closed test (split from C-08: Store submissions)
 
 **Spec:** [spec.md](spec.md); lane rules in [docs/plans/phase-c-integrate-ship.md](../../plans/phase-c-integrate-ship.md) ("Global Constraints" apply to this ticket).
 
@@ -27,7 +27,7 @@ Split from C-08 · Depends on: C-08a (privacy policy URL live; C-04a's deletion 
   - 4 phone screenshots (1080×2400 PNG) from a debug build signed in as the bench account (C-04a) on the hosted instance: Find with results, an item, the share sheet's "Saved to Snipple", Folders. They show no real user's data.
 - [ ] **Step 2: Data safety.** Write `docs/store/play-data-safety.md` with exactly these answers, then enter them in Play Console → App content → Data safety:
   - Collects or shares user data: **yes**. Encrypted in transit: **yes**. Users can request deletion: **yes** (in-app, and `https://<web-host>/app/delete-account`).
-  - Data shared with third parties: **none**. Supabase, the AI Gateway and model providers, Firebase, PostHog, Dodo and Cloudflare act as service providers on our behalf, which Play does not count as sharing.
+  - Data shared with third parties: **none**. Supabase, the AI Gateway and model providers, Firebase, PostHog and Cloudflare act as service providers on our behalf, which Play does not count as sharing.
   - Collected, by type:
 
   | Type | Purpose | Required? |
@@ -38,7 +38,6 @@ Split from C-08 · Depends on: C-08a (privacy policy URL live; C-04a's deletion 
   | App activity → App interactions | Analytics | Optional ("Share usage data" off) |
   | App info and performance → Crash logs, Diagnostics | Analytics | Optional ("Share usage data" off) |
   | Device or other IDs (FCM token) | App functionality (push) | Optional (notifications off) |
-  | Financial info → Purchase history (plan and subscription status only; card data stays with Dodo) | App functionality | Required for paid users |
 
   - Not collected: location, contacts, photos and videos (media is processed and deleted, C-08a), audio files, health, messages, web browsing history.
 - [ ] **Step 3: Release.** Publish a GitHub release tagged `android-v1.0.0` (architecture decision 31). Lane 4a's release workflow builds the signed AAB and APK and attaches the APK to the release for sideloading:

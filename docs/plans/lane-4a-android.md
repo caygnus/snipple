@@ -23,7 +23,7 @@
 - Parsing code (`SharedText`, `LinkTarget`, `PushMessage`, `ServerUrl`, `ItemBanner`, `DigestDay`, `Timezones`) imports nothing from `android.*`, so JVM tests run without Robolectric.
 - Share: `ACTION_SEND` with `text/plain` only; `createItem` body is the `SavedPost` fields `url` and `text` (shared text minus the URL) plus `source: "app"`; no `platform`, `title` or `author` (the server detects the platform); the phone never fetches post metadata (D7). Upload (`uploadItem`) is not used by Android.
 - Platforms are free-text slugs (decision 34): no enum anywhere in the app. Names come from the no-auth `listPlatforms` (`GET /v1/platforms` → `PlatformInfo{slug, name, icon_url}`), cached in DataStore; filter chips are built from that list. Icons are bundled vector drawables for the built-in platforms (`ic_platform_{instagram,tiktok,youtube,linkedin,x,reddit,web}`, D38); any other slug gets `ic_platform_generic`, and an unknown slug missing from `listPlatforms` shows the slug as its name. `icon_url` is not loaded (no SVG decoder, D38).
-- Untrusted content (caption, transcript, OCR text, page text, summary, `source_summary`, link-card and quoted-post text, structured fields, Ask answer) renders as plain `Text`: no autolink, no `LinkAnnotation`, no HTML. `author.url` and `extra` are not linked or rendered (`extra` is never shown). `author.avatar_url` and `LinkCard.image_url` are never loaded: they are third-party CDN URLs that expire and would leak the user's IP. Tappable links come only from `item.url`, the `url` of an item's `card`, `quote` and `in_reply_to` (same `Links.open`), `collection.public_url`, `TelegramLinkCode.deep_link` and billing `UrlResponse.url`, and `Links.open` refuses anything but `http`/`https` (`tg` is opened through `https://t.me/...`).
+- Untrusted content (caption, transcript, OCR text, page text, summary, `source_summary`, link-card and quoted-post text, structured fields, Ask answer) renders as plain `Text`: no autolink, no `LinkAnnotation`, no HTML. `author.url` and `extra` are not linked or rendered (`extra` is never shown). `author.avatar_url` and `LinkCard.image_url` are never loaded: they are third-party CDN URLs that expire and would leak the user's IP. Tappable links come only from `item.url`, the `url` of an item's `card`, `quote` and `in_reply_to` (same `Links.open`), `collection.public_url` and `TelegramLinkCode.deep_link`, and `Links.open` refuses anything but `http`/`https` (`tg` is opened through `https://t.me/...`).
 - Deep links: `snipple://item/<item id>`, `snipple://digest/<digest id>` (and `snipple://digest` = latest), `snipple://auth` (magic link return). Anything else opens Home.
 - Push channels `digest` and `reminders`, created by `PushTray.channels()`, which `SnippleApplication.onCreate` calls.
 - Logging through `log/Logger.kt` (Timber): debug tree in debug builds only; release logs warnings and errors with no user content (never URLs, post text, notes, Ask questions, emails, tokens).
@@ -37,7 +37,7 @@
 1. **Shared text that is not just a URL**: prose around the link, trailing punctuation, `(…)` in Wikipedia links, two links, upper-case scheme, no link, LinkedIn's `lnkd.in` short links, text over 200,000 characters. A wrong parse saves the wrong link or loses the post text. `SharedTextTest` covers these, with one case per app from the S2 fixtures in `app/src/test/resources/share/`.
 2. **A notification tapped while the app is killed**: FCM puts `data` in the launch intent's extras, not in `intent.data`, so a deep link read only from `intent.data` opens Home. `PushService.handleIntent` (copied from Runable) builds the notification itself, and `LinkIntent` reads both. No test covers this yet; `LinkIntentTest.readsLinkFromExtras` and `PushMessageTest.rejectsForeignLinks` are where one belongs.
 3. **Google ID-token nonce**: Supabase wants the raw nonce and Google wants its SHA-256 hex; Runable's `GoogleSignIn` passes the raw nonce to Google (its server is not Supabase), so a straight copy fails every Google sign-in. `auth/Nonce.kt` builds both; a `NonceTest` is where a test belongs.
-4. **Bearer token leaving the server**: thumbnails are signed CDN URLs and billing URLs are Dodo's; a shared interceptor would send the Supabase token to both. `ApiClientTest.refusesAbsoluteUrls` and `thumbnailClientHasNoInterceptors` are where tests belong.
+4. **Bearer token leaving the server**: thumbnails are signed CDN URLs; a shared interceptor would send them the Supabase token. `ApiClientTest.refusesAbsoluteUrls` and `thumbnailClientHasNoInterceptors` are where tests belong.
 5. **Calendar values the server rejects or misreads**: digest `day` is 0 = Sunday while `java.time.DayOfWeek` is 1 = Monday … 7 = Sunday; some phones report `GMT+05:30`, which is not IANA and gets a 422. `DigestDayTest` and `TimezonesTest` cover them.
 
 ## Feature coverage
@@ -57,7 +57,7 @@ Lane 4a owns F03. The other rows are screens over behaviour owned by the lane na
 | F16 Export | none open |
 | F17 Public folders | none open |
 | F01 Telegram (link code in settings) | none open |
-| Account deletion, billing (not features; required to ship) | none open |
+| Account deletion (not features; required to ship) | none open |
 
 ## What this lane needs from others
 
@@ -113,4 +113,3 @@ Answered by the user; recorded in README "Decisions taken".
 | D25 | Google sign-in on self-hosted servers is documentation only: C-05's self-host doc tells self-hosters to add the published app's web client id to their Supabase Google provider; magic link works without it. No contract change. | What this lane needs from others (C-05) |
 | D38 | No `coil-svg`: the app bundles vector drawables for the built-in platforms (instagram, tiktok, youtube, linkedin, x, reddit, web); other slugs get a generic icon; names still come from `listPlatforms`. | Global Constraints |
 
-- D34 (added after drafting): when `getConfig.upgrade_enabled` is false (and `billing_enabled` is true), the You screen's billing section shows the plan and usage with a disabled "Paid plan coming soon" button instead of opening checkout; add a view-model test for it.

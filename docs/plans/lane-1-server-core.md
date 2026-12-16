@@ -8,7 +8,7 @@
 
 **Tech Stack:** Go 1.27.5, fx, Huma v2 (humago, `huma.MultipartFormFiles`, `huma.StreamResponse`, `humatest`), pgx v5, sqlc, pgvector-go, River + `rivertest`, `github.com/anthropics/anthropic-sdk-go/v2` v2.21.0, plain `net/http` for embeddings and transcription, `golang.org/x/time/rate`, zap (domain only); shared blocks `pkg/sources`, `pkg/media`; stdlib `encoding/csv`, `net/http.DetectContentType`, `time/tzdata`, `runtime/debug`.
 
-**Spec:** `docs/plans/contracts.md` ("Block and package ownership", "Item lifecycle contract", "Media volume", "Migration-number blocks"); the contract in `api/openapi.yaml` (schemas and operations incl. `SavedPost`); `internal/db` (`WithTx`), `internal/testdb`, `verifier.Forget` in `internal/auth`, `internal/domain/{jobs,ports}`, `pkg/media`, `pkg/sources`; `docs/architecture.md` (Blocks and layers, Platform-neutral data layer, Processing pipeline, AI failure handling, Search, Billing and quotas, Account deletion, Logging, Tools and packages, decisions 8-10, 17, 22, 33, 34); `docs/roadmap.md` Lane 1; legacy behaviour `snipple/{search,store,summarize,embed,ingest}.py`, `tests/test_{search,store,ingest,summarize}.py`.
+**Spec:** `docs/plans/contracts.md` ("Block and package ownership", "Item lifecycle contract", "Media volume", "Migration-number blocks"); the contract in `api/openapi.yaml` (schemas and operations incl. `SavedPost`); `internal/db` (`WithTx`), `internal/testdb`, `verifier.Forget` in `internal/auth`, `internal/domain/{jobs,ports}`, `pkg/media`, `pkg/sources`; `docs/architecture.md` (Blocks and layers, Platform-neutral data layer, Processing pipeline, AI failure handling, Search, Limits, Account deletion, Logging, Tools and packages, decisions 8-10, 17, 22, 33, 34); `docs/roadmap.md` Lane 1; legacy behaviour `snipple/{search,store,summarize,embed,ingest}.py`, `tests/test_{search,store,ingest,summarize}.py`.
 
 ## Global Constraints
 
@@ -20,12 +20,12 @@
 - Models are config keys: `MODEL_UNDERSTAND`/`MODEL_RERANK` = `claude-haiku-5-5`, `MODEL_ASK` = `claude-sonnet-5-5`, `MODEL_EMBED` = `voyage/voyage-4`, `MODEL_TRANSCRIBE` = `openai/gpt-transcribe` (decisions 17, 22).
 - Gateway base `ai.gateway_base_url` (`https://ai-gateway.vercel.sh`): Claude via anthropic-sdk-go `option.WithBaseURL`; embeddings `POST {base}/v1/embeddings` (OpenAI-compatible JSON, 1024 dims, 32k-token input); transcription `POST {base}/v4/ai/transcription-model` with headers `ai-model-id: <MODEL_TRANSCRIBE>` and `ai-transcription-model-specification-version: 4`, audio base64 in JSON. No openai-go.
 - Entity ids are `<prefix>_<ulid>` strings with no database default (D11, decision 55); Go code that needs a new id uses `types.GenerateUIDWithPrefix(types.Prefix<Kind>)`, never `uuid.New*`; user ids are Supabase's uuids.
-- Every `jobs.ProcessItem` this lane inserts is a live save: `Live: true` (queue `live`, priority 1). Imports and Lane 7's `requeue_over_quota` use `Live: false`; a user re-saving a failed item is live. Foreign keys between user rows are composite on `(id, user_id)`: every insert into `item_embeddings` and `collection_items` carries the parent's `user_id`.
+- Every `jobs.ProcessItem` this lane inserts is a live save: `Live: true` (queue `live`, priority 1). Imports and the monthly reset use `Live: false`; a user re-saving a failed item is live. Foreign keys between user rows are composite on `(id, user_id)`: every insert into `item_embeddings` and `collection_items` carries the parent's `user_id`.
 - `SavedPost` → columns (README D43): `text` → `caption`, `summary` → `source_summary`, `tags` → `source_tags` (the author's hashtags; `items.tags` stays the AI tags), `author.{name,handle,url}` → `author_{name,handle,url}`, `author.id` → `author_ext_id`, `author.avatar_url` → `author_avatar_url`, `media` → `media_hints`, `captions` → `caption_hints`, `card`/`quote`/`in_reply_to` → `relations` (`{card?, quote?, in_reply_to?}`), `collections` (names) → `collections` + `collection_items`; `url`, `platform`, `external_id` (a string, never a number), `kind`, `subtype`, `title`, `text_partial`, `language`, `community`, `site_name`, `published_at`, `edited_at`, `saved_at`, `sensitive`, `note`, `transcript`, `extra` (never read by core) keep their names. `page_text` is written only by the fetcher. A source `title` and a source `language` are kept; the pipeline fills each only when empty (P10). A source `transcript` means no transcription and no `audio_seconds` charge.
 - Media files only through `pkg/media.Store` (`Put` with `maxBytes`, `Path`, `Delete("items/<id>/")`).
 - Embeddings are `vector(1024)`, unit length; exact cosine over the user's rows, no ANN index (decision 8).
 - Refusal (`stop_reason: "refusal"`) → `needs_retry`; Haiku 5.5 has no server-side fallback (decision 17).
-- AI tokens are recorded, never limited (D8). `BILLING=off` → `Reserve` always ok but still records.
+- AI tokens are recorded, never limited (D8). `LIMITS=off` → `Reserve` always ok but still records.
 - Spend cap `AI_DAILY_BUDGET_USD` (default 5), UTC day; at the cap `*ports.AIUnavailableError{RetryAt: next UTC midnight}`; callers `river.JobSnooze`. `AI_ENABLED=false` → `ports.ErrAIDisabled`.
 - Circuit breaker: opens after **5** consecutive transient Gateway failures, stays open **3 minutes** (per process).
 - Uploads: audio ≤25 MB (`audio/*`, `video/mp4`, `video/webm`, `application/ogg` by sniffing), ≤3 frames each ≤5 MB (`image/jpeg|png|webp`); 413 / 415 / 429; per-user limiter from `server.rate_limit_items_per_minute` (default 30).
@@ -72,7 +72,6 @@
 | `fetch_item` worker: writes `items/<id>/audio.m4a`, `frame-N.*`, `page_text`, **`items.audio_seconds` whenever it writes audio**, metadata, status `queued`, enqueues `process_item{full}` | Lane 2 | Tests write fixture files through `media.Store`, set the row by owner pool, call the worker directly; `rivertest.RequireInserted` for `FetchItem`. If `audio_seconds` is null the pipeline reserves 600 s and logs `audio_seconds_missing` (warn). |
 | Items columns `fetch_attempts`, `import_picked_at` (migration 00200) | Lane 2 | — |
 | `telegram_item_ready` worker; Lane 3 calls `ports.ItemSaver.SaveURL` | Lane 3 | `rivertest.RequireInserted[jobs.TelegramItemReady]` |
-| `ports.BillingAccount.CancelSubscription`; `requeue_over_quota` | Lane 7 | `portstest.FakeBilling` (configurable error) |
 | Collection ops (rename, publish, …) | Lane 6 owns the ops; the tables are shared | Lane 1 only upserts by name on save; owner-pool fixtures |
 | Gateway model ids, transcription request/response JSON, whether `input_type` passes to Voyage, prices | S1 results (`docs/research/s1-results.md`, not yet written) | `httptest.Server` with the shapes above; prices from architecture "Tools and packages" |
 
@@ -96,5 +95,4 @@ None open. `process_item`, `deepen_item` and `fetch_item` run with `MaxAttempts:
 - **D18** Export: JSON with items, collections and reminders; CSV with items only (Lane 7).
 - **D30** Related: always the 3 nearest earlier saves, no similarity threshold.
 
-- D34: `getConfig` (Lane 7) also returns `upgrade_enabled` from `billing.upgrade_enabled` (`BILLING_UPGRADE_ENABLED`, default `true`).
 - D31 is the import quota rule in the pipeline; D33 (backups) is Phase C only.

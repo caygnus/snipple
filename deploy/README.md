@@ -49,7 +49,7 @@ One at first: production (decision 67). Staging is the second Kamal destination 
 | Kamal service | `snipple` | `snipple-staging` |
 | Supabase project | `snipple` | `snipple-staging` |
 | Infisical environment | `prod` | `staging` |
-| Telegram bot, Dodo | test bot and `test_mode` until go-live (C-07, C-08d) | test bot, `test_mode` |
+| Telegram bot | test bot until go-live (C-07) | test bot |
 | Resource limits | full | low, so it can't starve production |
 | Deploys | by hand, then after the owner approves | automatically on every green `main` |
 
@@ -82,7 +82,7 @@ The owner does these once, in this order, from their own machine. The secret nam
 2. **Docker.** Install Docker Engine on the VPS and add `deploy` to the `docker` group. (`kamal setup` can install it itself only when the user may `sudo`; installing it first is the sure path.)
 3. **DNS.** An A record (and AAAA if the VPS has IPv6) for `<api-host>` to the VPS, DNS-only, not proxied. The web host is the Worker's, not the VPS's.
 4. **Supabase project.** One project, `snipple`, in the VPS's region. Note the session pooler connection (port 5432, never the transaction pooler), the owner database login, the URL and the keys.
-5. **Infisical folders.** In Infisical `prod`, every folder and key `docs/secrets.md` lists for the server and for `/deploy`, with the hosted values from `deploy/.env.example`. Until go-live: `BILLING=on` with Dodo `DODO_PAYMENTS_ENVIRONMENT=test_mode` keys, and the test Telegram bot's token and username. Set `pool_max_conns` on `DATABASE_URL` (see "Database pool").
+5. **Infisical folders.** In Infisical `prod`, every folder and key `docs/secrets.md` lists for the server and for `/deploy`, with the hosted values from `deploy/.env.example`. Until go-live: the test Telegram bot's token and username. Set `pool_max_conns` on `DATABASE_URL` (see "Database pool").
 6. **Your shell.** `DEPLOY_HOST`, `DEPLOY_USER` (`deploy`), `INFISICAL_PROJECT_ID`, and `SITE_DOMAIN` (the API host, which Kamal reads until C-04a moves it into the destination file). `KAMAL_REGISTRY_PASSWORD` is read from Infisical `/deploy`, not your shell; `.kamal/secrets` exports each folder of `docs/secrets.md`. Log in with `infisical login`.
 7. **Images.** Until C-04d publishes them: `SHA=$(git rev-parse HEAD)`, log in to GHCR with a token that has `write:packages`, then build and push the server and fetcher images tagged `$SHA` (`docker buildx build --platform linux/amd64 -f deploy/server.Dockerfile -t ghcr.io/omkar273/snipple-server:$SHA --push .`, and the same with `deploy/fetcher.Dockerfile --target final` for `snipple-fetcher`). After the first push, set each of the three packages to public once (profile → Packages → package → Change visibility); the Dockerfiles carry the repo and licence labels GHCR uses to link a package.
 8. **`kamal setup`.** `kamal accessory boot egress-proxy`, `kamal accessory boot fetcher` (skip the fetcher if the owner keeps it off at launch), then `kamal setup --skip-push --version=$SHA`. The pre-deploy hook runs the migration and fails with a hint while the proxy is missing.

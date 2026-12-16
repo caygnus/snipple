@@ -26,4 +26,4 @@ Roadmap: "Chrome and Firefox builds save with captions (and audio where the page
 
 **Done when:** Steps 1-2 pass, and the Step 4 "Day-2 results" table shows every platform saved with text in both browsers and audio on each platform S2 marked `yes` or `hard load only`.
 
-Verified elsewhere instead: Google sign-in with the store-assigned Chrome ID (C-04 step 3 redirect URLs), store submissions (C-08), how well the server summarises and transcribes what the extension sent (Lane 1, C-03), over-quota display with real billing (C-03 path 4).
+Verified elsewhere instead: Google sign-in with the store-assigned Chrome ID (C-04 step 3 redirect URLs), store submissions (C-08), how well the server summarises and transcribes what the extension sent (Lane 1, C-03), over-quota display (C-03 path 4).
