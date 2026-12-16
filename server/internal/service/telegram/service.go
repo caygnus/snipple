@@ -265,7 +265,8 @@ func (s *telegramService) addNote(ctx context.Context, note string) string {
 }
 
 func (s *telegramService) redeem(ctx context.Context, chatID int64, code string) (string, uuid.UUID) {
-	uid, err := s.repo.RedeemLinkCode(ctx, code, chatID)
+	//lint:all-users the one-time code decides whose account the chat joins
+	uid, err := s.repo.RedeemLinkCodeAllUsers(ctx, code, chatID)
 	if err != nil {
 		s.tracker.CaptureError(ctx, err, map[string]string{tagStep: "redeem_link_code"})
 		s.logger.Warn("telegram_redeem_failed", zap.Error(err))
@@ -283,7 +284,8 @@ func (s *telegramService) redeem(ctx context.Context, chatID int64, code string)
 }
 
 func (s *telegramService) userForChat(ctx context.Context, chatID int64) (uuid.UUID, error) {
-	uid, err := s.repo.UserForChat(ctx, chatID)
+	//lint:all-users an incoming message names only its chat, so its user is looked up
+	uid, err := s.repo.UserForChatAllUsers(ctx, chatID)
 	if err != nil {
 		return uuid.Nil, fmt.Errorf("telegram: user for chat: %w", err)
 	}

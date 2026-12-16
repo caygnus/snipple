@@ -225,15 +225,20 @@ func (s *itemService) Bulk(ctx context.Context, req dto.BulkItemsRequest) (*Bulk
 	res := BulkResult{ReminderIDs: []string{}}
 	ids := lo.Uniq(dto.ItemIDStrings(req.ItemIDs))
 
-	var err error
+	var (
+		changed []string
+		err     error
+	)
 
 	switch req.Action {
 	case domain.BulkArchive:
-		res.Done, err = s.repo.UpdateMany(ctx, ids, domain.Changes{RecordStatus: new(types.RecordArchived)})
+		changed, err = s.repo.UpdateMany(ctx, ids, domain.Changes{RecordStatus: new(types.RecordArchived)})
+		res.Done = len(changed)
 	case domain.BulkRestore:
-		res.Done, err = s.repo.UpdateMany(ctx, ids, domain.Changes{
+		changed, err = s.repo.UpdateMany(ctx, ids, domain.Changes{
 			Only: types.Only{RecordStatuses: []types.RecordStatus{types.RecordArchived}}, RecordStatus: new(types.RecordActive),
 		})
+		res.Done = len(changed)
 	case domain.BulkRemind:
 		res.ReminderIDs, err = s.remind(ctx, ids, time.Now().Add(time.Duration(*req.Days)*day))
 		res.Done = len(res.ReminderIDs)

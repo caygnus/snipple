@@ -1,6 +1,3 @@
--- name: Ping :one
-select 1;
-
 -- name: RelatedTarget :one
 select e.embedding, i.saved_at
 from app.item_embeddings e

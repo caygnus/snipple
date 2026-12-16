@@ -7,18 +7,16 @@ import (
 	"sync"
 	"time"
 
-	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/riverqueue/river"
 	"github.com/shopspring/decimal"
 	"go.uber.org/zap"
 
 	"github.com/omkar273/snipple/server/internal/analytics"
 	"github.com/omkar273/snipple/server/internal/config"
-	"github.com/omkar273/snipple/server/internal/db"
 	"github.com/omkar273/snipple/server/internal/domain/jobs"
-	"github.com/omkar273/snipple/server/internal/repository/postgres/ops/dbgen"
+	"github.com/omkar273/snipple/server/internal/domain/ports"
 	"github.com/omkar273/snipple/server/internal/service"
+	aigw "github.com/omkar273/snipple/server/pkg/ai"
 	"github.com/omkar273/snipple/server/pkg/notifications"
 )
 
@@ -36,9 +34,8 @@ const (
 )
 
 type metrics struct {
-	Available   int64
-	Finished    int64
-	Discarded   int64
+	ports.JobCounts
+
 	SpendMicros int64
 }
 
@@ -53,28 +50,18 @@ type tracker interface {
 	CaptureError(ctx context.Context, err error, tags map[string]string)
 }
 
-func readMetrics(ctx context.Context, pool *pgxpool.Pool) (metrics, error) {
-	var m metrics
+func (w *opsWorker) readMetrics(ctx context.Context) (*metrics, error) {
+	counts, err := w.queue.Counts(ctx)
+	if err != nil {
+		return nil, err
+	}
 
-	err := db.WithTx(ctx, pool, func(tx pgx.Tx) error {
-		err := tx.QueryRow(ctx, `select
-			count(*) filter (where state = 'available'),
-			count(*) filter (where state in ('completed','discarded') and finalized_at > now() - interval '1 hour'),
-			count(*) filter (where state = 'discarded' and finalized_at > now() - interval '1 hour')
-			from river.river_job`).Scan(&m.Available, &m.Finished, &m.Discarded)
-		if err != nil {
-			return fmt.Errorf("count river jobs: %w", err)
-		}
+	spent, err := w.spend.SpentOn(ctx, time.Now().UTC())
+	if err != nil {
+		return nil, err
+	}
 
-		m.SpendMicros, err = dbgen.New(tx).SpendToday(ctx)
-		if err != nil {
-			return fmt.Errorf("spend today: %w", err)
-		}
-
-		return nil
-	})
-
-	return m, err
+	return &metrics{JobCounts: *counts, SpendMicros: spent}, nil
 }
 
 func percent(part, whole decimal.Decimal) string {
@@ -180,25 +167,26 @@ type opsWorker struct {
 	river.WorkerDefaults[jobs.OpsAlerts]
 
 	alerter *alerter
-	pool    *pgxpool.Pool
+	queue   ports.JobQueue
+	spend   aigw.SpendStore
 	cfg     *config.Configuration
 }
 
 func (w *opsWorker) Work(ctx context.Context, _ *river.Job[jobs.OpsAlerts]) error {
-	m, err := readMetrics(ctx, w.pool)
+	m, err := w.readMetrics(ctx)
 	if err != nil {
 		w.alerter.fail(ctx, err)
 
 		return nil
 	}
 
-	w.alerter.fire(ctx, m, evaluate(m, w.cfg.AI.DailyBudgetUSD))
+	w.alerter.fire(ctx, *m, evaluate(*m, w.cfg.AI.DailyBudgetUSD))
 
 	return nil
 }
 
-func Register(p service.Params, n notifier) func(*river.Workers) {
-	w := &opsWorker{alerter: newAlerter(n, p.Config.Telegram.OperatorChatID, p.Analytics, p.Logger), pool: p.Pool, cfg: p.Config}
+func Register(p service.Params, queue ports.JobQueue, spend aigw.SpendStore, n notifier) func(*river.Workers) {
+	w := &opsWorker{alerter: newAlerter(n, p.Config.Telegram.OperatorChatID, p.Analytics, p.Logger), queue: queue, spend: spend, cfg: p.Config}
 
 	return func(ws *river.Workers) { river.AddWorker(ws, w) }
 }

@@ -22,11 +22,11 @@ type Repository struct{ pool *pgxpool.Pool }
 
 func New(pool *pgxpool.Pool) *Repository { return &Repository{pool: pool} }
 
-func (r *Repository) UserForChat(ctx context.Context, chatID int64) (uuid.UUID, error) {
+func (r *Repository) UserForChatAllUsers(ctx context.Context, chatID int64) (uuid.UUID, error) {
 	return db.WithTxReturning(ctx, r.pool, func(tx pgx.Tx) (uuid.UUID, error) { return dbgen.New(tx).UserForChat(ctx, chatID) })
 }
 
-func (r *Repository) RedeemLinkCode(ctx context.Context, code string, chatID int64) (uuid.UUID, error) {
+func (r *Repository) RedeemLinkCodeAllUsers(ctx context.Context, code string, chatID int64) (uuid.UUID, error) {
 	return db.WithTxReturning(ctx, r.pool, func(tx pgx.Tx) (uuid.UUID, error) {
 		return dbgen.New(tx).RedeemLinkCode(ctx, dbgen.RedeemLinkCodeParams{Code: code, ChatID: chatID})
 	})

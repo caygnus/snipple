@@ -1,12 +1,6 @@
--- name: Ping :one
-select 1;
-
--- name: GetPlan :one
-select plan from app.users where id = @user_id;
-
 -- name: ReserveMonthly :one
 insert into app.usage (user_id, month, saves, audio_seconds, asks)
-values (@user_id, @month,
+values (app.current_user_id(), @month,
   case when @kind::text = 'saves' then @n::bigint else 0 end,
   case when @kind::text = 'audio_seconds' then @n::bigint else 0 end,
   case when @kind::text = 'asks' then @n::bigint else 0 end)
@@ -20,7 +14,7 @@ returning 1;
 
 -- name: ReserveDaily :one
 insert into app.usage_daily (user_id, day, saves, audio_seconds, asks)
-values (@user_id, @day,
+values (app.current_user_id(), @day,
   case when @kind::text = 'saves' then @n::bigint else 0 end,
   case when @kind::text = 'audio_seconds' then @n::bigint else 0 end,
   case when @kind::text = 'asks' then @n::bigint else 0 end)
@@ -34,7 +28,7 @@ returning 1;
 
 -- name: RecordMonthly :exec
 insert into app.usage (user_id, month, saves, audio_seconds, asks, ai_tokens)
-values (@user_id, @month,
+values (app.current_user_id(), @month,
   case when @kind::text = 'saves' then @n::bigint else 0 end,
   case when @kind::text = 'audio_seconds' then @n::bigint else 0 end,
   case when @kind::text = 'asks' then @n::bigint else 0 end,
@@ -47,7 +41,7 @@ on conflict (user_id, month) do update set
 
 -- name: RecordDaily :exec
 insert into app.usage_daily (user_id, day, saves, audio_seconds, asks, ai_tokens)
-values (@user_id, @day,
+values (app.current_user_id(), @day,
   case when @kind::text = 'saves' then @n::bigint else 0 end,
   case when @kind::text = 'audio_seconds' then @n::bigint else 0 end,
   case when @kind::text = 'asks' then @n::bigint else 0 end,

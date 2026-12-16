@@ -11,7 +11,6 @@ import (
 )
 
 type Querier interface {
-	Ping(ctx context.Context) (int32, error)
 	PublicItems(ctx context.Context, slug pgtype.Text) ([]PublicItemsRow, error)
 }
 

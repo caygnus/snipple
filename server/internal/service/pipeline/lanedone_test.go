@@ -79,14 +79,15 @@ func newLane(t *testing.T, gatewayURL, gatewayKey string) *lane {
 	core, logs := observer.New(zapcore.InfoLevel)
 	logger := zap.New(core)
 	common := service.NewParams(cfg, logger, env.Pool, analytics.Nop())
-	q := quota.NewQuotaService(common)
+	repos := repository.NewParams(env.Pool)
+	q := quota.NewQuotaService(common, repository.NewQuotaRepository(repos), repository.NewBillingRepository(repos))
 
 	var ai ports.AIService
 
 	app := fx.New(
 		fx.NopLogger, aigw.Module(),
 		fx.Supply(cfg, env.Pool, logger, common),
-		fx.Provide(aisvc.NewAIService, aisvc.GatewayConfig, aisvc.NewSpendStore, func() ports.QuotaService { return q }),
+		fx.Provide(aisvc.NewAIService, aisvc.GatewayConfig, func() repository.Params { return repos }, repository.NewSpendStore, func() ports.QuotaService { return q }),
 		fx.Populate(&ai),
 	)
 	require.NoError(t, app.Err())
@@ -96,7 +97,6 @@ func newLane(t *testing.T, gatewayURL, gatewayKey string) *lane {
 
 	reg := builtin.New(sources.Config{})
 	store := media.New(t.TempDir())
-	repos := repository.NewParams(env.Pool)
 	searcher := search.NewSearchService(common, repository.NewSearchRepository(repos), ai)
 	itemService := itemsvc.NewItemService(
 		common, repository.NewItemRepository(repos), repository.NewCollectionRepository(repos), repository.NewReminderRepository(repos),

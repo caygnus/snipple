@@ -322,7 +322,7 @@ func (r *run) merge(ctx context.Context, canonical string) error {
 		requeued, err := r.w.items.UpdateMany(ctx, []string{into.ID}, items.Changes{
 			Only: types.Only{Statuses: []string{statusFailed, statusNeedsRetry, statusBlocked}}, Status: new(statusQueued), Error: new(""),
 		})
-		if err != nil || requeued == 0 {
+		if err != nil || len(requeued) == 0 {
 			return err
 		}
 

@@ -3,21 +3,18 @@ package billing
 import (
 	"context"
 
-	"github.com/jackc/pgx/v5"
-	"github.com/riverqueue/river"
-
 	"github.com/omkar273/snipple/server/internal/api"
 	"github.com/omkar273/snipple/server/internal/api/dto"
 	svc "github.com/omkar273/snipple/server/internal/service/billing"
 )
 
-func Handlers(s svc.BillingService, rc *river.Client[pgx.Tx]) api.Handlers {
-	return api.Handlers{CreateCheckoutSession: checkout(s), CreatePortalSession: portal(s), DodoWebhook: dodoWebhook(s, rc)}
+func Handlers(s svc.BillingService) api.Handlers {
+	return api.Handlers{CreateCheckoutSession: checkout(s), CreatePortalSession: portal(s), DodoWebhook: dodoWebhook(s)}
 }
 
-func dodoWebhook(s svc.BillingService, rc *river.Client[pgx.Tx]) func(context.Context, *dto.DodoWebhookInput) (*dto.DodoWebhookOutput, error) {
+func dodoWebhook(s svc.BillingService) func(context.Context, *dto.DodoWebhookInput) (*dto.DodoWebhookOutput, error) {
 	return func(ctx context.Context, in *dto.DodoWebhookInput) (*dto.DodoWebhookOutput, error) {
-		err := s.Webhook(ctx, rc, in)
+		err := s.Webhook(ctx, in)
 		if err != nil {
 			return nil, err
 		}

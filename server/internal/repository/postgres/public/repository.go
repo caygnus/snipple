@@ -16,7 +16,7 @@ type Repository struct{ queries *dbgen.Queries }
 
 func New(pool *pgxpool.Pool) *Repository { return &Repository{queries: dbgen.New(pool)} }
 
-func (r *Repository) Page(ctx context.Context, slug string) (*domain.Page, error) {
+func (r *Repository) PageAllUsers(ctx context.Context, slug string) (*domain.Page, error) {
 	rows, err := r.queries.PublicItems(ctx, pgtype.Text{String: slug, Valid: true})
 	if err != nil {
 		return nil, err

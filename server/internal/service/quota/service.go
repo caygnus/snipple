@@ -6,16 +6,14 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgtype"
-	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/samber/lo"
 	"go.uber.org/zap"
 
 	"github.com/omkar273/snipple/server/internal/analytics"
 	"github.com/omkar273/snipple/server/internal/config"
-	"github.com/omkar273/snipple/server/internal/db"
+	"github.com/omkar273/snipple/server/internal/domain/billing"
 	"github.com/omkar273/snipple/server/internal/domain/ports"
-	"github.com/omkar273/snipple/server/internal/repository/postgres/quota/dbgen"
+	domain "github.com/omkar273/snipple/server/internal/domain/quota"
 	"github.com/omkar273/snipple/server/internal/service"
 	"github.com/omkar273/snipple/server/internal/types"
 )
@@ -33,138 +31,69 @@ type QuotaService interface{ ports.QuotaService }
 
 type quotaService struct {
 	cfg       *config.Configuration
-	pool      *pgxpool.Pool
+	repo      domain.Repository
+	accounts  billing.Repository
 	analytics *analytics.Client
 	logger    *zap.Logger
 	now       func() time.Time
 }
 
-func NewQuotaService(p service.Params) QuotaService {
-	return &quotaService{cfg: p.Config, pool: p.Pool, analytics: p.Analytics, logger: p.Logger, now: time.Now}
+func NewQuotaService(p service.Params, repo domain.Repository, accounts billing.Repository) QuotaService {
+	return &quotaService{cfg: p.Config, repo: repo, accounts: accounts, analytics: p.Analytics, logger: p.Logger, now: time.Now}
 }
 
 func (s *quotaService) Reserve(ctx context.Context, kind ports.QuotaKind, n int64) (bool, error) {
-	var ok bool
-
-	err := db.WithTx(ctx, s.pool, func(tx pgx.Tx) error {
-		var err error
-
-		ok, err = s.reserveTx(ctx, tx, kind, n)
-
-		return err
-	})
-
-	return ok, err
-}
-
-func (s *quotaService) Record(ctx context.Context, kind ports.QuotaKind, n int64) error {
-	return db.WithTx(ctx, s.pool, func(tx pgx.Tx) error {
-		return s.recordTx(ctx, tx, kind, n)
-	})
-}
-
-func (s *quotaService) reserveTx(ctx context.Context, tx pgx.Tx, kind ports.QuotaKind, n int64) (bool, error) {
-	userID := types.UserID(ctx)
-
 	if n < 0 {
 		return false, errBadUsage
 	}
 
 	if kind == kindAITokens || !s.cfg.BillingEnabled() {
-		return true, s.recordTx(ctx, tx, kind, n)
+		return true, s.Record(ctx, kind, n)
 	}
 
-	q := dbgen.New(tx)
-
-	plan, err := q.GetPlan(ctx, userID)
+	account, err := s.accounts.Get(ctx)
 	if err != nil {
 		return false, fmt.Errorf("read plan: %w", err)
 	}
 
-	monthLim, dayLim, err := s.limits(types.Plan(plan), kind)
+	limits, err := s.limits(account.Plan, kind)
 	if err != nil {
 		return false, err
 	}
 
-	if over(n, monthLim) || over(n, dayLim) {
+	if over(n, limits.Month) || over(n, limits.Day) {
 		s.refused(ctx, kind)
 
 		return false, nil
 	}
 
-	ok, err := s.reserve(ctx, tx, kind, n, monthLim, dayLim)
-	if err == nil && !ok {
-		s.refused(ctx, kind)
-	}
-
-	return ok, err
-}
-
-func (s *quotaService) limits(plan types.Plan, kind ports.QuotaKind) (monthly, daily int64, err error) {
-	monthLim, err := s.monthlyLimit(plan, kind)
+	ok, err := s.repo.Reserve(ctx, domain.Use{Kind: kind, N: n, At: s.now()}, *limits)
 	if err != nil {
-		return 0, 0, err
-	}
-
-	if plan != types.PlanPaid {
-		return monthLim, -1, nil
-	}
-
-	return monthLim, dailyLimit(s.cfg.Limits.PaidDaily, kind), nil
-}
-
-func (s *quotaService) reserve(ctx context.Context, tx pgx.Tx, kind ports.QuotaKind, n, monthLim, dayLim int64) (bool, error) {
-	userID := types.UserID(ctx)
-
-	sp, err := tx.Begin(ctx)
-	if err != nil {
-		return false, fmt.Errorf("savepoint: %w", err)
-	}
-
-	q := dbgen.New(sp)
-	now := s.now().UTC()
-
-	_, err = q.ReserveMonthly(ctx, dbgen.ReserveMonthlyParams{
-		UserID: userID, Month: month(now), Kind: string(kind), N: n, Lim: monthLim,
-	})
-	if err == nil && dayLim >= 0 {
-		_, err = q.ReserveDaily(ctx, dbgen.ReserveDailyParams{
-			UserID: userID, Day: day(now), Kind: string(kind), N: n, Lim: dayLim,
-		})
-	}
-
-	if err != nil {
-		_ = sp.Rollback(ctx)
-
-		if errors.Is(err, pgx.ErrNoRows) {
-			return false, nil
-		}
-
 		return false, fmt.Errorf("reserve: %w", err)
 	}
 
-	return true, sp.Commit(ctx)
+	if !ok {
+		s.refused(ctx, kind)
+	}
+
+	return ok, nil
 }
 
-func (s *quotaService) recordTx(ctx context.Context, tx pgx.Tx, kind ports.QuotaKind, n int64) error {
-	userID := types.UserID(ctx)
-
+func (s *quotaService) Record(ctx context.Context, kind ports.QuotaKind, n int64) error {
 	if n < 0 || !validKind(kind) {
 		return errBadUsage
 	}
 
-	q := dbgen.New(tx)
-	now := s.now().UTC()
+	return s.repo.Record(ctx, domain.Use{Kind: kind, N: n, At: s.now()})
+}
 
-	if err := q.RecordMonthly(ctx, dbgen.RecordMonthlyParams{UserID: userID, Month: month(now), Kind: string(kind), N: n}); err != nil {
-		return fmt.Errorf("record monthly: %w", err)
+func (s *quotaService) limits(plan types.Plan, kind ports.QuotaKind) (*domain.Limits, error) {
+	monthly, err := s.monthlyLimit(plan, kind)
+	if err != nil {
+		return nil, err
 	}
 
-	if err := q.RecordDaily(ctx, dbgen.RecordDailyParams{UserID: userID, Day: day(now), Kind: string(kind), N: n}); err != nil {
-		return fmt.Errorf("record daily: %w", err)
-	}
-
-	return nil
+	return &domain.Limits{Month: monthly, Day: lo.Ternary(plan == types.PlanPaid, dailyLimit(s.cfg.Limits.PaidDaily, kind), -1)}, nil
 }
 
 func (s *quotaService) refused(ctx context.Context, kind ports.QuotaKind) {
@@ -212,11 +141,3 @@ func validKind(kind ports.QuotaKind) bool {
 }
 
 func over(n, limit int64) bool { return limit >= 0 && n > limit }
-
-func month(t time.Time) pgtype.Date {
-	return pgtype.Date{Time: time.Date(t.Year(), t.Month(), 1, 0, 0, 0, 0, time.UTC), Valid: true}
-}
-
-func day(t time.Time) pgtype.Date {
-	return pgtype.Date{Time: time.Date(t.Year(), t.Month(), t.Day(), 0, 0, 0, 0, time.UTC), Valid: true}
-}

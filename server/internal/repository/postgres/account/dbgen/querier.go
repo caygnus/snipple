@@ -13,7 +13,6 @@ import (
 type Querier interface {
 	GetAccount(ctx context.Context, id uuid.UUID) (GetAccountRow, error)
 	GetMonthUsage(ctx context.Context, arg GetMonthUsageParams) (GetMonthUsageRow, error)
-	Ping(ctx context.Context) (int32, error)
 	UpdateSettings(ctx context.Context, arg UpdateSettingsParams) (UpdateSettingsRow, error)
 }
 
