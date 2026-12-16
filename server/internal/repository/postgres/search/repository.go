@@ -32,15 +32,15 @@ func Rank(ctx context.Context, tx pgx.Tx, sql string, args []any) ([]domain.Hit,
 	return hits, rows.Err()
 }
 
-func RelatedTarget(ctx context.Context, tx pgx.Tx, userID uuid.UUID, itemID string) (domain.Target, bool, error) {
+func RelatedTarget(ctx context.Context, tx pgx.Tx, userID uuid.UUID, itemID string) (*domain.Target, bool, error) {
 	row, err := dbgen.New(tx).RelatedTarget(ctx, dbgen.RelatedTargetParams{ItemID: itemID, UserID: userID})
 	if errors.Is(err, pgx.ErrNoRows) {
-		return domain.Target{}, false, nil
+		return nil, false, nil
 	}
 
 	if err != nil {
-		return domain.Target{}, false, err
+		return nil, false, err
 	}
 
-	return domain.Target{Vector: row.Embedding.Slice(), SavedAt: row.SavedAt.Time}, true, nil
+	return &domain.Target{Vector: row.Embedding.Slice(), SavedAt: row.SavedAt.Time}, true, nil
 }

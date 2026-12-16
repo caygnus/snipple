@@ -43,9 +43,9 @@ type Transcript struct {
 type EmbedKind string
 
 type AIService interface {
-	Complete(ctx context.Context, r CompleteRequest) (CompleteResponse, error)
+	Complete(ctx context.Context, r CompleteRequest) (*CompleteResponse, error)
 	Embed(ctx context.Context, texts []string, kind EmbedKind) ([][]float32, error)
-	Transcribe(ctx context.Context, audioPath string, userID uuid.UUID) (Transcript, error)
+	Transcribe(ctx context.Context, audioPath string, userID uuid.UUID) (*Transcript, error)
 }
 
 var ErrAIDisabled = errors.New("ai disabled")
@@ -76,7 +76,7 @@ type SearchResult struct {
 }
 
 type SearchService interface {
-	Search(ctx context.Context, userID uuid.UUID, p SearchParams) (SearchResult, error)
+	Search(ctx context.Context, userID uuid.UUID, p SearchParams) (*SearchResult, error)
 
 	Related(ctx context.Context, userID uuid.UUID, itemID string, n int) ([]items.Card, error)
 }
@@ -97,7 +97,7 @@ type SaveResult struct {
 }
 
 type ItemService interface {
-	SaveURL(ctx context.Context, userID uuid.UUID, r SaveRequest) (SaveResult, error)
+	SaveURL(ctx context.Context, userID uuid.UUID, r SaveRequest) (*SaveResult, error)
 }
 
 type BillingService interface {

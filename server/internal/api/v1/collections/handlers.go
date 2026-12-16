@@ -38,7 +38,7 @@ func create(s svc.CollectionService) func(context.Context, *dto.CreateCollection
 			return nil, err
 		}
 
-		return &dto.CreateCollectionOutput{Body: collection(s, c)}, nil
+		return &dto.CreateCollectionOutput{Body: collection(s, *c)}, nil
 	}
 }
 
@@ -49,7 +49,7 @@ func update(s svc.CollectionService) func(context.Context, *dto.UpdateCollection
 			return nil, err
 		}
 
-		return &dto.UpdateCollectionOutput{Body: collection(s, c)}, nil
+		return &dto.UpdateCollectionOutput{Body: collection(s, *c)}, nil
 	}
 }
 
@@ -80,7 +80,7 @@ func publish(s svc.CollectionService) func(context.Context, *dto.PublishCollecti
 			return nil, err
 		}
 
-		return &dto.PublishCollectionOutput{Body: collection(s, c)}, nil
+		return &dto.PublishCollectionOutput{Body: collection(s, *c)}, nil
 	}
 }
 
@@ -91,7 +91,7 @@ func unpublish(s svc.CollectionService) func(context.Context, *dto.UnpublishColl
 			return nil, err
 		}
 
-		return &dto.UnpublishCollectionOutput{Body: collection(s, c)}, nil
+		return &dto.UnpublishCollectionOutput{Body: collection(s, *c)}, nil
 	}
 }
 

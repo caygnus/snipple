@@ -37,7 +37,7 @@ const (
 )
 
 type AskService interface {
-	Ask(ctx context.Context, userID uuid.UUID, question string, filters ports.SearchParams) (domain.Answer, error)
+	Ask(ctx context.Context, userID uuid.UUID, question string, filters ports.SearchParams) (*domain.Answer, error)
 }
 
 type askService struct {
@@ -62,12 +62,12 @@ func NewAskService(p service.Params, search ports.SearchService, ai ports.AIServ
 	}
 }
 
-func (s *askService) Ask(ctx context.Context, userID uuid.UUID, question string, filters ports.SearchParams) (domain.Answer, error) {
+func (s *askService) Ask(ctx context.Context, userID uuid.UUID, question string, filters ports.SearchParams) (*domain.Answer, error) {
 	start := time.Now()
 
 	r, err := s.run(ctx, userID, question, filters)
 	if err != nil {
-		return domain.Answer{}, err
+		return nil, err
 	}
 
 	s.logger.Info("ask_done", zap.String("user_id", userID.String()), zap.Int("results", r.results),
@@ -75,7 +75,7 @@ func (s *askService) Ask(ctx context.Context, userID uuid.UUID, question string,
 		zap.Int64("duration_ms", time.Since(start).Milliseconds()))
 	s.analytics.Track(ctx, userID, "ask", map[string]any{"result_count": r.results, "fell_back": r.answer.FellBack || r.answer.OverQuota})
 
-	return r.answer, nil
+	return &r.answer, nil
 }
 
 func (s *askService) run(ctx context.Context, userID uuid.UUID, question string, filters ports.SearchParams) (result, error) {
@@ -126,8 +126,12 @@ func (s *askService) complete(ctx context.Context, userID uuid.UUID, question st
 		Model: s.model, System: system, Prompt: prompt, MaxTokens: maxTokens, UserID: userID, Purpose: "ask",
 	})
 
+	if err != nil || resp.Refused {
+		return result{answer: fallback(cards, false), outcome: outcomeFell, results: len(cards)}
+	}
+
 	text, cited := parseAnswer(resp.Text, len(cards))
-	if err != nil || resp.Refused || text == "" {
+	if text == "" {
 		return result{answer: fallback(cards, false), outcome: outcomeFell, results: len(cards)}
 	}
 

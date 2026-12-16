@@ -129,8 +129,8 @@ func (r *rig) note(t *testing.T, item string) string {
 
 type stubSaver struct{ res ports.SaveResult }
 
-func (s stubSaver) SaveURL(context.Context, uuid.UUID, ports.SaveRequest) (ports.SaveResult, error) {
-	return s.res, nil
+func (s stubSaver) SaveURL(context.Context, uuid.UUID, ports.SaveRequest) (*ports.SaveResult, error) {
+	return &s.res, nil
 }
 
 func cards(n int) []items.Card {

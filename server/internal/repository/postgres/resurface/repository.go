@@ -53,17 +53,17 @@ func ArchiveDevice(ctx context.Context, tx pgx.Tx, token string) error {
 	return dbgen.New(tx).ArchiveDevice(ctx, token)
 }
 
-func GetUnsentReminder(ctx context.Context, tx pgx.Tx, id string) (domain.DueReminder, bool, error) {
+func GetUnsentReminder(ctx context.Context, tx pgx.Tx, id string) (*domain.DueReminder, bool, error) {
 	row, err := dbgen.New(tx).GetUnsentReminder(ctx, id)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return domain.DueReminder{}, false, nil
+		return nil, false, nil
 	}
 
 	if err != nil {
-		return domain.DueReminder{}, false, err
+		return nil, false, err
 	}
 
-	return domain.DueReminder{ItemID: row.ItemID, Title: row.Title.String, URL: row.Url}, true, nil
+	return &domain.DueReminder{ItemID: row.ItemID, Title: row.Title.String, URL: row.Url}, true, nil
 }
 
 func MarkReminderSent(ctx context.Context, tx pgx.Tx, id string) error {
@@ -96,13 +96,17 @@ func DigestCandidates(ctx context.Context, tx pgx.Tx, now time.Time) ([]domain.D
 	}), nil
 }
 
-func LatestDigest(ctx context.Context, tx pgx.Tx) (domain.Digest, error) {
+func LatestDigest(ctx context.Context, tx pgx.Tx) (*domain.Digest, error) {
 	r, err := dbgen.New(tx).LatestDigest(ctx)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return domain.Digest{}, ierr.New(ierr.CodeNotFound, "no digest yet")
+		return nil, ierr.New(ierr.CodeNotFound, "no digest yet")
 	}
 
-	return domain.Digest{ID: r.ID, SentAt: r.SentAt.Time, ItemIDs: r.ItemIds}, err
+	if err != nil {
+		return nil, err
+	}
+
+	return &domain.Digest{ID: r.ID, SentAt: r.SentAt.Time, ItemIDs: r.ItemIds}, nil
 }
 
 func MarkDigestOpened(ctx context.Context, tx pgx.Tx, id string) (bool, time.Time, error) {
@@ -120,19 +124,26 @@ func UsersDueForDigest(ctx context.Context, tx pgx.Tx, now time.Time) ([]uuid.UU
 	return ids, err
 }
 
-func RecentDigest(ctx context.Context, tx pgx.Tx, now time.Time) (domain.DigestRecord, bool, error) {
+func RecentDigest(ctx context.Context, tx pgx.Tx, now time.Time) (*domain.DigestRecord, bool, error) {
 	r, err := dbgen.New(tx).RecentDigest(ctx, pgtype.Timestamptz{Time: now, Valid: true})
 	if errors.Is(err, pgx.ErrNoRows) {
-		return domain.DigestRecord{}, false, nil
+		return nil, false, nil
 	}
 
-	return domain.DigestRecord{ID: r.ID, ItemIDs: r.ItemIds, Channels: r.Channels}, err == nil, err
+	if err != nil {
+		return nil, false, err
+	}
+
+	return &domain.DigestRecord{ID: r.ID, ItemIDs: r.ItemIds, Channels: r.Channels}, true, nil
 }
 
-func InsertDigest(ctx context.Context, tx pgx.Tx, id string, itemIDs []string) (domain.DigestRecord, error) {
+func InsertDigest(ctx context.Context, tx pgx.Tx, id string, itemIDs []string) (*domain.DigestRecord, error) {
 	r, err := dbgen.New(tx).InsertDigest(ctx, dbgen.InsertDigestParams{ID: id, ItemIds: itemIDs})
+	if err != nil {
+		return nil, err
+	}
 
-	return domain.DigestRecord{ID: r.ID, ItemIDs: r.ItemIds, Channels: r.Channels}, err
+	return &domain.DigestRecord{ID: r.ID, ItemIDs: r.ItemIds, Channels: r.Channels}, nil
 }
 
 func DigestItems(ctx context.Context, tx pgx.Tx, ids []string) ([]domain.DigestItem, error) {

@@ -40,7 +40,7 @@ func (s *exportService) stream(ctx context.Context, userID uuid.UUID, sink domai
 		return err
 	}
 
-	if err := sink.Start(u); err != nil {
+	if err := sink.Start(*u); err != nil {
 		return err
 	}
 

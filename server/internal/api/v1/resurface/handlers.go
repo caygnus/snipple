@@ -29,7 +29,7 @@ func createReminder(s svc.ResurfaceService) func(context.Context, *dto.CreateRem
 			return nil, err
 		}
 
-		return &dto.CreateReminderOutput{Body: reminder(r)}, nil
+		return &dto.CreateReminderOutput{Body: reminder(*r)}, nil
 	}
 }
 

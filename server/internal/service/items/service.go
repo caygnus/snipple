@@ -36,15 +36,15 @@ const (
 
 type ItemService interface {
 	ports.ItemService
-	Create(ctx context.Context, userID uuid.UUID, req CreateInput) (domain.Card, ports.SaveResult, error)
-	Upload(ctx context.Context, userID uuid.UUID, in UploadInput) (domain.Card, ports.SaveResult, error)
-	List(ctx context.Context, userID uuid.UUID, f domain.ListFilter, cursor string) (Page, error)
-	Get(ctx context.Context, userID uuid.UUID, id string) (domain.Detail, error)
-	UpdateNote(ctx context.Context, userID uuid.UUID, id, note string) (domain.Card, error)
+	Create(ctx context.Context, userID uuid.UUID, req CreateInput) (*domain.Card, *ports.SaveResult, error)
+	Upload(ctx context.Context, userID uuid.UUID, in UploadInput) (*domain.Card, *ports.SaveResult, error)
+	List(ctx context.Context, userID uuid.UUID, f domain.ListFilter, cursor string) (*Page, error)
+	Get(ctx context.Context, userID uuid.UUID, id string) (*domain.Detail, error)
+	UpdateNote(ctx context.Context, userID uuid.UUID, id, note string) (*domain.Card, error)
 	Delete(ctx context.Context, userID uuid.UUID, id string) error
-	Open(ctx context.Context, userID uuid.UUID, id string) (card domain.Card, deepening bool, err error)
+	Open(ctx context.Context, userID uuid.UUID, id string) (card *domain.Card, deepening bool, err error)
 	Transcribe(ctx context.Context, userID uuid.UUID, ids []string) (queued, skipped int, err error)
-	Bulk(ctx context.Context, userID uuid.UUID, in BulkInput) (BulkResult, error)
+	Bulk(ctx context.Context, userID uuid.UUID, in BulkInput) (*BulkResult, error)
 }
 
 type itemService struct {
@@ -70,11 +70,11 @@ type Page struct {
 	NextCursor string
 }
 
-func (s *itemService) List(ctx context.Context, userID uuid.UUID, f domain.ListFilter, cursor string) (Page, error) {
+func (s *itemService) List(ctx context.Context, userID uuid.UUID, f domain.ListFilter, cursor string) (*Page, error) {
 	if cursor != "" {
 		after, err := decodeCursor(cursor)
 		if err != nil {
-			return Page{}, ierr.Wrap(err, ierr.CodeBadCursor, "cursor is not a next_cursor from this list")
+			return nil, ierr.Wrap(err, ierr.CodeBadCursor, "cursor is not a next_cursor from this list")
 		}
 
 		f.After = &after
@@ -99,8 +99,11 @@ func (s *itemService) List(ctx context.Context, userID uuid.UUID, f domain.ListF
 
 		return err
 	})
+	if err != nil {
+		return nil, err
+	}
 
-	return page, err
+	return &page, nil
 }
 
 func encodeCursor(c domain.Cursor) string {
@@ -128,8 +131,8 @@ func decodeCursor(s string) (domain.Cursor, error) {
 	return domain.Cursor{SavedAt: savedAt, ID: id}, nil
 }
 
-func (s *itemService) Get(ctx context.Context, userID uuid.UUID, id string) (domain.Detail, error) {
-	var d domain.Detail
+func (s *itemService) Get(ctx context.Context, userID uuid.UUID, id string) (*domain.Detail, error) {
+	var d *domain.Detail
 
 	err := db.WithUser(ctx, s.pool, userID, func(tx pgx.Tx) error {
 		card, err := oneCard(ctx, tx, id)
@@ -137,21 +140,24 @@ func (s *itemService) Get(ctx context.Context, userID uuid.UUID, id string) (dom
 			return err
 		}
 
-		d, err = repo.Detail(ctx, tx, card)
+		d, err = repo.Detail(ctx, tx, *card)
 
 		return err
 	})
 	if err != nil {
-		return domain.Detail{}, err
+		return nil, err
 	}
 
 	d.Related, err = s.search.Related(ctx, userID, id, relatedN)
+	if err != nil {
+		return nil, err
+	}
 
-	return d, err
+	return d, nil
 }
 
-func (s *itemService) UpdateNote(ctx context.Context, userID uuid.UUID, id, note string) (domain.Card, error) {
-	var card domain.Card
+func (s *itemService) UpdateNote(ctx context.Context, userID uuid.UUID, id, note string) (*domain.Card, error) {
+	var card *domain.Card
 
 	err := db.WithUser(ctx, s.pool, userID, func(tx pgx.Tx) error {
 		hasEmbedding, err := repo.UpdateNote(ctx, tx, id, note)
@@ -193,14 +199,14 @@ func (s *itemService) Delete(ctx context.Context, userID uuid.UUID, id string) e
 	return nil
 }
 
-func (s *itemService) Open(ctx context.Context, userID uuid.UUID, id string) (card domain.Card, deepening bool, err error) {
+func (s *itemService) Open(ctx context.Context, userID uuid.UUID, id string) (card *domain.Card, deepening bool, err error) {
 	err = db.WithUser(ctx, s.pool, userID, func(tx pgx.Tx) error {
 		target, err := repo.OpenItem(ctx, tx, id)
 		if err != nil {
 			return notFound(err)
 		}
 
-		if deepening = deepenable(s.registry, target); deepening {
+		if deepening = deepenable(s.registry, *target); deepening {
 			if _, err := s.riverClient.InsertTx(ctx, tx, jobs.DeepenItem{UserID: userID, ItemID: id}, nil); err != nil {
 				return err
 			}
@@ -239,18 +245,18 @@ func (s *itemService) Transcribe(ctx context.Context, userID uuid.UUID, ids []st
 	return queued, len(ids) - queued, err
 }
 
-func oneCard(ctx context.Context, tx pgx.Tx, id string) (domain.Card, error) {
+func oneCard(ctx context.Context, tx pgx.Tx, id string) (*domain.Card, error) {
 	cards, err := repo.Cards(ctx, tx, []string{id})
 	if err != nil {
-		return domain.Card{}, err
+		return nil, err
 	}
 
 	card, ok := lo.First(cards)
 	if !ok {
-		return domain.Card{}, errNotFound()
+		return nil, errNotFound()
 	}
 
-	return card, nil
+	return &card, nil
 }
 
 func errNotFound() error { return ierr.New(ierr.CodeNotFound, "item not found") }
@@ -328,35 +334,41 @@ type BulkResult struct {
 	ReminderIDs []string
 }
 
-func (s *itemService) Bulk(ctx context.Context, userID uuid.UUID, in BulkInput) (BulkResult, error) {
-	ids := lo.Uniq(in.IDs)
-	res := BulkResult{ReminderIDs: []string{}}
-
+func (s *itemService) Bulk(ctx context.Context, userID uuid.UUID, in BulkInput) (*BulkResult, error) {
 	if (in.Action == domain.BulkRemind && in.Days < 1) || (in.Action == domain.BulkMove && in.CollectionID == "") {
-		return res, ierr.New(ierr.CodeUnprocessable, "remind needs days and move needs collection_id")
+		return nil, ierr.New(ierr.CodeUnprocessable, "remind needs days and move needs collection_id")
 	}
 
-	err := db.WithUser(ctx, s.pool, userID, func(tx pgx.Tx) error {
-		var err error
+	res := BulkResult{ReminderIDs: []string{}}
 
-		switch in.Action {
-		case domain.BulkArchive:
-			res.Done, err = repo.SetRecordStatus(ctx, tx, userID, ids, domain.RecordActive, domain.RecordArchived)
-		case domain.BulkRestore:
-			res.Done, err = repo.SetRecordStatus(ctx, tx, userID, ids, domain.RecordArchived, domain.RecordActive)
-		case domain.BulkRemind:
-			res.ReminderIDs, err = s.remind(ctx, tx, userID, ids, time.Now().Add(time.Duration(in.Days)*day))
-			res.Done = len(res.ReminderIDs)
-		case domain.BulkMove:
-			res.Done, err = moveToFolder(ctx, tx, userID, in.CollectionID, ids)
-		default:
-			err = ierr.New(ierr.CodeUnprocessable, "unknown action")
-		}
+	err := db.WithUser(ctx, s.pool, userID, func(tx pgx.Tx) error { return s.applyBulk(ctx, tx, userID, in, &res) })
+	if err != nil {
+		return nil, err
+	}
 
-		return err
-	})
+	return &res, nil
+}
 
-	return res, err
+func (s *itemService) applyBulk(ctx context.Context, tx pgx.Tx, userID uuid.UUID, in BulkInput, res *BulkResult) error {
+	ids := lo.Uniq(in.IDs)
+
+	var err error
+
+	switch in.Action {
+	case domain.BulkArchive:
+		res.Done, err = repo.SetRecordStatus(ctx, tx, userID, ids, domain.RecordActive, domain.RecordArchived)
+	case domain.BulkRestore:
+		res.Done, err = repo.SetRecordStatus(ctx, tx, userID, ids, domain.RecordArchived, domain.RecordActive)
+	case domain.BulkRemind:
+		res.ReminderIDs, err = s.remind(ctx, tx, userID, ids, time.Now().Add(time.Duration(in.Days)*day))
+		res.Done = len(res.ReminderIDs)
+	case domain.BulkMove:
+		res.Done, err = moveToFolder(ctx, tx, userID, in.CollectionID, ids)
+	default:
+		err = ierr.New(ierr.CodeUnprocessable, "unknown action")
+	}
+
+	return err
 }
 
 func (s *itemService) remind(ctx context.Context, tx pgx.Tx, userID uuid.UUID, ids []string, due time.Time) ([]string, error) {

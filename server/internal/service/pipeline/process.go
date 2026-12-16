@@ -162,7 +162,7 @@ func (r *run) load(ctx context.Context) error {
 			return err
 		}
 
-		r.item = item
+		r.item = *item
 
 		return repo.SetProcessing(ctx, tx, r.userID, r.itemID)
 	})
@@ -419,13 +419,17 @@ func (r *run) saveUnderstood(ctx context.Context, u understood, autoFile bool) e
 			Title: u.Title, Summary: u.Summary, Language: u.Language, ContentType: u.ContentType, Depth: r.depth,
 			SummaryOriginal: u.SummaryOriginal, OCRText: u.OCRText, KeyPoints: keyPoints, Structured: structured, Tags: u.Tags,
 		})
-		r.saved = saved
+		if err != nil {
+			return err
+		}
 
-		if err == nil && autoFile && u.Folder != "" {
+		r.saved = *saved
+
+		if autoFile && u.Folder != "" {
 			r.autoFile(ctx, tx, u.Folder)
 		}
 
-		return err
+		return nil
 	})
 }
 

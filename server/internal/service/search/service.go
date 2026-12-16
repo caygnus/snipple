@@ -53,7 +53,7 @@ func NewSearchService(p service.Params, ai ports.AIService) ports.SearchService 
 	return &searchService{pool: p.Pool, ai: ai, cfg: p.Config, analytics: p.Analytics, logger: p.Logger}
 }
 
-func (s *searchService) Search(ctx context.Context, userID uuid.UUID, p ports.SearchParams) (ports.SearchResult, error) {
+func (s *searchService) Search(ctx context.Context, userID uuid.UUID, p ports.SearchParams) (*ports.SearchResult, error) {
 	start := time.Now()
 	text := types.CleanText(p.Query)
 	requested := s.mode(ctx, userID, p.Mode)
@@ -62,7 +62,7 @@ func (s *searchService) Search(ctx context.Context, userID uuid.UUID, p ports.Se
 
 	res := ports.SearchResult{ModeUsed: mode, Items: []items.Card{}, Scores: []float64{}}
 	if strings.TrimSpace(text) == "" {
-		return res, nil
+		return &res, nil
 	}
 
 	var vector []float32
@@ -81,12 +81,12 @@ func (s *searchService) Search(ctx context.Context, userID uuid.UUID, p ports.Se
 		Limit: lo.Ternary(requested == modeRerank, max(limit, rerankN), limit),
 	})
 	if err != nil {
-		return ports.SearchResult{}, err
+		return nil, err
 	}
 
 	cards, scores, err := s.run(ctx, userID, sql, args)
 	if err != nil {
-		return ports.SearchResult{}, err
+		return nil, err
 	}
 
 	res.Items, res.Scores = cards, scores
@@ -105,7 +105,7 @@ func (s *searchService) Search(ctx context.Context, userID uuid.UUID, p ports.Se
 		"mode": res.ModeUsed, "result_count": len(res.Items), "latency_ms": elapsed.Milliseconds(),
 	})
 
-	return res, nil
+	return &res, nil
 }
 
 func (s *searchService) Related(ctx context.Context, userID uuid.UUID, itemID string, n int) ([]items.Card, error) {

@@ -94,15 +94,15 @@ func InsertItem(ctx context.Context, tx pgx.Tx, n domain.NewItem) (bool, error) 
 	return err == nil, err
 }
 
-func LockItemByCanonicalURL(ctx context.Context, tx pgx.Tx, userID uuid.UUID, canonicalURL string) (domain.Existing, error) {
+func LockItemByCanonicalURL(ctx context.Context, tx pgx.Tx, userID uuid.UUID, canonicalURL string) (*domain.Existing, error) {
 	row, err := dbgen.New(tx).LockItemByCanonicalURL(ctx, dbgen.LockItemByCanonicalURLParams{
 		UserID: userID, CanonicalUrl: canonicalURL,
 	})
 	if err != nil {
-		return domain.Existing{}, err
+		return nil, err
 	}
 
-	return domain.Existing{ID: row.ID, Status: row.Status, RecordStatus: domain.RecordStatus(row.RecordStatus), Title: row.Title.String}, nil
+	return &domain.Existing{ID: row.ID, Status: row.Status, RecordStatus: domain.RecordStatus(row.RecordStatus), Title: row.Title.String}, nil
 }
 
 func FillItem(ctx context.Context, tx pgx.Tx, userID uuid.UUID, id string, c domain.PostColumns, restore, requeue bool) (hasText bool, err error) {
@@ -182,17 +182,17 @@ func timestamptz(t *time.Time) pgtype.Timestamptz {
 	return pgtype.Timestamptz{Time: *t, Valid: true}
 }
 
-func Detail(ctx context.Context, tx pgx.Tx, card domain.Card) (domain.Detail, error) {
+func Detail(ctx context.Context, tx pgx.Tx, card domain.Card) (*domain.Detail, error) {
 	q := dbgen.New(tx)
 
 	r, err := q.ItemDetail(ctx, card.ID)
 	if err != nil {
-		return domain.Detail{}, err
+		return nil, err
 	}
 
 	folders, err := q.ItemFolders(ctx, card.ID)
 	if err != nil {
-		return domain.Detail{}, err
+		return nil, err
 	}
 
 	d := domain.Detail{
@@ -208,10 +208,10 @@ func Detail(ctx context.Context, tx pgx.Tx, card domain.Card) (domain.Detail, er
 	}
 
 	if err := errors.Join(decode(r.Extra, &d.Extra), decode(r.KeyPoints, &d.KeyPoints), decode(r.Relations, &d.Relations)); err != nil {
-		return domain.Detail{}, err
+		return nil, err
 	}
 
-	return d, nil
+	return &d, nil
 }
 
 func decode[T any](raw []byte, into *T) error {
@@ -232,10 +232,13 @@ func ArchiveItem(ctx context.Context, tx pgx.Tx, id string) (bool, error) {
 	return n > 0, err
 }
 
-func OpenItem(ctx context.Context, tx pgx.Tx, id string) (domain.DeepenTarget, error) {
+func OpenItem(ctx context.Context, tx pgx.Tx, id string) (*domain.DeepenTarget, error) {
 	r, err := dbgen.New(tx).OpenItem(ctx, id)
+	if err != nil {
+		return nil, err
+	}
 
-	return domain.DeepenTarget{ID: r.ID, Platform: r.Platform, Depth: r.Depth, Status: r.Status}, err
+	return &domain.DeepenTarget{ID: r.ID, Platform: r.Platform, Depth: r.Depth, Status: r.Status}, nil
 }
 
 func LockDeepenTargets(ctx context.Context, tx pgx.Tx, userID uuid.UUID, ids []string) ([]domain.DeepenTarget, error) {

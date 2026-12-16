@@ -238,7 +238,7 @@ func (t *tools) get(ctx context.Context, userID uuid.UUID, in GetSaveIn) (GetSav
 	}
 
 	var (
-		save  domain.Save
+		save  *domain.Save
 		found bool
 	)
 

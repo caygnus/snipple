@@ -31,7 +31,7 @@ type Reminder struct {
 }
 
 type Repository interface {
-	User(ctx context.Context, userID uuid.UUID) (User, error)
+	User(ctx context.Context, userID uuid.UUID) (*User, error)
 	Items(ctx context.Context, userID uuid.UUID, after *items.Cursor, limit int) ([]items.Detail, error)
 	Collections(ctx context.Context, userID uuid.UUID) ([]Collection, error)
 	Reminders(ctx context.Context, userID uuid.UUID) ([]Reminder, error)

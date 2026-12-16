@@ -35,7 +35,7 @@ func createItem(svc itemsvc.ItemService) func(context.Context, *dto.CreateItemIn
 			return nil, err
 		}
 
-		return created(card, res), nil
+		return created(*card, *res), nil
 	}
 }
 
@@ -66,7 +66,7 @@ func uploadItem(svc itemsvc.ItemService) func(context.Context, *dto.UploadItemIn
 			return nil, err
 		}
 
-		return created(card, res), nil
+		return created(*card, *res), nil
 	}
 }
 
@@ -139,7 +139,7 @@ func getItem(svc itemsvc.ItemService) func(context.Context, *dto.GetItemInput) (
 			return nil, err
 		}
 
-		item, err := v1.Item(d)
+		item, err := v1.Item(*d)
 		if err != nil {
 			return nil, err
 		}
@@ -158,7 +158,7 @@ func updateItem(svc itemsvc.ItemService) func(context.Context, *dto.UpdateItemIn
 			return nil, err
 		}
 
-		return &dto.UpdateItemOutput{Body: v1.ItemCard(card)}, nil
+		return &dto.UpdateItemOutput{Body: v1.ItemCard(*card)}, nil
 	}
 }
 
@@ -176,7 +176,7 @@ func openItem(svc itemsvc.ItemService) func(context.Context, *dto.OpenItemInput)
 		}
 
 		out := &dto.OpenItemOutput{}
-		out.Body.Item, out.Body.Deepening = v1.ItemCard(card), deepening
+		out.Body.Item, out.Body.Deepening = v1.ItemCard(*card), deepening
 
 		return out, nil
 	}

@@ -61,16 +61,18 @@ func NewInMemoryAuthRepository() *InMemoryAuthRepository {
 	return &InMemoryAuthRepository{users: NewStore[uuid.UUID, domain.User](), deleted: NewStore[uuid.UUID, struct{}]()}
 }
 
-func (r *InMemoryAuthRepository) EnsureUser(_ context.Context, user domain.User) (domain.User, error) {
+func (r *InMemoryAuthRepository) EnsureUser(_ context.Context, user domain.User) (*domain.User, error) {
 	if _, gone := r.deleted.Get(user.ID); gone {
-		return domain.User{}, ierr.New(ierr.CodeAccountDeleted, "account deleted")
+		return nil, ierr.New(ierr.CodeAccountDeleted, "account deleted")
 	}
 
 	if stored, ok := r.users.Get(user.ID); ok {
-		return stored, nil
+		return &stored, nil
 	}
 
-	return r.users.Put(user.ID, user), nil
+	stored := r.users.Put(user.ID, user)
+
+	return &stored, nil
 }
 
 func (r *InMemoryAuthRepository) DeleteAccount(userID uuid.UUID) {

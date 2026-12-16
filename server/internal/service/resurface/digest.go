@@ -120,7 +120,7 @@ func (w *WeeklyDigestWorker) Work(ctx context.Context, job *river.Job[jobs.Weekl
 	}
 
 	hadChannel := len(rec.Channels) > 0
-	out := w.deliver(ctx, userID, rec, items)
+	out := w.deliver(ctx, userID, *rec, items)
 
 	if !hadChannel && len(out.channels) > 0 {
 		w.notifier.analytics.Track(ctx, userID, "digest_sent", map[string]any{"item_count": len(items), "channels": out.channels})
@@ -184,9 +184,9 @@ func (w *WeeklyDigestWorker) deliver(ctx context.Context, userID uuid.UUID, rec 
 	return out
 }
 
-func (w *WeeklyDigestWorker) prepare(ctx context.Context, userID uuid.UUID, now time.Time) (domain.DigestRecord, []domain.DigestItem, error) {
+func (w *WeeklyDigestWorker) prepare(ctx context.Context, userID uuid.UUID, now time.Time) (*domain.DigestRecord, []domain.DigestItem, error) {
 	var (
-		rec   domain.DigestRecord
+		rec   *domain.DigestRecord
 		items []domain.DigestItem
 	)
 
