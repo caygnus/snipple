@@ -68,7 +68,7 @@ New personal Play accounts need a 14-day closed test with 12+ testers before pro
 
 - Lane overview: [docs/plans/phase-c-integrate-ship.md](../../plans/phase-c-integrate-ship.md)
 - Plan: [plan.md](plan.md)
-- `docs/architecture.md`: Android app (`apps/android`, Kotlin + Jetpack Compose); Account deletion; Product analytics, errors and flags (PostHog); Decision log 31, 43
+- `docs/architecture.md`: Android app (`apps/android`, Kotlin + Jetpack Compose); Account deletion; Product analytics and errors (PostHog); Decision log 31, 43
 - `docs/plans/README.md`: Decisions taken D41
 - `docs/roadmap.md`: Risks accepted with the 2-day target
 - `docs/brand/voice.md`, `docs/brand/store/` (feature graphic)

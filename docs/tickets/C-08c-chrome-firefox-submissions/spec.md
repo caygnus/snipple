@@ -51,6 +51,6 @@ Extension reviews take days, so both submissions must start on day 2 for the ext
 
 - Lane overview: [docs/plans/phase-c-integrate-ship.md](../../plans/phase-c-integrate-ship.md)
 - Plan: [plan.md](plan.md)
-- `docs/architecture.md`: Tools and packages (Browser extension (`apps/extension`)); Product analytics, errors and flags (PostHog)
+- `docs/architecture.md`: Tools and packages (Browser extension (`apps/extension`)); Product analytics and errors (PostHog)
 - `docs/roadmap.md`: Risks accepted with the 2-day target
 - `docs/brand/voice.md`

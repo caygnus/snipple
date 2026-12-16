@@ -53,7 +53,7 @@
 | `contract` types, `Handlers` fields (`Ask`, `ListCollections` … `UnregisterDevice`), `ierr.New` | Shared contract (`api/openapi.yaml`, `internal/api`, `internal/errors`) | — |
 | `pkg/authjwt` (`Verifier.Verify` → `Claims` with `ClientID`, `Role`, `Subject`); `auth.UserID`, `auth.WithUserID` for REST | `pkg/authjwt`, `internal/auth` | — |
 | `pkg/notifications` (`Sender`, `Recipient`, `Message`, `Outcome`); `mcpgw` and `notifications/fcm` modules listed in api and worker modes | `pkg/notifications`, `internal/app` | — |
-| `*analytics.Client` (`Track`, `FlagString`), `analytics.Nop()` | `internal/analytics` | a no-op client (empty `posthog.key`) |
+| `*analytics.Client` (`Track`), `analytics.Nop()` | `internal/analytics` | a no-op client (empty `posthog.key`) |
 | `items.Cards`; `types.CleanText` | Lane 1 | — |
 | `db.WithTx`, `testdb.New`, `Env.NewUser`, `Env.Owner` | `internal/db`, `internal/testdb` | — |
 | `jobs.DigestTick`, `jobs.WeeklyDigest`, `jobs.SendReminder`; `app.Route`, `app.WorkerReg`, `providePeriodic`; insert-only `*river.Client[pgx.Tx]` in api mode | `internal/domain/jobs`, `internal/app` | — |

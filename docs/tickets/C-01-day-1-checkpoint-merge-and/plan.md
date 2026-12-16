@@ -43,7 +43,7 @@ The checkpoint exists so the app and extension meet real endpoints on day 2 morn
      - `BILLING=on`, `DODO_PAYMENTS_ENVIRONMENT=test_mode`, test-mode `DODO_PAYMENTS_API_KEY`, `DODO_PAYMENTS_WEBHOOK_KEY` and `DODO_PRODUCT_ID`, and `BILLING_UPGRADE_ENABLED=true`.
      - `TELEGRAM_BOT_TOKEN` and `TELEGRAM_BOT_USERNAME` of a **test bot** the integration owner creates with @BotFather. The production token is never put in Infisical before C-07, which replaces these two values.
      - `PUSH=on`, `FIREBASE_PROJECT_ID` and `FIREBASE_SERVICE_ACCOUNT_JSON`: a key with the Firebase Cloud Messaging API role, from the Firebase project the user made before hour 0.
-     - `POSTHOG_KEY`, `POSTHOG_HOST` and `POSTHOG_PERSONAL_API_KEY`, with `POSTHOG_ENVIRONMENT=staging` until go-live (C-04a switches it to `production`).
+     - `POSTHOG_KEY` and `POSTHOG_HOST`, with `POSTHOG_ENVIRONMENT=staging` until go-live (C-04a switches it to `production`).
      - `KAMAL_REGISTRY_PASSWORD`: a GitHub token with `read:packages`, for the VPS to pull from GHCR.
      - Everything else stays at its `.env.example` default. `ADMIN_PASSWORD` stays empty (C-04c), and so does `OPERATOR_TELEGRAM_CHAT_ID` (C-04c).
   4. Images: `SHA=$(git rev-parse HEAD)`. Log in with `echo $GHCR_TOKEN | docker login ghcr.io -u <github user> --password-stdin`, using a token with `write:packages`. Then build and push both images:
