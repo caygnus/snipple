@@ -20,6 +20,7 @@ import (
 	"go.uber.org/zap"
 
 	"github.com/omkar273/snipple/server/internal/db"
+	"github.com/omkar273/snipple/server/internal/domain/items"
 	"github.com/omkar273/snipple/server/internal/domain/jobs"
 	"github.com/omkar273/snipple/server/internal/domain/ports"
 	domain "github.com/omkar273/snipple/server/internal/domain/resurface"
@@ -38,15 +39,15 @@ func DigestPeriodicJob() *river.PeriodicJob {
 
 type DigestTickWorker struct {
 	river.WorkerDefaults[jobs.DigestTick]
-	pool   *pgxpool.Pool
-	repo   domain.Repository
-	queue  ports.JobQueue
-	now    func() time.Time
-	logger *zap.Logger
+	pool    *pgxpool.Pool
+	digests domain.DigestRepository
+	queue   ports.JobQueue
+	now     func() time.Time
+	logger  *zap.Logger
 }
 
-func NewDigestTickWorker(p service.Params, repo domain.Repository, queue ports.JobQueue) *DigestTickWorker {
-	return &DigestTickWorker{pool: p.Pool, repo: repo, queue: queue, now: time.Now, logger: p.Logger}
+func NewDigestTickWorker(p service.Params, digests domain.DigestRepository, queue ports.JobQueue) *DigestTickWorker {
+	return &DigestTickWorker{pool: p.Pool, digests: digests, queue: queue, now: time.Now, logger: p.Logger}
 }
 
 func RegisterDigestTick(w *DigestTickWorker) func(*river.Workers) {
@@ -57,7 +58,7 @@ func (w *DigestTickWorker) Work(ctx context.Context, _ *river.Job[jobs.DigestTic
 	var due int
 
 	err := db.WithGroupTx(ctx, w.pool, func(ctx context.Context) error {
-		ids, err := w.repo.UsersDueForDigest(ctx, w.now())
+		ids, err := w.digests.UsersDue(ctx, w.now())
 		if err != nil || len(ids) == 0 {
 			return err
 		}
@@ -84,6 +85,7 @@ type digestChannel string
 
 const (
 	digestSize                       = 5
+	digestGap                        = 6 * day
 	channelPush        digestChannel = "push"
 	channelTG          digestChannel = "telegram"
 	weightsFlagDefault               = "2,1,2"
@@ -93,13 +95,14 @@ type WeeklyDigestWorker struct {
 	river.WorkerDefaults[jobs.WeeklyDigest]
 	notifier *notifier
 	pool     *pgxpool.Pool
-	repo     domain.Repository
+	digests  domain.DigestRepository
+	items    items.Repository
 	now      func() time.Time
 	logger   *zap.Logger
 }
 
-func NewWeeklyDigestWorker(p service.Params, repo domain.Repository, push *fcm.Sender, telegram ports.TelegramService) *WeeklyDigestWorker {
-	return &WeeklyDigestWorker{notifier: newNotifier(p, repo, push, telegram), pool: p.Pool, repo: repo, now: time.Now, logger: p.Logger}
+func NewWeeklyDigestWorker(p service.Params, digests domain.DigestRepository, devices domain.DeviceRepository, itemRepository items.Repository, push *fcm.Sender, telegram ports.TelegramService) *WeeklyDigestWorker {
+	return &WeeklyDigestWorker{notifier: newNotifier(p, devices, push, telegram), pool: p.Pool, digests: digests, items: itemRepository, now: time.Now, logger: p.Logger}
 }
 
 func RegisterWeeklyDigest(w *WeeklyDigestWorker) func(*river.Workers) {
@@ -110,22 +113,22 @@ func (w *WeeklyDigestWorker) Work(ctx context.Context, job *river.Job[jobs.Weekl
 	userID := job.Args.UserID
 	ctx = types.WithUserID(ctx, userID)
 
-	rec, items, err := w.prepare(ctx, w.now())
+	rec, cards, err := w.prepare(ctx, w.now())
 	if err != nil {
 		return fmt.Errorf("prepare digest: %w", err)
 	}
 
-	if len(items) == 0 {
+	if len(cards) == 0 {
 		w.logger.Info("digest_skipped", zap.String("user_id", userID.String()))
 
 		return nil
 	}
 
 	hadChannel := len(rec.Channels) > 0
-	out := w.deliver(ctx, *rec, items)
+	out := w.deliver(ctx, *rec, cards)
 
 	if !hadChannel && len(out.channels) > 0 {
-		w.notifier.analytics.Track(ctx, "digest_sent", map[string]any{"item_count": len(items), "channels": out.channels})
+		w.notifier.analytics.Track(ctx, "digest_sent", map[string]any{"item_count": len(cards), "channels": out.channels})
 	}
 
 	if sendErr := out.err; sendErr != nil {
@@ -138,7 +141,7 @@ func (w *WeeklyDigestWorker) Work(ctx context.Context, job *river.Job[jobs.Weekl
 		return nil
 	}
 
-	w.logger.Info("digest_sent", zap.String("digest_id", rec.ID), zap.Int("items", len(items)),
+	w.logger.Info("digest_sent", zap.String("digest_id", rec.ID), zap.Int("items", len(cards)),
 		zap.Int("push_delivered", out.delivered), zap.Bool("telegram", out.telegram))
 
 	return nil
@@ -151,8 +154,8 @@ type digestOutcome struct {
 	err       error
 }
 
-func (w *WeeklyDigestWorker) deliver(ctx context.Context, rec domain.DigestRecord, items []domain.DigestItem) digestOutcome {
-	head, body := digestHead(len(items)), digestBody(items)
+func (w *WeeklyDigestWorker) deliver(ctx context.Context, rec domain.Digest, cards []items.Card) digestOutcome {
+	head, body := digestHead(len(cards)), digestBody(cards)
 	out := digestOutcome{channels: slices.Clone(rec.Channels)}
 
 	var errs []error
@@ -172,7 +175,7 @@ func (w *WeeklyDigestWorker) deliver(ctx context.Context, rec domain.DigestRecor
 	if !slices.Contains(out.channels, string(channelTG)) {
 		var tgErr error
 
-		out.telegram, tgErr = w.notifier.telegram.SendToUser(ctx, telegramText(head, items))
+		out.telegram, tgErr = w.notifier.telegram.SendToUser(ctx, telegramText(head, cards))
 		errs = append(errs, tgErr)
 
 		if out.telegram {
@@ -186,49 +189,57 @@ func (w *WeeklyDigestWorker) deliver(ctx context.Context, rec domain.DigestRecor
 	return out
 }
 
-func (w *WeeklyDigestWorker) prepare(ctx context.Context, now time.Time) (*domain.DigestRecord, []domain.DigestItem, error) {
-	userID := types.UserID(ctx)
-
+func (w *WeeklyDigestWorker) prepare(ctx context.Context, now time.Time) (*domain.Digest, []items.Card, error) {
 	var (
-		rec   *domain.DigestRecord
-		items []domain.DigestItem
+		digest *domain.Digest
+		cards  []items.Card
 	)
 
-	err := db.WithGroupTx(ctx, w.pool, func(ctx context.Context) (err error) {
-		var found bool
+	err := db.WithGroupTx(ctx, w.pool, func(ctx context.Context) error {
+		sentAfter := now.Add(-digestGap)
 
-		if rec, found, err = w.repo.RecentDigest(ctx, now); err != nil {
+		recent, err := w.digests.List(ctx, domain.DigestFilter{Limit: 1, SentAfter: &sentAfter})
+		if err != nil {
 			return err
 		}
 
-		if !found {
-			cands, err := w.repo.DigestCandidates(ctx, now)
-			if err != nil {
-				return err
-			}
-
-			weights := parseWeights(w.notifier.analytics.FlagString(ctx, "digest_weights", weightsFlagDefault))
-
-			picked := pick(cands, now, weights, seedFor(now, userID), digestSize)
-			if len(picked) == 0 {
-				return nil
-			}
-
-			if rec, err = w.repo.InsertDigest(ctx, types.GenerateUIDWithPrefix(types.PrefixDigest), picked); err != nil {
-				return err
-			}
+		if len(recent.Items) > 0 {
+			digest = &recent.Items[0]
+		} else if digest, err = w.create(ctx, now); err != nil || digest == nil {
+			return err
 		}
 
-		items, err = w.repo.DigestItems(ctx, rec.ItemIDs)
+		page, err := w.items.List(ctx, items.ListFilter{IDs: digest.ItemIDs})
+		if err != nil {
+			return err
+		}
 
-		return err
+		cards = page.Items
+
+		return nil
 	})
 
-	return rec, items, err
+	return digest, cards, err
+}
+
+func (w *WeeklyDigestWorker) create(ctx context.Context, now time.Time) (*domain.Digest, error) {
+	candidates, err := w.digests.Candidates(ctx, now)
+	if err != nil {
+		return nil, err
+	}
+
+	weights := parseWeights(w.notifier.analytics.FlagString(ctx, "digest_weights", weightsFlagDefault))
+
+	picked := pick(candidates, now, weights, seedFor(now, types.UserID(ctx)), digestSize)
+	if len(picked) == 0 {
+		return nil, nil //nolint:nilnil // nothing to send is not an error
+	}
+
+	return w.digests.Insert(ctx, types.GenerateUIDWithPrefix(types.PrefixDigest), picked)
 }
 
 func (w *WeeklyDigestWorker) addChannel(ctx context.Context, digestID string, channel digestChannel) error {
-	if err := w.repo.AddDigestChannel(ctx, digestID, string(channel)); err != nil {
+	if err := w.digests.AddChannel(ctx, digestID, string(channel)); err != nil {
 		return fmt.Errorf("add digest channel: %w", err)
 	}
 
@@ -243,17 +254,17 @@ func digestHead(n int) string {
 	return strconv.Itoa(n) + " things you saved and forgot"
 }
 
-func digestBody(items []domain.DigestItem) string {
-	first := cmp.Or(items[0].Title, untitled)
-	if len(items) == 1 {
+func digestBody(cards []items.Card) string {
+	first := cmp.Or(cards[0].Title, untitled)
+	if len(cards) == 1 {
 		return first
 	}
 
-	return first + " and " + strconv.Itoa(len(items)-1) + " more"
+	return first + " and " + strconv.Itoa(len(cards)-1) + " more"
 }
 
-func telegramText(head string, items []domain.DigestItem) string {
-	lines := lo.Map(items, func(i domain.DigestItem, idx int) string {
+func telegramText(head string, cards []items.Card) string {
+	lines := lo.Map(cards, func(i items.Card, idx int) string {
 		return strconv.Itoa(idx+1) + ". " + cmp.Or(i.Title, untitled) + "\n" + i.URL
 	})
 

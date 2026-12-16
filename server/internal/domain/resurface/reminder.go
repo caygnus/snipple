@@ -7,6 +7,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/omkar273/snipple/server/internal/domain/items"
+	"github.com/omkar273/snipple/server/internal/types"
 )
 
 type Reminder struct {
@@ -17,15 +18,45 @@ type Reminder struct {
 	Card   items.Card
 }
 
-type DueReminder struct {
-	ItemID string
-	Title  string
-	URL    string
+type ReminderFilter struct {
+	types.BaseFilter
+
+	Unsent    bool
+	WithCards bool
+}
+
+type ReminderRepository interface {
+	List(ctx context.Context, f ReminderFilter) (*types.Page[Reminder], error)
+	Count(ctx context.Context, f ReminderFilter) (int, error)
+	Create(ctx context.Context, id, itemID string, dueAt time.Time) (*Reminder, error)
+	Archive(ctx context.Context, id string) error
+	MarkSent(ctx context.Context, id string) error
 }
 
 type Device struct {
 	ID    uuid.UUID
 	Token string
+}
+
+type DeviceRepository interface {
+	List(ctx context.Context, f types.BaseFilter) (*types.Page[Device], error)
+	Count(ctx context.Context, f types.BaseFilter) (int, error)
+	Claim(ctx context.Context, token string) error
+	Archive(ctx context.Context, token string) error
+}
+
+type Digest struct {
+	ID       string
+	SentAt   time.Time
+	ItemIDs  []string
+	Channels []string
+	Cards    []items.Card
+}
+
+type DigestFilter struct {
+	types.BaseFilter
+
+	SentAfter *time.Time
 }
 
 type DigestCandidate struct {
@@ -35,43 +66,12 @@ type DigestCandidate struct {
 	Related float64
 }
 
-type Digest struct {
-	ID      string
-	SentAt  time.Time
-	ItemIDs []string
-	Cards   []items.Card
-}
-
-type DigestRecord struct {
-	ID       string
-	ItemIDs  []string
-	Channels []string
-}
-
-type DigestItem struct {
-	ID    string
-	Title string
-	URL   string
-}
-
-type Repository interface {
-	CreateReminder(ctx context.Context, id, itemID string, dueAt time.Time) (*Reminder, error)
-	ListReminders(ctx context.Context) ([]Reminder, error)
-	ArchiveReminder(ctx context.Context, id string) error
-	UnsentReminder(ctx context.Context, id string) (*DueReminder, error)
-	MarkReminderSent(ctx context.Context, id string) error
-
-	ClaimDevice(ctx context.Context, token string) error
-	ListActiveDevices(ctx context.Context) ([]Device, error)
-	ArchiveDevice(ctx context.Context, token string) error
-	ArchiveDeviceByID(ctx context.Context, id uuid.UUID) error
-
-	UsersDueForDigest(ctx context.Context, now time.Time) ([]uuid.UUID, error)
-	DigestCandidates(ctx context.Context, now time.Time) ([]DigestCandidate, error)
-	InsertDigest(ctx context.Context, id string, itemIDs []string) (*DigestRecord, error)
-	RecentDigest(ctx context.Context, now time.Time) (recent *DigestRecord, found bool, err error)
-	DigestItems(ctx context.Context, ids []string) ([]DigestItem, error)
-	AddDigestChannel(ctx context.Context, id, channel string) error
-	LatestDigest(ctx context.Context) (*Digest, error)
-	MarkDigestOpened(ctx context.Context, id string) (first bool, sentAt time.Time, err error)
+type DigestRepository interface {
+	List(ctx context.Context, f DigestFilter) (*types.Page[Digest], error)
+	Count(ctx context.Context, f DigestFilter) (int, error)
+	UsersDue(ctx context.Context, now time.Time) ([]uuid.UUID, error)
+	Candidates(ctx context.Context, now time.Time) ([]DigestCandidate, error)
+	Insert(ctx context.Context, id string, itemIDs []string) (*Digest, error)
+	AddChannel(ctx context.Context, id, channel string) error
+	MarkOpened(ctx context.Context, id string) (first bool, sentAt time.Time, err error)
 }

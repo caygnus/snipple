@@ -13,8 +13,9 @@ import (
 )
 
 type Table struct {
-	Name   string
-	SortBy string
+	Name      string
+	SortBy    string
+	NoArchive bool
 }
 
 type Conds []hybridsearch.Cond
@@ -26,7 +27,7 @@ func (c *Conds) Add(apply bool, sql string, args ...any) {
 }
 
 func IDs(ctx context.Context, tx pgx.Tx, t Table, f types.BaseFilter, own Conds) (*types.Page[string], error) {
-	conds := matching(ctx, f, own)
+	conds := matching(ctx, t, f, own)
 	if err := conds.addPage(t, f); err != nil {
 		return nil, err
 	}
@@ -37,7 +38,7 @@ func IDs(ctx context.Context, tx pgx.Tx, t Table, f types.BaseFilter, own Conds)
 	}
 
 	direction := lo.Ternary(f.Oldest, "asc", "desc")
-	sql := "select d." + t.SortBy + ", d.id from " + t.Name + " d where " + where +
+	sql := "select d." + t.SortBy + ", d.id::text from " + t.Name + " d where " + where +
 		" order by d." + t.SortBy + " " + direction + ", d.id " + direction + " offset " + strconv.Itoa(f.Offset)
 
 	limit := lo.Clamp(lo.Ternary(f.Limit > 0, f.Limit, types.DefaultPageSize), 1, types.MaxPageSize)
@@ -74,7 +75,7 @@ func IDs(ctx context.Context, tx pgx.Tx, t Table, f types.BaseFilter, own Conds)
 }
 
 func Count(ctx context.Context, tx pgx.Tx, t Table, f types.BaseFilter, own Conds) (int, error) {
-	where, args, err := hybridsearch.Where(matching(ctx, f, own))
+	where, args, err := hybridsearch.Where(matching(ctx, t, f, own))
 	if err != nil {
 		return 0, err
 	}
@@ -86,10 +87,10 @@ func Count(ctx context.Context, tx pgx.Tx, t Table, f types.BaseFilter, own Cond
 	return n, err
 }
 
-func matching(ctx context.Context, f types.BaseFilter, own Conds) Conds {
+func matching(ctx context.Context, t Table, f types.BaseFilter, own Conds) Conds {
 	conds := Conds{{SQL: "d.user_id = ?", Args: []any{types.UserID(ctx)}}}
-	conds.Add(!f.IncludeArchived, "d.record_status = 'active'")
-	conds.Add(f.IDs != nil, "d.id = any(?)", f.IDs)
+	conds.Add(!f.IncludeArchived && !t.NoArchive, "d.record_status = 'active'")
+	conds.Add(f.IDs != nil, "d.id::text = any(?)", f.IDs)
 
 	return append(conds, own...)
 }

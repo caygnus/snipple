@@ -49,7 +49,17 @@ func NewItemRepository(p Params) items.Repository { return itemspostgres.New(p.P
 
 func NewPublicRepository(p Params) public.Repository { return publicpostgres.New(p.Pool) }
 
-func NewResurfaceRepository(p Params) resurface.Repository { return resurfacepostgres.New(p.Pool) }
+func NewReminderRepository(p Params) resurface.ReminderRepository {
+	return resurfacepostgres.NewReminders(p.Pool)
+}
+
+func NewDeviceRepository(p Params) resurface.DeviceRepository {
+	return resurfacepostgres.NewDevices(p.Pool)
+}
+
+func NewDigestRepository(p Params) resurface.DigestRepository {
+	return resurfacepostgres.NewDigests(p.Pool)
+}
 
 func NewTelegramRepository(p Params) telegram.Repository { return telegrampostgres.New(p.Pool) }
 

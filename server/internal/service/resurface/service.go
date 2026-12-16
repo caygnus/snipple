@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/riverqueue/river"
 	"github.com/samber/lo"
@@ -17,6 +16,7 @@ import (
 	"github.com/omkar273/snipple/server/internal/api/dto"
 	"github.com/omkar273/snipple/server/internal/config"
 	"github.com/omkar273/snipple/server/internal/db"
+	"github.com/omkar273/snipple/server/internal/domain/items"
 	"github.com/omkar273/snipple/server/internal/domain/jobs"
 	"github.com/omkar273/snipple/server/internal/domain/ports"
 	domain "github.com/omkar273/snipple/server/internal/domain/resurface"
@@ -44,14 +44,23 @@ type ResurfaceService interface {
 
 type resurfaceService struct {
 	pool      *pgxpool.Pool
-	repo      domain.Repository
+	reminders domain.ReminderRepository
+	devices   domain.DeviceRepository
+	digests   domain.DigestRepository
+	items     items.Repository
 	queue     ports.JobQueue
 	analytics *analytics.Client
 	logger    *zap.Logger
 }
 
-func NewResurfaceService(p service.Params, repo domain.Repository, queue ports.JobQueue) ResurfaceService {
-	return &resurfaceService{pool: p.Pool, repo: repo, queue: queue, analytics: p.Analytics, logger: p.Logger}
+func NewResurfaceService(
+	p service.Params, reminders domain.ReminderRepository, devices domain.DeviceRepository, digests domain.DigestRepository,
+	itemRepository items.Repository, queue ports.JobQueue,
+) ResurfaceService {
+	return &resurfaceService{
+		pool: p.Pool, reminders: reminders, devices: devices, digests: digests, items: itemRepository, queue: queue,
+		analytics: p.Analytics, logger: p.Logger,
+	}
 }
 
 func (s *resurfaceService) CreateReminder(ctx context.Context, req dto.CreateReminderRequest) (*domain.Reminder, error) {
@@ -65,7 +74,7 @@ func (s *resurfaceService) CreateReminder(ctx context.Context, req dto.CreateRem
 	var r *domain.Reminder
 
 	err := db.WithGroupTx(ctx, s.pool, func(ctx context.Context) (err error) {
-		r, err = s.repo.CreateReminder(ctx, types.GenerateUIDWithPrefix(types.PrefixReminder), itemID, due)
+		r, err = s.reminders.Create(ctx, types.GenerateUIDWithPrefix(types.PrefixReminder), itemID, due)
 		if err != nil {
 			return err
 		}
@@ -84,11 +93,16 @@ func (s *resurfaceService) CreateReminder(ctx context.Context, req dto.CreateRem
 }
 
 func (s *resurfaceService) ListReminders(ctx context.Context) ([]domain.Reminder, error) {
-	return s.repo.ListReminders(ctx)
+	page, err := s.reminders.List(ctx, domain.ReminderFilter{All: true, Oldest: true, Unsent: true, WithCards: true})
+	if err != nil {
+		return nil, err
+	}
+
+	return page.Items, nil
 }
 
 func (s *resurfaceService) DeleteReminder(ctx context.Context, id string) error {
-	if err := s.repo.ArchiveReminder(ctx, id); err != nil {
+	if err := s.reminders.Archive(ctx, id); err != nil {
 		return err
 	}
 
@@ -98,19 +112,36 @@ func (s *resurfaceService) DeleteReminder(ctx context.Context, id string) error 
 }
 
 func (s *resurfaceService) RegisterDevice(ctx context.Context, req dto.RegisterDeviceRequest) error {
-	return s.repo.ClaimDevice(ctx, req.FCMToken)
+	return s.devices.Claim(ctx, req.FCMToken)
 }
 
 func (s *resurfaceService) UnregisterDevice(ctx context.Context, token string) error {
-	return s.repo.ArchiveDevice(ctx, token)
+	return s.devices.Archive(ctx, token)
 }
 
 func (s *resurfaceService) GetLatestDigest(ctx context.Context) (*domain.Digest, error) {
-	return s.repo.LatestDigest(ctx)
+	page, err := s.digests.List(ctx, domain.DigestFilter{Limit: 1})
+	if err != nil {
+		return nil, err
+	}
+
+	latest, ok := lo.First(page.Items)
+	if !ok {
+		return nil, ierr.New(ierr.CodeNotFound, "no digest yet")
+	}
+
+	cards, err := s.items.List(ctx, items.ListFilter{IDs: latest.ItemIDs})
+	if err != nil {
+		return nil, err
+	}
+
+	latest.Cards = cards.Items
+
+	return &latest, nil
 }
 
 func (s *resurfaceService) MarkDigestOpened(ctx context.Context, id string) error {
-	first, sentAt, err := s.repo.MarkDigestOpened(ctx, id)
+	first, sentAt, err := s.digests.MarkOpened(ctx, id)
 	if err != nil || !first {
 		return err
 	}
@@ -139,13 +170,13 @@ func FCMConfig(cfg *config.Configuration) fcm.Config {
 type notifier struct {
 	push      notifications.Sender
 	telegram  ports.TelegramService
-	repo      domain.Repository
+	devices   domain.DeviceRepository
 	analytics *analytics.Client
 	logger    *zap.Logger
 }
 
-func newNotifier(p service.Params, repo domain.Repository, push *fcm.Sender, telegram ports.TelegramService) *notifier {
-	n := &notifier{telegram: telegram, repo: repo, analytics: p.Analytics, logger: p.Logger}
+func newNotifier(p service.Params, devices domain.DeviceRepository, push *fcm.Sender, telegram ports.TelegramService) *notifier {
+	n := &notifier{telegram: telegram, devices: devices, analytics: p.Analytics, logger: p.Logger}
 	if push != nil {
 		n.push = push
 	}
@@ -175,7 +206,7 @@ func (n *notifier) pushAll(ctx context.Context, m notifications.Message) (int, e
 		return 0, nil
 	}
 
-	devices, err := n.repo.ListActiveDevices(ctx)
+	devices, err := n.devices.List(ctx, types.BaseFilter{All: true, Oldest: true})
 	if err != nil {
 		return 0, fmt.Errorf("list devices: %w", err)
 	}
@@ -185,7 +216,7 @@ func (n *notifier) pushAll(ctx context.Context, m notifications.Message) (int, e
 		errs      []error
 	)
 
-	for _, d := range devices {
+	for _, d := range devices.Items {
 		outcome, err := n.push.Send(ctx, notifications.Recipient{Channel: channelFCM, Address: d.Token}, m)
 
 		switch {
@@ -194,19 +225,19 @@ func (n *notifier) pushAll(ctx context.Context, m notifications.Message) (int, e
 		case outcome == notifications.OutcomeDelivered:
 			delivered++
 		case outcome == notifications.OutcomeGone:
-			errs = append(errs, n.archiveDevice(ctx, d.ID))
+			errs = append(errs, n.archiveDevice(ctx, d))
 		}
 	}
 
 	return delivered, errors.Join(errs...)
 }
 
-func (n *notifier) archiveDevice(ctx context.Context, deviceID uuid.UUID) error {
-	if err := n.repo.ArchiveDeviceByID(ctx, deviceID); err != nil {
+func (n *notifier) archiveDevice(ctx context.Context, d domain.Device) error {
+	if err := n.devices.Archive(ctx, d.Token); err != nil {
 		return fmt.Errorf("archive device: %w", err)
 	}
 
-	n.logger.Info("device_gone", zap.String("device_id", deviceID.String()))
+	n.logger.Info("device_gone", zap.String("device_id", d.ID.String()))
 
 	return nil
 }
@@ -215,13 +246,13 @@ const untitled = "A saved post"
 
 type SendReminderWorker struct {
 	river.WorkerDefaults[jobs.SendReminder]
-	notifier *notifier
-	repo     domain.Repository
-	logger   *zap.Logger
+	notifier  *notifier
+	reminders domain.ReminderRepository
+	logger    *zap.Logger
 }
 
-func NewReminderWorker(p service.Params, repo domain.Repository, push *fcm.Sender, telegram ports.TelegramService) *SendReminderWorker {
-	return &SendReminderWorker{notifier: newNotifier(p, repo, push, telegram), repo: repo, logger: p.Logger}
+func NewReminderWorker(p service.Params, reminders domain.ReminderRepository, devices domain.DeviceRepository, push *fcm.Sender, telegram ports.TelegramService) *SendReminderWorker {
+	return &SendReminderWorker{notifier: newNotifier(p, devices, push, telegram), reminders: reminders, logger: p.Logger}
 }
 
 func RegisterReminder(w *SendReminderWorker) func(*river.Workers) {
@@ -232,21 +263,22 @@ func (w *SendReminderWorker) Work(ctx context.Context, job *river.Job[jobs.SendR
 	userID, id := job.Args.UserID, job.Args.ReminderID
 	ctx = types.WithUserID(ctx, userID)
 
-	due, err := w.repo.UnsentReminder(ctx, id)
-	if ierr.Is(err, ierr.CodeNotFound) {
+	unsent, err := w.reminders.List(ctx, domain.ReminderFilter{IDs: []string{id}, Unsent: true, WithCards: true})
+	if err != nil {
+		return fmt.Errorf("load reminder: %w", err)
+	}
+
+	due, found := lo.First(unsent.Items)
+	if !found {
 		w.logger.Info("reminder_skipped", zap.String("reminder_id", id))
 
 		return nil
 	}
 
-	if err != nil {
-		return fmt.Errorf("load reminder: %w", err)
-	}
-
-	title := cmp.Or(due.Title, untitled)
+	title := cmp.Or(due.Card.Title, untitled)
 
 	delivered, pushErr := w.notifier.pushAll(ctx, pushMessage(kindReminder, id, "Reminder", title, "snipple://item/"+due.ItemID))
-	telegram, tgErr := w.notifier.telegram.SendToUser(ctx, "Reminder: "+title+"\n"+due.URL)
+	telegram, tgErr := w.notifier.telegram.SendToUser(ctx, "Reminder: "+title+"\n"+due.Card.URL)
 
 	if sendErr := errors.Join(pushErr, tgErr); sendErr != nil {
 		if job.Attempt < job.MaxAttempts {
@@ -256,7 +288,7 @@ func (w *SendReminderWorker) Work(ctx context.Context, job *river.Job[jobs.SendR
 		w.logger.Error("reminder_send_failed", zap.String("reminder_id", id), zap.Error(sendErr))
 	}
 
-	if err := w.repo.MarkReminderSent(ctx, id); err != nil {
+	if err := w.reminders.MarkSent(ctx, id); err != nil {
 		return fmt.Errorf("mark reminder sent: %w", err)
 	}
 

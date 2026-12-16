@@ -126,12 +126,13 @@ func newRig(t *testing.T) rig {
 	tg := &portstest.FakeTelegram{}
 	common := service.NewParams(&config.Configuration{}, logger, env.Pool, analytics.Nop())
 	repos := repository.NewParams(env.Pool)
-	repo := repository.NewResurfaceRepository(repos)
-	reminder := NewReminderWorker(common, repo, sender, tg)
+	reminders, devices := repository.NewReminderRepository(repos), repository.NewDeviceRepository(repos)
+	digests, itemRepository := repository.NewDigestRepository(repos), repository.NewItemRepository(repos)
+	reminder := NewReminderWorker(common, reminders, devices, sender, tg)
 
 	return rig{
-		env: env, svc: NewResurfaceService(common, repo, repository.NewJobQueue(repos, rc)), n: reminder.notifier, push: push, tg: tg, user: env.NewUser(t).ID,
-		reminder: reminder, digest: NewWeeklyDigestWorker(common, repo, sender, tg),
+		env: env, svc: NewResurfaceService(common, reminders, devices, digests, itemRepository, repository.NewJobQueue(repos, rc)), n: reminder.notifier, push: push, tg: tg, user: env.NewUser(t).ID,
+		reminder: reminder, digest: NewWeeklyDigestWorker(common, digests, devices, itemRepository, sender, tg),
 	}
 }
 
@@ -329,7 +330,7 @@ func sundayMorning() time.Time {
 func (r rig) dueUsers(t *testing.T, now time.Time) []uuid.UUID {
 	t.Helper()
 
-	ids, err := r.digest.repo.UsersDueForDigest(t.Context(), now)
+	ids, err := r.digest.digests.UsersDue(t.Context(), now)
 	require.NoError(t, err)
 
 	return ids

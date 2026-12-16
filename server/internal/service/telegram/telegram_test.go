@@ -102,7 +102,7 @@ func newRig(t *testing.T) *rig {
 	repos := repository.NewParams(env.Pool)
 	h := &telegramService{
 		cfg: newConfig(), pool: env.Pool, registry: builtin.New(sources.Config{}), itemService: saver, search: search,
-		repo: repository.NewTelegramRepository(repos), reminders: repository.NewResurfaceRepository(repos), queue: repository.NewJobQueue(repos, rc), tracker: tr, logger: zap.New(core), now: time.Now,
+		repo: repository.NewTelegramRepository(repos), items: repository.NewItemRepository(repos), reminders: repository.NewReminderRepository(repos), queue: repository.NewJobQueue(repos, rc), tracker: tr, logger: zap.New(core), now: time.Now,
 	}
 
 	r := &rig{env: env, h: h, saver: saver, search: search, tr: tr, logs: logs, user: env.NewUser(t).ID, chat: rand.Int64N(1 << 40)} //nolint:gosec // a unique chat id, not security

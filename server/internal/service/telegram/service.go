@@ -87,7 +87,8 @@ type telegramService struct {
 	itemService ports.ItemService
 	search      ports.SearchService
 	repo        domain.Repository
-	reminders   resurface.Repository
+	items       items.Repository
+	reminders   resurface.ReminderRepository
 	queue       ports.JobQueue
 	notifier    notifier
 	tracker     tracker
@@ -97,12 +98,12 @@ type telegramService struct {
 }
 
 func NewTelegramService(
-	p service.Params, repo domain.Repository, reminders resurface.Repository, queue ports.JobQueue,
+	p service.Params, repo domain.Repository, itemRepository items.Repository, reminders resurface.ReminderRepository, queue ports.JobQueue,
 	registry *sources.Registry, itemService ports.ItemService, search ports.SearchService, client *tgnotify.Sender,
 ) TelegramService {
 	return &telegramService{
 		cfg: p.Config, pool: p.Pool, registry: registry, itemService: itemService, search: search,
-		repo: repo, reminders: reminders, queue: queue, notifier: client,
+		repo: repo, items: itemRepository, reminders: reminders, queue: queue, notifier: client,
 		tracker: p.Analytics, logger: p.Logger, now: time.Now, poll: poll{client: newConflictClient()},
 	}
 }
@@ -217,19 +218,28 @@ func (s *telegramService) saveLinks(ctx context.Context, urls []string) string {
 	}), "\n\n")
 }
 
+func (s *telegramService) lastItem(ctx context.Context) (*items.Card, error) {
+	page, err := s.items.List(ctx, items.ListFilter{Limit: 1})
+	if err != nil {
+		return nil, fmt.Errorf("last item: %w", err)
+	}
+
+	if len(page.Items) == 0 {
+		return nil, nil //nolint:nilnil // no saves yet is not an error
+	}
+
+	return &page.Items[0], nil
+}
+
 func (s *telegramService) addNote(ctx context.Context, note string) string {
 	uid := types.UserID(ctx)
 
 	reply := noSavesText
 
 	err := db.WithGroupTx(ctx, s.pool, func(ctx context.Context) error {
-		last, err := s.repo.LastItem(ctx)
-		if ierr.Is(err, ierr.CodeNotFound) {
-			return nil
-		}
-
-		if err != nil {
-			return fmt.Errorf("last item: %w", err)
+		last, err := s.lastItem(ctx)
+		if err != nil || last == nil {
+			return err
 		}
 
 		if err := s.repo.AppendNote(ctx, last.ID, note); err != nil {
@@ -240,7 +250,7 @@ func (s *telegramService) addNote(ctx context.Context, note string) string {
 			return fmt.Errorf("insert reembed: %w", err)
 		}
 
-		reply = "Note added to: " + last.Title
+		reply = "Note added to: " + cardLabel(*last)
 
 		return nil
 	})
@@ -363,13 +373,9 @@ func (s *telegramService) remind(ctx context.Context, arg string) string {
 	reply, set := noSavesText, false
 
 	err = db.WithGroupTx(ctx, s.pool, func(ctx context.Context) error {
-		last, err := s.repo.LastItem(ctx)
-		if ierr.Is(err, ierr.CodeNotFound) {
-			return nil
-		}
-
-		if err != nil {
-			return fmt.Errorf("last item: %w", err)
+		last, err := s.lastItem(ctx)
+		if err != nil || last == nil {
+			return err
 		}
 
 		if err := s.scheduleReminder(ctx, last.ID, dueAt); err != nil {
@@ -377,7 +383,7 @@ func (s *telegramService) remind(ctx context.Context, arg string) string {
 		}
 
 		set = true
-		reply = fmt.Sprintf("I'll remind you about %s on %s.", last.Title, dueAt.In(s.userLocation(ctx)).Format(remindDateFmt))
+		reply = fmt.Sprintf("I'll remind you about %s on %s.", cardLabel(*last), dueAt.In(s.userLocation(ctx)).Format(remindDateFmt))
 
 		return nil
 	})
@@ -399,7 +405,7 @@ func (s *telegramService) scheduleReminder(ctx context.Context, itemID string, d
 	uid := types.UserID(ctx)
 
 	id := types.GenerateUIDWithPrefix(types.PrefixReminder)
-	if _, err := s.reminders.CreateReminder(ctx, id, itemID, dueAt); err != nil {
+	if _, err := s.reminders.Create(ctx, id, itemID, dueAt); err != nil {
 		return fmt.Errorf("insert reminder: %w", err)
 	}
 

@@ -211,46 +211,6 @@ func (q *Queries) ExportItems(ctx context.Context, ids []string) ([]ExportItemsR
 	return items, nil
 }
 
-const exportReminders = `-- name: ExportReminders :many
-select r.id, r.item_id, r.due_at, r.sent_at
-from app.reminders r
-join app.items i on i.id = r.item_id
-where r.record_status = 'active' and i.record_status = 'active'
-order by r.due_at, r.id
-`
-
-type ExportRemindersRow struct {
-	ID     string             `json:"id"`
-	ItemID string             `json:"item_id"`
-	DueAt  pgtype.Timestamptz `json:"due_at"`
-	SentAt pgtype.Timestamptz `json:"sent_at"`
-}
-
-func (q *Queries) ExportReminders(ctx context.Context) ([]ExportRemindersRow, error) {
-	rows, err := q.db.Query(ctx, exportReminders)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	items := []ExportRemindersRow{}
-	for rows.Next() {
-		var i ExportRemindersRow
-		if err := rows.Scan(
-			&i.ID,
-			&i.ItemID,
-			&i.DueAt,
-			&i.SentAt,
-		); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
 const exportUser = `-- name: ExportUser :one
 select timezone, digest_enabled, digest_dow, digest_hour, plan
 from app.users

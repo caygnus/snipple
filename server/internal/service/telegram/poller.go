@@ -21,7 +21,6 @@ import (
 	"github.com/omkar273/snipple/server/internal/domain/items"
 	"github.com/omkar273/snipple/server/internal/domain/jobs"
 	"github.com/omkar273/snipple/server/internal/domain/ports"
-	domain "github.com/omkar273/snipple/server/internal/domain/telegram"
 	ierr "github.com/omkar273/snipple/server/internal/errors"
 	"github.com/omkar273/snipple/server/internal/service"
 	"github.com/omkar273/snipple/server/internal/types"
@@ -280,14 +279,14 @@ const (
 
 type readyWorker struct {
 	river.WorkerDefaults[jobs.TelegramItemReady]
-	repo     domain.Repository
+	items    items.Repository
 	telegram TelegramService
 	search   ports.SearchService
 	logger   *zap.Logger
 }
 
-func RegisterReady(p service.Params, repo domain.Repository, telegram TelegramService, search ports.SearchService) func(*river.Workers) {
-	w := &readyWorker{repo: repo, telegram: telegram, search: search, logger: p.Logger}
+func RegisterReady(p service.Params, itemRepository items.Repository, telegram TelegramService, search ports.SearchService) func(*river.Workers) {
+	w := &readyWorker{items: itemRepository, telegram: telegram, search: search, logger: p.Logger}
 
 	return func(ws *river.Workers) { river.AddWorker(ws, w) }
 }
@@ -296,7 +295,7 @@ func (w *readyWorker) Work(ctx context.Context, job *river.Job[jobs.TelegramItem
 	uid, itemID := job.Args.UserID, job.Args.ItemID
 	ctx = types.WithUserID(ctx, uid)
 
-	it, err := w.repo.ItemForReply(ctx, itemID)
+	it, err := w.items.Detail(ctx, itemID)
 	if ierr.Is(err, ierr.CodeNotFound) {
 		return nil
 	}
@@ -328,7 +327,7 @@ func (w *readyWorker) Work(ctx context.Context, job *river.Job[jobs.TelegramItem
 	return nil
 }
 
-func readyText(it *domain.ReplyItem, related []items.Card) string {
+func readyText(it *items.Detail, related []items.Card) string {
 	switch it.Status {
 	case statusReady:
 		body := readyBody(it)
@@ -360,7 +359,7 @@ func readyText(it *domain.ReplyItem, related []items.Card) string {
 	}
 }
 
-func readyBody(it *domain.ReplyItem) string {
+func readyBody(it *items.Detail) string {
 	tags := strings.Join(lo.Map(it.Tags, func(t string, _ int) string {
 		return "#" + strings.ReplaceAll(t, " ", "_")
 	}), " ")

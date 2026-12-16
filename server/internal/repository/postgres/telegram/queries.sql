@@ -16,19 +16,6 @@ delete from app.telegram_link_codes where user_id = app.current_user_id();
 -- name: InsertLinkCode :exec
 insert into app.telegram_link_codes (code, user_id, expires_at) values (@code, app.current_user_id(), @expires_at);
 
--- name: ItemForReply :one
-select id, url, coalesce(title, '')::text as title, coalesce(summary, '')::text as summary, tags, status,
-       coalesce(error, '')::text as error, (processed_at is not null)::boolean as processed
-from app.items
-where id = @id and record_status = 'active';
-
--- name: LastItem :one
-select id, coalesce(title, url)::text as title
-from app.items
-where record_status = 'active'
-order by saved_at desc, id desc
-limit 1;
-
 -- name: UserTimezone :one
 select timezone from app.users where id = app.current_user_id();
 

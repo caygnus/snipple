@@ -36,7 +36,6 @@ import (
 	domainitems "github.com/omkar273/snipple/server/internal/domain/items"
 	"github.com/omkar273/snipple/server/internal/domain/ports"
 	domainpublic "github.com/omkar273/snipple/server/internal/domain/public"
-	domaintelegram "github.com/omkar273/snipple/server/internal/domain/telegram"
 	"github.com/omkar273/snipple/server/internal/repository"
 	"github.com/omkar273/snipple/server/internal/service"
 	"github.com/omkar273/snipple/server/internal/service/account"
@@ -180,7 +179,9 @@ func serviceProviders() fx.Option {
 		repository.NewExportRepository,
 		repository.NewItemRepository,
 		repository.NewPublicRepository,
-		repository.NewResurfaceRepository,
+		repository.NewReminderRepository,
+		repository.NewDeviceRepository,
+		repository.NewDigestRepository,
 		repository.NewSearchRepository,
 		repository.NewTelegramRepository,
 		repository.NewJobQueue,
@@ -267,7 +268,7 @@ func provideRoutes(cfg *config.Configuration, gateway *mcpgw.Gateway, publicRepo
 }
 
 func provideWorkers(
-	params service.Params, itemRepository domainitems.Repository, telegramRepository domaintelegram.Repository, queue ports.JobQueue, alerts *tgnotify.Sender, registry *sources.Registry, store *media.Store,
+	params service.Params, itemRepository domainitems.Repository, queue ports.JobQueue, alerts *tgnotify.Sender, registry *sources.Registry, store *media.Store,
 	aiService ports.AIService, quotaService quota.QuotaService, searchService ports.SearchService,
 	billingService billing.BillingService, telegramService telegram.TelegramService,
 	reminder *resurface.SendReminderWorker, digestTick *resurface.DigestTickWorker, weeklyDigest *resurface.WeeklyDigestWorker,
@@ -282,7 +283,7 @@ func provideWorkers(
 		resurface.RegisterReminder(reminder), resurface.RegisterDigestTick(digestTick), resurface.RegisterWeeklyDigest(weeklyDigest),
 		imports.Register(params, registry, store),
 		fetcher.RegisterFetch(fetch), fetcher.RegisterSweep(sweep),
-		telegram.RegisterReady(params, telegramRepository, telegramService, searchService),
+		telegram.RegisterReady(params, itemRepository, telegramService, searchService),
 	}
 }
 

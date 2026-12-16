@@ -36,15 +36,6 @@ func (q *Queries) ArchiveDevice(ctx context.Context, fcmToken string) error {
 	return err
 }
 
-const archiveDeviceByID = `-- name: ArchiveDeviceByID :exec
-update app.devices set record_status = 'archived' where id = $1 and record_status = 'active'
-`
-
-func (q *Queries) ArchiveDeviceByID(ctx context.Context, id uuid.UUID) error {
-	_, err := q.db.Exec(ctx, archiveDeviceByID, id)
-	return err
-}
-
 const archiveReminder = `-- name: ArchiveReminder :execrows
 update app.reminders set record_status = 'archived' where id = $1 and record_status = 'active'
 `
@@ -64,6 +55,35 @@ select app.claim_device($1::text)
 func (q *Queries) ClaimDevice(ctx context.Context, fcmToken string) error {
 	_, err := q.db.Exec(ctx, claimDevice, fcmToken)
 	return err
+}
+
+const devicesByIDs = `-- name: DevicesByIDs :many
+select id, fcm_token from app.devices where id::text = any($1::text[]) and record_status = 'active'
+`
+
+type DevicesByIDsRow struct {
+	ID       uuid.UUID `json:"id"`
+	FcmToken string    `json:"fcm_token"`
+}
+
+func (q *Queries) DevicesByIDs(ctx context.Context, ids []string) ([]DevicesByIDsRow, error) {
+	rows, err := q.db.Query(ctx, devicesByIDs, ids)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []DevicesByIDsRow{}
+	for rows.Next() {
+		var i DevicesByIDsRow
+		if err := rows.Scan(&i.ID, &i.FcmToken); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const digestCandidates = `-- name: DigestCandidates :many
@@ -111,26 +131,32 @@ func (q *Queries) DigestCandidates(ctx context.Context, now pgtype.Timestamptz) 
 	return items, nil
 }
 
-const digestItems = `-- name: DigestItems :many
-select id, title, url from app.items where id = any($1::text[]) and record_status = 'active'
+const digestsByIDs = `-- name: DigestsByIDs :many
+select id, sent_at, item_ids, channels from app.digest_events where id = any($1::text[])
 `
 
-type DigestItemsRow struct {
-	ID    string      `json:"id"`
-	Title pgtype.Text `json:"title"`
-	Url   string      `json:"url"`
+type DigestsByIDsRow struct {
+	ID       string             `json:"id"`
+	SentAt   pgtype.Timestamptz `json:"sent_at"`
+	ItemIds  []string           `json:"item_ids"`
+	Channels []string           `json:"channels"`
 }
 
-func (q *Queries) DigestItems(ctx context.Context, ids []string) ([]DigestItemsRow, error) {
-	rows, err := q.db.Query(ctx, digestItems, ids)
+func (q *Queries) DigestsByIDs(ctx context.Context, ids []string) ([]DigestsByIDsRow, error) {
+	rows, err := q.db.Query(ctx, digestsByIDs, ids)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	items := []DigestItemsRow{}
+	items := []DigestsByIDsRow{}
 	for rows.Next() {
-		var i DigestItemsRow
-		if err := rows.Scan(&i.ID, &i.Title, &i.Url); err != nil {
+		var i DigestsByIDsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.SentAt,
+			&i.ItemIds,
+			&i.Channels,
+		); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
@@ -141,29 +167,9 @@ func (q *Queries) DigestItems(ctx context.Context, ids []string) ([]DigestItemsR
 	return items, nil
 }
 
-const getUnsentReminder = `-- name: GetUnsentReminder :one
-select r.item_id, i.title, i.url
-from app.reminders r
-join app.items i on i.id = r.item_id
-where r.id = $1 and r.sent_at is null and r.record_status = 'active' and i.record_status = 'active'
-`
-
-type GetUnsentReminderRow struct {
-	ItemID string      `json:"item_id"`
-	Title  pgtype.Text `json:"title"`
-	Url    string      `json:"url"`
-}
-
-func (q *Queries) GetUnsentReminder(ctx context.Context, id string) (GetUnsentReminderRow, error) {
-	row := q.db.QueryRow(ctx, getUnsentReminder, id)
-	var i GetUnsentReminderRow
-	err := row.Scan(&i.ItemID, &i.Title, &i.Url)
-	return i, err
-}
-
 const insertDigest = `-- name: InsertDigest :one
 insert into app.digest_events (id, user_id, item_ids) values ($1, app.current_user_id(), $2::text[])
-returning id, item_ids, channels
+returning id, sent_at, item_ids, channels
 `
 
 type InsertDigestParams struct {
@@ -172,15 +178,21 @@ type InsertDigestParams struct {
 }
 
 type InsertDigestRow struct {
-	ID       string   `json:"id"`
-	ItemIds  []string `json:"item_ids"`
-	Channels []string `json:"channels"`
+	ID       string             `json:"id"`
+	SentAt   pgtype.Timestamptz `json:"sent_at"`
+	ItemIds  []string           `json:"item_ids"`
+	Channels []string           `json:"channels"`
 }
 
 func (q *Queries) InsertDigest(ctx context.Context, arg InsertDigestParams) (InsertDigestRow, error) {
 	row := q.db.QueryRow(ctx, insertDigest, arg.ID, arg.ItemIds)
 	var i InsertDigestRow
-	err := row.Scan(&i.ID, &i.ItemIds, &i.Channels)
+	err := row.Scan(
+		&i.ID,
+		&i.SentAt,
+		&i.ItemIds,
+		&i.Channels,
+	)
 	return i, err
 }
 
@@ -197,92 +209,6 @@ type InsertReminderParams struct {
 func (q *Queries) InsertReminder(ctx context.Context, arg InsertReminderParams) error {
 	_, err := q.db.Exec(ctx, insertReminder, arg.ID, arg.ItemID, arg.DueAt)
 	return err
-}
-
-const latestDigest = `-- name: LatestDigest :one
-select id, sent_at, item_ids from app.digest_events order by sent_at desc limit 1
-`
-
-type LatestDigestRow struct {
-	ID      string             `json:"id"`
-	SentAt  pgtype.Timestamptz `json:"sent_at"`
-	ItemIds []string           `json:"item_ids"`
-}
-
-func (q *Queries) LatestDigest(ctx context.Context) (LatestDigestRow, error) {
-	row := q.db.QueryRow(ctx, latestDigest)
-	var i LatestDigestRow
-	err := row.Scan(&i.ID, &i.SentAt, &i.ItemIds)
-	return i, err
-}
-
-const listActiveDevices = `-- name: ListActiveDevices :many
-select id, fcm_token from app.devices where record_status = 'active' order by created_at, id
-`
-
-type ListActiveDevicesRow struct {
-	ID       uuid.UUID `json:"id"`
-	FcmToken string    `json:"fcm_token"`
-}
-
-func (q *Queries) ListActiveDevices(ctx context.Context) ([]ListActiveDevicesRow, error) {
-	rows, err := q.db.Query(ctx, listActiveDevices)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	items := []ListActiveDevicesRow{}
-	for rows.Next() {
-		var i ListActiveDevicesRow
-		if err := rows.Scan(&i.ID, &i.FcmToken); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
-const listReminders = `-- name: ListReminders :many
-select r.id, r.item_id, r.due_at, r.sent_at
-from app.reminders r
-join app.items i on i.id = r.item_id
-where r.sent_at is null and r.record_status = 'active' and i.record_status = 'active'
-order by r.due_at, r.id
-`
-
-type ListRemindersRow struct {
-	ID     string             `json:"id"`
-	ItemID string             `json:"item_id"`
-	DueAt  pgtype.Timestamptz `json:"due_at"`
-	SentAt pgtype.Timestamptz `json:"sent_at"`
-}
-
-func (q *Queries) ListReminders(ctx context.Context) ([]ListRemindersRow, error) {
-	rows, err := q.db.Query(ctx, listReminders)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	items := []ListRemindersRow{}
-	for rows.Next() {
-		var i ListRemindersRow
-		if err := rows.Scan(
-			&i.ID,
-			&i.ItemID,
-			&i.DueAt,
-			&i.SentAt,
-		); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
 }
 
 const markDigestOpened = `-- name: MarkDigestOpened :one
@@ -313,22 +239,40 @@ func (q *Queries) MarkReminderSent(ctx context.Context, id string) error {
 	return err
 }
 
-const recentDigest = `-- name: RecentDigest :one
-select id, item_ids, channels from app.digest_events
-where sent_at > $1::timestamptz - interval '6 days' order by sent_at desc limit 1
+const remindersByIDs = `-- name: RemindersByIDs :many
+select id, item_id, due_at, sent_at from app.reminders where id = any($1::text[]) and record_status = 'active'
 `
 
-type RecentDigestRow struct {
-	ID       string   `json:"id"`
-	ItemIds  []string `json:"item_ids"`
-	Channels []string `json:"channels"`
+type RemindersByIDsRow struct {
+	ID     string             `json:"id"`
+	ItemID string             `json:"item_id"`
+	DueAt  pgtype.Timestamptz `json:"due_at"`
+	SentAt pgtype.Timestamptz `json:"sent_at"`
 }
 
-func (q *Queries) RecentDigest(ctx context.Context, now pgtype.Timestamptz) (RecentDigestRow, error) {
-	row := q.db.QueryRow(ctx, recentDigest, now)
-	var i RecentDigestRow
-	err := row.Scan(&i.ID, &i.ItemIds, &i.Channels)
-	return i, err
+func (q *Queries) RemindersByIDs(ctx context.Context, ids []string) ([]RemindersByIDsRow, error) {
+	rows, err := q.db.Query(ctx, remindersByIDs, ids)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []RemindersByIDsRow{}
+	for rows.Next() {
+		var i RemindersByIDsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.ItemID,
+			&i.DueAt,
+			&i.SentAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const usersDueForDigest = `-- name: UsersDueForDigest :many
