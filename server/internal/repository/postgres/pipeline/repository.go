@@ -6,15 +6,18 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
+	"github.com/jackc/pgx/v5/pgxpool"
 	pgvector "github.com/pgvector/pgvector-go"
 	"github.com/samber/lo"
 
+	"github.com/omkar273/snipple/server/internal/db"
 	domain "github.com/omkar273/snipple/server/internal/domain/pipeline"
 	"github.com/omkar273/snipple/server/internal/repository/postgres/pipeline/dbgen"
-	"github.com/omkar273/snipple/server/internal/types"
 )
 
-var ErrItemNotFound = errors.New("pipeline: item missing or archived")
+type Repository struct{ pool *pgxpool.Pool }
+
+func New(pool *pgxpool.Pool) *Repository { return &Repository{pool: pool} }
 
 func text(s *string) pgtype.Text {
 	if s == nil {
@@ -24,20 +27,18 @@ func text(s *string) pgtype.Text {
 	return pgtype.Text{String: *s, Valid: true}
 }
 
-func LoadItem(ctx context.Context, tx pgx.Tx, itemID string) (*domain.Item, error) {
-	userID := types.UserID(ctx)
-
-	r, err := dbgen.New(tx).LoadItem(ctx, dbgen.LoadItemParams{ID: itemID, UserID: userID})
-	if errors.Is(err, pgx.ErrNoRows) {
-		return nil, ErrItemNotFound
-	}
-
+func (r *Repository) Items(ctx context.Context, ids []string) ([]domain.Item, error) {
+	rows, err := db.WithTxReturning(ctx, r.pool, func(tx pgx.Tx) ([]dbgen.LoadItemsRow, error) { return dbgen.New(tx).LoadItems(ctx, ids) })
 	if err != nil {
 		return nil, err
 	}
 
-	return &domain.Item{
-		ID: r.ID, UserID: r.UserID, Platform: r.Platform, Source: r.Source, Status: r.Status, Depth: r.Depth,
+	return lo.Map(rows, func(r dbgen.LoadItemsRow, _ int) domain.Item { return item(r) }), nil
+}
+
+func item(r dbgen.LoadItemsRow) domain.Item {
+	return domain.Item{
+		ID: r.ID, Platform: r.Platform, Source: r.Source, Status: r.Status, Depth: r.Depth,
 		Title: r.Title.String, Language: r.Language.String, Caption: r.Caption.String, SourceSummary: r.SourceSummary.String,
 		PageText: r.PageText.String, AuthorName: r.AuthorName.String, AuthorHandle: r.AuthorHandle.String,
 		Community: r.Community.String, SiteName: r.SiteName.String, Note: r.Note.String, Summary: r.Summary.String,
@@ -46,130 +47,55 @@ func LoadItem(ctx context.Context, tx pgx.Tx, itemID string) (*domain.Item, erro
 		AudioSeconds: lo.Ternary(r.AudioSeconds.Valid, new(int(r.AudioSeconds.Int32)), nil),
 		SavesCharged: r.SavesChargedAt.Valid, AudioCharged: r.AudioChargedAt.Valid,
 		SourceTags: r.SourceTags, Tags: r.Tags,
-	}, nil
+	}
 }
 
-func SetProcessing(ctx context.Context, tx pgx.Tx, itemID string) error {
-	userID := types.UserID(ctx)
-
-	return dbgen.New(tx).SetProcessing(ctx, dbgen.SetProcessingParams{ID: itemID, UserID: userID})
-}
-
-func RequeueProcessing(ctx context.Context, tx pgx.Tx, itemID string) error {
-	userID := types.UserID(ctx)
-
-	return dbgen.New(tx).RequeueProcessing(ctx, dbgen.RequeueProcessingParams{ID: itemID, UserID: userID})
-}
-
-func MarkSavesCharged(ctx context.Context, tx pgx.Tx, itemID string) error {
-	userID := types.UserID(ctx)
-
-	return dbgen.New(tx).MarkSavesCharged(ctx, dbgen.MarkSavesChargedParams{ID: itemID, UserID: userID})
-}
-
-func MarkAudioCharged(ctx context.Context, tx pgx.Tx, itemID string) error {
-	userID := types.UserID(ctx)
-
-	return dbgen.New(tx).MarkAudioCharged(ctx, dbgen.MarkAudioChargedParams{ID: itemID, UserID: userID})
-}
-
-func SaveTranscript(ctx context.Context, tx pgx.Tx, itemID string, t domain.Transcript) error {
-	userID := types.UserID(ctx)
-
-	return dbgen.New(tx).SaveTranscript(ctx, dbgen.SaveTranscriptParams{
-		ID: itemID, UserID: userID, Transcript: pgtype.Text{String: t.Text, Valid: true},
-		Language: t.Language, AudioSeconds: int32(t.Seconds), //nolint:gosec // the gateway reports seconds of a bounded clip
+func (r *Repository) SaveTranscript(ctx context.Context, itemID string, t domain.Transcript) error {
+	return db.WithTx(ctx, r.pool, func(tx pgx.Tx) error {
+		return dbgen.New(tx).SaveTranscript(ctx, dbgen.SaveTranscriptParams{
+			ID: itemID, Transcript: pgtype.Text{String: t.Text, Valid: true},
+			Language: t.Language, AudioSeconds: int32(t.Seconds), //nolint:gosec // the gateway reports seconds of a bounded clip
+		})
 	})
 }
 
-func SaveUnderstood(ctx context.Context, tx pgx.Tx, itemID string, u domain.Understood) (*domain.Saved, error) {
-	userID := types.UserID(ctx)
-
-	r, err := dbgen.New(tx).SaveUnderstood(ctx, dbgen.SaveUnderstoodParams{
-		ID: itemID, UserID: userID, Title: u.Title, Summary: pgtype.Text{String: u.Summary, Valid: true},
-		SummaryOriginal: text(u.SummaryOriginal), KeyPoints: u.KeyPoints, Tags: u.Tags, Language: u.Language,
-		ContentType: pgtype.Text{String: u.ContentType, Valid: true}, OcrText: text(u.OCRText), Structured: u.Structured,
-		UnderstoodDepth: pgtype.Text{String: u.Depth, Valid: true},
+func (r *Repository) SaveUnderstood(ctx context.Context, itemID string, u domain.Understood) (*domain.Saved, error) {
+	row, err := db.WithTxReturning(ctx, r.pool, func(tx pgx.Tx) (dbgen.SaveUnderstoodRow, error) {
+		return dbgen.New(tx).SaveUnderstood(ctx, dbgen.SaveUnderstoodParams{
+			ID: itemID, Title: u.Title, Summary: pgtype.Text{String: u.Summary, Valid: true},
+			SummaryOriginal: text(u.SummaryOriginal), KeyPoints: u.KeyPoints, Tags: u.Tags, Language: u.Language,
+			ContentType: pgtype.Text{String: u.ContentType, Valid: true}, OcrText: text(u.OCRText), Structured: u.Structured,
+			UnderstoodDepth: pgtype.Text{String: u.Depth, Valid: true},
+		})
 	})
 	if err != nil {
 		return nil, err
 	}
 
 	return &domain.Saved{
-		Title: r.Title.String, Summary: r.Summary.String, SummaryOriginal: r.SummaryOriginal.String,
-		OCRText: r.OcrText.String, Tags: r.Tags,
+		Title: row.Title.String, Summary: row.Summary.String, SummaryOriginal: row.SummaryOriginal.String,
+		OCRText: row.OcrText.String, Tags: row.Tags,
 	}, nil
 }
 
-func UpsertEmbedding(ctx context.Context, tx pgx.Tx, itemID, model string, vec []float32) error { //nolint:forbidigo // embedding vectors are floats
-	userID := types.UserID(ctx)
-	return dbgen.New(tx).UpsertEmbedding(ctx, dbgen.UpsertEmbeddingParams{
-		ItemID: itemID, UserID: userID, Model: model, Embedding: pgvector.NewVector(vec),
-	})
-}
-
-func Finalize(ctx context.Context, tx pgx.Tx, itemID, status, reason, depth string) error {
-	userID := types.UserID(ctx)
-
-	return dbgen.New(tx).FinaliseItem(ctx, dbgen.FinaliseItemParams{
-		ID: itemID, UserID: userID, Status: status, Error: pgtype.Text{String: reason, Valid: reason != ""}, Depth: depth,
-	})
-}
-
-func ReembedItems(ctx context.Context, tx pgx.Tx, ids []string, afterID string, batch int) ([]domain.Item, error) {
-	userID := types.UserID(ctx)
-
-	rows, err := dbgen.New(tx).ReembedItems(ctx, dbgen.ReembedItemsParams{
-		UserID: userID, Ids: lo.Ternary(ids == nil, []string{}, ids), AfterID: afterID, Batch: int32(batch), //nolint:gosec // batch is a small constant
-	})
-	if err != nil {
-		return nil, err
-	}
-
-	return lo.Map(rows, func(r dbgen.ReembedItemsRow, _ int) domain.Item {
-		return domain.Item{
-			ID: r.ID, Title: r.Title.String, Summary: r.Summary.String, SummaryOriginal: r.SummaryOriginal.String, Tags: r.Tags,
-			Note: r.Note.String, Caption: r.Caption.String, OCRText: r.OcrText.String,
-			Transcript: lo.Ternary(r.Transcript.Valid, &r.Transcript.String, nil), PageText: r.PageText.String,
+func (r *Repository) SaveEmbeddings(ctx context.Context, model string, embeddings []domain.Embedding) error {
+	return db.WithTx(ctx, r.pool, func(tx pgx.Tx) error {
+		for _, e := range embeddings {
+			err := dbgen.New(tx).UpsertEmbedding(ctx, dbgen.UpsertEmbeddingParams{ItemID: e.ItemID, Model: model, Embedding: pgvector.NewVector(e.Vector)})
+			if err != nil {
+				return err
+			}
 		}
-	}), nil
+
+		return nil
+	})
 }
 
-func AutoFileEligible(ctx context.Context, tx pgx.Tx, itemID string) (bool, error) {
-	userID := types.UserID(ctx)
-
-	ok, err := dbgen.New(tx).AutoFileEligible(ctx, dbgen.AutoFileEligibleParams{UserID: userID, ItemID: itemID})
+func (r *Repository) AutoFileEligible(ctx context.Context, itemID string) (bool, error) {
+	eligible, err := db.WithTxReturning(ctx, r.pool, func(tx pgx.Tx) (bool, error) { return dbgen.New(tx).AutoFileEligible(ctx, itemID) })
 	if errors.Is(err, pgx.ErrNoRows) {
 		return false, nil
 	}
 
-	return ok, err
-}
-
-func ActiveFolderNames(ctx context.Context, tx pgx.Tx) ([]string, error) {
-	userID := types.UserID(ctx)
-
-	return dbgen.New(tx).ActiveFolderNames(ctx, userID)
-}
-
-func LinkAutoFolder(ctx context.Context, tx pgx.Tx, itemID, name string) (bool, error) {
-	userID := types.UserID(ctx)
-
-	n, err := dbgen.New(tx).LinkAutoFolder(ctx, dbgen.LinkAutoFolderParams{UserID: userID, ItemID: itemID, Name: name})
-
-	return n > 0, err
-}
-
-func CountAutoFolders(ctx context.Context, tx pgx.Tx) (int, error) {
-	userID := types.UserID(ctx)
-
-	n, err := dbgen.New(tx).CountAutoFolders(ctx, userID)
-
-	return int(n), err
-}
-
-func InsertAutoFolder(ctx context.Context, tx pgx.Tx, id, name string) error {
-	userID := types.UserID(ctx)
-
-	return dbgen.New(tx).InsertAutoFolder(ctx, dbgen.InsertAutoFolderParams{ID: id, UserID: userID, Name: name})
+	return eligible, err
 }

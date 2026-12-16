@@ -126,6 +126,8 @@ type ListFilter struct {
 	Author, Tag  string
 	CollectionID string
 	OpenState    OpenState
+
+	UnderstoodDepths []string
 }
 
 type DeepenTarget struct {

@@ -20,6 +20,7 @@ func conds(f domain.ListFilter) listquery.Conds {
 	out.Add(f.Tag != "", "? = any(d.tags)", f.Tag)
 	out.Add(f.CollectionID != "", "exists (select 1 from app.collection_items ci where ci.item_id = d.id and ci.collection_id = ? and ci.record_status = 'active')", f.CollectionID)
 
+	out.Add(len(f.UnderstoodDepths) > 0, "d.understood_depth = any(?)", f.UnderstoodDepths)
 	out.Add(f.OpenState == domain.Opened, "d.opened_at is not null")
 	out.Add(f.OpenState == domain.Unopened, "d.opened_at is null")
 
