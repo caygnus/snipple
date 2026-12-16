@@ -8,67 +8,20 @@ package dbgen
 import (
 	"context"
 
-	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgtype"
 	pgvector_go "github.com/pgvector/pgvector-go"
 )
 
-const activeFolderNames = `-- name: ActiveFolderNames :many
-select name
-from app.collections
-where user_id = $1::uuid and record_status = 'active'
-order by created_at desc, id desc
-limit 200
-`
-
-func (q *Queries) ActiveFolderNames(ctx context.Context, userID uuid.UUID) ([]string, error) {
-	rows, err := q.db.Query(ctx, activeFolderNames, userID)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	items := []string{}
-	for rows.Next() {
-		var name string
-		if err := rows.Scan(&name); err != nil {
-			return nil, err
-		}
-		items = append(items, name)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
 const autoFileEligible = `-- name: AutoFileEligible :one
 select (u.auto_file and not exists (select 1 from app.collection_items ci where ci.item_id = $1::text))::boolean
 from app.users u
-where u.id = $2::uuid
+where u.id = app.current_user_id()
 `
-
-type AutoFileEligibleParams struct {
-	ItemID string    `json:"item_id"`
-	UserID uuid.UUID `json:"user_id"`
-}
 
 // reads-archived: an item the owner removed from a folder is never auto-filed again
-func (q *Queries) AutoFileEligible(ctx context.Context, arg AutoFileEligibleParams) (bool, error) {
-	row := q.db.QueryRow(ctx, autoFileEligible, arg.ItemID, arg.UserID)
+func (q *Queries) AutoFileEligible(ctx context.Context, itemID string) (bool, error) {
+	row := q.db.QueryRow(ctx, autoFileEligible, itemID)
 	var column_1 bool
-	err := row.Scan(&column_1)
-	return column_1, err
-}
-
-const countAutoFolders = `-- name: CountAutoFolders :one
-select count(*)::int
-from app.collections
-where user_id = $1::uuid and origin = 'auto' and record_status = 'active'
-`
-
-func (q *Queries) CountAutoFolders(ctx context.Context, userID uuid.UUID) (int32, error) {
-	row := q.db.QueryRow(ctx, countAutoFolders, userID)
-	var column_1 int32
 	err := row.Scan(&column_1)
 	return column_1, err
 }
@@ -80,7 +33,7 @@ update app.items set
   depth = $3,
   processed_at = coalesce(processed_at, now()),
   updated_at = now()
-where id = $4 and user_id = $5
+where id = $4
 `
 
 type FinaliseItemParams struct {
@@ -88,7 +41,6 @@ type FinaliseItemParams struct {
 	Error  pgtype.Text `json:"error"`
 	Depth  string      `json:"depth"`
 	ID     string      `json:"id"`
-	UserID uuid.UUID   `json:"user_id"`
 }
 
 func (q *Queries) FinaliseItem(ctx context.Context, arg FinaliseItemParams) error {
@@ -97,66 +49,57 @@ func (q *Queries) FinaliseItem(ctx context.Context, arg FinaliseItemParams) erro
 		arg.Error,
 		arg.Depth,
 		arg.ID,
-		arg.UserID,
 	)
 	return err
 }
 
 const insertAutoFolder = `-- name: InsertAutoFolder :exec
 insert into app.collections (id, user_id, name, origin)
-values ($1::text, $2::uuid, $3::text, 'auto')
+values ($1::text, app.current_user_id(), $2::text, 'auto')
 on conflict (user_id, lower(name)) where record_status = 'active' do nothing
 `
 
 type InsertAutoFolderParams struct {
-	ID     string    `json:"id"`
-	UserID uuid.UUID `json:"user_id"`
-	Name   string    `json:"name"`
+	ID   string `json:"id"`
+	Name string `json:"name"`
 }
 
 func (q *Queries) InsertAutoFolder(ctx context.Context, arg InsertAutoFolderParams) error {
-	_, err := q.db.Exec(ctx, insertAutoFolder, arg.ID, arg.UserID, arg.Name)
+	_, err := q.db.Exec(ctx, insertAutoFolder, arg.ID, arg.Name)
 	return err
 }
 
 const linkAutoFolder = `-- name: LinkAutoFolder :execrows
 insert into app.collection_items (collection_id, item_id, user_id, added_by)
-select c.id, $1::text, $2::uuid, 'auto'
+select c.id, $1::text, app.current_user_id(), 'auto'
 from app.collections c
-where c.user_id = $2::uuid and c.record_status = 'active' and lower(c.name) = lower($3::text)
+where c.record_status = 'active' and lower(c.name) = lower($2::text)
 on conflict do nothing
 `
 
 type LinkAutoFolderParams struct {
-	ItemID string    `json:"item_id"`
-	UserID uuid.UUID `json:"user_id"`
-	Name   string    `json:"name"`
+	ItemID string `json:"item_id"`
+	Name   string `json:"name"`
 }
 
 func (q *Queries) LinkAutoFolder(ctx context.Context, arg LinkAutoFolderParams) (int64, error) {
-	result, err := q.db.Exec(ctx, linkAutoFolder, arg.ItemID, arg.UserID, arg.Name)
+	result, err := q.db.Exec(ctx, linkAutoFolder, arg.ItemID, arg.Name)
 	if err != nil {
 		return 0, err
 	}
 	return result.RowsAffected(), nil
 }
 
-const loadItem = `-- name: LoadItem :one
-select id, user_id, platform, source, status, depth, title, language, caption, source_summary, page_text, transcript,
+const loadItems = `-- name: LoadItems :many
+select id, platform, source, status, depth, title, language, caption, source_summary, page_text, transcript,
        audio_seconds, understood_depth, saves_charged_at, audio_charged_at, author_name, author_handle, community,
        site_name, source_tags, note, summary, summary_original, tags, ocr_text
 from app.items
-where id = $1 and user_id = $2 and record_status = 'active'
+where id = any($1::text[]) and record_status = 'active'
 `
 
-type LoadItemParams struct {
-	ID     string    `json:"id"`
-	UserID uuid.UUID `json:"user_id"`
-}
-
-type LoadItemRow struct {
+type LoadItemsRow struct {
 	ID              string             `json:"id"`
-	UserID          uuid.UUID          `json:"user_id"`
 	Platform        string             `json:"platform"`
 	Source          string             `json:"source"`
 	Status          string             `json:"status"`
@@ -183,124 +126,41 @@ type LoadItemRow struct {
 	OcrText         pgtype.Text        `json:"ocr_text"`
 }
 
-func (q *Queries) LoadItem(ctx context.Context, arg LoadItemParams) (LoadItemRow, error) {
-	row := q.db.QueryRow(ctx, loadItem, arg.ID, arg.UserID)
-	var i LoadItemRow
-	err := row.Scan(
-		&i.ID,
-		&i.UserID,
-		&i.Platform,
-		&i.Source,
-		&i.Status,
-		&i.Depth,
-		&i.Title,
-		&i.Language,
-		&i.Caption,
-		&i.SourceSummary,
-		&i.PageText,
-		&i.Transcript,
-		&i.AudioSeconds,
-		&i.UnderstoodDepth,
-		&i.SavesChargedAt,
-		&i.AudioChargedAt,
-		&i.AuthorName,
-		&i.AuthorHandle,
-		&i.Community,
-		&i.SiteName,
-		&i.SourceTags,
-		&i.Note,
-		&i.Summary,
-		&i.SummaryOriginal,
-		&i.Tags,
-		&i.OcrText,
-	)
-	return i, err
-}
-
-const markAudioCharged = `-- name: MarkAudioCharged :exec
-update app.items set audio_charged_at = now() where id = $1 and user_id = $2
-`
-
-type MarkAudioChargedParams struct {
-	ID     string    `json:"id"`
-	UserID uuid.UUID `json:"user_id"`
-}
-
-func (q *Queries) MarkAudioCharged(ctx context.Context, arg MarkAudioChargedParams) error {
-	_, err := q.db.Exec(ctx, markAudioCharged, arg.ID, arg.UserID)
-	return err
-}
-
-const markSavesCharged = `-- name: MarkSavesCharged :exec
-update app.items set saves_charged_at = now() where id = $1 and user_id = $2
-`
-
-type MarkSavesChargedParams struct {
-	ID     string    `json:"id"`
-	UserID uuid.UUID `json:"user_id"`
-}
-
-func (q *Queries) MarkSavesCharged(ctx context.Context, arg MarkSavesChargedParams) error {
-	_, err := q.db.Exec(ctx, markSavesCharged, arg.ID, arg.UserID)
-	return err
-}
-
-const reembedItems = `-- name: ReembedItems :many
-select id, title, summary, summary_original, tags, note, caption, ocr_text, transcript, page_text
-from app.items
-where user_id = $1
-  and record_status = 'active'
-  and id > $2
-  and (cardinality($3::text[]) = 0 and understood_depth is not null or id = any($3::text[]))
-order by id
-limit $4
-`
-
-type ReembedItemsParams struct {
-	UserID  uuid.UUID `json:"user_id"`
-	AfterID string    `json:"after_id"`
-	Ids     []string  `json:"ids"`
-	Batch   int32     `json:"batch"`
-}
-
-type ReembedItemsRow struct {
-	ID              string      `json:"id"`
-	Title           pgtype.Text `json:"title"`
-	Summary         pgtype.Text `json:"summary"`
-	SummaryOriginal pgtype.Text `json:"summary_original"`
-	Tags            []string    `json:"tags"`
-	Note            pgtype.Text `json:"note"`
-	Caption         pgtype.Text `json:"caption"`
-	OcrText         pgtype.Text `json:"ocr_text"`
-	Transcript      pgtype.Text `json:"transcript"`
-	PageText        pgtype.Text `json:"page_text"`
-}
-
-func (q *Queries) ReembedItems(ctx context.Context, arg ReembedItemsParams) ([]ReembedItemsRow, error) {
-	rows, err := q.db.Query(ctx, reembedItems,
-		arg.UserID,
-		arg.AfterID,
-		arg.Ids,
-		arg.Batch,
-	)
+func (q *Queries) LoadItems(ctx context.Context, ids []string) ([]LoadItemsRow, error) {
+	rows, err := q.db.Query(ctx, loadItems, ids)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	items := []ReembedItemsRow{}
+	items := []LoadItemsRow{}
 	for rows.Next() {
-		var i ReembedItemsRow
+		var i LoadItemsRow
 		if err := rows.Scan(
 			&i.ID,
+			&i.Platform,
+			&i.Source,
+			&i.Status,
+			&i.Depth,
 			&i.Title,
+			&i.Language,
+			&i.Caption,
+			&i.SourceSummary,
+			&i.PageText,
+			&i.Transcript,
+			&i.AudioSeconds,
+			&i.UnderstoodDepth,
+			&i.SavesChargedAt,
+			&i.AudioChargedAt,
+			&i.AuthorName,
+			&i.AuthorHandle,
+			&i.Community,
+			&i.SiteName,
+			&i.SourceTags,
+			&i.Note,
 			&i.Summary,
 			&i.SummaryOriginal,
 			&i.Tags,
-			&i.Note,
-			&i.Caption,
 			&i.OcrText,
-			&i.Transcript,
-			&i.PageText,
 		); err != nil {
 			return nil, err
 		}
@@ -312,18 +172,31 @@ func (q *Queries) ReembedItems(ctx context.Context, arg ReembedItemsParams) ([]R
 	return items, nil
 }
 
-const requeueProcessing = `-- name: RequeueProcessing :exec
-update app.items set status = 'queued', updated_at = now()
-where id = $1 and user_id = $2 and status = 'processing'
+const markAudioCharged = `-- name: MarkAudioCharged :exec
+update app.items set audio_charged_at = now() where id = $1
 `
 
-type RequeueProcessingParams struct {
-	ID     string    `json:"id"`
-	UserID uuid.UUID `json:"user_id"`
+func (q *Queries) MarkAudioCharged(ctx context.Context, id string) error {
+	_, err := q.db.Exec(ctx, markAudioCharged, id)
+	return err
 }
 
-func (q *Queries) RequeueProcessing(ctx context.Context, arg RequeueProcessingParams) error {
-	_, err := q.db.Exec(ctx, requeueProcessing, arg.ID, arg.UserID)
+const markSavesCharged = `-- name: MarkSavesCharged :exec
+update app.items set saves_charged_at = now() where id = $1
+`
+
+func (q *Queries) MarkSavesCharged(ctx context.Context, id string) error {
+	_, err := q.db.Exec(ctx, markSavesCharged, id)
+	return err
+}
+
+const requeueProcessing = `-- name: RequeueProcessing :exec
+update app.items set status = 'queued', updated_at = now()
+where id = $1 and status = 'processing'
+`
+
+func (q *Queries) RequeueProcessing(ctx context.Context, id string) error {
+	_, err := q.db.Exec(ctx, requeueProcessing, id)
 	return err
 }
 
@@ -333,7 +206,7 @@ update app.items set
   language = coalesce(nullif(language, ''), nullif($2::text, '')),
   audio_seconds = coalesce(audio_seconds, nullif($3::int, 0)),
   updated_at = now()
-where id = $4 and user_id = $5
+where id = $4
 `
 
 type SaveTranscriptParams struct {
@@ -341,7 +214,6 @@ type SaveTranscriptParams struct {
 	Language     string      `json:"language"`
 	AudioSeconds int32       `json:"audio_seconds"`
 	ID           string      `json:"id"`
-	UserID       uuid.UUID   `json:"user_id"`
 }
 
 func (q *Queries) SaveTranscript(ctx context.Context, arg SaveTranscriptParams) error {
@@ -350,7 +222,6 @@ func (q *Queries) SaveTranscript(ctx context.Context, arg SaveTranscriptParams) 
 		arg.Language,
 		arg.AudioSeconds,
 		arg.ID,
-		arg.UserID,
 	)
 	return err
 }
@@ -368,7 +239,7 @@ update app.items set
   structured = $9::jsonb,
   understood_depth = $10,
   updated_at = now()
-where id = $11 and user_id = $12
+where id = $11
 returning title, summary, summary_original, tags, ocr_text
 `
 
@@ -384,7 +255,6 @@ type SaveUnderstoodParams struct {
 	Structured      []byte      `json:"structured"`
 	UnderstoodDepth pgtype.Text `json:"understood_depth"`
 	ID              string      `json:"id"`
-	UserID          uuid.UUID   `json:"user_id"`
 }
 
 type SaveUnderstoodRow struct {
@@ -408,7 +278,6 @@ func (q *Queries) SaveUnderstood(ctx context.Context, arg SaveUnderstoodParams) 
 		arg.Structured,
 		arg.UnderstoodDepth,
 		arg.ID,
-		arg.UserID,
 	)
 	var i SaveUnderstoodRow
 	err := row.Scan(
@@ -423,38 +292,27 @@ func (q *Queries) SaveUnderstood(ctx context.Context, arg SaveUnderstoodParams) 
 
 const setProcessing = `-- name: SetProcessing :exec
 update app.items set status = 'processing', updated_at = now()
-where id = $1 and user_id = $2 and status <> 'blocked'
+where id = $1 and status <> 'blocked'
 `
 
-type SetProcessingParams struct {
-	ID     string    `json:"id"`
-	UserID uuid.UUID `json:"user_id"`
-}
-
-func (q *Queries) SetProcessing(ctx context.Context, arg SetProcessingParams) error {
-	_, err := q.db.Exec(ctx, setProcessing, arg.ID, arg.UserID)
+func (q *Queries) SetProcessing(ctx context.Context, id string) error {
+	_, err := q.db.Exec(ctx, setProcessing, id)
 	return err
 }
 
 const upsertEmbedding = `-- name: UpsertEmbedding :exec
 insert into app.item_embeddings (item_id, user_id, model, embedding)
-values ($1, $2, $3, $4)
+values ($1, app.current_user_id(), $2, $3)
 on conflict (item_id) do update set model = excluded.model, embedding = excluded.embedding, created_at = now()
 `
 
 type UpsertEmbeddingParams struct {
 	ItemID    string             `json:"item_id"`
-	UserID    uuid.UUID          `json:"user_id"`
 	Model     string             `json:"model"`
 	Embedding pgvector_go.Vector `json:"embedding"`
 }
 
 func (q *Queries) UpsertEmbedding(ctx context.Context, arg UpsertEmbeddingParams) error {
-	_, err := q.db.Exec(ctx, upsertEmbedding,
-		arg.ItemID,
-		arg.UserID,
-		arg.Model,
-		arg.Embedding,
-	)
+	_, err := q.db.Exec(ctx, upsertEmbedding, arg.ItemID, arg.Model, arg.Embedding)
 	return err
 }

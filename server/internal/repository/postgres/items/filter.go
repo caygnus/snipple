@@ -27,6 +27,7 @@ func Conds(f domain.Filter) listquery.Conds {
 
 func listConds(f domain.ListFilter) listquery.Conds {
 	conds := Conds(f.Filter)
+	conds.Add(len(f.UnderstoodDepths) > 0, "d.understood_depth = any(?)", f.UnderstoodDepths)
 	conds.Add(f.Opened != nil, "(d.opened_at is not null) = ?", f.Opened)
 
 	return conds

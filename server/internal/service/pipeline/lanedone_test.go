@@ -103,7 +103,7 @@ func newLane(t *testing.T, gatewayURL, gatewayKey string) *lane {
 
 	return &lane{
 		env: env, user: user, store: store, searcher: searcher, logs: logs, itemService: itemService,
-		worker: newProcessWorker(common, ai, q, store, reg),
+		worker: newProcessWorker(common, repository.NewPipelineRepository(repos), repository.NewCollectionRepository(repos), repository.NewJobQueue(repos, rc), ai, q, store, reg),
 	}
 }
 

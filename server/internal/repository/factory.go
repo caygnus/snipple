@@ -13,6 +13,7 @@ import (
 	"github.com/omkar273/snipple/server/internal/domain/fetcher"
 	"github.com/omkar273/snipple/server/internal/domain/imports"
 	"github.com/omkar273/snipple/server/internal/domain/items"
+	"github.com/omkar273/snipple/server/internal/domain/pipeline"
 	"github.com/omkar273/snipple/server/internal/domain/ports"
 	"github.com/omkar273/snipple/server/internal/domain/public"
 	"github.com/omkar273/snipple/server/internal/domain/resurface"
@@ -27,6 +28,7 @@ import (
 	importspostgres "github.com/omkar273/snipple/server/internal/repository/postgres/imports"
 	itemspostgres "github.com/omkar273/snipple/server/internal/repository/postgres/items"
 	"github.com/omkar273/snipple/server/internal/repository/postgres/jobqueue"
+	pipelinepostgres "github.com/omkar273/snipple/server/internal/repository/postgres/pipeline"
 	publicpostgres "github.com/omkar273/snipple/server/internal/repository/postgres/public"
 	resurfacepostgres "github.com/omkar273/snipple/server/internal/repository/postgres/resurface"
 	searchpostgres "github.com/omkar273/snipple/server/internal/repository/postgres/search"
@@ -52,6 +54,8 @@ func NewExportRepository(p Params) export.Repository { return exportpostgres.New
 func NewFetchRepository(p Params) fetcher.Repository { return fetcherpostgres.New(p.Pool) }
 
 func NewImportRepository(p Params) imports.Repository { return importspostgres.New(p.Pool) }
+
+func NewPipelineRepository(p Params) pipeline.Repository { return pipelinepostgres.New(p.Pool) }
 
 func NewItemRepository(p Params) items.Repository { return itemspostgres.New(p.Pool) }
 

@@ -29,10 +29,7 @@ const (
 
 var errBadUsage = errors.New("quota: unknown kind or negative amount")
 
-type QuotaService interface {
-	ports.QuotaService
-	ReserveTx(ctx context.Context, tx pgx.Tx, kind ports.QuotaKind, n int64) (bool, error)
-}
+type QuotaService interface{ ports.QuotaService }
 
 type quotaService struct {
 	cfg       *config.Configuration
@@ -52,7 +49,7 @@ func (s *quotaService) Reserve(ctx context.Context, kind ports.QuotaKind, n int6
 	err := db.WithTx(ctx, s.pool, func(tx pgx.Tx) error {
 		var err error
 
-		ok, err = s.ReserveTx(ctx, tx, kind, n)
+		ok, err = s.reserveTx(ctx, tx, kind, n)
 
 		return err
 	})
@@ -66,7 +63,7 @@ func (s *quotaService) Record(ctx context.Context, kind ports.QuotaKind, n int64
 	})
 }
 
-func (s *quotaService) ReserveTx(ctx context.Context, tx pgx.Tx, kind ports.QuotaKind, n int64) (bool, error) {
+func (s *quotaService) reserveTx(ctx context.Context, tx pgx.Tx, kind ports.QuotaKind, n int64) (bool, error) {
 	userID := types.UserID(ctx)
 
 	if n < 0 {

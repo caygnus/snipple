@@ -33,8 +33,10 @@ import (
 	"github.com/omkar273/snipple/server/internal/app"
 	"github.com/omkar273/snipple/server/internal/config"
 	"github.com/omkar273/snipple/server/internal/db"
+	domaincollections "github.com/omkar273/snipple/server/internal/domain/collections"
 	domainimports "github.com/omkar273/snipple/server/internal/domain/imports"
 	domainitems "github.com/omkar273/snipple/server/internal/domain/items"
+	domainpipeline "github.com/omkar273/snipple/server/internal/domain/pipeline"
 	"github.com/omkar273/snipple/server/internal/domain/ports"
 	domainpublic "github.com/omkar273/snipple/server/internal/domain/public"
 	"github.com/omkar273/snipple/server/internal/repository"
@@ -180,6 +182,7 @@ func serviceProviders() fx.Option {
 		repository.NewExportRepository,
 		repository.NewItemRepository,
 		repository.NewImportRepository,
+		repository.NewPipelineRepository,
 		repository.NewFetchRepository,
 		repository.NewPublicRepository,
 		repository.NewReminderRepository,
@@ -271,7 +274,8 @@ func provideRoutes(cfg *config.Configuration, gateway *mcpgw.Gateway, publicRepo
 }
 
 func provideWorkers(
-	params service.Params, itemRepository domainitems.Repository, importRepository domainimports.Repository, queue ports.JobQueue, alerts *tgnotify.Sender, registry *sources.Registry, store *media.Store,
+	params service.Params, itemRepository domainitems.Repository, importRepository domainimports.Repository, pipelineRepository domainpipeline.Repository,
+	collectionRepository domaincollections.Repository, queue ports.JobQueue, alerts *tgnotify.Sender, registry *sources.Registry, store *media.Store,
 	aiService ports.AIService, quotaService quota.QuotaService, searchService ports.SearchService,
 	billingService billing.BillingService, telegramService telegram.TelegramService,
 	reminder *resurface.SendReminderWorker, digestTick *resurface.DigestTickWorker, weeklyDigest *resurface.WeeklyDigestWorker,
@@ -280,8 +284,8 @@ func provideWorkers(
 	return []app.WorkerReg{
 		ops.Register(params, alerts),
 		items.RegisterDeepen(params.Pool, itemRepository, queue, registry),
-		pipeline.Register(params, aiService, quotaService, store, registry),
-		pipeline.RegisterReembed(params.Pool, aiService, params.Config.AI.Models.Embed),
+		pipeline.Register(params, pipelineRepository, collectionRepository, queue, aiService, quotaService, store, registry),
+		pipeline.RegisterReembed(pipelineRepository, itemRepository, aiService, params.Config.AI.Models.Embed),
 		billing.RegisterRequeue(billingService), billing.RegisterMonthlyReset(billingService),
 		resurface.RegisterReminder(reminder), resurface.RegisterDigestTick(digestTick), resurface.RegisterWeeklyDigest(weeklyDigest),
 		imports.Register(params, importRepository, queue, registry, store),
