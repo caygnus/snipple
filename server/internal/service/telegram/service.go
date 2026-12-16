@@ -13,9 +13,6 @@ import (
 
 	"github.com/go-telegram/bot/models"
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgconn"
-	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/riverqueue/river"
 	"github.com/samber/lo"
@@ -26,9 +23,9 @@ import (
 	"github.com/omkar273/snipple/server/internal/domain/items"
 	"github.com/omkar273/snipple/server/internal/domain/jobs"
 	"github.com/omkar273/snipple/server/internal/domain/ports"
+	"github.com/omkar273/snipple/server/internal/domain/resurface"
+	domain "github.com/omkar273/snipple/server/internal/domain/telegram"
 	ierr "github.com/omkar273/snipple/server/internal/errors"
-	repo "github.com/omkar273/snipple/server/internal/repository/postgres/resurface"
-	"github.com/omkar273/snipple/server/internal/repository/postgres/telegram/dbgen"
 	"github.com/omkar273/snipple/server/internal/service"
 	"github.com/omkar273/snipple/server/internal/types"
 	tgnotify "github.com/omkar273/snipple/server/pkg/notifications/telegram"
@@ -89,7 +86,9 @@ type telegramService struct {
 	registry    *sources.Registry
 	itemService ports.ItemService
 	search      ports.SearchService
-	riverClient *river.Client[pgx.Tx]
+	repo        domain.Repository
+	reminders   resurface.Repository
+	queue       ports.JobQueue
 	notifier    notifier
 	tracker     tracker
 	logger      *zap.Logger
@@ -97,9 +96,13 @@ type telegramService struct {
 	poll        poll
 }
 
-func NewTelegramService(p service.Params, registry *sources.Registry, itemService ports.ItemService, search ports.SearchService, riverClient *river.Client[pgx.Tx], client *tgnotify.Sender) TelegramService {
+func NewTelegramService(
+	p service.Params, repo domain.Repository, reminders resurface.Repository, queue ports.JobQueue,
+	registry *sources.Registry, itemService ports.ItemService, search ports.SearchService, client *tgnotify.Sender,
+) TelegramService {
 	return &telegramService{
-		cfg: p.Config, pool: p.Pool, registry: registry, itemService: itemService, search: search, riverClient: riverClient, notifier: client,
+		cfg: p.Config, pool: p.Pool, registry: registry, itemService: itemService, search: search,
+		repo: repo, reminders: reminders, queue: queue, notifier: client,
 		tracker: p.Analytics, logger: p.Logger, now: time.Now, poll: poll{client: newConflictClient()},
 	}
 }
@@ -219,11 +222,9 @@ func (s *telegramService) addNote(ctx context.Context, note string) string {
 
 	reply := noSavesText
 
-	err := db.WithTx(ctx, s.pool, func(tx pgx.Tx) error {
-		q := dbgen.New(tx)
-
-		last, err := q.LastItem(ctx)
-		if errors.Is(err, pgx.ErrNoRows) {
+	err := db.WithGroupTx(ctx, s.pool, func(ctx context.Context) error {
+		last, err := s.repo.LastItem(ctx)
+		if ierr.Is(err, ierr.CodeNotFound) {
 			return nil
 		}
 
@@ -231,11 +232,11 @@ func (s *telegramService) addNote(ctx context.Context, note string) string {
 			return fmt.Errorf("last item: %w", err)
 		}
 
-		if err := q.AppendNote(ctx, dbgen.AppendNoteParams{Note: note, ID: last.ID}); err != nil {
+		if err := s.repo.AppendNote(ctx, last.ID, note); err != nil {
 			return fmt.Errorf("append note: %w", err)
 		}
 
-		if _, err := s.riverClient.InsertTx(ctx, tx, jobs.Reembed{UserID: uid, ItemIDs: []string{last.ID}}, nil); err != nil {
+		if err := s.queue.Insert(ctx, jobs.Reembed{UserID: uid, ItemIDs: []string{last.ID}}, nil); err != nil {
 			return fmt.Errorf("insert reembed: %w", err)
 		}
 
@@ -254,13 +255,7 @@ func (s *telegramService) addNote(ctx context.Context, note string) string {
 }
 
 func (s *telegramService) redeem(ctx context.Context, chatID int64, code string) (string, uuid.UUID) {
-	var uid uuid.UUID
-
-	err := db.WithTx(ctx, s.pool, func(tx pgx.Tx) (err error) {
-		uid, err = dbgen.New(tx).RedeemLinkCode(ctx, dbgen.RedeemLinkCodeParams{Code: code, ChatID: chatID})
-
-		return err
-	})
+	uid, err := s.repo.RedeemLinkCode(ctx, code, chatID)
 	if err != nil {
 		s.tracker.CaptureError(ctx, err, map[string]string{tagStep: "redeem_link_code"})
 		s.logger.Warn("telegram_redeem_failed", zap.Error(err))
@@ -278,13 +273,7 @@ func (s *telegramService) redeem(ctx context.Context, chatID int64, code string)
 }
 
 func (s *telegramService) userForChat(ctx context.Context, chatID int64) (uuid.UUID, error) {
-	var uid uuid.UUID
-
-	err := db.WithTx(ctx, s.pool, func(tx pgx.Tx) (err error) {
-		uid, err = dbgen.New(tx).UserForChat(ctx, chatID)
-
-		return err
-	})
+	uid, err := s.repo.UserForChat(ctx, chatID)
 	if err != nil {
 		return uuid.Nil, fmt.Errorf("telegram: user for chat: %w", err)
 	}
@@ -373,11 +362,9 @@ func (s *telegramService) remind(ctx context.Context, arg string) string {
 	dueAt := s.now().Add(time.Duration(days) * 24 * time.Hour)
 	reply, set := noSavesText, false
 
-	err = db.WithTx(ctx, s.pool, func(tx pgx.Tx) error {
-		q := dbgen.New(tx)
-
-		last, err := q.LastItem(ctx)
-		if errors.Is(err, pgx.ErrNoRows) {
+	err = db.WithGroupTx(ctx, s.pool, func(ctx context.Context) error {
+		last, err := s.repo.LastItem(ctx)
+		if ierr.Is(err, ierr.CodeNotFound) {
 			return nil
 		}
 
@@ -385,12 +372,12 @@ func (s *telegramService) remind(ctx context.Context, arg string) string {
 			return fmt.Errorf("last item: %w", err)
 		}
 
-		if err := s.scheduleReminder(ctx, tx, last.ID, dueAt); err != nil {
+		if err := s.scheduleReminder(ctx, last.ID, dueAt); err != nil {
 			return err
 		}
 
 		set = true
-		reply = fmt.Sprintf("I'll remind you about %s on %s.", last.Title, dueAt.In(userLocation(ctx, q)).Format(remindDateFmt))
+		reply = fmt.Sprintf("I'll remind you about %s on %s.", last.Title, dueAt.In(s.userLocation(ctx)).Format(remindDateFmt))
 
 		return nil
 	})
@@ -408,23 +395,23 @@ func (s *telegramService) remind(ctx context.Context, arg string) string {
 	return reply
 }
 
-func (s *telegramService) scheduleReminder(ctx context.Context, tx pgx.Tx, itemID string, dueAt time.Time) error {
+func (s *telegramService) scheduleReminder(ctx context.Context, itemID string, dueAt time.Time) error {
 	uid := types.UserID(ctx)
 
 	id := types.GenerateUIDWithPrefix(types.PrefixReminder)
-	if err := repo.InsertReminder(ctx, tx, id, itemID, dueAt); err != nil {
+	if _, err := s.reminders.CreateReminder(ctx, id, itemID, dueAt); err != nil {
 		return fmt.Errorf("insert reminder: %w", err)
 	}
 
-	if _, err := s.riverClient.InsertTx(ctx, tx, jobs.SendReminder{UserID: uid, ReminderID: id}, &river.InsertOpts{ScheduledAt: dueAt}); err != nil {
+	if err := s.queue.Insert(ctx, jobs.SendReminder{UserID: uid, ReminderID: id}, &river.InsertOpts{ScheduledAt: dueAt}); err != nil {
 		return fmt.Errorf("insert send reminder: %w", err)
 	}
 
 	return nil
 }
 
-func userLocation(ctx context.Context, q *dbgen.Queries) *time.Location {
-	tz, err := q.UserTimezone(ctx)
+func (s *telegramService) userLocation(ctx context.Context) *time.Location {
+	tz, err := s.repo.Timezone(ctx)
 	if err != nil {
 		return time.UTC
 	}
@@ -438,11 +425,10 @@ func userLocation(ctx context.Context, q *dbgen.Queries) *time.Location {
 }
 
 const (
-	codeAlphabet    = "ABCDEFGHIJKLMNOPQRSTUVWXYZ23456789"
-	codeLength      = 8
-	codeTTL         = 15 * time.Minute
-	codeAttempts    = 3
-	uniqueViolation = "23505"
+	codeAlphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ23456789"
+	codeLength   = 8
+	codeTTL      = 15 * time.Minute
+	codeAttempts = 3
 )
 
 func newCode() (string, error) {
@@ -482,7 +468,7 @@ func (s *telegramService) CreateLinkCode(ctx context.Context) (*LinkCode, error)
 
 	for range codeAttempts {
 		code, expires, err = s.issue(ctx)
-		if !isUniqueViolation(err) {
+		if !errors.Is(err, domain.ErrCodeTaken) {
 			break
 		}
 	}
@@ -497,8 +483,6 @@ func (s *telegramService) CreateLinkCode(ctx context.Context) (*LinkCode, error)
 }
 
 func (s *telegramService) issue(ctx context.Context) (string, time.Time, error) {
-	userID := types.UserID(ctx)
-
 	code, err := newCode()
 	if err != nil {
 		return "", time.Time{}, err
@@ -506,42 +490,21 @@ func (s *telegramService) issue(ctx context.Context) (string, time.Time, error) 
 
 	expires := time.Now().Add(codeTTL)
 
-	err = db.WithTx(ctx, s.pool, func(tx pgx.Tx) error {
-		q := dbgen.New(tx)
+	if err := s.repo.ReplaceLinkCode(ctx, code, expires); err != nil {
+		return "", time.Time{}, fmt.Errorf("replace link code: %w", err)
+	}
 
-		if err := q.DeleteMyLinkCodes(ctx, userID); err != nil {
-			return fmt.Errorf("delete link codes: %w", err)
-		}
-
-		if err := q.InsertLinkCode(ctx, dbgen.InsertLinkCodeParams{
-			Code: code, UserID: userID, ExpiresAt: pgtype.Timestamptz{Time: expires, Valid: true},
-		}); err != nil {
-			return fmt.Errorf("insert link code: %w", err)
-		}
-
-		return nil
-	})
-
-	return code, expires, err
+	return code, expires, nil
 }
 
 func (s *telegramService) Unlink(ctx context.Context) error {
 	userID := types.UserID(ctx)
 
-	err := db.WithTx(ctx, s.pool, func(tx pgx.Tx) error {
-		return dbgen.New(tx).ClearChat(ctx, userID)
-	})
-	if err != nil {
+	if err := s.repo.ClearChat(ctx); err != nil {
 		return fmt.Errorf("clear telegram chat: %w", err)
 	}
 
 	s.logger.Info("telegram_unlinked", zap.String("user_id", userID.String()))
 
 	return nil
-}
-
-func isUniqueViolation(err error) bool {
-	var pg *pgconn.PgError
-
-	return errors.As(err, &pg) && pg.Code == uniqueViolation
 }

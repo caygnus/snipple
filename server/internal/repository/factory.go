@@ -13,7 +13,9 @@ import (
 	"github.com/omkar273/snipple/server/internal/domain/items"
 	"github.com/omkar273/snipple/server/internal/domain/ports"
 	"github.com/omkar273/snipple/server/internal/domain/public"
+	"github.com/omkar273/snipple/server/internal/domain/resurface"
 	"github.com/omkar273/snipple/server/internal/domain/search"
+	"github.com/omkar273/snipple/server/internal/domain/telegram"
 	accountpostgres "github.com/omkar273/snipple/server/internal/repository/postgres/account"
 	askpostgres "github.com/omkar273/snipple/server/internal/repository/postgres/ask"
 	authpostgres "github.com/omkar273/snipple/server/internal/repository/postgres/auth"
@@ -22,7 +24,9 @@ import (
 	itemspostgres "github.com/omkar273/snipple/server/internal/repository/postgres/items"
 	"github.com/omkar273/snipple/server/internal/repository/postgres/jobqueue"
 	publicpostgres "github.com/omkar273/snipple/server/internal/repository/postgres/public"
+	resurfacepostgres "github.com/omkar273/snipple/server/internal/repository/postgres/resurface"
 	searchpostgres "github.com/omkar273/snipple/server/internal/repository/postgres/search"
+	telegrampostgres "github.com/omkar273/snipple/server/internal/repository/postgres/telegram"
 )
 
 type Params struct {
@@ -44,6 +48,10 @@ func NewExportRepository(p Params) export.Repository { return exportpostgres.New
 func NewItemRepository(p Params) items.Repository { return itemspostgres.New(p.Pool) }
 
 func NewPublicRepository(p Params) public.Repository { return publicpostgres.New(p.Pool) }
+
+func NewResurfaceRepository(p Params) resurface.Repository { return resurfacepostgres.New(p.Pool) }
+
+func NewTelegramRepository(p Params) telegram.Repository { return telegrampostgres.New(p.Pool) }
 
 func NewSearchRepository(p Params) search.Repository { return searchpostgres.New(p.Pool) }
 

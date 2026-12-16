@@ -14,7 +14,6 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/riverqueue/river"
 	"github.com/samber/lo"
@@ -24,7 +23,6 @@ import (
 	"github.com/omkar273/snipple/server/internal/domain/jobs"
 	"github.com/omkar273/snipple/server/internal/domain/ports"
 	domain "github.com/omkar273/snipple/server/internal/domain/resurface"
-	repo "github.com/omkar273/snipple/server/internal/repository/postgres/resurface"
 	"github.com/omkar273/snipple/server/internal/service"
 	"github.com/omkar273/snipple/server/internal/types"
 	"github.com/omkar273/snipple/server/pkg/notifications/fcm"
@@ -41,12 +39,14 @@ func DigestPeriodicJob() *river.PeriodicJob {
 type DigestTickWorker struct {
 	river.WorkerDefaults[jobs.DigestTick]
 	pool   *pgxpool.Pool
+	repo   domain.Repository
+	queue  ports.JobQueue
 	now    func() time.Time
 	logger *zap.Logger
 }
 
-func NewDigestTickWorker(pool *pgxpool.Pool, logger *zap.Logger) *DigestTickWorker {
-	return &DigestTickWorker{pool: pool, now: time.Now, logger: logger}
+func NewDigestTickWorker(p service.Params, repo domain.Repository, queue ports.JobQueue) *DigestTickWorker {
+	return &DigestTickWorker{pool: p.Pool, repo: repo, queue: queue, now: time.Now, logger: p.Logger}
 }
 
 func RegisterDigestTick(w *DigestTickWorker) func(*river.Workers) {
@@ -56,8 +56,8 @@ func RegisterDigestTick(w *DigestTickWorker) func(*river.Workers) {
 func (w *DigestTickWorker) Work(ctx context.Context, _ *river.Job[jobs.DigestTick]) error {
 	var due int
 
-	err := db.WithTx(ctx, w.pool, func(tx pgx.Tx) error {
-		ids, err := repo.UsersDueForDigest(ctx, tx, w.now())
+	err := db.WithGroupTx(ctx, w.pool, func(ctx context.Context) error {
+		ids, err := w.repo.UsersDueForDigest(ctx, w.now())
 		if err != nil || len(ids) == 0 {
 			return err
 		}
@@ -65,7 +65,7 @@ func (w *DigestTickWorker) Work(ctx context.Context, _ *river.Job[jobs.DigestTic
 		due = len(ids)
 		opts := &river.InsertOpts{UniqueOpts: river.UniqueOpts{ByArgs: true, ByPeriod: time.Hour}}
 
-		_, err = river.ClientFromContext[pgx.Tx](ctx).InsertManyTx(ctx, tx, lo.Map(ids, func(id uuid.UUID, _ int) river.InsertManyParams {
+		_, err = w.queue.InsertMany(ctx, lo.Map(ids, func(id uuid.UUID, _ int) river.InsertManyParams {
 			return river.InsertManyParams{Args: jobs.WeeklyDigest{UserID: id}, InsertOpts: opts}
 		}))
 
@@ -93,12 +93,13 @@ type WeeklyDigestWorker struct {
 	river.WorkerDefaults[jobs.WeeklyDigest]
 	notifier *notifier
 	pool     *pgxpool.Pool
+	repo     domain.Repository
 	now      func() time.Time
 	logger   *zap.Logger
 }
 
-func NewWeeklyDigestWorker(p service.Params, push *fcm.Sender, telegram ports.TelegramService) *WeeklyDigestWorker {
-	return &WeeklyDigestWorker{notifier: newNotifier(p, push, telegram), pool: p.Pool, now: time.Now, logger: p.Logger}
+func NewWeeklyDigestWorker(p service.Params, repo domain.Repository, push *fcm.Sender, telegram ports.TelegramService) *WeeklyDigestWorker {
+	return &WeeklyDigestWorker{notifier: newNotifier(p, repo, push, telegram), pool: p.Pool, repo: repo, now: time.Now, logger: p.Logger}
 }
 
 func RegisterWeeklyDigest(w *WeeklyDigestWorker) func(*river.Workers) {
@@ -193,19 +194,15 @@ func (w *WeeklyDigestWorker) prepare(ctx context.Context, now time.Time) (*domai
 		items []domain.DigestItem
 	)
 
-	err := db.WithTx(ctx, w.pool, func(tx pgx.Tx) error {
+	err := db.WithGroupTx(ctx, w.pool, func(ctx context.Context) (err error) {
 		var found bool
 
-		var err error
-
-		if rec, found, err = repo.RecentDigest(ctx, tx, now); err != nil {
+		if rec, found, err = w.repo.RecentDigest(ctx, now); err != nil {
 			return err
 		}
 
 		if !found {
-			var cands []domain.DigestCandidate
-
-			cands, err = repo.DigestCandidates(ctx, tx, now)
+			cands, err := w.repo.DigestCandidates(ctx, now)
 			if err != nil {
 				return err
 			}
@@ -217,36 +214,21 @@ func (w *WeeklyDigestWorker) prepare(ctx context.Context, now time.Time) (*domai
 				return nil
 			}
 
-			if rec, err = repo.InsertDigest(ctx, tx, types.GenerateUIDWithPrefix(types.PrefixDigest), picked); err != nil {
+			if rec, err = w.repo.InsertDigest(ctx, types.GenerateUIDWithPrefix(types.PrefixDigest), picked); err != nil {
 				return err
 			}
 		}
 
-		var rows []domain.DigestItem
+		items, err = w.repo.DigestItems(ctx, rec.ItemIDs)
 
-		rows, err = repo.DigestItems(ctx, tx, rec.ItemIDs)
-		if err != nil {
-			return err
-		}
-
-		byID := lo.KeyBy(rows, func(i domain.DigestItem) string { return i.ID })
-		items = lo.FilterMap(rec.ItemIDs, func(id string, _ int) (domain.DigestItem, bool) {
-			i, ok := byID[id]
-
-			return i, ok
-		})
-
-		return nil
+		return err
 	})
 
 	return rec, items, err
 }
 
 func (w *WeeklyDigestWorker) addChannel(ctx context.Context, digestID string, channel digestChannel) error {
-	err := db.WithTx(ctx, w.pool, func(tx pgx.Tx) error {
-		return repo.AddDigestChannel(ctx, tx, digestID, string(channel))
-	})
-	if err != nil {
+	if err := w.repo.AddDigestChannel(ctx, digestID, string(channel)); err != nil {
 		return fmt.Errorf("add digest channel: %w", err)
 	}
 

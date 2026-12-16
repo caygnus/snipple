@@ -20,7 +20,7 @@ update app.devices set record_status = 'archived' where fcm_token = @fcm_token a
 -- name: GetUnsentReminder :one
 select r.item_id, i.title, i.url
 from app.reminders r
-join app.items i on i.id = r.item_id and i.user_id = r.user_id
+join app.items i on i.id = r.item_id
 where r.id = @id and r.sent_at is null and r.record_status = 'active' and i.record_status = 'active';
 
 -- name: MarkReminderSent :exec

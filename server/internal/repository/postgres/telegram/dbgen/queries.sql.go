@@ -30,46 +30,45 @@ func (q *Queries) AppendNote(ctx context.Context, arg AppendNoteParams) error {
 }
 
 const chatForUser = `-- name: ChatForUser :one
-select telegram_chat_id from app.users where id = $1
+select telegram_chat_id from app.users where id = app.current_user_id()
 `
 
-func (q *Queries) ChatForUser(ctx context.Context, id uuid.UUID) (pgtype.Int8, error) {
-	row := q.db.QueryRow(ctx, chatForUser, id)
+func (q *Queries) ChatForUser(ctx context.Context) (pgtype.Int8, error) {
+	row := q.db.QueryRow(ctx, chatForUser)
 	var telegram_chat_id pgtype.Int8
 	err := row.Scan(&telegram_chat_id)
 	return telegram_chat_id, err
 }
 
 const clearChat = `-- name: ClearChat :exec
-update app.users set telegram_chat_id = null where id = $1
+update app.users set telegram_chat_id = null where id = app.current_user_id()
 `
 
-func (q *Queries) ClearChat(ctx context.Context, id uuid.UUID) error {
-	_, err := q.db.Exec(ctx, clearChat, id)
+func (q *Queries) ClearChat(ctx context.Context) error {
+	_, err := q.db.Exec(ctx, clearChat)
 	return err
 }
 
 const deleteMyLinkCodes = `-- name: DeleteMyLinkCodes :exec
-delete from app.telegram_link_codes where user_id = $1
+delete from app.telegram_link_codes where user_id = app.current_user_id()
 `
 
-func (q *Queries) DeleteMyLinkCodes(ctx context.Context, userID uuid.UUID) error {
-	_, err := q.db.Exec(ctx, deleteMyLinkCodes, userID)
+func (q *Queries) DeleteMyLinkCodes(ctx context.Context) error {
+	_, err := q.db.Exec(ctx, deleteMyLinkCodes)
 	return err
 }
 
 const insertLinkCode = `-- name: InsertLinkCode :exec
-insert into app.telegram_link_codes (code, user_id, expires_at) values ($1, $2, $3)
+insert into app.telegram_link_codes (code, user_id, expires_at) values ($1, app.current_user_id(), $2)
 `
 
 type InsertLinkCodeParams struct {
 	Code      string             `json:"code"`
-	UserID    uuid.UUID          `json:"user_id"`
 	ExpiresAt pgtype.Timestamptz `json:"expires_at"`
 }
 
 func (q *Queries) InsertLinkCode(ctx context.Context, arg InsertLinkCodeParams) error {
-	_, err := q.db.Exec(ctx, insertLinkCode, arg.Code, arg.UserID, arg.ExpiresAt)
+	_, err := q.db.Exec(ctx, insertLinkCode, arg.Code, arg.ExpiresAt)
 	return err
 }
 

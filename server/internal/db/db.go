@@ -83,6 +83,16 @@ func WithTx(ctx context.Context, pool *pgxpool.Pool, fn func(tx pgx.Tx) error) e
 	})
 }
 
+func WithTxReturning[T any](ctx context.Context, pool *pgxpool.Pool, fn func(tx pgx.Tx) (T, error)) (out T, err error) {
+	err = WithTx(ctx, pool, func(tx pgx.Tx) (err error) {
+		out, err = fn(tx)
+
+		return err
+	})
+
+	return out, err
+}
+
 func WithGroupTx(ctx context.Context, pool *pgxpool.Pool, fn func(ctx context.Context) error) error {
 	return WithTx(ctx, pool, func(tx pgx.Tx) error {
 		return fn(context.WithValue(ctx, openTxKey{}, openTx{tx: tx, userID: types.UserID(ctx)}))

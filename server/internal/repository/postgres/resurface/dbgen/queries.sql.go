@@ -144,7 +144,7 @@ func (q *Queries) DigestItems(ctx context.Context, ids []string) ([]DigestItemsR
 const getUnsentReminder = `-- name: GetUnsentReminder :one
 select r.item_id, i.title, i.url
 from app.reminders r
-join app.items i on i.id = r.item_id and i.user_id = r.user_id
+join app.items i on i.id = r.item_id
 where r.id = $1 and r.sent_at is null and r.record_status = 'active' and i.record_status = 'active'
 `
 

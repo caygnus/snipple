@@ -5,16 +5,16 @@ select app.user_for_telegram_chat(@chat_id::bigint) as user_id;
 select app.redeem_telegram_link_code(@code::text, @chat_id::bigint) as user_id;
 
 -- name: ChatForUser :one
-select telegram_chat_id from app.users where id = @id;
+select telegram_chat_id from app.users where id = app.current_user_id();
 
 -- name: ClearChat :exec
-update app.users set telegram_chat_id = null where id = @id;
+update app.users set telegram_chat_id = null where id = app.current_user_id();
 
 -- name: DeleteMyLinkCodes :exec
-delete from app.telegram_link_codes where user_id = @user_id;
+delete from app.telegram_link_codes where user_id = app.current_user_id();
 
 -- name: InsertLinkCode :exec
-insert into app.telegram_link_codes (code, user_id, expires_at) values (@code, @user_id, @expires_at);
+insert into app.telegram_link_codes (code, user_id, expires_at) values (@code, app.current_user_id(), @expires_at);
 
 -- name: ItemForReply :one
 select id, url, coalesce(title, '')::text as title, coalesce(summary, '')::text as summary, tags, status,

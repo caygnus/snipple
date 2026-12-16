@@ -13,9 +13,9 @@ import (
 
 type Querier interface {
 	AppendNote(ctx context.Context, arg AppendNoteParams) error
-	ChatForUser(ctx context.Context, id uuid.UUID) (pgtype.Int8, error)
-	ClearChat(ctx context.Context, id uuid.UUID) error
-	DeleteMyLinkCodes(ctx context.Context, userID uuid.UUID) error
+	ChatForUser(ctx context.Context) (pgtype.Int8, error)
+	ClearChat(ctx context.Context) error
+	DeleteMyLinkCodes(ctx context.Context) error
 	InsertLinkCode(ctx context.Context, arg InsertLinkCodeParams) error
 	ItemForReply(ctx context.Context, id string) (ItemForReplyRow, error)
 	LastItem(ctx context.Context) (LastItemRow, error)
