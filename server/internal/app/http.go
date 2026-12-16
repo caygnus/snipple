@@ -10,7 +10,6 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/danielgtaylor/huma/v2"
 	"go.uber.org/fx"
 	"go.uber.org/zap"
 
@@ -30,58 +29,39 @@ const (
 	idleTimeout       = 60 * time.Second
 )
 
-func HTTPModule() fx.Option {
-	return fx.Module("http",
-		fx.Provide(newMux),
-		fx.Provide(newHumaAPI),
-		fx.Invoke(registerRoutes),
-		fx.Invoke(serve),
-	)
-}
-
-func newMux() *http.ServeMux { return http.NewServeMux() }
-
-func newHumaAPI(mux *http.ServeMux, an *analytics.Client, logger *zap.Logger, verifier *auth.Verifier, handlers []api.Handlers) (huma.API, error) { //nolint:ireturn // huma.API is the type the API is passed around as
-	a := api.NewAPI(mux, an, logger)
-	a.UseMiddleware(auth.HumaMiddleware(a, verifier))
-
+func StartHTTPServer(
+	lc fx.Lifecycle,
+	cfg *config.Configuration,
+	logger *zap.Logger,
+	analyticsClient *analytics.Client,
+	verifier *auth.Verifier,
+	handlers []api.Handlers,
+	routes []Route,
+) error {
 	merged, err := api.Merge(handlers)
 	if err != nil {
-		return nil, err
+		return err
 	}
 
-	api.Register(a, merged)
-	v1.Health(a)
+	mux := http.NewServeMux()
+	humaAPI := api.NewAPI(mux, analyticsClient, logger)
+	humaAPI.UseMiddleware(auth.HumaMiddleware(humaAPI, verifier))
+	api.Register(humaAPI, merged)
+	v1.Health(humaAPI)
 
-	return a, nil
-}
-
-func registerRoutes(mux *http.ServeMux, _ huma.API, routes []Route) {
-	for _, r := range routes {
-		mux.Handle(r.Pattern, r.Handler)
+	for _, route := range routes {
+		mux.Handle(route.Pattern, route.Handler)
 	}
 
-	mux.HandleFunc("/", func(w http.ResponseWriter, _ *http.Request) {
-		w.Header().Set("Content-Type", "application/json")
-		w.WriteHeader(http.StatusNotFound)
-		_ = json.NewEncoder(w).Encode(ierr.Respond(ierr.New(ierr.CodeNotFound, "not found")))
-	})
-}
+	mux.HandleFunc("/", notFound)
 
-func webOrigin(cfg *config.Configuration) string {
-	u, err := url.Parse(cfg.WebAppURL())
-	if err != nil || u.Scheme == "" || u.Host == "" {
-		return ""
-	}
-
-	return u.Scheme + "://" + u.Host
-}
-
-func serve(lc fx.Lifecycle, cfg *config.Configuration, mux *http.ServeMux, an *analytics.Client, logger *zap.Logger) {
-	handler := middleware.RequestLog(logger)(middleware.Recover(an, logger)(middleware.CORS(webOrigin(cfg), mux)))
 	server := &http.Server{
-		Addr: ":" + strconv.Itoa(cfg.Server.Port), Handler: handler,
-		ReadHeaderTimeout: readHeaderTimeout, ReadTimeout: readTimeout, WriteTimeout: writeTimeout, IdleTimeout: idleTimeout,
+		Addr:              ":" + strconv.Itoa(cfg.Server.Port),
+		Handler:           middleware.RequestLog(logger)(middleware.Recover(analyticsClient, logger)(middleware.CORS(webOrigin(cfg), mux))),
+		ReadHeaderTimeout: readHeaderTimeout,
+		ReadTimeout:       readTimeout,
+		WriteTimeout:      writeTimeout,
+		IdleTimeout:       idleTimeout,
 	}
 
 	lc.Append(fx.Hook{
@@ -101,4 +81,21 @@ func serve(lc fx.Lifecycle, cfg *config.Configuration, mux *http.ServeMux, an *a
 		},
 		OnStop: server.Shutdown,
 	})
+
+	return nil
+}
+
+func notFound(w http.ResponseWriter, _ *http.Request) {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusNotFound)
+	_ = json.NewEncoder(w).Encode(ierr.Respond(ierr.New(ierr.CodeNotFound, "not found")))
+}
+
+func webOrigin(cfg *config.Configuration) string {
+	u, err := url.Parse(cfg.WebAppURL())
+	if err != nil || u.Scheme == "" || u.Host == "" {
+		return ""
+	}
+
+	return u.Scheme + "://" + u.Host
 }

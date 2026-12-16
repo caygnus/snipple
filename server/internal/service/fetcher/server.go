@@ -22,10 +22,6 @@ const (
 	writeTimeout      = 200 * time.Second
 )
 
-func ServerModule() fx.Option {
-	return fx.Module("fetcher-server", fx.Provide(FetchConfig, fx.Annotate(newResolver, fx.As(new(fetch.Resolver))), fetch.NewServer), fx.Invoke(serve))
-}
-
 type statusWriter struct {
 	http.ResponseWriter
 	status int
@@ -57,10 +53,11 @@ func route(r *http.Request) string {
 	return path
 }
 
-func serve(lc fx.Lifecycle, cfg *config.Configuration, logger *zap.Logger, s *fetch.Server) {
+func StartServer(lc fx.Lifecycle, cfg *config.Configuration, logger *zap.Logger, fetchConfig fetch.Config, registry *sources.Registry) {
+	fetchServer := fetch.NewServer(fetchConfig, registryResolver{registry})
 	server := &http.Server{
 		Addr:              ":" + strconv.Itoa(cfg.Fetcher.Port),
-		Handler:           logRequests(s.Handler(), logger),
+		Handler:           logRequests(fetchServer.Handler(), logger),
 		ReadHeaderTimeout: readHeaderTimeout,
 		WriteTimeout:      writeTimeout,
 	}
@@ -91,8 +88,6 @@ const (
 )
 
 type registryResolver struct{ reg *sources.Registry }
-
-func newResolver(reg *sources.Registry) registryResolver { return registryResolver{reg} }
 
 func (r registryResolver) Target(raw string) (fetch.Target, error) {
 	ref, err := r.reg.Parse(raw)

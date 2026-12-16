@@ -6,7 +6,6 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"go.uber.org/fx"
 	"go.uber.org/zap"
 
 	"github.com/omkar273/snipple/server/internal/config"
@@ -40,22 +39,8 @@ func JWTConfig(cfg *config.Configuration) authjwt.Config {
 	}
 }
 
-func NewVerifier(lc fx.Lifecycle, cfg *config.Configuration, users domain.Repository, logger *zap.Logger) (*Verifier, error) {
-	ctx, cancel := context.WithCancel(context.Background())
-	lc.Append(fx.Hook{OnStop: func(context.Context) error {
-		cancel()
-
-		return nil
-	}})
-
-	jwt, err := authjwt.New(ctx, JWTConfig(cfg))
-	if err != nil {
-		cancel()
-
-		return nil, err
-	}
-
-	return &Verifier{jwt: jwt, users: users, logger: logger, publicURL: cfg.Server.PublicURL}, nil
+func NewVerifier(cfg *config.Configuration, jwt *authjwt.Verifier, users domain.Repository, logger *zap.Logger) *Verifier {
+	return &Verifier{jwt: jwt, users: users, logger: logger, publicURL: cfg.Server.PublicURL}
 }
 
 func (v *Verifier) Verify(ctx context.Context, bearer string, kind Kind) (uuid.UUID, error) {
