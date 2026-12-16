@@ -44,7 +44,7 @@ func NewSearchService(p service.Params, repo domain.Repository, ai ports.AIServi
 func (s *searchService) Search(ctx context.Context, p ports.SearchParams) (*ports.SearchResult, error) {
 	start := time.Now()
 	text := types.CleanText(p.Query)
-	requested := s.mode(ctx, p.Mode)
+	requested := s.mode(p.Mode)
 	mode := resolve(requested)
 	limit := lo.Clamp(lo.Ternary(p.Limit > 0, p.Limit, defaultLimit), 1, maxLimit)
 
@@ -100,14 +100,8 @@ func (s *searchService) Related(ctx context.Context, itemID string, n int) ([]it
 	return s.repo.Related(ctx, itemID, n)
 }
 
-func (s *searchService) mode(ctx context.Context, requested string) string {
-	if lo.Contains(modes, requested) {
-		return requested
-	}
-
-	flagged := s.analytics.FlagString(ctx, "search_default_mode", s.cfg.Search.DefaultMode)
-
-	return lo.Ternary(lo.Contains(modes, flagged), flagged, s.cfg.Search.DefaultMode)
+func (s *searchService) mode(requested string) string {
+	return lo.Ternary(lo.Contains(modes, requested), requested, s.cfg.Search.DefaultMode)
 }
 
 func resolve(mode string) string {

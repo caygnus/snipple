@@ -159,25 +159,6 @@ func TestTrackRespectsOptOut(t *testing.T) {
 	}
 }
 
-func TestFlagDefaultWhenUnreachable(t *testing.T) {
-	dead := httptest.NewServer(http.NotFoundHandler())
-	dead.Close()
-
-	cfg := cfgFor(dead.URL)
-	cfg.PostHog.PersonalAPIKey = "phx_test"
-	an := analytics.New(cfg, nil, zap.NewNop())
-
-	defer func() { _ = an.Close() }()
-
-	if !an.FlagBool(types.WithUserID(t.Context(), newID(t)), "x", true) || an.FlagBool(types.WithUserID(t.Context(), newID(t)), "x", false) {
-		t.Fatal("flag must return the coded default")
-	}
-
-	if an.FlagString(types.WithUserID(t.Context(), newID(t)), "x", "hybrid") != "hybrid" {
-		t.Fatal("string flag must return the coded default")
-	}
-}
-
 func TestOffWhenNoKey(t *testing.T) {
 	fake := newFake(t)
 	cfg := cfgFor(fake.URL)

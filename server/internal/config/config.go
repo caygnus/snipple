@@ -148,10 +148,9 @@ type Admin struct {
 }
 
 type PostHog struct {
-	Key            string `env:"SNIPPLE_POSTHOG_KEY" mapstructure:"key"`
-	Host           string `env:"SNIPPLE_POSTHOG_HOST" mapstructure:"host" validate:"omitempty,url"`
-	PersonalAPIKey string `env:"SNIPPLE_POSTHOG_PERSONAL_API_KEY" mapstructure:"personal_api_key"`
-	Environment    string `env:"SNIPPLE_POSTHOG_ENVIRONMENT" mapstructure:"environment"`
+	Key         string `env:"SNIPPLE_POSTHOG_KEY" mapstructure:"key"`
+	Host        string `env:"SNIPPLE_POSTHOG_HOST" mapstructure:"host" validate:"omitempty,url"`
+	Environment string `env:"SNIPPLE_POSTHOG_ENVIRONMENT" mapstructure:"environment"`
 }
 
 type Android struct {
