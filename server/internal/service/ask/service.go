@@ -24,7 +24,7 @@ import (
 const (
 	quotaAsks      ports.QuotaKind = "asks"
 	searchLimit                    = 8
-	maxTokens                      = 800
+	maxTokens                      = 4000
 	aiTimeout                      = 45 * time.Second
 	outcomeAnswer                  = "answered"
 	outcomeFell                    = "fell_back"
