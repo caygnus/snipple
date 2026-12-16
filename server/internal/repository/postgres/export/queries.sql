@@ -7,13 +7,14 @@ from app.users
 where id = @id;
 
 -- name: ExportItems :many
+-- reads-archived: the ids were active when the page was picked, so a save archived since is still exported
 select id, url, canonical_url, platform, external_id, source, author_name, author_handle, author_url, author_ext_id,
        author_avatar_url, kind, subtype, community, site_name, source_summary, source_tags, sensitive, text_partial,
        relations, published_at, edited_at, saved_at, extra, title, summary, summary_original, key_points, tags,
        language, content_type, structured, caption, page_text, transcript, ocr_text, note, thumbnail_url, depth,
        status, error, opened_at, source_gone_at, created_at
 from app.items
-where id = any(@ids::text[]) and user_id = @user_id and record_status = 'active'
+where id = any(@ids::text[]) and user_id = @user_id
 order by saved_at desc, id desc;
 
 -- name: ExportItemFolders :many

@@ -138,7 +138,7 @@ select id, url, canonical_url, platform, external_id, source, author_name, autho
        language, content_type, structured, caption, page_text, transcript, ocr_text, note, thumbnail_url, depth,
        status, error, opened_at, source_gone_at, created_at
 from app.items
-where id = any($1::text[]) and user_id = $2 and record_status = 'active'
+where id = any($1::text[]) and user_id = $2
 order by saved_at desc, id desc
 `
 
@@ -194,6 +194,7 @@ type ExportItemsRow struct {
 	CreatedAt       pgtype.Timestamptz `json:"created_at"`
 }
 
+// reads-archived: the ids were active when the page was picked, so a save archived since is still exported
 func (q *Queries) ExportItems(ctx context.Context, arg ExportItemsParams) ([]ExportItemsRow, error) {
 	rows, err := q.db.Query(ctx, exportItems, arg.Ids, arg.UserID)
 	if err != nil {
