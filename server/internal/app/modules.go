@@ -13,13 +13,9 @@ import (
 	"go.uber.org/zap"
 
 	"github.com/omkar273/snipple/server/internal/analytics"
-	"github.com/omkar273/snipple/server/internal/auth"
 	"github.com/omkar273/snipple/server/internal/config"
 	"github.com/omkar273/snipple/server/internal/db"
-	"github.com/omkar273/snipple/server/internal/repository"
 	"github.com/omkar273/snipple/server/internal/types"
-	"github.com/omkar273/snipple/server/pkg/media"
-	"github.com/omkar273/snipple/server/pkg/sources"
 )
 
 type Route struct {
@@ -34,41 +30,7 @@ type Background interface {
 	Stop(ctx context.Context) error
 }
 
-func ConfigModule(mode string) fx.Option {
-	return fx.Module("config",
-		fx.Provide(func() (*config.Configuration, error) {
-			cfg, err := config.New()
-			if err != nil {
-				return nil, err
-			}
-
-			if err := cfg.Check(mode); err != nil {
-				return nil, err
-			}
-
-			return cfg, nil
-		}),
-		fx.Provide(func(cfg *config.Configuration) sources.Config {
-			return sources.Config{YouTubeAPIKey: cfg.YouTube.APIKey}
-		}),
-		fx.Provide(func(cfg *config.Configuration) media.Config { return media.Config{Dir: cfg.Media.Dir} }),
-	)
-}
-
-func CoreModule() fx.Option {
-	return fx.Module("core",
-		fx.Provide(newPool),
-		fx.Provide(newInsertClient),
-		fx.Provide(NewUsageOptOut),
-		fx.Provide(newAnalytics),
-		fx.Provide(auth.JWTConfig),
-		fx.Provide(repository.NewParams),
-		fx.Provide(repository.NewAuthRepository),
-		fx.Provide(auth.NewVerifier),
-	)
-}
-
-func newPool(lc fx.Lifecycle, cfg *config.Configuration) (*pgxpool.Pool, error) {
+func NewPool(lc fx.Lifecycle, cfg *config.Configuration) (*pgxpool.Pool, error) {
 	pool, err := db.Open(context.Background(), cfg.Database.URL)
 	if err != nil {
 		return nil, err
@@ -86,14 +48,14 @@ func newPool(lc fx.Lifecycle, cfg *config.Configuration) (*pgxpool.Pool, error) 
 	return pool, nil
 }
 
-func newAnalytics(lc fx.Lifecycle, cfg *config.Configuration, optOut analytics.UsageOptOut, logger *zap.Logger) *analytics.Client {
+func NewAnalytics(lc fx.Lifecycle, cfg *config.Configuration, optOut analytics.UsageOptOut, logger *zap.Logger) *analytics.Client {
 	client := analytics.New(cfg, optOut, logger)
 	lc.Append(fx.Hook{OnStop: func(context.Context) error { return client.Close() }})
 
 	return client
 }
 
-func newInsertClient(pool *pgxpool.Pool) (*river.Client[pgx.Tx], error) {
+func NewInsertClient(pool *pgxpool.Pool) (*river.Client[pgx.Tx], error) {
 	return river.NewClient(riverpgxv5.New(pool), &river.Config{Schema: "river"})
 }
 

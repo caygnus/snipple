@@ -5,9 +5,12 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"maps"
+	"net/http"
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -31,6 +34,7 @@ import (
 	telegramapi "github.com/omkar273/snipple/server/internal/api/v1/telegram"
 	waitlistapi "github.com/omkar273/snipple/server/internal/api/v1/waitlist"
 	"github.com/omkar273/snipple/server/internal/app"
+	"github.com/omkar273/snipple/server/internal/auth"
 	"github.com/omkar273/snipple/server/internal/config"
 	"github.com/omkar273/snipple/server/internal/db"
 	domaincollections "github.com/omkar273/snipple/server/internal/domain/collections"
@@ -73,23 +77,20 @@ import (
 	"github.com/omkar273/snipple/server/pkg/sources/builtin"
 )
 
-var errStopped = errors.New("stopped after a failure")
+var serverModes = map[string]fx.Option{
+	config.ModeAPI:     fx.Options(fx.Invoke(app.StartHTTPServer), fx.StopTimeout(10*time.Second)),
+	config.ModeWorker:  fx.Options(fx.Invoke(app.StartWorker), fx.StopTimeout(115*time.Second)),
+	config.ModeFetcher: fx.Options(fx.Invoke(fetcher.StartServer), fx.StopTimeout(10*time.Second)),
+}
 
 func main() {
-	modes := []string{config.ModeAPI, config.ModeWorker, config.ModeFetcher, config.ModeMigrate, config.ModeOpenAPI}
+	modes := append(slices.Sorted(maps.Keys(serverModes)), config.ModeMigrate, config.ModeOpenAPI)
 	if len(os.Args) != 2 || !slices.Contains(modes, os.Args[1]) {
-		fmt.Fprintln(os.Stderr, "usage: snipple <api|worker|fetcher|migrate|openapi>")
+		fmt.Fprintf(os.Stderr, "usage: snipple <%s>\n", strings.Join(modes, "|"))
 		os.Exit(2)
 	}
 
-	if os.Args[1] == config.ModeOpenAPI {
-		if err := runOpenAPI(); err != nil {
-			fmt.Fprintln(os.Stderr, "openapi_failed", err)
-			os.Exit(1)
-		}
-
-		return
-	}
+	mode := os.Args[1]
 
 	logConfig := zap.NewProductionConfig()
 	logConfig.OutputPaths = []string{"stdout"}
@@ -100,14 +101,17 @@ func main() {
 		os.Exit(1)
 	}
 
-	if os.Args[1] == config.ModeMigrate {
-		err = runMigrate(logger)
-	} else {
-		err = run(os.Args[1], logger)
+	switch mode {
+	case config.ModeOpenAPI:
+		err = writeOpenAPI()
+	case config.ModeMigrate:
+		err = migrate(logger)
+	default:
+		err = serve(mode, logger)
 	}
 
 	if err != nil {
-		logger.Error("process_crashed", zap.String("mode", os.Args[1]), zap.Error(err))
+		logger.Error("process_crashed", zap.String("mode", mode), zap.Error(err))
 	}
 
 	_ = logger.Sync()
@@ -117,13 +121,17 @@ func main() {
 	}
 }
 
-func run(mode string, logger *zap.Logger) error {
-	application := fx.New(
-		fx.NopLogger,
-		fx.Supply(logger),
-		fx.Options(modeOptions(mode)...),
-		fx.StopTimeout(stopTimeout(mode)),
-	)
+func serve(mode string, logger *zap.Logger) error {
+	cfg, err := config.New()
+	if err != nil {
+		return err
+	}
+
+	if err := cfg.Check(mode); err != nil {
+		return err
+	}
+
+	application := fx.New(fx.NopLogger, fx.Supply(cfg, logger), providers(), serverModes[mode])
 
 	startCtx, cancelStart := context.WithTimeout(context.Background(), application.StartTimeout())
 	defer cancelStart()
@@ -132,7 +140,7 @@ func run(mode string, logger *zap.Logger) error {
 		return dig.RootCause(err)
 	}
 
-	signal := <-application.Wait()
+	<-application.Done()
 
 	stopCtx, cancelStop := context.WithTimeout(context.Background(), application.StopTimeout())
 	defer cancelStop()
@@ -141,181 +149,228 @@ func run(mode string, logger *zap.Logger) error {
 		return err
 	}
 
-	if signal.ExitCode != 0 {
-		return fmt.Errorf("%w: exit code %d", errStopped, signal.ExitCode)
-	}
-
 	return nil
 }
 
-func modeOptions(mode string) []fx.Option {
-	switch mode {
-	case config.ModeAPI:
-		return []fx.Option{app.ConfigModule(mode), app.CoreModule(), packageModules(), serviceProviders(), app.HTTPModule()}
-	case config.ModeWorker:
-		return []fx.Option{app.ConfigModule(mode), app.CoreModule(), packageModules(), serviceProviders(), app.WorkerModule()}
-	case config.ModeFetcher:
-		return []fx.Option{app.ConfigModule(mode), media.Module(), builtin.Module(), fetcher.ServerModule()}
-	default:
-		return nil
-	}
-}
-
-func packageModules() fx.Option {
+func providers() fx.Option { //nolint:funlen // the one list of everything the server builds
 	return fx.Options(
-		authjwt.Module(), builtin.Module(), media.Module(), aigateway.Module(), fetchclient.Module(), mcpgw.Module(),
-		fcm.Module(), tgnotify.Module(), payments.Module(), resend.Module(),
+		fx.Module("infrastructure", fx.Provide(
+			app.NewPool,
+			app.NewInsertClient,
+			app.NewUsageOptOut,
+			app.NewAnalytics,
+			auth.NewVerifier,
+		)),
 
-		fx.Provide(
-			ai.GatewayConfig, billing.PaymentsConfig, fetcher.FetchConfig, fetcher.NewHTTPClient, resurface.FCMConfig, mcptools.GatewayConfig,
-			func(cfg *config.Configuration) tgnotify.Config { return tgnotify.Config{Token: cfg.Telegram.BotToken} },
+		fx.Module("block configs", fx.Provide(
+			auth.JWTConfig,
+			ai.GatewayConfig,
+			billing.PaymentsConfig,
+			fetcher.FetchConfig,
+			fetcher.NewHTTPClient,
+			mcptools.GatewayConfig,
+			resurface.FCMConfig,
+			func(cfg *config.Configuration) media.Config { return media.Config{Dir: cfg.Media.Dir} },
 			func(cfg *config.Configuration) resend.Config { return resend.Config{APIKey: cfg.Waitlist.ResendAPIKey} },
-		),
-	)
-}
+			func(cfg *config.Configuration) sources.Config {
+				return sources.Config{YouTubeAPIKey: cfg.YouTube.APIKey}
+			},
+			func(cfg *config.Configuration) tgnotify.Config { return tgnotify.Config{Token: cfg.Telegram.BotToken} },
+		)),
 
-func serviceProviders() fx.Option {
-	return fx.Provide(
-		repository.NewAccountRepository,
-		repository.NewAskRepository,
-		repository.NewCollectionRepository,
-		repository.NewExportRepository,
-		repository.NewItemRepository,
-		repository.NewImportRepository,
-		repository.NewPipelineRepository,
-		repository.NewBillingRepository,
-		repository.NewQuotaRepository,
-		repository.NewSpendStore,
-		repository.NewFetchRepository,
-		repository.NewPublicRepository,
-		repository.NewReminderRepository,
-		repository.NewDeviceRepository,
-		repository.NewDigestRepository,
-		repository.NewSearchRepository,
-		repository.NewTelegramRepository,
-		repository.NewJobQueue,
+		aigateway.Module(),
+		authjwt.Module(),
+		builtin.Module(),
+		fcm.Module(),
+		fetchclient.Module(),
+		mcpgw.Module(),
+		media.Module(),
+		payments.Module(),
+		resend.Module(),
+		tgnotify.Module(),
 
-		service.NewParams,
-		fx.Annotate(quota.NewQuotaService, fx.As(fx.Self()), fx.As(new(ports.QuotaService))),
-		ai.NewAIService,
-		search.NewSearchService,
-		fx.Annotate(items.NewItemService, fx.As(fx.Self()), fx.As(new(ports.ItemService))),
-		fx.Annotate(billing.NewBillingService, fx.As(fx.Self()), fx.As(new(ports.BillingService))),
-		fx.Annotate(telegram.NewTelegramService, fx.As(fx.Self()), fx.As(new(ports.TelegramService))),
-		account.NewAccountService,
-		ask.NewAskService,
-		collections.NewCollectionService,
-		export.NewExportService,
-		imports.NewImportService,
-		resurface.NewResurfaceService,
-		waitlist.NewWaitlistService,
-		mcptools.NewTools,
+		fx.Module("repositories", fx.Provide(
+			repository.NewParams,
+			repository.NewAccountRepository,
+			repository.NewAskRepository,
+			repository.NewAuthRepository,
+			repository.NewBillingRepository,
+			repository.NewCollectionRepository,
+			repository.NewDeviceRepository,
+			repository.NewDigestRepository,
+			repository.NewExportRepository,
+			repository.NewFetchRepository,
+			repository.NewImportRepository,
+			repository.NewItemRepository,
+			repository.NewJobQueue,
+			repository.NewPipelineRepository,
+			repository.NewPublicRepository,
+			repository.NewQuotaRepository,
+			repository.NewReminderRepository,
+			repository.NewSearchRepository,
+			repository.NewSpendStore,
+			repository.NewTelegramRepository,
+		)),
 
-		resurface.NewReminderWorker,
-		resurface.NewDigestTickWorker,
-		resurface.NewWeeklyDigestWorker,
-		fetcher.NewFetchWorker,
-		fetcher.NewSweepWorker,
+		fx.Module("services", fx.Provide(
+			service.NewParams,
+			account.NewAccountService,
+			ai.NewAIService,
+			ask.NewAskService,
+			fx.Annotate(billing.NewBillingService, fx.As(fx.Self()), fx.As(new(ports.BillingService))),
+			collections.NewCollectionService,
+			export.NewExportService,
+			imports.NewImportService,
+			fx.Annotate(items.NewItemService, fx.As(fx.Self()), fx.As(new(ports.ItemService))),
+			mcptools.NewTools,
+			fx.Annotate(quota.NewQuotaService, fx.As(fx.Self()), fx.As(new(ports.QuotaService))),
+			resurface.NewResurfaceService,
+			search.NewSearchService,
+			fx.Annotate(telegram.NewTelegramService, fx.As(fx.Self()), fx.As(new(ports.TelegramService))),
+			waitlist.NewWaitlistService,
+		)),
 
-		provideHandlers,
-		provideAdminRoute,
-		provideRoutes,
-		provideWorkers,
-		providePeriodic,
-		provideBackground,
+		fx.Module("workers", fx.Provide(
+			fetcher.NewFetchWorker,
+			fetcher.NewSweepWorker,
+			resurface.NewDigestTickWorker,
+			resurface.NewReminderWorker,
+			resurface.NewWeeklyDigestWorker,
+			provideWorkers,
+			providePeriodic,
+			provideBackground,
+		)),
+
+		fx.Module("http", fx.Provide(
+			provideHandlers,
+			provideRoutes,
+			provideRiverDashboard,
+		)),
 	)
 }
 
 func provideHandlers(
-	cfg *config.Configuration, searchService ports.SearchService, itemService items.ItemService,
-	accountService account.AccountService, askService ask.AskService, exportService export.ExportService, collectionService collections.CollectionService,
-	billingService billing.BillingService, resurfaceService resurface.ResurfaceService, telegramService telegram.TelegramService,
-	waitlistService waitlist.WaitlistService, importService imports.ImportService,
+	cfg *config.Configuration,
+	accountService account.AccountService,
+	askService ask.AskService,
+	billingService billing.BillingService,
+	collectionService collections.CollectionService,
+	exportService export.ExportService,
+	importService imports.ImportService,
+	itemService items.ItemService,
+	resurfaceService resurface.ResurfaceService,
+	searchService ports.SearchService,
+	telegramService telegram.TelegramService,
+	waitlistService waitlist.WaitlistService,
 ) []api.Handlers {
 	return []api.Handlers{
-		searchapi.Handlers(searchService), itemsapi.Handlers(itemService), accountapi.Handlers(accountService, cfg), askapi.Handlers(askService),
-		exportapi.Handlers(exportService), collectionsapi.Handlers(collectionService), billingapi.Handlers(billingService),
-		resurfaceapi.Handlers(resurfaceService), telegramapi.Handlers(telegramService), waitlistapi.Handlers(waitlistService),
+		accountapi.Handlers(accountService, cfg),
+		askapi.Handlers(askService),
+		billingapi.Handlers(billingService),
+		collectionsapi.Handlers(collectionService),
+		exportapi.Handlers(exportService),
 		importsapi.Handlers(importService),
+		itemsapi.Handlers(itemService),
+		resurfaceapi.Handlers(resurfaceService),
+		searchapi.Handlers(searchService),
+		telegramapi.Handlers(telegramService),
+		waitlistapi.Handlers(waitlistService),
 	}
 }
 
-const adminRiverPrefix = "/admin/river"
+const riverDashboardPrefix = "/admin/river"
 
-func provideAdminRoute(lc fx.Lifecycle, cfg *config.Configuration, riverClient *river.Client[pgx.Tx], zapLogger *zap.Logger) (app.Route, error) {
-	route := app.Route{Pattern: adminRiverPrefix + "/"}
-	if cfg.Admin.Password == "" {
-		route.Handler = admin.BasicAuth(nil, "")
-
-		return route, nil
-	}
-
-	logger := slog.New(zapslog.NewHandler(zapLogger.Core()))
-
-	ui, err := riverui.NewHandler(&riverui.HandlerOpts{Endpoints: riverui.NewEndpoints(riverClient, nil), Logger: logger, Prefix: adminRiverPrefix})
-	if err != nil {
-		return app.Route{}, err
-	}
-
-	lc.Append(fx.Hook{OnStart: func(ctx context.Context) error { return ui.Start(ctx) }})
-
-	route.Handler = admin.BasicAuth(ui, cfg.Admin.Password)
-
-	return route, nil
-}
-
-func provideRoutes(cfg *config.Configuration, gateway *mcpgw.Gateway, publicRepository domainpublic.Repository, logger *zap.Logger, importService imports.ImportService, adminRoute app.Route) []app.Route {
+func provideRoutes(
+	cfg *config.Configuration,
+	logger *zap.Logger,
+	mcpGateway *mcpgw.Gateway,
+	publicRepository domainpublic.Repository,
+	importService imports.ImportService,
+	riverDashboard http.Handler,
+) []app.Route {
 	return []app.Route{
 		{Pattern: "GET /.well-known/assetlinks.json", Handler: account.AssetLinks(cfg)},
-		{Pattern: "/mcp", Handler: gateway.Handler()},
-		{Pattern: "GET /.well-known/oauth-protected-resource", Handler: gateway.MetadataHandler()},
-		{Pattern: "GET /.well-known/oauth-protected-resource/mcp", Handler: gateway.MetadataHandler()},
+		{Pattern: "GET /.well-known/oauth-protected-resource", Handler: mcpGateway.MetadataHandler()},
+		{Pattern: "GET /.well-known/oauth-protected-resource/mcp", Handler: mcpGateway.MetadataHandler()},
+		{Pattern: "/mcp", Handler: mcpGateway.Handler()},
 		{Pattern: "GET /c/{slug}", Handler: public.NewHandler(publicRepository, logger)},
 		{Pattern: "GET /platform-icons/{slug}", Handler: importService.IconHandler()},
-		adminRoute,
+		{Pattern: riverDashboardPrefix + "/", Handler: riverDashboard},
 	}
+}
+
+func provideRiverDashboard(lc fx.Lifecycle, cfg *config.Configuration, riverClient *river.Client[pgx.Tx], logger *zap.Logger) (http.Handler, error) {
+	if cfg.Admin.Password == "" {
+		return http.NotFoundHandler(), nil
+	}
+
+	dashboard, err := riverui.NewHandler(&riverui.HandlerOpts{
+		Endpoints: riverui.NewEndpoints(riverClient, nil),
+		Logger:    slog.New(zapslog.NewHandler(logger.Core())),
+		Prefix:    riverDashboardPrefix,
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	lc.Append(fx.Hook{OnStart: dashboard.Start})
+
+	return admin.BasicAuth(dashboard, cfg.Admin.Password), nil
 }
 
 func provideWorkers(
-	params service.Params, itemRepository domainitems.Repository, importRepository domainimports.Repository, pipelineRepository domainpipeline.Repository,
-	collectionRepository domaincollections.Repository, queue ports.JobQueue, spend aigateway.SpendStore, alerts *tgnotify.Sender, registry *sources.Registry, store *media.Store,
-	aiService ports.AIService, quotaService quota.QuotaService, searchService ports.SearchService,
-	billingService billing.BillingService, telegramService telegram.TelegramService,
-	reminder *resurface.SendReminderWorker, digestTick *resurface.DigestTickWorker, weeklyDigest *resurface.WeeklyDigestWorker,
-	fetch *fetcher.FetchWorker, sweep *fetcher.MediaSweepWorker,
+	params service.Params,
+	queue ports.JobQueue,
+	registry *sources.Registry,
+	store *media.Store,
+	spend aigateway.SpendStore,
+	alerts *tgnotify.Sender,
+	collectionRepository domaincollections.Repository,
+	importRepository domainimports.Repository,
+	itemRepository domainitems.Repository,
+	pipelineRepository domainpipeline.Repository,
+	aiService ports.AIService,
+	billingService billing.BillingService,
+	quotaService quota.QuotaService,
+	searchService ports.SearchService,
+	telegramService telegram.TelegramService,
+	fetch *fetcher.FetchWorker,
+	sweep *fetcher.MediaSweepWorker,
+	digestTick *resurface.DigestTickWorker,
+	reminder *resurface.SendReminderWorker,
+	weeklyDigest *resurface.WeeklyDigestWorker,
 ) []app.WorkerReg {
 	return []app.WorkerReg{
-		ops.Register(params, queue, spend, alerts),
+		billing.RegisterMonthlyReset(billingService),
+		billing.RegisterRequeue(billingService),
+		fetcher.RegisterFetch(fetch),
+		fetcher.RegisterSweep(sweep),
+		imports.Register(params, importRepository, collectionRepository, queue, registry, store),
 		items.RegisterDeepen(params.Pool, itemRepository, queue, registry),
+		ops.Register(params, queue, spend, alerts),
 		pipeline.Register(params, pipelineRepository, itemRepository, collectionRepository, queue, aiService, quotaService, store, registry),
 		pipeline.RegisterReembed(pipelineRepository, itemRepository, aiService, params.Config.AI.Models.Embed),
-		billing.RegisterRequeue(billingService), billing.RegisterMonthlyReset(billingService),
-		resurface.RegisterReminder(reminder), resurface.RegisterDigestTick(digestTick), resurface.RegisterWeeklyDigest(weeklyDigest),
-		imports.Register(params, importRepository, collectionRepository, queue, registry, store),
-		fetcher.RegisterFetch(fetch), fetcher.RegisterSweep(sweep),
+		resurface.RegisterDigestTick(digestTick),
+		resurface.RegisterReminder(reminder),
+		resurface.RegisterWeeklyDigest(weeklyDigest),
 		telegram.RegisterReady(params, itemRepository, telegramService, searchService),
 	}
 }
 
 func providePeriodic() []*river.PeriodicJob {
-	return slices.Concat([]*river.PeriodicJob{ops.PeriodicJob(), resurface.DigestPeriodicJob()}, billing.PeriodicJobs(), imports.PeriodicJobs(), fetcher.PeriodicJobs())
+	return slices.Concat(
+		billing.PeriodicJobs(),
+		fetcher.PeriodicJobs(),
+		imports.PeriodicJobs(),
+		[]*river.PeriodicJob{ops.PeriodicJob(), resurface.DigestPeriodicJob()},
+	)
 }
 
 func provideBackground(telegramService telegram.TelegramService) []app.Background {
 	return []app.Background{telegramService}
 }
 
-func stopTimeout(mode string) time.Duration {
-	if mode == config.ModeWorker {
-		return 115 * time.Second
-	}
-
-	return 10 * time.Second
-}
-
-const migrateTimeout = 5 * time.Minute
-
-func runMigrate(logger *zap.Logger) error {
+func migrate(logger *zap.Logger) error {
 	cfg, err := config.New()
 	if err != nil {
 		return err
@@ -325,13 +380,13 @@ func runMigrate(logger *zap.Logger) error {
 		return err
 	}
 
-	ctx, cancel := context.WithTimeout(context.Background(), migrateTimeout)
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
 	defer cancel()
 
 	return db.Migrate(ctx, cfg.Database.MigrateURL, cfg.Database.AppRWPassword, logger)
 }
 
-func runOpenAPI() error {
+func writeOpenAPI() error {
 	files, err := api.Spec()
 	if err != nil {
 		return err
