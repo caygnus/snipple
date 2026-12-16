@@ -23,7 +23,7 @@ func Handlers(s svc.ResurfaceService) api.Handlers {
 
 func createReminder(s svc.ResurfaceService) func(context.Context, *dto.CreateReminderInput) (*dto.CreateReminderOutput, error) {
 	return func(ctx context.Context, in *dto.CreateReminderInput) (*dto.CreateReminderOutput, error) {
-		r, err := s.CreateReminder(ctx, string(in.Body.ItemID), in.Body.Days, in.Body.DueAt)
+		r, err := s.CreateReminder(ctx, in.Body)
 		if err != nil {
 			return nil, err
 		}
@@ -51,7 +51,7 @@ func deleteReminder(s svc.ResurfaceService) func(context.Context, *dto.DeleteRem
 
 func registerDevice(s svc.ResurfaceService) func(context.Context, *dto.RegisterDeviceInput) (*dto.RegisterDeviceOutput, error) {
 	return func(ctx context.Context, in *dto.RegisterDeviceInput) (*dto.RegisterDeviceOutput, error) {
-		return &dto.RegisterDeviceOutput{}, s.RegisterDevice(ctx, in.Body.FCMToken)
+		return &dto.RegisterDeviceOutput{}, s.RegisterDevice(ctx, in.Body)
 	}
 }
 

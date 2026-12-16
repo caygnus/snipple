@@ -141,7 +141,7 @@ func (q *Queries) Ping(ctx context.Context) (int32, error) {
 	return column_1, err
 }
 
-const updateSettings = `-- name: UpdateSettings :exec
+const updateSettings = `-- name: UpdateSettings :one
 update app.users set
   timezone = coalesce($1, timezone),
   digest_enabled = coalesce($2, digest_enabled),
@@ -150,6 +150,8 @@ update app.users set
   share_usage_data = coalesce($5, share_usage_data),
   auto_file = coalesce($6, auto_file)
 where id = $7
+returning id, email, timezone, digest_enabled, digest_dow, digest_hour, plan,
+  (telegram_chat_id is not null)::boolean as telegram_linked, share_usage_data, auto_file
 `
 
 type UpdateSettingsParams struct {
@@ -162,8 +164,21 @@ type UpdateSettingsParams struct {
 	ID             uuid.UUID   `json:"id"`
 }
 
-func (q *Queries) UpdateSettings(ctx context.Context, arg UpdateSettingsParams) error {
-	_, err := q.db.Exec(ctx, updateSettings,
+type UpdateSettingsRow struct {
+	ID             uuid.UUID   `json:"id"`
+	Email          pgtype.Text `json:"email"`
+	Timezone       string      `json:"timezone"`
+	DigestEnabled  bool        `json:"digest_enabled"`
+	DigestDow      int16       `json:"digest_dow"`
+	DigestHour     int16       `json:"digest_hour"`
+	Plan           string      `json:"plan"`
+	TelegramLinked bool        `json:"telegram_linked"`
+	ShareUsageData bool        `json:"share_usage_data"`
+	AutoFile       bool        `json:"auto_file"`
+}
+
+func (q *Queries) UpdateSettings(ctx context.Context, arg UpdateSettingsParams) (UpdateSettingsRow, error) {
+	row := q.db.QueryRow(ctx, updateSettings,
 		arg.Timezone,
 		arg.DigestEnabled,
 		arg.DigestDow,
@@ -172,5 +187,18 @@ func (q *Queries) UpdateSettings(ctx context.Context, arg UpdateSettingsParams) 
 		arg.AutoFile,
 		arg.ID,
 	)
-	return err
+	var i UpdateSettingsRow
+	err := row.Scan(
+		&i.ID,
+		&i.Email,
+		&i.Timezone,
+		&i.DigestEnabled,
+		&i.DigestDow,
+		&i.DigestHour,
+		&i.Plan,
+		&i.TelegramLinked,
+		&i.ShareUsageData,
+		&i.AutoFile,
+	)
+	return i, err
 }

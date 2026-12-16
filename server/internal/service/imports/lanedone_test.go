@@ -312,7 +312,7 @@ func importsAPI(t *testing.T, s ImportService, userID uuid.UUID) humatest.TestAP
 
 			defer form.File.Close() //nolint:errcheck // a close failure on a read-only upload part changes nothing
 
-			im, err := s.Create(types.WithUserID(ctx, userID), form.File, form.File.Size, form.File.Filename, form.Platform)
+			im, err := s.Create(types.WithUserID(ctx, userID), form)
 			if err != nil {
 				return nil, err
 			}

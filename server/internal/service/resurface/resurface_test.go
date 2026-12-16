@@ -21,6 +21,7 @@ import (
 	"go.uber.org/zap"
 
 	"github.com/omkar273/snipple/server/internal/analytics"
+	"github.com/omkar273/snipple/server/internal/api/dto"
 	"github.com/omkar273/snipple/server/internal/config"
 	"github.com/omkar273/snipple/server/internal/db"
 	"github.com/omkar273/snipple/server/internal/domain/jobs"
@@ -138,7 +139,7 @@ func (r rig) device(t *testing.T) string {
 	t.Helper()
 
 	token := "tok-" + uuid.NewString()
-	require.NoError(t, r.svc.RegisterDevice(types.WithUserID(t.Context(), r.user), token))
+	require.NoError(t, r.svc.RegisterDevice(types.WithUserID(t.Context(), r.user), dto.RegisterDeviceRequest{FCMToken: token}))
 
 	return token
 }
@@ -147,7 +148,7 @@ func (r rig) remind(t *testing.T, itemID string) string {
 	t.Helper()
 
 	days := 1
-	rem, err := r.svc.CreateReminder(types.WithUserID(t.Context(), r.user), itemID, &days, nil)
+	rem, err := r.svc.CreateReminder(types.WithUserID(t.Context(), r.user), dto.CreateReminderRequest{ItemID: dto.ItemID(itemID), Days: &days})
 	require.NoError(t, err)
 
 	return rem.ID
@@ -261,7 +262,7 @@ func TestCreateReminderIsolation(t *testing.T) {
 	theirs := r.env.NewItem(t, other, testdb.Item{Title: "not yours"})
 	days := 1
 
-	_, err := r.svc.CreateReminder(types.WithUserID(t.Context(), r.user), theirs, &days, nil)
+	_, err := r.svc.CreateReminder(types.WithUserID(t.Context(), r.user), dto.CreateReminderRequest{ItemID: dto.ItemID(theirs), Days: &days})
 
 	require.Error(t, err)
 	assert.True(t, ierr.Is(err, ierr.CodeNotFound))
@@ -307,7 +308,7 @@ func TestRegisterDeviceMovesToNewOwner(t *testing.T) {
 	token := r.device(t)
 	other := r.env.NewUser(t).ID
 
-	require.NoError(t, r.svc.RegisterDevice(types.WithUserID(t.Context(), other), token))
+	require.NoError(t, r.svc.RegisterDevice(types.WithUserID(t.Context(), other), dto.RegisterDeviceRequest{FCMToken: token}))
 
 	_, err := r.n.pushAll(types.WithUserID(t.Context(), r.user), pushMessage(kindReminder, "x", "t", "b", "l"))
 	require.NoError(t, err)
