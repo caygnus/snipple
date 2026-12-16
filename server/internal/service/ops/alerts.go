@@ -112,17 +112,17 @@ func evaluate(m metrics, budgetUSD decimal.Decimal) []alert {
 }
 
 type alerter struct {
-	n      notifier
-	chatID int64
-	tr     tracker
-	logger *zap.Logger
-	mu     sync.Mutex
-	last   map[string]time.Time
-	now    func() time.Time
+	notifier notifier
+	chatID   int64
+	tracker  tracker
+	logger   *zap.Logger
+	mu       sync.Mutex
+	last     map[string]time.Time
+	now      func() time.Time
 }
 
 func newAlerter(n notifier, chatID int64, an *analytics.Client, logger *zap.Logger) *alerter {
-	return &alerter{n: n, chatID: chatID, tr: an, logger: logger, last: map[string]time.Time{}, now: time.Now}
+	return &alerter{notifier: n, chatID: chatID, tracker: an, logger: logger, last: map[string]time.Time{}, now: time.Now}
 }
 
 func (a *alerter) due(kind string) bool {
@@ -143,7 +143,7 @@ func (a *alerter) record(kind string) {
 
 func (a *alerter) fail(ctx context.Context, err error) {
 	a.logger.Error("ops_alerts", zap.Error(err))
-	a.tr.CaptureError(ctx, err, map[string]string{"component": "ops_alerts"})
+	a.tracker.CaptureError(ctx, err, map[string]string{"component": "ops_alerts"})
 }
 
 func (a *alerter) fire(ctx context.Context, m metrics, alerts []alert) {
@@ -155,10 +155,10 @@ func (a *alerter) fire(ctx context.Context, m metrics, alerts []alert) {
 		a.logger.Warn("ops_alert", zap.String("kind", al.Kind), zap.String("text", al.Text),
 			zap.Int64("available", m.Available), zap.Int64("finished", m.Finished),
 			zap.Int64("discarded", m.Discarded), zap.Int64("spend_micros", m.SpendMicros))
-		a.tr.CaptureError(ctx, fmt.Errorf("ops alert %s", al.Kind), map[string]string{"kind": al.Kind}) //nolint:err113 // the kind is the signal
+		a.tracker.CaptureError(ctx, fmt.Errorf("ops alert %s", al.Kind), map[string]string{"kind": al.Kind}) //nolint:err113 // the kind is the signal
 
-		if a.chatID != 0 && a.n.Enabled() {
-			outcome, err := a.n.Send(ctx, notifications.Recipient{Channel: "telegram", Address: strconv.FormatInt(a.chatID, 10)}, notifications.Message{Body: al.Text})
+		if a.chatID != 0 && a.notifier.Enabled() {
+			outcome, err := a.notifier.Send(ctx, notifications.Recipient{Channel: "telegram", Address: strconv.FormatInt(a.chatID, 10)}, notifications.Message{Body: al.Text})
 			if err != nil {
 				a.fail(ctx, fmt.Errorf("send %s: %w", al.Kind, err))
 
@@ -179,26 +179,26 @@ func (a *alerter) fire(ctx context.Context, m metrics, alerts []alert) {
 type opsWorker struct {
 	river.WorkerDefaults[jobs.OpsAlerts]
 
-	a    *alerter
-	pool *pgxpool.Pool
-	cfg  *config.Configuration
+	alerter *alerter
+	pool    *pgxpool.Pool
+	cfg     *config.Configuration
 }
 
 func (w *opsWorker) Work(ctx context.Context, _ *river.Job[jobs.OpsAlerts]) error {
 	m, err := readMetrics(ctx, w.pool)
 	if err != nil {
-		w.a.fail(ctx, err)
+		w.alerter.fail(ctx, err)
 
 		return nil
 	}
 
-	w.a.fire(ctx, m, evaluate(m, w.cfg.AI.DailyBudgetUSD))
+	w.alerter.fire(ctx, m, evaluate(m, w.cfg.AI.DailyBudgetUSD))
 
 	return nil
 }
 
 func Register(p service.Params, n notifier) func(*river.Workers) {
-	w := &opsWorker{a: newAlerter(n, p.Config.Telegram.OperatorChatID, p.Analytics, p.Logger), pool: p.Pool, cfg: p.Config}
+	w := &opsWorker{alerter: newAlerter(n, p.Config.Telegram.OperatorChatID, p.Analytics, p.Logger), pool: p.Pool, cfg: p.Config}
 
 	return func(ws *river.Workers) { river.AddWorker(ws, w) }
 }

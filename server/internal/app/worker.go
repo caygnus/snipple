@@ -55,7 +55,7 @@ func newWorkerClient(p workerParams) (*river.Client[pgx.Tx], error) {
 		},
 		Workers:      workers,
 		PeriodicJobs: p.Periodic,
-		Plugins:      []rivertype.Plugin{jobs.LoggingMiddleware(p.Analytics, p.Logger)},
+		Plugins:      []rivertype.Plugin{jobLogging(p.Analytics, p.Logger)},
 	})
 }
 

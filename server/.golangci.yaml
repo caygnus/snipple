@@ -160,6 +160,15 @@ linters:
           deny:
             - pkg: github.com/omkar273/snipple/server/internal/service
               desc: repository sits below service
+        features-are-peers:
+          list-mode: lax
+          files: ["**/internal/service/**", "!$test"]
+          allow:
+            - github.com/omkar273/snipple/server/internal/service/quota
+            - github.com/omkar273/snipple/server/internal/service/fetcher/ssrfgate
+          deny:
+            - pkg: github.com/omkar273/snipple/server/internal/service/
+              desc: features do not import each other; use domain/ports, or move shared code to a layer below
         pkg-not-internal:
           files: ["**/pkg/**"]
           deny:

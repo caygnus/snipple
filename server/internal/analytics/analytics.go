@@ -13,7 +13,7 @@ import (
 	"go.uber.org/zap"
 
 	"github.com/omkar273/snipple/server/internal/config"
-	"github.com/omkar273/snipple/server/internal/reqctx"
+	"github.com/omkar273/snipple/server/internal/types"
 )
 
 const optOutTTL = 5 * time.Minute
@@ -123,7 +123,7 @@ func (c *Client) CaptureError(ctx context.Context, err error, tags map[string]st
 	}
 
 	distinct := "server"
-	if info := reqctx.From(ctx); info != nil && info.UserID != "" {
+	if info := types.RequestInfoFrom(ctx); info != nil && info.UserID != "" {
 		distinct = info.UserID
 	}
 

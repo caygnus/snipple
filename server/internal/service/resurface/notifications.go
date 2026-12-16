@@ -17,6 +17,7 @@ import (
 	"github.com/omkar273/snipple/server/internal/domain/ports"
 	domain "github.com/omkar273/snipple/server/internal/domain/resurface"
 	repo "github.com/omkar273/snipple/server/internal/repository/postgres/resurface"
+	"github.com/omkar273/snipple/server/internal/service"
 	"github.com/omkar273/snipple/server/pkg/notifications"
 	"github.com/omkar273/snipple/server/pkg/notifications/fcm"
 )
@@ -41,15 +42,15 @@ func fcmConfig(cfg *config.Configuration) fcm.Config {
 }
 
 type notifier struct {
-	push   notifications.Sender
-	tg     ports.TelegramSender
-	pool   *pgxpool.Pool
-	an     *analytics.Client
-	logger *zap.Logger
+	push      notifications.Sender
+	telegram  ports.TelegramSender
+	pool      *pgxpool.Pool
+	analytics *analytics.Client
+	logger    *zap.Logger
 }
 
-func newNotifier(push *fcm.Sender, tg ports.TelegramSender, pool *pgxpool.Pool, an *analytics.Client, logger *zap.Logger) *notifier {
-	n := &notifier{tg: tg, pool: pool, an: an, logger: logger}
+func newNotifier(p service.Params, push *fcm.Sender, telegram ports.TelegramSender) *notifier {
+	n := &notifier{telegram: telegram, pool: p.Pool, analytics: p.Analytics, logger: p.Logger}
 	if push != nil {
 		n.push = push
 	}

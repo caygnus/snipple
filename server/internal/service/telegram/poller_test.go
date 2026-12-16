@@ -36,7 +36,7 @@ func newLoop(t *testing.T) *loop {
 	require.NoError(t, err)
 
 	p := newPollerWithURL(r.h.cfg, r.h, newSender(r.h.cfg, r.env.Pool, n, zap.NewNop()), analytics.Nop(), r.h.logger, api.URL())
-	p.tr = r.tr
+	p.tracker = r.tr
 
 	return &loop{rig: r, api: api, p: p}
 }

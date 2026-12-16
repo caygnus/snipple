@@ -15,6 +15,7 @@ import (
 	"github.com/omkar273/snipple/server/internal/config"
 	"github.com/omkar273/snipple/server/internal/db"
 	"github.com/omkar273/snipple/server/internal/repository/postgres/telegram/dbgen"
+	"github.com/omkar273/snipple/server/internal/service"
 	"github.com/omkar273/snipple/server/pkg/notifications"
 	tgnotify "github.com/omkar273/snipple/server/pkg/notifications/telegram"
 )
@@ -30,22 +31,22 @@ type notifier interface {
 }
 
 type Sender struct {
-	cfg    *config.Configuration
-	pool   *pgxpool.Pool
-	n      notifier
-	logger *zap.Logger
+	cfg      *config.Configuration
+	pool     *pgxpool.Pool
+	notifier notifier
+	logger   *zap.Logger
 }
 
-func NewSender(cfg *config.Configuration, pool *pgxpool.Pool, n *tgnotify.Sender, logger *zap.Logger) *Sender {
-	return newSender(cfg, pool, n, logger)
+func NewSender(p service.Params, client *tgnotify.Sender) *Sender {
+	return newSender(p.Config, p.Pool, client, p.Logger)
 }
 
 func newSender(cfg *config.Configuration, pool *pgxpool.Pool, n notifier, logger *zap.Logger) *Sender {
-	return &Sender{cfg: cfg, pool: pool, n: n, logger: logger}
+	return &Sender{cfg: cfg, pool: pool, notifier: n, logger: logger}
 }
 
 func (s *Sender) SendToUser(ctx context.Context, userID uuid.UUID, text string) (bool, error) {
-	if !s.n.Enabled() {
+	if !s.notifier.Enabled() {
 		return false, nil
 	}
 
@@ -64,7 +65,7 @@ func (s *Sender) SendToUser(ctx context.Context, userID uuid.UUID, text string) 
 		return false, nil
 	}
 
-	outcome, err := s.n.Send(ctx, recipient(chat.Int64), notifications.Message{Body: text})
+	outcome, err := s.notifier.Send(ctx, recipient(chat.Int64), notifications.Message{Body: text})
 
 	switch outcome {
 	case notifications.OutcomeDelivered:
@@ -82,7 +83,7 @@ func (s *Sender) SendToUser(ctx context.Context, userID uuid.UUID, text string) 
 }
 
 func (s *Sender) SendToChat(ctx context.Context, chatID int64, text string) error {
-	outcome, err := s.n.Send(ctx, recipient(chatID), notifications.Message{Body: text})
+	outcome, err := s.notifier.Send(ctx, recipient(chatID), notifications.Message{Body: text})
 
 	switch outcome {
 	case notifications.OutcomeDelivered:

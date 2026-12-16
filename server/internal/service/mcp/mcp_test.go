@@ -22,6 +22,7 @@ import (
 	"github.com/omkar273/snipple/server/internal/domain/items"
 	"github.com/omkar273/snipple/server/internal/domain/ports"
 	"github.com/omkar273/snipple/server/internal/domain/ports/portstest"
+	"github.com/omkar273/snipple/server/internal/service"
 	"github.com/omkar273/snipple/server/internal/service/mcp"
 	"github.com/omkar273/snipple/server/internal/testdb"
 	"github.com/omkar273/snipple/server/pkg/authjwt/authjwttest"
@@ -57,7 +58,7 @@ func newRig(t *testing.T) rig {
 	env := testdb.New(t)
 	signer := authjwttest.NewSigner(t, authURL+"/auth/v1")
 	searcher := &portstest.FakeSearcher{}
-	gw := mcpgw.New(app.MCPConfig(cfg), signer.Verifier(t, audience), mcp.NewTools(searcher, env.Pool, cfg, analytics.Nop(), zap.NewNop()))
+	gw := mcpgw.New(app.MCPConfig(cfg), signer.Verifier(t, audience), mcp.NewTools(service.NewParams(cfg, zap.NewNop(), env.Pool, analytics.Nop()), searcher))
 
 	srv := httptest.NewServer(gw.Handler())
 	t.Cleanup(srv.Close)

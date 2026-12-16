@@ -27,14 +27,14 @@ func isStaleSubscription(u dbgen.GetBillingUserForUpdateRow, sub payments.Subscr
 
 func (s *Service) applySubscription(ctx context.Context, tx pgx.Tx, rc *river.Client[pgx.Tx], userID uuid.UUID, u dbgen.GetBillingUserForUpdateRow, sub payments.Subscription) (*[2]string, error) {
 	if u.DodoCustomerID.Valid && u.DodoCustomerID.String != sub.CustomerID {
-		s.log.Error("billing_customer_mismatch", zap.String("user_id", userID.String()), zap.String("subscription_id", sub.ID))
-		s.an.CaptureError(ctx, errCustomerMismatch, map[string]string{"op": "apply_subscription", "subscription_id": sub.ID})
+		s.logger.Error("billing_customer_mismatch", zap.String("user_id", userID.String()), zap.String("subscription_id", sub.ID))
+		s.analytics.CaptureError(ctx, errCustomerMismatch, map[string]string{"op": "apply_subscription", "subscription_id": sub.ID})
 
 		return nil, nil //nolint:nilnil // a mismatched subscription is skipped, not an error
 	}
 
 	if isStaleSubscription(u, sub) {
-		s.log.Info("billing_stale_subscription_ignored", zap.String("user_id", userID.String()), zap.String("subscription_id", sub.ID))
+		s.logger.Info("billing_stale_subscription_ignored", zap.String("user_id", userID.String()), zap.String("subscription_id", sub.ID))
 
 		return nil, nil //nolint:nilnil // a lapsed older subscription must not downgrade the active one
 	}
@@ -67,7 +67,7 @@ func (s *Service) applySubscription(ctx context.Context, tx pgx.Tx, rc *river.Cl
 		}
 	}
 
-	s.log.Info("billing_plan_changed",
+	s.logger.Info("billing_plan_changed",
 		zap.String("user_id", userID.String()), zap.String("from", u.Plan), zap.String("to", plan),
 		zap.String("subscription_status", string(sub.Status)))
 

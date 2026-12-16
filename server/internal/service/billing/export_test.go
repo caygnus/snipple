@@ -7,5 +7,5 @@ import (
 )
 
 func NewRequeueWorker(s *Service) river.Worker[jobs.RequeueOverQuota] {
-	return &requeueWorker{s: s}
+	return &requeueWorker{service: s}
 }

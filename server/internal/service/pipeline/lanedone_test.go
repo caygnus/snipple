@@ -28,6 +28,7 @@ import (
 	"github.com/omkar273/snipple/server/internal/domain/jobs"
 	"github.com/omkar273/snipple/server/internal/domain/ports"
 	"github.com/omkar273/snipple/server/internal/domain/ports/portstest"
+	"github.com/omkar273/snipple/server/internal/service"
 	aisvc "github.com/omkar273/snipple/server/internal/service/ai"
 	itemsvc "github.com/omkar273/snipple/server/internal/service/items"
 	"github.com/omkar273/snipple/server/internal/service/quota"
@@ -72,13 +73,14 @@ func newLane(t *testing.T, gatewayURL, gatewayKey string) *lane {
 	env := testdb.New(t)
 	core, logs := observer.New(zapcore.InfoLevel)
 	logger := zap.New(core)
-	q := quota.New(cfg, env.Pool, analytics.Nop(), logger)
+	common := service.NewParams(cfg, logger, env.Pool, analytics.Nop())
+	q := quota.New(common)
 
 	var ai ports.AI
 
 	app := fx.New(
 		fx.NopLogger, aigw.Module(), aisvc.Module(),
-		fx.Supply(cfg, env.Pool, logger),
+		fx.Supply(cfg, env.Pool, logger, common),
 		fx.Provide(func() ports.Quota { return q }),
 		fx.Populate(&ai),
 	)
@@ -89,13 +91,13 @@ func newLane(t *testing.T, gatewayURL, gatewayKey string) *lane {
 
 	reg := builtin.New(sources.Config{})
 	store := media.New(t.TempDir())
-	searcher := search.NewSearcher(env.Pool, ai, cfg, analytics.Nop(), logger)
-	saver := itemsvc.NewSaver(env.Pool, rc, reg, store, cfg, analytics.Nop(), logger)
+	searcher := search.NewSearcher(common, ai)
+	saver := itemsvc.NewSaver(itemsvc.SaverParams{Params: common, RiverClient: rc, SourceRegistry: reg, MediaStore: store})
 	user := env.NewUser(t)
 
 	return &lane{
 		env: env, user: user, store: store, searcher: searcher, logs: logs, saver: saver,
-		worker: newProcessWorker(env.Pool, ai, q, store, reg, cfg, analytics.Nop(), logger),
+		worker: newProcessWorker(Params{Params: common, AI: ai, Quota: q, MediaStore: store, SourceRegistry: reg}),
 	}
 }
 

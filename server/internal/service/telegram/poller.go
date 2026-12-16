@@ -14,6 +14,7 @@ import (
 
 	"github.com/omkar273/snipple/server/internal/analytics"
 	"github.com/omkar273/snipple/server/internal/config"
+	"github.com/omkar273/snipple/server/internal/service"
 )
 
 const (
@@ -28,14 +29,14 @@ const (
 )
 
 type Poller struct {
-	cfg       *config.Configuration
-	h         *Handler
-	s         *Sender
-	tr        tracker
-	logger    *zap.Logger
-	serverURL string
-	now       func() time.Time
-	cc        *conflictClient
+	cfg            *config.Configuration
+	handler        *Handler
+	sender         *Sender
+	tracker        tracker
+	logger         *zap.Logger
+	serverURL      string
+	now            func() time.Time
+	conflictClient *conflictClient
 
 	mu          sync.Mutex
 	lastCapture time.Time
@@ -43,12 +44,12 @@ type Poller struct {
 	done        chan struct{}
 }
 
-func NewPoller(cfg *config.Configuration, h *Handler, s *Sender, an *analytics.Client, logger *zap.Logger) *Poller {
-	return newPollerWithURL(cfg, h, s, an, logger, "")
+func NewPoller(p service.Params, handler *Handler, sender *Sender) *Poller {
+	return newPollerWithURL(p.Config, handler, sender, p.Analytics, p.Logger, "")
 }
 
 func newPollerWithURL(cfg *config.Configuration, h *Handler, s *Sender, an *analytics.Client, logger *zap.Logger, serverURL string) *Poller {
-	return &Poller{cfg: cfg, h: h, s: s, tr: an, logger: logger, serverURL: serverURL, now: time.Now, cc: newConflictClient()}
+	return &Poller{cfg: cfg, handler: h, sender: s, tracker: an, logger: logger, serverURL: serverURL, now: time.Now, conflictClient: newConflictClient()}
 }
 
 func (p *Poller) Start(ctx context.Context) error {
@@ -65,7 +66,7 @@ func (p *Poller) Start(ctx context.Context) error {
 		bot.WithErrorsHandler(p.onError),
 		bot.WithAllowedUpdates(bot.AllowedUpdates{"message"}),
 		bot.WithNotAsyncHandlers(),
-		bot.WithHTTPClient(pollTimeout, p.cc),
+		bot.WithHTTPClient(pollTimeout, p.conflictClient),
 	}
 	if p.serverURL != "" {
 		opts = append(opts, bot.WithServerURL(p.serverURL))
@@ -127,21 +128,21 @@ func (p *Poller) onUpdate(ctx context.Context, _ *bot.Bot, u *models.Update) {
 	chat := m.Chat.ID
 	in := Incoming{ChatID: chat, FromID: m.From.ID, Private: m.Chat.Type == models.ChatTypePrivate, Text: text}
 
-	reply := p.h.Handle(ctx, in, func() { p.send(ctx, chat, progressText) })
+	reply := p.handler.Handle(ctx, in, func() { p.send(ctx, chat, progressText) })
 	if reply != "" {
 		p.send(ctx, chat, reply)
 	}
 }
 
 func (p *Poller) send(ctx context.Context, chat int64, text string) {
-	if err := p.s.SendToChat(ctx, chat, text); err != nil {
+	if err := p.sender.SendToChat(ctx, chat, text); err != nil {
 		p.logger.Warn(logSendFailed, zap.String("error", p.redact(err)))
 	}
 }
 
 func (p *Poller) onError(err error) {
-	if p.cc.conflict.Load() {
-		p.logger.Warn(logPollConflict, zap.Int64("wait_ms", p.cc.pendingWait().Milliseconds()))
+	if p.conflictClient.conflict.Load() {
+		p.logger.Warn(logPollConflict, zap.Int64("wait_ms", p.conflictClient.pendingWait().Milliseconds()))
 
 		return
 	}
@@ -158,7 +159,7 @@ func (p *Poller) onError(err error) {
 	p.mu.Unlock()
 
 	if due {
-		p.tr.CaptureError(context.Background(), errors.New(redacted), map[string]string{tagComponent: componentPoll}) //nolint:err113,forbidigo // the message is the redacted library error; the callback has no context
+		p.tracker.CaptureError(context.Background(), errors.New(redacted), map[string]string{tagComponent: componentPoll}) //nolint:err113,forbidigo // the message is the redacted library error; the callback has no context
 	}
 }
 

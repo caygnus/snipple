@@ -14,13 +14,15 @@ import (
 	"github.com/samber/lo"
 	"go.uber.org/zap"
 
-	"github.com/omkar273/snipple/server/internal/analytics"
+	"go.uber.org/fx"
+
 	"github.com/omkar273/snipple/server/internal/config"
 	"github.com/omkar273/snipple/server/internal/db"
 	"github.com/omkar273/snipple/server/internal/domain/items"
 	"github.com/omkar273/snipple/server/internal/domain/jobs"
 	"github.com/omkar273/snipple/server/internal/domain/ports"
 	"github.com/omkar273/snipple/server/internal/repository/postgres/telegram/dbgen"
+	"github.com/omkar273/snipple/server/internal/service"
 	"github.com/omkar273/snipple/server/pkg/sources"
 )
 
@@ -65,22 +67,32 @@ type tracker interface {
 }
 
 type Handler struct {
-	cfg      *config.Configuration
-	pool     *pgxpool.Pool
-	reg      *sources.Registry
-	saver    ports.ItemSaver
-	searcher ports.Searcher
-	rc       *river.Client[pgx.Tx]
-	tr       tracker
-	logger   *zap.Logger
-	now      func() time.Time
+	cfg         *config.Configuration
+	pool        *pgxpool.Pool
+	registry    *sources.Registry
+	saver       ports.ItemSaver
+	searcher    ports.Searcher
+	riverClient *river.Client[pgx.Tx]
+	tracker     tracker
+	logger      *zap.Logger
+	now         func() time.Time
 }
 
-func NewHandler(
-	cfg *config.Configuration, pool *pgxpool.Pool, reg *sources.Registry, saver ports.ItemSaver, searcher ports.Searcher,
-	rc *river.Client[pgx.Tx], an *analytics.Client, logger *zap.Logger,
-) *Handler {
-	return &Handler{cfg: cfg, pool: pool, reg: reg, saver: saver, searcher: searcher, rc: rc, tr: an, logger: logger, now: time.Now}
+type HandlerParams struct {
+	fx.In
+	service.Params
+
+	SourceRegistry *sources.Registry
+	Saver          ports.ItemSaver
+	Searcher       ports.Searcher
+	RiverClient    *river.Client[pgx.Tx]
+}
+
+func NewHandler(p HandlerParams) *Handler {
+	return &Handler{
+		cfg: p.Config, pool: p.Pool, registry: p.SourceRegistry, saver: p.Saver, searcher: p.Searcher, riverClient: p.RiverClient,
+		tracker: p.Analytics, logger: p.Logger, now: time.Now,
+	}
 }
 
 func (h *Handler) linkText() string {
@@ -119,7 +131,7 @@ func (h *Handler) route(ctx context.Context, in Incoming, progress func()) (repl
 
 	uid, err := h.userForChat(ctx, in.ChatID)
 	if err != nil {
-		h.tr.CaptureError(ctx, err, map[string]string{tagStep: "user_for_chat"})
+		h.tracker.CaptureError(ctx, err, map[string]string{tagStep: "user_for_chat"})
 		h.logger.Warn("telegram_lookup_failed", zap.Error(err))
 
 		return failedText, kindUnlinked, uuid.Nil
@@ -138,7 +150,7 @@ func (h *Handler) routeLinked(ctx context.Context, uid uuid.UUID, in Incoming, p
 	defer func() {
 		if p := recover(); p != nil {
 			h.logger.Error("telegram_update_failed", zap.String("user_id", uid.String()), zap.Any("panic", p))
-			h.tr.CaptureError(ctx, errHandlerPanic, map[string]string{"component": "telegram_handler"})
+			h.tracker.CaptureError(ctx, errHandlerPanic, map[string]string{"component": "telegram_handler"})
 
 			reply, kind = panicText, kindPanic
 		}
@@ -167,7 +179,7 @@ func (h *Handler) routeLinked(ctx context.Context, uid uuid.UUID, in Incoming, p
 
 func (h *Handler) saveLinks(ctx context.Context, uid uuid.UUID, urls []string) string {
 	return strings.Join(lo.Map(urls, func(u string, _ int) string {
-		if _, err := h.reg.Parse(u); err != nil {
+		if _, err := h.registry.Parse(u); err != nil {
 			return "Can't save that link: " + u
 		}
 
@@ -208,7 +220,7 @@ func (h *Handler) addNote(ctx context.Context, uid uuid.UUID, note string) strin
 			return fmt.Errorf("append note: %w", err)
 		}
 
-		if _, err := h.rc.InsertTx(ctx, tx, jobs.Reembed{UserID: uid, ItemIDs: []string{last.ID}}, nil); err != nil {
+		if _, err := h.riverClient.InsertTx(ctx, tx, jobs.Reembed{UserID: uid, ItemIDs: []string{last.ID}}, nil); err != nil {
 			return fmt.Errorf("insert reembed: %w", err)
 		}
 
@@ -217,7 +229,7 @@ func (h *Handler) addNote(ctx context.Context, uid uuid.UUID, note string) strin
 		return nil
 	})
 	if err != nil {
-		h.tr.CaptureError(ctx, err, map[string]string{tagStep: "add_note"})
+		h.tracker.CaptureError(ctx, err, map[string]string{tagStep: "add_note"})
 		h.logger.Warn("telegram_note_failed", zap.String("user_id", uid.String()), zap.Error(err))
 
 		return failedText
@@ -235,7 +247,7 @@ func (h *Handler) redeem(ctx context.Context, chatID int64, code string) (string
 		return err
 	})
 	if err != nil {
-		h.tr.CaptureError(ctx, err, map[string]string{tagStep: "redeem_link_code"})
+		h.tracker.CaptureError(ctx, err, map[string]string{tagStep: "redeem_link_code"})
 		h.logger.Warn("telegram_redeem_failed", zap.Error(err))
 
 		return failedText, uuid.Nil

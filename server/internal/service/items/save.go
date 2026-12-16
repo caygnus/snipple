@@ -82,7 +82,7 @@ func (s *Saver) create(ctx context.Context, userID uuid.UUID, in saveInput) (dom
 	var cards []domain.Card
 
 	err = db.WithUser(ctx, s.pool, userID, func(tx pgx.Tx) (err error) { //nolint:nonamedreturns // the closure assigns the outer cards
-		cards, err = Cards(ctx, tx, []string{res.ItemID})
+		cards, err = repo.Cards(ctx, tx, []string{res.ItemID})
 
 		return err
 	})
@@ -126,7 +126,7 @@ func (s *Saver) save(ctx context.Context, userID uuid.UUID, in saveInput) (ports
 		zap.Bool("requeued", res.Requeued), zap.Bool("restored", res.Restored))
 
 	if !res.Duplicate || res.Restored {
-		s.an.Track(ctx, userID, "item_saved", map[string]any{"platform": p.item.Platform, "source": p.item.Source})
+		s.analytics.Track(ctx, userID, "item_saved", map[string]any{"platform": p.item.Platform, "source": p.item.Source})
 	}
 
 	return res, nil
@@ -138,7 +138,7 @@ func (s *Saver) prepare(userID uuid.UUID, in saveInput) (*pending, error) {
 		return nil, ierr.New(ierr.CodeBadRequest, "source must be app, extension or telegram")
 	}
 
-	post, ref, err := sources.Normalize(in.SavedPost, s.reg)
+	post, ref, err := sources.Normalize(in.SavedPost, s.registry)
 	switch {
 	case errors.Is(err, sources.ErrInvalidPlatform):
 		return nil, ierr.Wrap(err, ierr.CodeBadPlatform, "platform must be a lowercase slug")
@@ -150,7 +150,7 @@ func (s *Saver) prepare(userID uuid.UUID, in saveInput) (*pending, error) {
 	cols.ThumbnailURL = in.ThumbnailURL
 
 	var info sources.Info
-	if a, known := s.reg.Lookup(post.Platform); known {
+	if a, known := s.registry.Lookup(post.Platform); known {
 		info = a.Info()
 	}
 
@@ -247,7 +247,7 @@ func (s *Saver) enqueue(ctx context.Context, tx pgx.Tx, p *pending, hasText bool
 	}
 
 	job := firstJob(p.info, p.userID, p.item.ID, hasText, p.in.HasAudio, p.in.Frames)
-	if _, err := s.rc.InsertTx(ctx, tx, job, nil); err != nil {
+	if _, err := s.riverClient.InsertTx(ctx, tx, job, nil); err != nil {
 		return err //nolint:wrapcheck // an unclassified queue error is a generic 500
 	}
 

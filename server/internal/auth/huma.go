@@ -10,7 +10,7 @@ import (
 	"go.uber.org/zap"
 
 	ierr "github.com/omkar273/snipple/server/internal/errors"
-	"github.com/omkar273/snipple/server/internal/reqctx"
+	"github.com/omkar273/snipple/server/internal/types"
 )
 
 const bearerScheme = "bearer"
@@ -30,7 +30,7 @@ func (v *Verifier) authenticate(ctx context.Context, header string, kind Kind) (
 		return ctx, err
 	}
 
-	if info := reqctx.From(ctx); info != nil {
+	if info := types.RequestInfoFrom(ctx); info != nil {
 		info.UserID = userID.String()
 	}
 

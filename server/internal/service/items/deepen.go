@@ -29,12 +29,12 @@ var errItemGone = errors.New("item missing or archived")
 type deepenWorker struct {
 	river.WorkerDefaults[jobs.DeepenItem]
 
-	pool *pgxpool.Pool
-	reg  *sources.Registry
+	pool     *pgxpool.Pool
+	registry *sources.Registry
 }
 
 func RegisterDeepen(pool *pgxpool.Pool, reg *sources.Registry) func(*river.Workers) {
-	w := &deepenWorker{pool: pool, reg: reg}
+	w := &deepenWorker{pool: pool, registry: reg}
 
 	return func(ws *river.Workers) { river.AddWorker(ws, w) }
 }
@@ -52,7 +52,7 @@ func (w *deepenWorker) Work(ctx context.Context, job *river.Job[jobs.DeepenItem]
 		switch {
 		case !found:
 			return river.JobCancel(errItemGone)
-		case !deepenable(w.reg, t):
+		case !deepenable(w.registry, t):
 			return nil
 		}
 

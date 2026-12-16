@@ -16,6 +16,7 @@ import (
 	"github.com/omkar273/snipple/server/internal/domain/items"
 	"github.com/omkar273/snipple/server/internal/domain/ports"
 	"github.com/omkar273/snipple/server/internal/domain/ports/portstest"
+	"github.com/omkar273/snipple/server/internal/service"
 	"github.com/omkar273/snipple/server/internal/service/ask"
 	"github.com/omkar273/snipple/server/internal/testdb"
 )
@@ -39,7 +40,7 @@ func newRig(t *testing.T) rig {
 	cfg.AI.Models.Ask = "ask-model"
 
 	r := rig{search: &portstest.FakeSearcher{}, ai: &portstest.FakeAI{}, quota: &portstest.FakeQuota{}, user: env.NewUser(t).ID, env: env}
-	r.svc = ask.New(env.Pool, r.search, r.ai, r.quota, cfg, analytics.Nop(), zap.NewNop())
+	r.svc = ask.New(ask.Params{Params: service.NewParams(cfg, zap.NewNop(), env.Pool, analytics.Nop()), Searcher: r.search, AI: r.ai, Quota: r.quota})
 
 	return r
 }

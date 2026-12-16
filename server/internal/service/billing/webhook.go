@@ -34,16 +34,16 @@ func (s *Service) Webhook(ctx context.Context, rc *river.Client[pgx.Tx], in Webh
 	h.Set("Webhook-Timestamp", in.Timestamp)
 	h.Set("Webhook-Signature", in.Signature)
 
-	ev, err := s.pay.VerifyWebhook(in.Body, h)
+	ev, err := s.paymentProvider.VerifyWebhook(in.Body, h)
 	if err != nil {
-		s.log.Warn("billing_webhook_rejected", zap.String("webhook_id", in.ID), zap.Error(err))
+		s.logger.Warn("billing_webhook_rejected", zap.String("webhook_id", in.ID), zap.Error(err))
 
 		return ierr.Wrap(err, ierr.CodeInvalidSignature, "invalid webhook signature")
 	}
 
 	changes, err := s.processEvent(ctx, rc, ev)
 	if err != nil {
-		s.an.CaptureError(ctx, err, map[string]string{"webhook_id": ev.ID, "event_type": ev.Type, "op": "webhook"})
+		s.analytics.CaptureError(ctx, err, map[string]string{"webhook_id": ev.ID, "event_type": ev.Type, "op": "webhook"})
 
 		return err
 	}
@@ -85,7 +85,7 @@ func (s *Service) processEvent(ctx context.Context, rc *river.Client[pgx.Tx], ev
 
 	if len(subs) == 0 || !found {
 		if len(subs) > 0 {
-			s.log.Warn("billing_webhook_unknown_user", zap.String("webhook_id", ev.ID), zap.String("event_type", ev.Type))
+			s.logger.Warn("billing_webhook_unknown_user", zap.String("webhook_id", ev.ID), zap.String("event_type", ev.Type))
 		}
 
 		return nil, s.recordEvent(ctx, ev)
@@ -125,9 +125,9 @@ func (s *Service) applyEvent(ctx context.Context, tx pgx.Tx, rc *river.Client[pg
 	}
 
 	for _, id := range subs {
-		sub, err := s.pay.Subscription(ctx, id)
+		sub, err := s.paymentProvider.Subscription(ctx, id)
 		if errors.Is(err, payments.ErrNotFound) {
-			s.log.Warn("billing_subscription_not_found", zap.String("webhook_id", ev.ID), zap.String("subscription_id", id))
+			s.logger.Warn("billing_subscription_not_found", zap.String("webhook_id", ev.ID), zap.String("subscription_id", id))
 
 			continue
 		}

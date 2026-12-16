@@ -15,12 +15,15 @@ import (
 	"github.com/samber/lo"
 	"go.uber.org/zap"
 
+	"go.uber.org/fx"
+
 	"github.com/omkar273/snipple/server/internal/db"
 	domain "github.com/omkar273/snipple/server/internal/domain/items"
 	"github.com/omkar273/snipple/server/internal/domain/jobs"
 	"github.com/omkar273/snipple/server/internal/domain/ports"
 	ierr "github.com/omkar273/snipple/server/internal/errors"
 	repo "github.com/omkar273/snipple/server/internal/repository/postgres/items"
+	"github.com/omkar273/snipple/server/internal/service"
 	"github.com/omkar273/snipple/server/pkg/media"
 	"github.com/omkar273/snipple/server/pkg/sources"
 )
@@ -32,18 +35,26 @@ const (
 )
 
 type Service struct {
-	pool     *pgxpool.Pool
-	rc       *river.Client[pgx.Tx]
-	reg      *sources.Registry
-	store    *media.Store
-	searcher ports.Searcher
-	logger   *zap.Logger
+	pool        *pgxpool.Pool
+	riverClient *river.Client[pgx.Tx]
+	registry    *sources.Registry
+	store       *media.Store
+	searcher    ports.Searcher
+	logger      *zap.Logger
 }
 
-func NewService(
-	pool *pgxpool.Pool, rc *river.Client[pgx.Tx], reg *sources.Registry, store *media.Store, searcher ports.Searcher, logger *zap.Logger,
-) *Service {
-	return &Service{pool: pool, rc: rc, reg: reg, store: store, searcher: searcher, logger: logger}
+type Params struct {
+	fx.In
+	service.Params
+
+	RiverClient    *river.Client[pgx.Tx]
+	SourceRegistry *sources.Registry
+	MediaStore     *media.Store
+	Searcher       ports.Searcher
+}
+
+func New(p Params) *Service {
+	return &Service{pool: p.Pool, riverClient: p.RiverClient, registry: p.SourceRegistry, store: p.MediaStore, searcher: p.Searcher, logger: p.Logger}
 }
 
 type Page struct {
@@ -76,7 +87,7 @@ func (s *Service) List(ctx context.Context, userID uuid.UUID, f domain.ListFilte
 			page.NextCursor = encodeCursor(keys[limit-1])
 		}
 
-		page.Items, err = Cards(ctx, tx, lo.Map(keys, func(k domain.Cursor, _ int) string { return k.ID }))
+		page.Items, err = repo.Cards(ctx, tx, lo.Map(keys, func(k domain.Cursor, _ int) string { return k.ID }))
 
 		return err
 	})
@@ -141,7 +152,7 @@ func (s *Service) UpdateNote(ctx context.Context, userID uuid.UUID, id, note str
 		}
 
 		if hasEmbedding {
-			if _, err := s.rc.InsertTx(ctx, tx, jobs.Reembed{UserID: userID, ItemIDs: []string{id}}, nil); err != nil {
+			if _, err := s.riverClient.InsertTx(ctx, tx, jobs.Reembed{UserID: userID, ItemIDs: []string{id}}, nil); err != nil {
 				return err //nolint:wrapcheck // an unclassified queue error is a generic 500
 			}
 		}
@@ -181,8 +192,8 @@ func (s *Service) Open(ctx context.Context, userID uuid.UUID, id string) (card d
 			return notFound(err)
 		}
 
-		if deepening = deepenable(s.reg, target); deepening {
-			if _, err := s.rc.InsertTx(ctx, tx, jobs.DeepenItem{UserID: userID, ItemID: id}, nil); err != nil {
+		if deepening = deepenable(s.registry, target); deepening {
+			if _, err := s.riverClient.InsertTx(ctx, tx, jobs.DeepenItem{UserID: userID, ItemID: id}, nil); err != nil {
 				return err //nolint:wrapcheck // an unclassified queue error is a generic 500
 			}
 		}
@@ -205,13 +216,13 @@ func (s *Service) Transcribe(ctx context.Context, userID uuid.UUID, ids []string
 		}
 
 		params := lo.FilterMap(targets, func(t domain.DeepenTarget, _ int) (river.InsertManyParams, bool) {
-			return river.InsertManyParams{Args: jobs.DeepenItem{UserID: userID, ItemID: t.ID}}, deepenable(s.reg, t)
+			return river.InsertManyParams{Args: jobs.DeepenItem{UserID: userID, ItemID: t.ID}}, deepenable(s.registry, t)
 		})
 		if len(params) == 0 {
 			return nil
 		}
 
-		res, err := s.rc.InsertManyTx(ctx, tx, params)
+		res, err := s.riverClient.InsertManyTx(ctx, tx, params)
 		queued = lo.CountBy(res, func(r *rivertype.JobInsertResult) bool { return !r.UniqueSkippedAsDuplicate })
 
 		return err //nolint:wrapcheck // an unclassified queue error is a generic 500
@@ -221,7 +232,7 @@ func (s *Service) Transcribe(ctx context.Context, userID uuid.UUID, ids []string
 }
 
 func oneCard(ctx context.Context, tx pgx.Tx, id string) (domain.Card, error) {
-	cards, err := Cards(ctx, tx, []string{id})
+	cards, err := repo.Cards(ctx, tx, []string{id})
 	if err != nil {
 		return domain.Card{}, err
 	}

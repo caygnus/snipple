@@ -17,6 +17,8 @@ import (
 	"github.com/samber/lo"
 	"go.uber.org/zap"
 
+	"go.uber.org/fx"
+
 	"github.com/omkar273/snipple/server/internal/analytics"
 	"github.com/omkar273/snipple/server/internal/config"
 	"github.com/omkar273/snipple/server/internal/db"
@@ -68,25 +70,34 @@ type outcome struct{ status, reason string }
 type processWorker struct {
 	river.WorkerDefaults[jobs.ProcessItem]
 
-	pool   *pgxpool.Pool
-	ai     ports.AI
-	quota  *quota.Service
-	store  *media.Store
-	reg    *sources.Registry
-	cfg    *config.Configuration
-	an     *analytics.Client
-	logger *zap.Logger
+	pool      *pgxpool.Pool
+	ai        ports.AI
+	quota     *quota.Service
+	store     *media.Store
+	registry  *sources.Registry
+	cfg       *config.Configuration
+	analytics *analytics.Client
+	logger    *zap.Logger
 }
 
-func newProcessWorker(
-	pool *pgxpool.Pool, ai ports.AI, q *quota.Service, store *media.Store, reg *sources.Registry,
-	cfg *config.Configuration, an *analytics.Client, logger *zap.Logger,
-) *processWorker {
-	return &processWorker{pool: pool, ai: ai, quota: q, store: store, reg: reg, cfg: cfg, an: an, logger: logger}
+type Params struct {
+	fx.In
+	service.Params
+
+	AI             ports.AI
+	Quota          *quota.Service
+	MediaStore     *media.Store
+	SourceRegistry *sources.Registry
 }
 
-func Register(p service.Params, ai ports.AI, q *quota.Service, store *media.Store, reg *sources.Registry) func(*river.Workers) {
-	w := newProcessWorker(p.Pool, ai, q, store, reg, p.Config, p.Analytics, p.Logger)
+func newProcessWorker(p Params) *processWorker {
+	return &processWorker{
+		pool: p.Pool, ai: p.AI, quota: p.Quota, store: p.MediaStore, registry: p.SourceRegistry, cfg: p.Config, analytics: p.Analytics, logger: p.Logger,
+	}
+}
+
+func Register(p Params) func(*river.Workers) {
+	w := newProcessWorker(p)
 
 	return func(ws *river.Workers) { river.AddWorker(ws, w) }
 }
@@ -233,7 +244,7 @@ func (r *run) readMedia() error {
 }
 
 func (r *run) hasMedia() bool {
-	a, known := r.w.reg.Lookup(r.item.Platform)
+	a, known := r.w.registry.Lookup(r.item.Platform)
 
 	return known && a.Info().HasMedia
 }
@@ -479,7 +490,7 @@ func (r *run) finish(ctx context.Context, out outcome) error {
 
 	ms := time.Since(r.start).Milliseconds()
 	r.w.logger.Info("item_processed", zap.String("item_id", r.itemID), zap.String("status", out.status), zap.String("depth", r.depth), zap.Int64("duration_ms", ms))
-	r.w.an.Track(ctx, r.userID, "item_processed", map[string]any{"status": out.status, "depth": r.depth, "duration_ms": ms})
+	r.w.analytics.Track(ctx, r.userID, "item_processed", map[string]any{"status": out.status, "depth": r.depth, "duration_ms": ms})
 
 	return nil
 }

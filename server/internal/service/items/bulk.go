@@ -79,7 +79,7 @@ func (s *Service) remind(ctx context.Context, tx pgx.Tx, userID uuid.UUID, ids [
 		return []string{}, nil
 	}
 
-	_, err = s.rc.InsertManyTx(ctx, tx, lo.Map(reminderIDs, func(rid string, _ int) river.InsertManyParams {
+	_, err = s.riverClient.InsertManyTx(ctx, tx, lo.Map(reminderIDs, func(rid string, _ int) river.InsertManyParams {
 		return river.InsertManyParams{
 			Args:       jobs.SendReminder{UserID: userID, ReminderID: rid},
 			InsertOpts: &river.InsertOpts{ScheduledAt: due},

@@ -10,7 +10,7 @@ import (
 
 	"github.com/omkar273/snipple/server/internal/analytics"
 	ierr "github.com/omkar273/snipple/server/internal/errors"
-	"github.com/omkar273/snipple/server/internal/reqctx"
+	"github.com/omkar273/snipple/server/internal/types"
 )
 
 func UseErrorShape(an *analytics.Client, logger *zap.Logger) {
@@ -61,7 +61,7 @@ func newError(status int, msg string, errs ...error) huma.StatusError { //nolint
 
 func reportFailure(ctx huma.Context, an *analytics.Client, logger *zap.Logger, cause error) {
 	id := ""
-	if info := reqctx.From(ctx.Context()); info != nil {
+	if info := types.RequestInfoFrom(ctx.Context()); info != nil {
 		id = info.RequestID
 	}
 

@@ -96,8 +96,8 @@ func newRig(t *testing.T) *rig {
 	saver, search, tr := &portstest.FakeSaver{}, &portstest.FakeSearcher{}, &recTracker{}
 
 	h := &Handler{
-		cfg: newConfig(), pool: env.Pool, reg: builtin.New(sources.Config{}), saver: saver, searcher: search,
-		rc: rc, tr: tr, logger: zap.New(core), now: time.Now,
+		cfg: newConfig(), pool: env.Pool, registry: builtin.New(sources.Config{}), saver: saver, searcher: search,
+		riverClient: rc, tracker: tr, logger: zap.New(core), now: time.Now,
 	}
 
 	r := &rig{env: env, h: h, saver: saver, search: search, tr: tr, logs: logs, user: env.NewUser(t).ID, chat: rand.Int64N(1 << 40)} //nolint:gosec // a unique chat id, not security

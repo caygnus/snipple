@@ -464,19 +464,23 @@ func startLane(t *testing.T, env *testdb.Env, userIDs []uuid.UUID) *laneStack {
 	reg := builtin.New(sources.Config{})
 	store := media.New(t.TempDir())
 
-	fetchWorker := fetcher.NewFetchWorker(env.Pool, fetch.NewClient(fetch.Config{ServiceURL: fakeFetcher(t).URL}), store, reg, fetcher.NewPacing(env.Pool), &http.Client{Timeout: 10 * time.Second}, an, logger)
+	common := service.NewParams(cfg, logger, env.Pool, an)
+	fetchWorker := fetcher.NewFetchWorker(fetcher.FetchWorkerParams{
+		Params: common, Client: fetch.NewClient(fetch.Config{ServiceURL: fakeFetcher(t).URL}), MediaStore: store, SourceRegistry: reg,
+		Pacing: fetcher.NewPacing(env.Pool), HTTPClient: &http.Client{Timeout: 10 * time.Second},
+	})
 	fetchWorker.GapFor = func(string) fetch.Gap { return fetch.Gap{Max: time.Nanosecond} }
 
 	process := &recordedProcess{pool: env.Pool}
 
 	workers := river.NewWorkers()
-	Register(service.NewParams(cfg, logger, env.Pool, an), reg, store)(workers)
+	Register(common, reg, store)(workers)
 	fetcher.RegisterFetch(fetchWorker)(workers)
 	river.AddWorker(workers, process)
 
 	rc := startRiver(t, env.Pool, workers)
 
-	return &laneStack{rc: rc, svc: New(env.Pool, rc, reg, store, cfg, an, logger), an: an, ph: ph, process: process, unpause: unpause}
+	return &laneStack{rc: rc, svc: New(Params{Params: common, RiverClient: rc, SourceRegistry: reg, MediaStore: store}), an: an, ph: ph, process: process, unpause: unpause}
 }
 
 type laneRun struct {

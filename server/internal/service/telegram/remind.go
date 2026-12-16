@@ -56,14 +56,14 @@ func (h *Handler) remind(ctx context.Context, uid uuid.UUID, arg string) string 
 		return nil
 	})
 	if err != nil {
-		h.tr.CaptureError(ctx, err, map[string]string{tagStep: "remind"})
+		h.tracker.CaptureError(ctx, err, map[string]string{tagStep: "remind"})
 		h.logger.Warn("telegram_remind_failed", zap.String("user_id", uid.String()), zap.Error(err))
 
 		return failedText
 	}
 
 	if set {
-		h.tr.Track(ctx, uid, "reminder_set", map[string]any{"source": sourceTG})
+		h.tracker.Track(ctx, uid, "reminder_set", map[string]any{"source": sourceTG})
 	}
 
 	return reply
@@ -75,7 +75,7 @@ func (h *Handler) scheduleReminder(ctx context.Context, tx pgx.Tx, uid uuid.UUID
 		return fmt.Errorf("insert reminder: %w", err)
 	}
 
-	if _, err := h.rc.InsertTx(ctx, tx, jobs.SendReminder{UserID: uid, ReminderID: id}, &river.InsertOpts{ScheduledAt: dueAt}); err != nil {
+	if _, err := h.riverClient.InsertTx(ctx, tx, jobs.SendReminder{UserID: uid, ReminderID: id}, &river.InsertOpts{ScheduledAt: dueAt}); err != nil {
 		return fmt.Errorf("insert send reminder: %w", err)
 	}
 
