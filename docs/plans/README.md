@@ -114,7 +114,7 @@ Not features in product.md but required to ship, also owned once: blocks `pkg/au
 
 ## Changing a shared file
 
-Shared files (the list in [contracts.md](contracts.md), section "Shared files") change only through the integration owner: the lane posts the change (operation, config key, job kind, port method, analytics event) in the team channel; the integration owner edits `main`, runs `bun run gen`, and lanes rebase. Lanes never edit `cmd/snipple/*`, `server/internal/{app,auth,analytics,config,db,errors,reqctx,testdb,testutil,types}`, `server/internal/api/*.go`, `server/internal/domain/{ports,jobs}`, `server/internal/rest/middleware`, the shared parts of `server/pkg/{authjwt,media,notify,sources}`, `.github/workflows/*`, or another lane's directory.
+Shared files (the list in [contracts.md](contracts.md), section "Shared files") change only through the integration owner: the lane posts the change (operation, config key, job kind, port method, analytics event) in the team channel; the integration owner edits `main`, runs `bun run gen`, and lanes rebase. Lanes never edit `cmd/snipple/*`, `server/internal/{app,auth,analytics,config,db,errors,testdb,testutil,types}`, `server/internal/api/*.go`, `server/internal/domain/{ports,jobs}`, `server/internal/rest/middleware`, the shared parts of `server/pkg/{authjwt,media,notify,sources}`, `.github/workflows/*`, or another lane's directory.
 
 ## Decisions taken
 

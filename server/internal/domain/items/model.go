@@ -9,6 +9,22 @@ import (
 	"github.com/omkar273/snipple/server/pkg/sources"
 )
 
+type BulkAction string
+
+const (
+	BulkArchive BulkAction = "archive"
+	BulkRestore BulkAction = "restore"
+	BulkRemind  BulkAction = "remind"
+	BulkMove    BulkAction = "move"
+)
+
+type RecordStatus string
+
+const (
+	RecordActive   RecordStatus = "active"
+	RecordArchived RecordStatus = "archived"
+)
+
 type Card struct {
 	ID           string
 	URL          string
@@ -71,7 +87,8 @@ type NewItem struct {
 }
 
 type Existing struct {
-	ID, Status, RecordStatus, Title string
+	ID, Status, Title string
+	RecordStatus      RecordStatus
 }
 
 type Detail struct {

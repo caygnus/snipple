@@ -4,6 +4,8 @@ import (
 	"time"
 
 	"github.com/danielgtaylor/huma/v2"
+
+	"github.com/omkar273/snipple/server/internal/domain/items"
 )
 
 type ItemFilters struct {
@@ -96,10 +98,10 @@ type TranscribeItemsOutput struct {
 
 type BulkItemsInput struct {
 	Body struct {
-		ItemIDs      []ItemID `json:"item_ids" minItems:"1" maxItems:"200"`
-		Action       string   `json:"action" enum:"archive,restore,remind,move"`
-		Days         *int     `json:"days,omitempty" minimum:"1" maximum:"365" doc:"For remind."`
-		CollectionID FolderID `json:"collection_id,omitempty" doc:"For move."`
+		ItemIDs      []ItemID         `json:"item_ids" minItems:"1" maxItems:"200"`
+		Action       items.BulkAction `json:"action" enum:"archive,restore,remind,move"`
+		Days         *int             `json:"days,omitempty" minimum:"1" maximum:"365" doc:"For remind."`
+		CollectionID FolderID         `json:"collection_id,omitempty" doc:"For move."`
 	}
 }
 
