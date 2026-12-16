@@ -282,7 +282,7 @@ export const effects: Effect[] = [
   {
     id: "anchor-scroll",
     kind: "state",
-    steps: [{ do: "click", selector: ".hero-note a" }],
+    steps: [{ do: "click", selector: ".foot a[href='/#how']" }],
     wait: 2000,
   },
   {
