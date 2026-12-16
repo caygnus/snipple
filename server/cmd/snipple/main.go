@@ -178,7 +178,6 @@ func serviceProviders() fx.Option {
 		repository.NewExportRepository,
 		repository.NewItemRepository,
 		repository.NewPublicRepository,
-		repository.NewTransactor,
 		repository.NewJobQueue,
 
 		service.NewParams,
@@ -263,7 +262,7 @@ func provideRoutes(cfg *config.Configuration, gateway *mcpgw.Gateway, publicRepo
 }
 
 func provideWorkers(
-	params service.Params, itemRepository domainitems.Repository, transactor ports.Transactor, queue ports.JobQueue, alerts *tgnotify.Sender, registry *sources.Registry, store *media.Store,
+	params service.Params, itemRepository domainitems.Repository, queue ports.JobQueue, alerts *tgnotify.Sender, registry *sources.Registry, store *media.Store,
 	aiService ports.AIService, quotaService quota.QuotaService, searchService ports.SearchService,
 	billingService billing.BillingService, telegramService telegram.TelegramService,
 	reminder *resurface.SendReminderWorker, digestTick *resurface.DigestTickWorker, weeklyDigest *resurface.WeeklyDigestWorker,
@@ -271,7 +270,7 @@ func provideWorkers(
 ) []app.WorkerReg {
 	return []app.WorkerReg{
 		ops.Register(params, alerts),
-		items.RegisterDeepen(itemRepository, transactor, queue, registry),
+		items.RegisterDeepen(params.Pool, itemRepository, queue, registry),
 		pipeline.Register(params, aiService, quotaService, store, registry),
 		pipeline.RegisterReembed(params.Pool, aiService, params.Config.AI.Models.Embed),
 		billing.RegisterRequeue(billingService), billing.RegisterMonthlyReset(billingService),

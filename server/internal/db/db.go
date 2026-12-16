@@ -89,14 +89,6 @@ func WithGroupTx(ctx context.Context, pool *pgxpool.Pool, fn func(ctx context.Co
 	})
 }
 
-type Transactor struct{ pool *pgxpool.Pool }
-
-func NewTransactor(pool *pgxpool.Pool) *Transactor { return &Transactor{pool: pool} }
-
-func (t *Transactor) WithTx(ctx context.Context, fn func(ctx context.Context) error) error {
-	return WithGroupTx(ctx, t.pool, fn)
-}
-
 //go:embed migrations/*.sql
 var migrations embed.FS
 

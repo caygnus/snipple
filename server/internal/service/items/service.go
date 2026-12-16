@@ -5,12 +5,14 @@ import (
 	"errors"
 	"time"
 
+	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/riverqueue/river"
 	"github.com/samber/lo"
 	"go.uber.org/zap"
 
 	"github.com/omkar273/snipple/server/internal/analytics"
 	"github.com/omkar273/snipple/server/internal/api/dto"
+	"github.com/omkar273/snipple/server/internal/db"
 	domain "github.com/omkar273/snipple/server/internal/domain/items"
 	"github.com/omkar273/snipple/server/internal/domain/jobs"
 	"github.com/omkar273/snipple/server/internal/domain/ports"
@@ -37,23 +39,23 @@ type ItemService interface {
 }
 
 type itemService struct {
-	repo       domain.Repository
-	transactor ports.Transactor
-	queue      ports.JobQueue
-	registry   *sources.Registry
-	store      *media.Store
-	search     ports.SearchService
-	analytics  *analytics.Client
-	logger     *zap.Logger
-	limiter    *limiter
+	pool      *pgxpool.Pool
+	repo      domain.Repository
+	queue     ports.JobQueue
+	registry  *sources.Registry
+	store     *media.Store
+	search    ports.SearchService
+	analytics *analytics.Client
+	logger    *zap.Logger
+	limiter   *limiter
 }
 
 func NewItemService(
-	p service.Params, repo domain.Repository, transactor ports.Transactor, queue ports.JobQueue,
+	p service.Params, repo domain.Repository, queue ports.JobQueue,
 	registry *sources.Registry, store *media.Store, search ports.SearchService,
 ) ItemService {
 	return &itemService{
-		repo: repo, transactor: transactor, queue: queue, registry: registry, store: store, search: search,
+		pool: p.Pool, repo: repo, queue: queue, registry: registry, store: store, search: search,
 		analytics: p.Analytics, logger: p.Logger,
 		limiter: newLimiter(p.Config.Server.RateLimitItemsPerMinute),
 	}
@@ -80,7 +82,7 @@ func (s *itemService) Get(ctx context.Context, id string) (*domain.Detail, error
 func (s *itemService) Update(ctx context.Context, id string, req dto.UpdateItemRequest) (*domain.Card, error) {
 	var card *domain.Card
 
-	err := s.transactor.WithTx(ctx, func(ctx context.Context) (err error) {
+	err := db.WithGroupTx(ctx, s.pool, func(ctx context.Context) (err error) {
 		card, err = s.repo.UpdateNote(ctx, id, req.Note)
 		if err != nil {
 			return err
@@ -113,7 +115,7 @@ func (s *itemService) Delete(ctx context.Context, id string) error {
 }
 
 func (s *itemService) Open(ctx context.Context, id string) (card *domain.Card, deepening bool, err error) {
-	err = s.transactor.WithTx(ctx, func(ctx context.Context) (err error) {
+	err = db.WithGroupTx(ctx, s.pool, func(ctx context.Context) (err error) {
 		card, err = s.repo.Open(ctx, id)
 		if err != nil {
 			return err
@@ -136,7 +138,7 @@ func (s *itemService) Open(ctx context.Context, id string) (card *domain.Card, d
 func (s *itemService) Transcribe(ctx context.Context, req dto.TranscribeItemsRequest) (queued, skipped int, err error) {
 	userID, ids := types.UserID(ctx), lo.Uniq(dto.ItemIDStrings(req.ItemIDs))
 
-	err = s.transactor.WithTx(ctx, func(ctx context.Context) error {
+	err = db.WithGroupTx(ctx, s.pool, func(ctx context.Context) error {
 		targets, err := s.repo.LockDeepenTargets(ctx, ids)
 		if err != nil {
 			return err
@@ -165,14 +167,14 @@ var errItemGone = errors.New("item missing or archived")
 type deepenWorker struct {
 	river.WorkerDefaults[jobs.DeepenItem]
 
-	repo       domain.Repository
-	transactor ports.Transactor
-	queue      ports.JobQueue
-	registry   *sources.Registry
+	pool     *pgxpool.Pool
+	repo     domain.Repository
+	queue    ports.JobQueue
+	registry *sources.Registry
 }
 
-func RegisterDeepen(repo domain.Repository, transactor ports.Transactor, queue ports.JobQueue, registry *sources.Registry) func(*river.Workers) {
-	w := &deepenWorker{repo: repo, transactor: transactor, queue: queue, registry: registry}
+func RegisterDeepen(pool *pgxpool.Pool, repo domain.Repository, queue ports.JobQueue, registry *sources.Registry) func(*river.Workers) {
+	w := &deepenWorker{pool: pool, repo: repo, queue: queue, registry: registry}
 
 	return func(ws *river.Workers) { river.AddWorker(ws, w) }
 }
@@ -180,7 +182,7 @@ func RegisterDeepen(repo domain.Repository, transactor ports.Transactor, queue p
 func (w *deepenWorker) Work(ctx context.Context, job *river.Job[jobs.DeepenItem]) error {
 	a := job.Args
 
-	return w.transactor.WithTx(types.WithUserID(ctx, a.UserID), func(ctx context.Context) error {
+	return db.WithGroupTx(types.WithUserID(ctx, a.UserID), w.pool, func(ctx context.Context) error {
 		targets, err := w.repo.LockDeepenTargets(ctx, []string{a.ItemID})
 		if err != nil {
 			return err
@@ -241,7 +243,7 @@ func (s *itemService) Bulk(ctx context.Context, req dto.BulkItemsRequest) (*Bulk
 }
 
 func (s *itemService) remind(ctx context.Context, ids []string, due time.Time) (reminderIDs []string, err error) {
-	err = s.transactor.WithTx(ctx, func(ctx context.Context) (err error) {
+	err = db.WithGroupTx(ctx, s.pool, func(ctx context.Context) (err error) {
 		reminderIDs, err = s.repo.AddReminders(ctx, ids, due)
 		if err != nil {
 			return err

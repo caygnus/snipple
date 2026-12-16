@@ -20,6 +20,7 @@ import (
 	"golang.org/x/time/rate"
 
 	"github.com/omkar273/snipple/server/internal/api/dto"
+	"github.com/omkar273/snipple/server/internal/db"
 	domain "github.com/omkar273/snipple/server/internal/domain/items"
 	"github.com/omkar273/snipple/server/internal/domain/jobs"
 	"github.com/omkar273/snipple/server/internal/domain/ports"
@@ -106,7 +107,7 @@ func (s *itemService) save(ctx context.Context, req dto.CreateItemRequest, up *u
 		return nil, nil, err
 	}
 
-	err = s.transactor.WithTx(ctx, func(ctx context.Context) (err error) {
+	err = db.WithGroupTx(ctx, s.pool, func(ctx context.Context) (err error) {
 		card, res, err = s.saveIn(ctx, p)
 
 		return err

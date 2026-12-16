@@ -97,10 +97,6 @@ type TelegramService interface {
 	SendToUser(ctx context.Context, text string) (sent bool, err error)
 }
 
-type Transactor interface {
-	WithTx(ctx context.Context, fn func(ctx context.Context) error) error
-}
-
 type JobQueue interface {
 	Insert(ctx context.Context, job river.JobArgs, opts *river.InsertOpts) error
 	InsertMany(ctx context.Context, jobs []river.InsertManyParams) (queued int, err error)
