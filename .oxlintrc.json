@@ -23,9 +23,7 @@
     "**/.wxt/**",
     "**/.astro/**",
     "**/.output/**",
-    "savebench/**",
     "bench/**",
-    "tests/**",
     "legacy/**"
   ],
   "rules": {

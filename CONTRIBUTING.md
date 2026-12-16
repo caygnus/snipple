@@ -25,9 +25,7 @@ docs/plans/            lane overviews the tickets link to
 docs/tickets/          one folder per open ticket: spec.md, plan.md
 docs/brand/            the brand book
 docs/research/         the evidence behind the decisions
-savebench/             the research prototype (Python Telegram bot), see its README
 bench/                 the search benchmark, see its README
-tests/                 prototype tests: uv run pytest
 ```
 
 ## How we work
