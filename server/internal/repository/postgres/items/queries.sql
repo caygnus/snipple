@@ -71,18 +71,10 @@ where i.id = @id
 returning i.id, i.url, i.platform, i.kind, i.author_name, i.author_handle, i.author_url, i.author_ext_id, i.author_avatar_url,
   i.saved_at, i.opened_at, i.title, i.summary, i.tags, i.thumbnail_url, i.sensitive, i.status, i.depth, i.note, i.source_gone_at;
 
--- name: FolderExists :one
-select exists (select 1 from app.collections where id = @id and record_status = 'active')::boolean;
-
 -- name: InsertFolders :exec
 insert into app.collections (id, user_id, name)
 select unnest(@ids::text[]), app.current_user_id(), unnest(@names::text[])
 on conflict (user_id, lower(name)) where record_status = 'active' do nothing;
-
--- name: FolderIDsByName :many
-select id
-from app.collections
-where record_status = 'active' and lower(name) in (select lower(n) from unnest(@names::text[]) as n);
 
 -- name: LinkFolders :exec
 insert into app.collection_items (collection_id, item_id, user_id)

@@ -73,7 +73,7 @@ func (l library) page(t *testing.T, f domain.ListFilter) (page *types.Page[strin
 	t.Helper()
 
 	err = db.WithTx(l.ctx, l.env.Pool, func(tx pgx.Tx) (err error) {
-		page, err = repo.ListItemIDs(l.ctx, tx, f)
+		page, err = repo.IDs(l.ctx, tx, f)
 
 		return err
 	})
@@ -90,7 +90,16 @@ func (l library) list(t *testing.T, f domain.ListFilter) []string {
 	return lo.Map(page.Items, func(id string, _ int) string { return l.names[id] })
 }
 
-func TestListItemIDsFilters(t *testing.T) {
+func (l library) count(t *testing.T, f domain.ListFilter) int {
+	t.Helper()
+
+	n, err := db.WithTxReturning(l.ctx, l.env.Pool, func(tx pgx.Tx) (int, error) { return repo.Count(l.ctx, tx, f) })
+	require.NoError(t, err)
+
+	return n
+}
+
+func TestListFilters(t *testing.T) {
 	l := newLibrary(t)
 	day := func(d int) *time.Time { return new(time.Date(2026, 1, d, 0, 0, 0, 0, time.UTC)) }
 
@@ -109,17 +118,20 @@ func TestListItemIDsFilters(t *testing.T) {
 		"status":         {domain.ListFilter{Statuses: []string{"failed"}}, []string{"video"}},
 		"opened":         {domain.ListFilter{Opened: new(true)}, []string{"video"}},
 		"unopened":       {domain.ListFilter{Opened: new(false)}, []string{"reel", "tied"}},
+		"ids":            {domain.ListFilter{IDs: []string{l.id("video"), l.id("stranger"), l.id("archived")}}, []string{"video"}},
+		"no ids":         {domain.ListFilter{IDs: []string{}}, []string{}},
 		"author and tag": {domain.ListFilter{Author: "asha", Tag: "pasta"}, []string{"reel"}},
 	}
 
 	for name, c := range cases {
 		t.Run(name, func(t *testing.T) {
 			assert.ElementsMatch(t, c.want, l.list(t, c.filter))
+			assert.Equal(t, len(c.want), l.count(t, c.filter))
 		})
 	}
 }
 
-func TestListItemIDsPagesWithoutGapsOrRepeats(t *testing.T) {
+func TestListPagesWithoutGapsOrRepeats(t *testing.T) {
 	l := newLibrary(t)
 
 	advance := map[string]func(f *domain.ListFilter, page *types.Page[string]){
@@ -149,7 +161,7 @@ func TestListItemIDsPagesWithoutGapsOrRepeats(t *testing.T) {
 	}
 }
 
-func TestListItemIDsRefusesABadPage(t *testing.T) {
+func TestListRefusesABadPage(t *testing.T) {
 	l := newLibrary(t)
 
 	_, err := l.page(t, domain.ListFilter{Cursor: "nonsense"})

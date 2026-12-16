@@ -1,23 +1,22 @@
 -- name: Ping :one
 select 1;
 
--- name: ListCollections :many
+-- name: CollectionsByIDs :many
 select c.id, c.name, c.origin, c.public_slug, c.created_at,
-  (select count(*) from app.collection_items ci join app.items i on i.id = ci.item_id
-    where ci.collection_id = c.id and ci.record_status = 'active' and i.record_status = 'active')::int as item_count,
+  (case when @with_items::boolean then (select count(*) from app.collection_items ci join app.items i on i.id = ci.item_id
+    where ci.collection_id = c.id and ci.record_status = 'active' and i.record_status = 'active') else 0 end)::int as item_count,
   array_remove(array[
-    case when exists (select 1 from app.collection_items ci join app.items i on i.id = ci.item_id
+    case when @with_items::boolean and exists (select 1 from app.collection_items ci join app.items i on i.id = ci.item_id
                       where ci.collection_id = c.id and ci.record_status = 'active' and i.record_status = 'active'
                         and jsonb_typeof(i.structured->'recipe'->'ingredients') = 'array'
                         and i.structured->'recipe'->'ingredients' <> '[]'::jsonb) then 'shopping_list' end,
-    case when exists (select 1 from app.collection_items ci join app.items i on i.id = ci.item_id
+    case when @with_items::boolean and exists (select 1 from app.collection_items ci join app.items i on i.id = ci.item_id
                       where ci.collection_id = c.id and ci.record_status = 'active' and i.record_status = 'active'
                         and jsonb_typeof(i.structured->'places') = 'array'
                         and i.structured->'places' <> '[]'::jsonb) then 'map' end
   ], null)::text[] as outcomes
 from app.collections c
-where c.record_status = 'active'
-order by c.created_at desc, c.id desc;
+where c.id = any(@ids::text[]) and c.record_status = 'active';
 
 -- name: InsertCollection :one
 insert into app.collections (id, user_id, name) values (@id, app.current_user_id(), @name)
@@ -45,9 +44,6 @@ returning c.id, c.name, c.origin, c.public_slug, c.created_at,
 
 -- name: ArchiveCollection :execrows
 update app.collections set record_status = 'archived' where id = @id and record_status = 'active';
-
--- name: CollectionActive :one
-select exists (select 1 from app.collections where id = @id and record_status = 'active')::boolean;
 
 -- name: AddCollectionItems :exec
 insert into app.collection_items (collection_id, item_id, user_id)

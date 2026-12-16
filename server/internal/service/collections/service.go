@@ -50,7 +50,12 @@ func (s *collectionService) PublicURL(slug string) string {
 }
 
 func (s *collectionService) List(ctx context.Context) ([]domain.Collection, error) {
-	return s.repo.List(ctx)
+	page, err := s.repo.List(ctx, domain.ListFilter{All: true, WithItems: true})
+	if err != nil {
+		return nil, err
+	}
+
+	return page.Items, nil
 }
 
 func (s *collectionService) Create(ctx context.Context, req dto.CollectionName) (*domain.Collection, error) {

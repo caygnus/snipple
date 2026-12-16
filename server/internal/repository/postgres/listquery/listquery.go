@@ -26,10 +26,8 @@ func (c *Conds) Add(apply bool, sql string, args ...any) {
 }
 
 func IDs(ctx context.Context, tx pgx.Tx, t Table, f types.BaseFilter, own Conds) (*types.Page[string], error) {
-	limit := lo.Clamp(lo.Ternary(f.Limit > 0, f.Limit, types.DefaultPageSize), 1, types.MaxPageSize)
-
-	conds, err := paged(t, f, own)
-	if err != nil {
+	conds := matching(ctx, f, own)
+	if err := conds.addPage(t, f); err != nil {
 		return nil, err
 	}
 
@@ -39,10 +37,17 @@ func IDs(ctx context.Context, tx pgx.Tx, t Table, f types.BaseFilter, own Conds)
 	}
 
 	direction := lo.Ternary(f.Oldest, "asc", "desc")
+	sql := "select d." + t.SortBy + ", d.id from " + t.Name + " d where " + where +
+		" order by d." + t.SortBy + " " + direction + ", d.id " + direction + " offset " + strconv.Itoa(f.Offset)
 
-	rows, err := tx.Query(ctx, "select d."+t.SortBy+", d.id from "+t.Name+" d where "+where+
-		" order by d."+t.SortBy+" "+direction+", d.id "+direction+
-		" limit "+strconv.Itoa(limit+1)+" offset "+strconv.Itoa(f.Offset), args...)
+	limit := lo.Clamp(lo.Ternary(f.Limit > 0, f.Limit, types.DefaultPageSize), 1, types.MaxPageSize)
+	whole := f.All || f.IDs != nil
+
+	if !whole {
+		sql += " limit " + strconv.Itoa(limit+1)
+	}
+
+	rows, err := tx.Query(ctx, sql, args...)
 	if err != nil {
 		return nil, err
 	}
@@ -52,7 +57,7 @@ func IDs(ctx context.Context, tx pgx.Tx, t Table, f types.BaseFilter, own Conds)
 		return nil, err
 	}
 
-	page := &types.Page[string]{HasMore: len(keys) > limit}
+	page := &types.Page[string]{HasMore: !whole && len(keys) > limit}
 	if page.HasMore {
 		keys = keys[:limit]
 		page.NextCursor = keys[limit-1].String()
@@ -60,27 +65,50 @@ func IDs(ctx context.Context, tx pgx.Tx, t Table, f types.BaseFilter, own Conds)
 
 	page.Items = lo.Map(keys, func(k types.Cursor, _ int) string { return k.ID })
 
+	if f.IDs != nil {
+		found := lo.Keyify(page.Items)
+		page.Items = lo.Filter(f.IDs, func(id string, _ int) bool { return lo.HasKey(found, id) })
+	}
+
 	return page, nil
 }
 
-func paged(t Table, f types.BaseFilter, own Conds) (Conds, error) {
-	if f.Offset < 0 || (f.Offset > 0 && f.Cursor != "") {
-		return nil, ierr.New(ierr.CodeBadRequest, "use either a cursor or an offset of 0 or more")
+func Count(ctx context.Context, tx pgx.Tx, t Table, f types.BaseFilter, own Conds) (int, error) {
+	where, args, err := hybridsearch.Where(matching(ctx, f, own))
+	if err != nil {
+		return 0, err
 	}
 
-	conds := Conds{{SQL: "d.record_status = 'active'"}}
-	conds = append(conds, own...)
+	var n int
+
+	err = tx.QueryRow(ctx, "select count(*) from "+t.Name+" d where "+where, args...).Scan(&n)
+
+	return n, err
+}
+
+func matching(ctx context.Context, f types.BaseFilter, own Conds) Conds {
+	conds := Conds{{SQL: "d.user_id = ?", Args: []any{types.UserID(ctx)}}}
+	conds.Add(!f.IncludeArchived, "d.record_status = 'active'")
+	conds.Add(f.IDs != nil, "d.id = any(?)", f.IDs)
+
+	return append(conds, own...)
+}
+
+func (c *Conds) addPage(t Table, f types.BaseFilter) error {
+	if f.Offset < 0 || (f.Offset > 0 && f.Cursor != "") {
+		return ierr.New(ierr.CodeBadRequest, "use either a cursor or an offset of 0 or more")
+	}
 
 	if f.Cursor == "" {
-		return conds, nil
+		return nil
 	}
 
 	after, err := types.ParseCursor(f.Cursor)
 	if err != nil {
-		return nil, err
+		return err
 	}
 
-	conds.Add(true, "(d."+t.SortBy+", d.id) "+lo.Ternary(f.Oldest, ">", "<")+" (?, ?)", after.At, after.ID)
+	c.Add(true, "(d."+t.SortBy+", d.id) "+lo.Ternary(f.Oldest, ">", "<")+" (?, ?)", after.At, after.ID)
 
-	return conds, nil
+	return nil
 }

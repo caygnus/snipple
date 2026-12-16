@@ -14,34 +14,28 @@ select id, url, canonical_url, platform, external_id, source, author_name, autho
        language, content_type, structured, caption, page_text, transcript, ocr_text, note, thumbnail_url, depth,
        status, error, opened_at, source_gone_at, created_at
 from app.items
-where id = any(@ids::text[]) and user_id = @user_id
+where id = any(@ids::text[])
 order by saved_at desc, id desc;
 
 -- name: ExportItemFolders :many
 select ci.item_id, c.id, c.name, c.origin
 from app.collection_items ci
 join app.collections c on c.id = ci.collection_id
-where ci.item_id = any(@item_ids::text[]) and ci.user_id = @user_id
+where ci.item_id = any(@item_ids::text[])
   and ci.record_status = 'active' and c.record_status = 'active'
 order by ci.item_id, lower(c.name);
-
--- name: ExportCollections :many
-select id, name, public_slug, created_at
-from app.collections
-where user_id = @user_id and record_status = 'active'
-order by created_at, id;
 
 -- name: ExportCollectionLinks :many
 select ci.collection_id, ci.item_id
 from app.collection_items ci
 join app.collections c on c.id = ci.collection_id
 join app.items i on i.id = ci.item_id
-where ci.user_id = @user_id and ci.record_status = 'active' and c.record_status = 'active' and i.record_status = 'active'
+where ci.record_status = 'active' and c.record_status = 'active' and i.record_status = 'active'
 order by ci.collection_id, ci.added_at, ci.item_id;
 
 -- name: ExportReminders :many
 select r.id, r.item_id, r.due_at, r.sent_at
 from app.reminders r
 join app.items i on i.id = r.item_id
-where r.user_id = @user_id and r.record_status = 'active' and i.record_status = 'active'
+where r.record_status = 'active' and i.record_status = 'active'
 order by r.due_at, r.id;
