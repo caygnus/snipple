@@ -65,7 +65,7 @@ Every server operation the app calls exists. View-model tests run against MockWe
 
 | Need | From | Until it lands |
 |---|---|---|
-| Staging server for the day-2 check | C-01 (day 2 morning, L4A-16) | the local `snipple api` |
+| Staging server for the day-2 check | C-01 (day 2 morning, L4A-16) | the local server (`bun run --cwd server dev`) |
 | Hosted Supabase: Google provider with the app's web client id, redirect `snipple://**` | C-04a (staging uses it from C-01) | local Supabase (`supabase start`) with magic link via Inbucket; Google sign-in first tried on staging |
 | Firebase project with the Android app; `google-services.json`, upload keystore and web client id in Infisical | user | debug builds without `google-services.json` (push off) |
 | Self-host doc line: add the published app's Google web client id to the self-hoster's Supabase Google provider (D25) | C-05 | magic link |

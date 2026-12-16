@@ -65,7 +65,7 @@ Every operation the web app calls exists, and `Button`, `Input`, `Card`, `Alert`
 | Need | From | Until it lands |
 |---|---|---|
 | `listTokens`, `createToken`, `revokeToken` (only if S1 is no-go) | Lane 6 fallback ticket via contract change | L4B-12 is skipped while S1 is go. |
-| Staging at C-01 with the hosted Supabase project; `http://localhost:5173/**` added to its Auth redirect URLs for day-2 testing | Phase C C-01 | Local Supabase (`supabase start`) and the local `snipple api`. |
+| Staging at C-01 with the hosted Supabase project; `http://localhost:5173/**` added to its Auth redirect URLs for day-2 testing | Phase C C-01 | Local Supabase (`supabase start`) and the local server (`bun run --cwd server dev`). |
 | Web host deployment on `app.`, `/privacy` content | Phase C C-04a, C-08a–d | `/privacy` route renders a placeholder heading. |
 
 ## Ticket graph

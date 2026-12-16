@@ -58,7 +58,7 @@ Everything else builds against this, so nothing runs in parallel with it.
 | Step | Done when |
 |---|---|
 | Repo layout from kip's toolchain (`mise.toml`, bun workspaces, Turborepo, oxlint/oxfmt), Go module with fx, config (Viper + validator), zap logging, Kamal `config/deploy.yml` and a self-host Compose skeleton (api, worker, fetcher, egress-proxy; Caddy in self-host only) | `mise install && bun install && turbo run check-types` passes; `docker compose up` starts every service |
-| Huma operation stubs (request/response types, handlers returning 501) for every v1 endpoint; `snipple openapi` writes `api/openapi.yaml`; TS client generated into `packages/api-client` | Contract frozen for the day; later changes go through one owner |
+| Huma operation stubs (request/response types, handlers returning 501) for every v1 endpoint; `cmd/openapi` writes `api/openapi.yaml`; TS client generated into `packages/api-client` | Contract frozen for the day; later changes go through one owner |
 | Migrations: schema `app`, role `app_rw`, RLS policies, all tables; `withUser` helper; auth middleware (Supabase JWKS) | Isolation tests pass: anon key reads nothing; user A sees none of user B's rows |
 | S1 compressed: one Gateway call each for Claude (images + structured output), Voyage, transcription; Supabase OAuth with claude.ai against a stub `/mcp` | Models picked; OAuth path confirmed, or the API-token fallback chosen |
 | S3 started in the background (yt-dlp from the VPS via the egress proxy) | Block rates written to `docs/research/` by end of day 1 |
