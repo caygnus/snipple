@@ -129,7 +129,7 @@ func (s *Service) deleteAuthUser(ctx context.Context, userID uuid.UUID) error {
 	defer func() { _ = resp.Body.Close() }()
 
 	if !lo.Contains([]int{http.StatusOK, http.StatusNoContent, http.StatusNotFound}, resp.StatusCode) {
-		return fmt.Errorf("supabase admin: status %d", resp.StatusCode) //nolint:err113 // the status is the whole error
+		return fmt.Errorf("supabase admin: status %d", resp.StatusCode)
 	}
 
 	return nil
@@ -156,14 +156,14 @@ func AssetLinks(cfg *config.Configuration) http.Handler {
 	link.Target.PackageName = cfg.Android.PackageName
 	link.Target.Fingerprints = fingerprints
 
-	body, _ := json.Marshal([]assetLink{link}) //nolint:errchkjson // the body has plain fields
+	body, _ := json.Marshal([]assetLink{link})
 
 	return http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 
 		if len(fingerprints) == 0 {
 			w.WriteHeader(http.StatusNotFound)
-			_ = json.NewEncoder(w).Encode(ierr.Respond(ierr.New(ierr.CodeNotFound, "not found"))) //nolint:errchkjson // the response has plain fields
+			_ = json.NewEncoder(w).Encode(ierr.Respond(ierr.New(ierr.CodeNotFound, "not found")))
 
 			return
 		}

@@ -62,7 +62,6 @@ const (
 	sourceApp      = "app"
 )
 
-//nolint:gochecknoglobals // closed sets of statuses and save sources
 var (
 	retryable = []string{"failed", "needs_retry", "blocked"}
 	savers    = []string{sourceApp, "extension", "telegram"}

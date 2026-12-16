@@ -52,7 +52,7 @@ func TestStubReturns501(t *testing.T) {
 }
 
 func TestMergeConflictNamesOperation(t *testing.T) {
-	set := func(context.Context, *dto.CreateItemInput) (*dto.CreateItemOutput, error) { return nil, nil } //nolint:nilnil // never called
+	set := func(context.Context, *dto.CreateItemInput) (*dto.CreateItemOutput, error) { return nil, nil }
 
 	_, err := api.Merge([]api.Handlers{{CreateItem: set}, {CreateItem: set}})
 
@@ -69,7 +69,7 @@ func TestServerErrorBodyIsGeneric(t *testing.T) {
 		GetMe: func(context.Context, *dto.GetMeInput) (*dto.GetMeOutput, error) { return nil, errDB },
 	})
 
-	ctx, _ := types.WithRequestInfo(context.Background(), "req-1") //nolint:forbidigo // a test has no request to take a context from
+	ctx, _ := types.WithRequestInfo(context.Background(), "req-1")
 	resp := ta.GetCtx(ctx, "/v1/me")
 
 	require.Equal(t, http.StatusInternalServerError, resp.Code)

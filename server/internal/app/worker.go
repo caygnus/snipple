@@ -131,7 +131,7 @@ const (
 	outcomeOK        jobOutcome = "ok"
 	outcomeSnoozed   jobOutcome = "snoozed"
 	outcomeError     jobOutcome = "error"
-	outcomeCancelled jobOutcome = "cancelled" //nolint:misspell // the logged outcome is spelled so
+	outcomeCancelled jobOutcome = "cancelled"
 )
 
 var errPanic = errors.New("job panicked")
@@ -169,7 +169,7 @@ func jobLogging(an *analytics.Client, logger *zap.Logger) river.WorkerMiddleware
 				zap.Int64("duration_ms", time.Since(start).Milliseconds()), zap.String("outcome", string(outcome)))...)
 
 			if recovered != nil {
-				panic(recovered) //nolint:forbidigo // re-raise after reporting, so River records the panic
+				panic(recovered)
 			}
 		}()
 

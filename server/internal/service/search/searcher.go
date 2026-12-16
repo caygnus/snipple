@@ -31,13 +31,13 @@ const (
 	modeRerank   = "rerank"
 )
 
-var itemsSchema = hybridsearch.Schema{ //nolint:gochecknoglobals // a constant description of the items tables
+var itemsSchema = hybridsearch.Schema{
 	Docs: "app.items", ID: "id", Owner: "user_id", TSV: "search_tsv", Sort: "saved_at",
 	Vecs: "app.item_embeddings", VecDoc: "item_id", VecOwner: "user_id", Vec: "embedding",
 	TSConfig: "simple", DocScope: "d.record_status = 'active'",
 }
 
-var modes = []string{"keyword", "embedding", "hybrid", modeRerank} //nolint:gochecknoglobals // the closed set of request modes
+var modes = []string{"keyword", "embedding", "hybrid", modeRerank}
 
 type Searcher struct {
 	pool      *pgxpool.Pool

@@ -41,7 +41,7 @@ func JWTConfig(cfg *config.Configuration) authjwt.Config {
 }
 
 func NewVerifier(lc fx.Lifecycle, cfg *config.Configuration, users domain.Repository, logger *zap.Logger) (*Verifier, error) {
-	ctx, cancel := context.WithCancel(context.Background()) //nolint:forbidigo // the cache outlives start-up and stops with the app
+	ctx, cancel := context.WithCancel(context.Background())
 	lc.Append(fx.Hook{OnStop: func(context.Context) error {
 		cancel()
 
@@ -114,7 +114,7 @@ func WithUserID(ctx context.Context, id uuid.UUID) context.Context {
 func UserID(ctx context.Context) uuid.UUID {
 	id, ok := ctx.Value(userKey{}).(uuid.UUID)
 	if !ok {
-		panic("auth.UserID called outside the auth middleware") //nolint:forbidigo // a wiring bug, as documented
+		panic("auth.UserID called outside the auth middleware")
 	}
 
 	return id

@@ -1,4 +1,3 @@
-//nolint:goconst // table rows repeat literals on purpose
 package youtube_test
 
 import (

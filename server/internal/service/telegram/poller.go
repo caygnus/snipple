@@ -77,7 +77,7 @@ func (p *Poller) Start(ctx context.Context) error {
 
 	b, err := bot.New(token, opts...)
 	if err != nil {
-		return fmt.Errorf("telegram: new poller: %w", errors.New(p.redact(err))) //nolint:err113 // the library error can carry the token
+		return fmt.Errorf("telegram: new poller: %w", errors.New(p.redact(err)))
 	}
 
 	pollCtx, cancel := context.WithCancel(context.WithoutCancel(ctx))
@@ -162,7 +162,7 @@ func (p *Poller) onError(err error) {
 	p.mu.Unlock()
 
 	if due {
-		p.tracker.CaptureError(context.Background(), errors.New(redacted), map[string]string{tagComponent: componentPoll}) //nolint:err113,forbidigo // the message is the redacted library error; the callback has no context
+		p.tracker.CaptureError(context.Background(), errors.New(redacted), map[string]string{tagComponent: componentPoll})
 	}
 }
 

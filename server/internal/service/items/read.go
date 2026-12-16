@@ -254,7 +254,7 @@ func notFound(err error) error {
 	return err
 }
 
-var deepenStatuses = []string{"ready", "failed", "needs_retry"} //nolint:gochecknoglobals // the closed set of statuses an open may deepen
+var deepenStatuses = []string{"ready", "failed", "needs_retry"}
 
 func deepenable(reg *sources.Registry, t domain.DeepenTarget) bool {
 	a, known := reg.Lookup(t.Platform)

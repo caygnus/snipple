@@ -22,7 +22,7 @@ type Status string
 const (
 	StatusActive    Status = "active"
 	StatusOnHold    Status = "on_hold"
-	StatusCancelled Status = "cancelled" //nolint:misspell // Dodo's own spelling
+	StatusCancelled Status = "cancelled"
 	StatusFailed    Status = "failed"
 	StatusExpired   Status = "expired"
 	StatusPending   Status = "pending"

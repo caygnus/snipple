@@ -46,7 +46,7 @@ func New(c Config) (*Sender, error) {
 
 	b, err := bot.New(c.Token, opts...)
 	if err != nil {
-		return nil, fmt.Errorf("telegram: new bot: %s", strings.ReplaceAll(err.Error(), c.Token, "<token>")) //nolint:err113 // the library error can carry the token
+		return nil, fmt.Errorf("telegram: new bot: %s", strings.ReplaceAll(err.Error(), c.Token, "<token>"))
 	}
 
 	return &Sender{bot: b, token: c.Token}, nil
@@ -82,7 +82,7 @@ func (s *Sender) Send(ctx context.Context, to notifications.Recipient, m notific
 		return notifications.OutcomeGone, nil
 	}
 
-	return notifications.OutcomeFailed, fmt.Errorf("telegram: send: %s", strings.ReplaceAll(err.Error(), s.token, "<token>")) //nolint:err113 // the library masks the token only inside *url.Error
+	return notifications.OutcomeFailed, fmt.Errorf("telegram: send: %s", strings.ReplaceAll(err.Error(), s.token, "<token>"))
 }
 
 func CapText(s string) string {

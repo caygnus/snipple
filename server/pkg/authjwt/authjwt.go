@@ -98,7 +98,7 @@ func stringClaim(raw map[string]json.RawMessage, name string) string {
 
 func Module() fx.Option {
 	return fx.Provide(func(lc fx.Lifecycle, cfg Config) (*Verifier, error) {
-		ctx, cancel := context.WithCancel(context.Background()) //nolint:forbidigo // the cache outlives start-up and stops with the app
+		ctx, cancel := context.WithCancel(context.Background())
 		lc.Append(fx.Hook{OnStop: func(context.Context) error {
 			cancel()
 

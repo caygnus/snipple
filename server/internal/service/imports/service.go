@@ -37,7 +37,6 @@ const (
 	defaultName = "export"
 )
 
-//nolint:gochecknoglobals // a var only so a verification can lower the cap
 var maxUpload int64 = 100 << 20
 
 type Service struct {

@@ -57,7 +57,7 @@ var (
 	errNotFound     = errors.New("no save with that id")
 
 	platformSlug = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{0,39}$`)
-	dateFormats  = []string{time.RFC3339, time.DateOnly} //nolint:gochecknoglobals // the accepted date layouts
+	dateFormats  = []string{time.RFC3339, time.DateOnly}
 )
 
 type SearchSavesIn struct {
@@ -220,7 +220,7 @@ func (t *tools) search(ctx context.Context, userID uuid.UUID, in SearchSavesIn) 
 
 func parseDate(field, v string) (*time.Time, error) {
 	if v == "" {
-		return nil, nil //nolint:nilnil // an absent bound is no bound
+		return nil, nil
 	}
 
 	for _, layout := range dateFormats {

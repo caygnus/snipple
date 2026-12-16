@@ -182,7 +182,6 @@ func (c *Client) Close() error {
 
 const propPlatform = "platform"
 
-//nolint:gochecknoglobals // a read-only table, the one place the list lives
 var Events = map[string][]string{
 	"item_saved":      {propPlatform, "source"},
 	"item_processed":  {"status", "depth", "duration_ms"},

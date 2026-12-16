@@ -14,7 +14,6 @@ import (
 	"github.com/omkar273/snipple/server/pkg/sources/ytdlp"
 )
 
-//nolint:gochecknoglobals // tests point these at httptest and set the pace to zero
 var (
 	oembedBase = "https://www.tiktok.com/oembed"
 	pace       = time.Second

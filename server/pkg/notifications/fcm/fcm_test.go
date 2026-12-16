@@ -18,7 +18,7 @@ import (
 
 const deviceToken = "device-token-abc123"
 
-var recipient = notifications.Recipient{Channel: "fcm", Address: deviceToken} //nolint:gochecknoglobals // shared read-only fixture
+var recipient = notifications.Recipient{Channel: "fcm", Address: deviceToken}
 
 func newSender(t *testing.T, h http.HandlerFunc, timeout time.Duration) *fcm.Sender {
 	t.Helper()

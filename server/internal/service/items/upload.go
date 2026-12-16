@@ -25,7 +25,6 @@ const (
 	sniffBytes    = 512
 )
 
-//nolint:gochecknoglobals // closed sets of sniffed types
 var (
 	frameExts  = map[string]string{"image/jpeg": "jpg", "image/png": "png", "image/webp": "webp"}
 	audioTypes = []string{"video/mp4", "video/webm", "application/ogg"}

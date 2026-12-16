@@ -1,7 +1,7 @@
 package dto
 
 import (
-	"reflect" //nolint:depguard // Huma's ParamWrapper hands back a reflect.Value
+	"reflect"
 	"time"
 
 	"github.com/danielgtaylor/huma/v2"

@@ -125,7 +125,7 @@ func (s *Service) syncLocked(ctx context.Context, tx pgx.Tx, rc *river.Client[pg
 
 	u, err := q.GetBillingUserForUpdate(ctx)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return nil, nil //nolint:nilnil // the user is gone, nothing to sync
+		return nil, nil
 	}
 
 	if err != nil {
@@ -162,7 +162,7 @@ func (s *Service) syncLocked(ctx context.Context, tx pgx.Tx, rc *river.Client[pg
 	}
 
 	if types.Plan(u.Plan) == plan {
-		return nil, nil //nolint:nilnil // no plan change to report
+		return nil, nil
 	}
 
 	s.logger.Info("billing_plan_changed", zap.String("user_id", userID.String()), zap.String("from", u.Plan), zap.String("to", string(plan)))

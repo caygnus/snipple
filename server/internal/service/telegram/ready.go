@@ -111,9 +111,9 @@ func readyText(it dbgen.ItemForReplyRow, related []items.Card) string {
 
 		return fmt.Sprintf("Saved %s, but could not read it: %s. To add context, reply with a note.", it.Url, clip(it.Error))
 	case statusOverQuota:
-		return fmt.Sprintf("Saved %s, but you've used this month's processing allowance, so it isn't summarised yet. It will be when your allowance resets or you upgrade.", it.Url) //nolint:misspell // the spec fixes this user-facing copy
+		return fmt.Sprintf("Saved %s, but you've used this month's processing allowance, so it isn't summarised yet. It will be when your allowance resets or you upgrade.", it.Url)
 	case statusNeedsRetry:
-		return fmt.Sprintf("Saved %s, but couldn't summarise it yet. It's searchable by its caption; send it again to retry.", it.Url) //nolint:misspell // the spec fixes this user-facing copy
+		return fmt.Sprintf("Saved %s, but couldn't summarise it yet. It's searchable by its caption; send it again to retry.", it.Url)
 	default:
 		return ""
 	}
