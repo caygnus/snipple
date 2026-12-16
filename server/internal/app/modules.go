@@ -3,7 +3,6 @@ package app
 import (
 	"context"
 	"errors"
-	"net/http"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -17,11 +16,6 @@ import (
 	"github.com/omkar273/snipple/server/internal/db"
 	"github.com/omkar273/snipple/server/internal/types"
 )
-
-type Route struct {
-	Pattern string
-	Handler http.Handler
-}
 
 type WorkerReg func(*river.Workers)
 

@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"testing"
 
+	"github.com/danielgtaylor/huma/v2"
 	"github.com/danielgtaylor/huma/v2/humatest"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -23,14 +24,12 @@ import (
 var errDB = errors.New("db password=x")
 
 //nolint:ireturn // humatest returns its interface
-func newAPI(t *testing.T, h api.Handlers) (humatest.TestAPI, *observer.ObservedLogs) {
+func newAPI(t *testing.T) (humatest.TestAPI, *observer.ObservedLogs) {
 	t.Helper()
 
 	core, logs := observer.New(zap.ErrorLevel)
-	a := api.NewAPI(http.NewServeMux(), analytics.Nop(), zap.New(core))
-	api.Register(a, h)
 
-	return humatest.Wrap(t, a), logs
+	return humatest.Wrap(t, api.NewAPI(http.NewServeMux(), analytics.Nop(), zap.New(core))), logs
 }
 
 func errorBody(t *testing.T, raw []byte) ierr.APIError {
@@ -42,23 +41,10 @@ func errorBody(t *testing.T, raw []byte) ierr.APIError {
 	return e
 }
 
-func TestMergeConflictNamesOperation(t *testing.T) {
-	set := func(context.Context, *dto.CreateItemInput) (*dto.CreateItemOutput, error) { return nil, nil } //nolint:nilnil // never called
-
-	_, err := api.Merge([]api.Handlers{{CreateItem: set}, {CreateItem: set}})
-
-	require.Error(t, err)
-	assert.Contains(t, err.Error(), "createItem")
-
-	merged, err := api.Merge([]api.Handlers{{CreateItem: set}, {}})
-	require.NoError(t, err)
-	assert.NotNil(t, merged.CreateItem)
-}
-
 func TestServerErrorBodyIsGeneric(t *testing.T) {
-	ta, logs := newAPI(t, api.Handlers{
-		GetMe: func(context.Context, *dto.GetMeInput) (*dto.GetMeOutput, error) { return nil, errDB },
-	})
+	ta, logs := newAPI(t)
+	huma.Register(ta, huma.Operation{Method: http.MethodGet, Path: "/v1/me"},
+		func(context.Context, *dto.GetMeInput) (*dto.GetMeOutput, error) { return nil, errDB })
 
 	ctx, _ := types.WithRequestInfo(context.Background(), "req-1")
 	resp := ta.GetCtx(ctx, "/v1/me")
@@ -77,14 +63,15 @@ func TestServerErrorBodyIsGeneric(t *testing.T) {
 }
 
 func TestHandlerErrorKeepsItsCode(t *testing.T) {
-	ta, _ := newAPI(t, api.Handlers{
-		GetItem: func(context.Context, *dto.GetItemInput) (*dto.GetItemOutput, error) {
+	ta, _ := newAPI(t)
+	huma.Register(ta, huma.Operation{Method: http.MethodGet, Path: "/v1/items/{id}"},
+		func(context.Context, *dto.GetItemInput) (*dto.GetItemOutput, error) {
 			return nil, ierr.New(ierr.CodeCollectionNotFound, "no such folder")
-		},
-		DeleteMe: func(context.Context, *dto.DeleteMeInput) (*dto.DeleteMeOutput, error) {
+		})
+	huma.Register(ta, huma.Operation{Method: http.MethodPost, Path: "/v1/me/delete"},
+		func(context.Context, *dto.DeleteMeInput) (*dto.DeleteMeOutput, error) {
 			return nil, ierr.Wrap(errDB, ierr.CodeUpstreamFailed, "try again")
-		},
-	})
+		})
 
 	resp := ta.Get("/v1/items/" + types.GenerateUIDWithPrefix(types.PrefixItem))
 	require.Equal(t, http.StatusNotFound, resp.Code)
@@ -100,8 +87,12 @@ func TestHandlerErrorKeepsItsCode(t *testing.T) {
 }
 
 func TestAnIDOfAnotherKindIsRefused(t *testing.T) {
-	ta, _ := newAPI(t, api.Handlers{})
+	ta, _ := newAPI(t)
+	huma.Register(ta, huma.Operation{Method: http.MethodGet, Path: "/v1/items/{id}"},
+		func(context.Context, *dto.GetItemInput) (*dto.GetItemOutput, error) {
+			return nil, ierr.New(ierr.CodeNotFound, "not found")
+		})
 
 	assert.Equal(t, http.StatusUnprocessableEntity, ta.Get("/v1/items/"+types.GenerateUIDWithPrefix(types.PrefixFolder)).Code)
-	assert.Equal(t, http.StatusNotImplemented, ta.Get("/v1/items/"+types.GenerateUIDWithPrefix(types.PrefixItem)).Code)
+	assert.Equal(t, http.StatusNotFound, ta.Get("/v1/items/"+types.GenerateUIDWithPrefix(types.PrefixItem)).Code)
 }

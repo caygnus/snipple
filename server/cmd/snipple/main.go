@@ -22,17 +22,7 @@ import (
 	"riverqueue.com/riverui"
 
 	"github.com/omkar273/snipple/server/internal/api"
-	accountapi "github.com/omkar273/snipple/server/internal/api/v1/account"
-	askapi "github.com/omkar273/snipple/server/internal/api/v1/ask"
-	billingapi "github.com/omkar273/snipple/server/internal/api/v1/billing"
-	collectionsapi "github.com/omkar273/snipple/server/internal/api/v1/collections"
-	exportapi "github.com/omkar273/snipple/server/internal/api/v1/export"
-	importsapi "github.com/omkar273/snipple/server/internal/api/v1/imports"
-	itemsapi "github.com/omkar273/snipple/server/internal/api/v1/items"
-	resurfaceapi "github.com/omkar273/snipple/server/internal/api/v1/resurface"
-	searchapi "github.com/omkar273/snipple/server/internal/api/v1/search"
-	telegramapi "github.com/omkar273/snipple/server/internal/api/v1/telegram"
-	waitlistapi "github.com/omkar273/snipple/server/internal/api/v1/waitlist"
+	v1 "github.com/omkar273/snipple/server/internal/api/v1"
 	"github.com/omkar273/snipple/server/internal/app"
 	"github.com/omkar273/snipple/server/internal/auth"
 	"github.com/omkar273/snipple/server/internal/config"
@@ -243,7 +233,6 @@ func providers() fx.Option { //nolint:funlen // the one list of everything the s
 
 		fx.Module("http", fx.Provide(
 			provideHandlers,
-			provideRoutes,
 			provideRiverDashboard,
 		)),
 	)
@@ -251,6 +240,7 @@ func providers() fx.Option { //nolint:funlen // the one list of everything the s
 
 func provideHandlers(
 	cfg *config.Configuration,
+	logger *zap.Logger,
 	accountService account.AccountService,
 	askService ask.AskService,
 	billingService billing.BillingService,
@@ -262,40 +252,27 @@ func provideHandlers(
 	searchService ports.SearchService,
 	telegramService telegram.TelegramService,
 	waitlistService waitlist.WaitlistService,
-) []api.Handlers {
-	return []api.Handlers{
-		accountapi.Handlers(accountService, cfg),
-		askapi.Handlers(askService),
-		billingapi.Handlers(billingService),
-		collectionsapi.Handlers(collectionService),
-		exportapi.Handlers(exportService),
-		importsapi.Handlers(importService),
-		itemsapi.Handlers(itemService),
-		resurfaceapi.Handlers(resurfaceService),
-		searchapi.Handlers(searchService),
-		telegramapi.Handlers(telegramService),
-		waitlistapi.Handlers(waitlistService),
-	}
-}
-
-const riverDashboardPrefix = "/admin/river"
-
-func provideRoutes(
-	cfg *config.Configuration,
-	logger *zap.Logger,
 	mcpGateway *mcpgw.Gateway,
 	publicRepository domainpublic.Repository,
-	importService imports.ImportService,
 	riverDashboard http.Handler,
-) []app.Route {
-	return []app.Route{
-		{Pattern: "GET /.well-known/assetlinks.json", Handler: account.AssetLinks(cfg)},
-		{Pattern: "GET /.well-known/oauth-protected-resource", Handler: mcpGateway.MetadataHandler()},
-		{Pattern: "GET /.well-known/oauth-protected-resource/mcp", Handler: mcpGateway.MetadataHandler()},
-		{Pattern: "/mcp", Handler: mcpGateway.Handler()},
-		{Pattern: "GET /c/{slug}", Handler: public.NewHandler(publicRepository, logger)},
-		{Pattern: "GET /platform-icons/{slug}", Handler: importService.IconHandler()},
-		{Pattern: riverDashboardPrefix + "/", Handler: riverDashboard},
+) api.Handlers {
+	return api.Handlers{
+		Account:        v1.NewAccountHandler(accountService, cfg),
+		Ask:            v1.NewAskHandler(askService),
+		Billing:        v1.NewBillingHandler(billingService),
+		Collections:    v1.NewCollectionHandler(collectionService),
+		Export:         v1.NewExportHandler(exportService),
+		Imports:        v1.NewImportHandler(importService),
+		Items:          v1.NewItemHandler(itemService),
+		Resurface:      v1.NewResurfaceHandler(resurfaceService),
+		Search:         v1.NewSearchHandler(searchService),
+		Telegram:       v1.NewTelegramHandler(telegramService),
+		Waitlist:       v1.NewWaitlistHandler(waitlistService),
+		MCP:            mcpGateway,
+		AssetLinks:     account.AssetLinks(cfg),
+		PlatformIcons:  importService.IconHandler(),
+		PublicPage:     public.NewHandler(publicRepository, logger),
+		RiverDashboard: riverDashboard,
 	}
 }
 
@@ -307,7 +284,7 @@ func provideRiverDashboard(lc fx.Lifecycle, cfg *config.Configuration, riverClie
 	dashboard, err := riverui.NewHandler(&riverui.HandlerOpts{
 		Endpoints: riverui.NewEndpoints(riverClient, nil),
 		Logger:    slog.New(zapslog.NewHandler(logger.Core())),
-		Prefix:    riverDashboardPrefix,
+		Prefix:    api.RiverDashboardPath,
 	})
 	if err != nil {
 		return nil, err

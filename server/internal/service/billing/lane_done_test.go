@@ -19,8 +19,8 @@ import (
 	"go.uber.org/zap"
 
 	"github.com/omkar273/snipple/server/internal/analytics"
-	"github.com/omkar273/snipple/server/internal/api"                       //nolint:depguard // the lane check drives the HTTP contract through humatest
-	apibilling "github.com/omkar273/snipple/server/internal/api/v1/billing" //nolint:depguard // the lane check drives the real webhook handler
+	"github.com/omkar273/snipple/server/internal/api"       //nolint:depguard // the lane check drives the HTTP contract through humatest
+	v1 "github.com/omkar273/snipple/server/internal/api/v1" //nolint:depguard // the lane check drives the real webhook handler
 	"github.com/omkar273/snipple/server/internal/config"
 	"github.com/omkar273/snipple/server/internal/domain/jobs"
 	"github.com/omkar273/snipple/server/internal/repository"
@@ -81,7 +81,7 @@ func newLaneStack(t *testing.T) *laneStack {
 	)
 
 	a := api.NewAPI(http.NewServeMux(), analytics.Nop(), zap.NewNop())
-	api.Register(a, apibilling.Handlers(s))
+	api.Register(a, api.Handlers{Billing: v1.NewBillingHandler(s)})
 
 	return &laneStack{env: env, user: user, s: s, fake: fake, rc: rc, ta: humatest.Wrap(t, a)}
 }

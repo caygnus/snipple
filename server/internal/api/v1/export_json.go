@@ -1,4 +1,4 @@
-package export
+package v1
 
 import (
 	"encoding/json"
@@ -7,7 +7,6 @@ import (
 
 	"github.com/samber/lo"
 
-	v1 "github.com/omkar273/snipple/server/internal/api/v1"
 	domain "github.com/omkar273/snipple/server/internal/domain/export"
 	"github.com/omkar273/snipple/server/internal/domain/items"
 )
@@ -63,7 +62,7 @@ func (s *jsonSink) Start(u domain.User) error {
 
 func (s *jsonSink) Page(page []items.Detail) error {
 	for i := range page {
-		item, err := v1.Item(page[i])
+		item, err := Item(page[i])
 		if err != nil {
 			return err
 		}

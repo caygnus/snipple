@@ -1,4 +1,4 @@
-package export
+package v1
 
 import (
 	"encoding/csv"
@@ -10,7 +10,6 @@ import (
 	"github.com/samber/lo"
 
 	"github.com/omkar273/snipple/server/internal/api/dto"
-	v1 "github.com/omkar273/snipple/server/internal/api/v1"
 	domain "github.com/omkar273/snipple/server/internal/domain/export"
 	"github.com/omkar273/snipple/server/internal/domain/items"
 )
@@ -31,7 +30,7 @@ func (s *csvSink) Start(domain.User) error { return s.w.Write(csvHeader()) }
 
 func (s *csvSink) Page(page []items.Detail) error {
 	for i := range page {
-		item, err := v1.Item(page[i])
+		item, err := Item(page[i])
 		if err != nil {
 			return err
 		}
