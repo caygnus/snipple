@@ -27,8 +27,6 @@ const (
 
 var errBadUsage = errors.New("quota: unknown kind or negative amount")
 
-type QuotaService interface{ ports.QuotaService }
-
 type quotaService struct {
 	cfg       *config.Configuration
 	repo      domain.Repository
@@ -38,7 +36,7 @@ type quotaService struct {
 	now       func() time.Time
 }
 
-func NewQuotaService(p service.Params, repo domain.Repository, accounts billing.Repository) QuotaService {
+func NewQuotaService(p service.Params, repo domain.Repository, accounts billing.Repository) ports.QuotaService {
 	return &quotaService{cfg: p.Config, repo: repo, accounts: accounts, analytics: p.Analytics, logger: p.Logger, now: time.Now}
 }
 
