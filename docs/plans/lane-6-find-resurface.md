@@ -13,7 +13,7 @@
 ## Global Constraints
 
 - Migrations only in `server/internal/db/migrations/006xx_*.sql`; additive; any new table has RLS, an owner policy and `metadata jsonb not null default '{}'` (decision 44).
-- Every user query runs inside `db.WithUser`. Cross-user access goes only through `app.users_due_for_digest`, `app.claim_device`, `app.user_for_api_token` (no-go branch only) and `app.public_collection_items`. Each function is `security definer`, `set search_path = app, pg_temp`, with `revoke execute … from public, anon, authenticated; grant execute … to app_rw`.
+- Every user query runs inside `db.WithTx`. Cross-user access goes only through `app.users_due_for_digest`, `app.claim_device`, `app.user_for_api_token` (no-go branch only) and `app.public_collection_items`. Each function is `security definer`, `set search_path = app, pg_temp`, with `revoke execute … from public, anon, authenticated; grant execute … to app_rw`.
 - MCP tools: `search_saves` and `get_save` only, both `ReadOnlyHint: true`. No write tools (decision 13).
 - Links shown to users (Ask citations, MCP results, digest and reminder messages, public page) come from `items.url` rows, never from model output.
 - Ask: hybrid search, top 8, model `cfg.AI.Models.Ask` (`claude-sonnet-5-5`), `Purpose: "ask"`, reserve 1 `asks` before the AI call. Never log the question.
@@ -55,7 +55,7 @@
 | `pkg/notifications` (`Sender`, `Recipient`, `Message`, `Outcome`); `mcpgw` and `notifications/fcm` modules listed in api and worker modes | `pkg/notifications`, `internal/app` | — |
 | `*analytics.Client` (`Track`, `FlagString`), `analytics.Nop()` | `internal/analytics` | a no-op client (empty `posthog.key`) |
 | `items.Cards`; `types.CleanText` | Lane 1 | — |
-| `db.WithUser`, `db.WithSystem`, `testdb.New`, `Env.NewUser`, `Env.Owner` | `internal/db`, `internal/testdb` | — |
+| `db.WithTx`, `testdb.New`, `Env.NewUser`, `Env.Owner` | `internal/db`, `internal/testdb` | — |
 | `jobs.DigestTick`, `jobs.WeeklyDigest`, `jobs.SendReminder`; `app.Route`, `app.WorkerReg`, `providePeriodic`; insert-only `*river.Client[pgx.Tx]` in api mode | `internal/domain/jobs`, `internal/app` | — |
 | `ports.Searcher.Search` (hybrid mode, filters) | Lane 1 `search` | `portstest.FakeSearcher` returning fixture items inserted with `Env.Owner` |
 | `ports.AI.Complete` (refusal → `Refused`, `ErrAIDisabled`, `AIUnavailableError`) | Lane 1 `ai` | `portstest.FakeAI` |
