@@ -30,10 +30,6 @@ const (
 
 const gracefulStop = 110 * time.Second
 
-func WorkerModule() fx.Option {
-	return fx.Module("worker", fx.Invoke(runWorker))
-}
-
 func newWorkerClient(pool *pgxpool.Pool, an *analytics.Client, logger *zap.Logger, registrations []WorkerReg, periodic []*river.PeriodicJob) (*river.Client[pgx.Tx], error) {
 	workers := river.NewWorkers()
 	for _, register := range registrations {
@@ -54,8 +50,16 @@ func newWorkerClient(pool *pgxpool.Pool, an *analytics.Client, logger *zap.Logge
 	})
 }
 
-func runWorker(lc fx.Lifecycle, pool *pgxpool.Pool, an *analytics.Client, logger *zap.Logger, registrations []WorkerReg, periodic []*river.PeriodicJob, background []Background) error {
-	client, err := newWorkerClient(pool, an, logger, registrations, periodic)
+func StartWorker(
+	lc fx.Lifecycle,
+	pool *pgxpool.Pool,
+	analyticsClient *analytics.Client,
+	logger *zap.Logger,
+	registrations []WorkerReg,
+	periodic []*river.PeriodicJob,
+	background []Background,
+) error {
+	client, err := newWorkerClient(pool, analyticsClient, logger, registrations, periodic)
 	if err != nil {
 		return err
 	}
@@ -70,12 +74,6 @@ func runWorker(lc fx.Lifecycle, pool *pgxpool.Pool, an *analytics.Client, logger
 				}
 			}
 
-			if len(registrations) == 0 {
-				logger.Warn("no_workers_registered")
-
-				return nil
-			}
-
 			runCtx, cancel := context.WithCancel(context.WithoutCancel(ctx))
 			cancelRun = cancel
 
@@ -88,10 +86,6 @@ func runWorker(lc fx.Lifecycle, pool *pgxpool.Pool, an *analytics.Client, logger
 			return nil
 		},
 		OnStop: func(ctx context.Context) error {
-			if len(registrations) == 0 {
-				return nil
-			}
-
 			defer cancelRun()
 
 			stopWorker(ctx, client, background)
