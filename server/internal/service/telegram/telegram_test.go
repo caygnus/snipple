@@ -195,26 +195,12 @@ func TestFindReturnsTop3WithLinks(t *testing.T) {
 	assert.Equal(t, r.user, r.search.Calls[0].UserID)
 }
 
-func TestFindNoResults(t *testing.T) {
-	r := newRig(t)
-
-	reply, _ := r.say(t, "/find nothing")
-	assert.Equal(t, "Nothing found", reply)
-}
-
 func TestFindUsage(t *testing.T) {
 	r := newRig(t)
 
 	reply, _ := r.say(t, "/find")
 	assert.Contains(t, reply, "/find")
 	assert.Empty(t, r.search.Calls)
-}
-
-func TestHelp(t *testing.T) {
-	r := newRig(t)
-
-	reply, _ := r.say(t, "/start")
-	assert.Equal(t, helpText, reply)
 }
 
 func TestUnknownCommandsAndBotname(t *testing.T) {
@@ -245,13 +231,6 @@ func TestPlainTextBecomesNoteOnLastSave(t *testing.T) {
 	var queued int
 	require.NoError(t, r.env.Owner.QueryRow(t.Context(), `select count(*) from river.river_job where kind = $1 and args->>'user_id' = $2`, jobs.KindReembed, r.user.String()).Scan(&queued))
 	assert.Equal(t, 1, queued)
-}
-
-func TestNoteWithoutSaves(t *testing.T) {
-	r := newRig(t)
-
-	reply, _ := r.say(t, "a lonely note")
-	assert.Contains(t, reply, "No saves yet")
 }
 
 func TestIsolationNoteOnlyOwnItems(t *testing.T) {

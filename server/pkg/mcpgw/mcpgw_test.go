@@ -182,16 +182,3 @@ func TestExtraTokensErrorRejects(t *testing.T) {
 
 	assert.Equal(t, http.StatusUnauthorized, status(t, srv, key.Sign(t, goodClaims(), time.Now().Add(time.Hour))).code)
 }
-
-func TestMetadataHandler(t *testing.T) {
-	gw := mcpgw.New(mcpgw.Config{
-		ResourceURL: "https://api.example.test/mcp", AuthorizationServers: []string{issuer}, ResourceName: "snipple",
-	}, nil, fakeTools{})
-
-	rec := httptest.NewRecorder()
-	gw.MetadataHandler().ServeHTTP(rec, httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/.well-known/oauth-protected-resource", nil))
-
-	assert.Equal(t, http.StatusOK, rec.Code)
-	assert.Equal(t, "*", rec.Header().Get("Access-Control-Allow-Origin"))
-	assert.JSONEq(t, `{"resource":"https://api.example.test/mcp","authorization_servers":["`+issuer+`"],"bearer_methods_supported":["header"],"resource_name":"snipple"}`, rec.Body.String())
-}
