@@ -52,13 +52,13 @@ const understandJSON = `{"title": "Poha recipe", "summary": "A quick poha breakf
 	`"folder": {"name": ""}}`
 
 type lane struct {
-	env      *testdb.Env
-	user     testdb.User
-	store    *media.Store
-	searcher *search.Searcher
-	worker   *processWorker
-	saver    *itemsvc.Saver
-	logs     *observer.ObservedLogs
+	env         *testdb.Env
+	user        testdb.User
+	store       *media.Store
+	searcher    ports.SearchService
+	worker      *processWorker
+	itemService itemsvc.ItemService
+	logs        *observer.ObservedLogs
 }
 
 func newLane(t *testing.T, gatewayURL, gatewayKey string) *lane {
@@ -74,14 +74,14 @@ func newLane(t *testing.T, gatewayURL, gatewayKey string) *lane {
 	core, logs := observer.New(zapcore.InfoLevel)
 	logger := zap.New(core)
 	common := service.NewParams(cfg, logger, env.Pool, analytics.Nop())
-	q := quota.New(common)
+	q := quota.NewQuotaService(common)
 
-	var ai ports.AI
+	var ai ports.AIService
 
 	app := fx.New(
-		fx.NopLogger, aigw.Module(), aisvc.Module(),
+		fx.NopLogger, aigw.Module(),
 		fx.Supply(cfg, env.Pool, logger, common),
-		fx.Provide(func() ports.Quota { return q }),
+		fx.Provide(aisvc.NewAIService, aisvc.GatewayConfig, aisvc.NewSpendStore, func() ports.QuotaService { return q }),
 		fx.Populate(&ai),
 	)
 	require.NoError(t, app.Err())
@@ -91,13 +91,13 @@ func newLane(t *testing.T, gatewayURL, gatewayKey string) *lane {
 
 	reg := builtin.New(sources.Config{})
 	store := media.New(t.TempDir())
-	searcher := search.NewSearcher(common, ai)
-	saver := itemsvc.NewSaver(itemsvc.SaverParams{Params: common, RiverClient: rc, SourceRegistry: reg, MediaStore: store})
+	searcher := search.NewSearchService(common, ai)
+	itemService := itemsvc.NewItemService(common, rc, reg, store, searcher)
 	user := env.NewUser(t)
 
 	return &lane{
-		env: env, user: user, store: store, searcher: searcher, logs: logs, saver: saver,
-		worker: newProcessWorker(Params{Params: common, AI: ai, Quota: q, MediaStore: store, SourceRegistry: reg}),
+		env: env, user: user, store: store, searcher: searcher, logs: logs, itemService: itemService,
+		worker: newProcessWorker(common, ai, q, store, reg),
 	}
 }
 
@@ -110,7 +110,7 @@ func (l *lane) upload(t *testing.T, audio, frame []byte) string {
 		Frames: []itemsvc.Part{{Body: bytes.NewReader(frame), Size: int64(len(frame))}},
 	}
 
-	card, _, err := l.saver.Upload(t.Context(), l.user.ID, in)
+	card, _, err := l.itemService.Upload(t.Context(), l.user.ID, in)
 	require.NoError(t, err)
 
 	return card.ID

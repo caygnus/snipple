@@ -15,7 +15,6 @@ import (
 	"github.com/riverqueue/river"
 	"github.com/riverqueue/river/rivertype"
 	"github.com/samber/lo"
-	"go.uber.org/fx"
 	"go.uber.org/zap"
 
 	"github.com/omkar273/snipple/server/internal/analytics"
@@ -70,8 +69,8 @@ type processWorker struct {
 	river.WorkerDefaults[jobs.ProcessItem]
 
 	pool      *pgxpool.Pool
-	ai        ports.AI
-	quota     *quota.Service
+	ai        ports.AIService
+	quota     quota.QuotaService
 	store     *media.Store
 	registry  *sources.Registry
 	cfg       *config.Configuration
@@ -79,24 +78,14 @@ type processWorker struct {
 	logger    *zap.Logger
 }
 
-type Params struct {
-	fx.In
-	service.Params
-
-	AI             ports.AI
-	Quota          *quota.Service
-	MediaStore     *media.Store
-	SourceRegistry *sources.Registry
-}
-
-func newProcessWorker(p Params) *processWorker {
+func newProcessWorker(p service.Params, ai ports.AIService, quotas quota.QuotaService, store *media.Store, registry *sources.Registry) *processWorker {
 	return &processWorker{
-		pool: p.Pool, ai: p.AI, quota: p.Quota, store: p.MediaStore, registry: p.SourceRegistry, cfg: p.Config, analytics: p.Analytics, logger: p.Logger,
+		pool: p.Pool, ai: ai, quota: quotas, store: store, registry: registry, cfg: p.Config, analytics: p.Analytics, logger: p.Logger,
 	}
 }
 
-func Register(p Params) func(*river.Workers) {
-	w := newProcessWorker(p)
+func Register(p service.Params, ai ports.AIService, quotas quota.QuotaService, store *media.Store, registry *sources.Registry) func(*river.Workers) {
+	w := newProcessWorker(p, ai, quotas, store, registry)
 
 	return func(ws *river.Workers) { river.AddWorker(ws, w) }
 }
@@ -534,11 +523,11 @@ type reembedWorker struct {
 	river.WorkerDefaults[jobs.Reembed]
 
 	pool  *pgxpool.Pool
-	ai    ports.AI
+	ai    ports.AIService
 	model string
 }
 
-func RegisterReembed(pool *pgxpool.Pool, ai ports.AI, model string) func(*river.Workers) {
+func RegisterReembed(pool *pgxpool.Pool, ai ports.AIService, model string) func(*river.Workers) {
 	w := &reembedWorker{pool: pool, ai: ai, model: model}
 
 	return func(ws *river.Workers) { river.AddWorker(ws, w) }

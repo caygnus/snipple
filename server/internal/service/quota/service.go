@@ -30,19 +30,24 @@ const (
 
 var errBadUsage = errors.New("quota: unknown kind or negative amount")
 
-type Service struct {
+type QuotaService interface {
+	ports.QuotaService
+	ReserveTx(ctx context.Context, tx pgx.Tx, userID uuid.UUID, kind ports.QuotaKind, n int64) (bool, error)
+}
+
+type quotaService struct {
 	cfg       *config.Configuration
 	pool      *pgxpool.Pool
 	analytics *analytics.Client
 	logger    *zap.Logger
-	Now       func() time.Time
+	now       func() time.Time
 }
 
-func New(p service.Params) *Service {
-	return &Service{cfg: p.Config, pool: p.Pool, analytics: p.Analytics, logger: p.Logger, Now: time.Now}
+func NewQuotaService(p service.Params) QuotaService {
+	return &quotaService{cfg: p.Config, pool: p.Pool, analytics: p.Analytics, logger: p.Logger, now: time.Now}
 }
 
-func (s *Service) Reserve(ctx context.Context, userID uuid.UUID, kind ports.QuotaKind, n int64) (bool, error) {
+func (s *quotaService) Reserve(ctx context.Context, userID uuid.UUID, kind ports.QuotaKind, n int64) (bool, error) {
 	var ok bool
 
 	err := db.WithUser(ctx, s.pool, userID, func(tx pgx.Tx) error {
@@ -56,13 +61,13 @@ func (s *Service) Reserve(ctx context.Context, userID uuid.UUID, kind ports.Quot
 	return ok, err
 }
 
-func (s *Service) Record(ctx context.Context, userID uuid.UUID, kind ports.QuotaKind, n int64) error {
+func (s *quotaService) Record(ctx context.Context, userID uuid.UUID, kind ports.QuotaKind, n int64) error {
 	return db.WithUser(ctx, s.pool, userID, func(tx pgx.Tx) error {
 		return s.recordTx(ctx, tx, userID, kind, n)
 	})
 }
 
-func (s *Service) ReserveTx(ctx context.Context, tx pgx.Tx, userID uuid.UUID, kind ports.QuotaKind, n int64) (bool, error) {
+func (s *quotaService) ReserveTx(ctx context.Context, tx pgx.Tx, userID uuid.UUID, kind ports.QuotaKind, n int64) (bool, error) {
 	if n < 0 {
 		return false, errBadUsage
 	}
@@ -97,7 +102,7 @@ func (s *Service) ReserveTx(ctx context.Context, tx pgx.Tx, userID uuid.UUID, ki
 	return ok, err
 }
 
-func (s *Service) limits(plan types.Plan, kind ports.QuotaKind) (monthly, daily int64, err error) {
+func (s *quotaService) limits(plan types.Plan, kind ports.QuotaKind) (monthly, daily int64, err error) {
 	monthLim, err := s.monthlyLimit(plan, kind)
 	if err != nil {
 		return 0, 0, err
@@ -110,14 +115,14 @@ func (s *Service) limits(plan types.Plan, kind ports.QuotaKind) (monthly, daily 
 	return monthLim, dailyLimit(s.cfg.Limits.PaidDaily, kind), nil
 }
 
-func (s *Service) reserve(ctx context.Context, tx pgx.Tx, userID uuid.UUID, kind ports.QuotaKind, n, monthLim, dayLim int64) (bool, error) {
+func (s *quotaService) reserve(ctx context.Context, tx pgx.Tx, userID uuid.UUID, kind ports.QuotaKind, n, monthLim, dayLim int64) (bool, error) {
 	sp, err := tx.Begin(ctx)
 	if err != nil {
 		return false, fmt.Errorf("savepoint: %w", err)
 	}
 
 	q := dbgen.New(sp)
-	now := s.Now().UTC()
+	now := s.now().UTC()
 
 	_, err = q.ReserveMonthly(ctx, dbgen.ReserveMonthlyParams{
 		UserID: userID, Month: month(now), Kind: string(kind), N: n, Lim: monthLim,
@@ -141,13 +146,13 @@ func (s *Service) reserve(ctx context.Context, tx pgx.Tx, userID uuid.UUID, kind
 	return true, sp.Commit(ctx)
 }
 
-func (s *Service) recordTx(ctx context.Context, tx pgx.Tx, userID uuid.UUID, kind ports.QuotaKind, n int64) error {
+func (s *quotaService) recordTx(ctx context.Context, tx pgx.Tx, userID uuid.UUID, kind ports.QuotaKind, n int64) error {
 	if n < 0 || !validKind(kind) {
 		return errBadUsage
 	}
 
 	q := dbgen.New(tx)
-	now := s.Now().UTC()
+	now := s.now().UTC()
 
 	if err := q.RecordMonthly(ctx, dbgen.RecordMonthlyParams{UserID: userID, Month: month(now), Kind: string(kind), N: n}); err != nil {
 		return fmt.Errorf("record monthly: %w", err)
@@ -160,12 +165,12 @@ func (s *Service) recordTx(ctx context.Context, tx pgx.Tx, userID uuid.UUID, kin
 	return nil
 }
 
-func (s *Service) refused(ctx context.Context, userID uuid.UUID, kind ports.QuotaKind) {
+func (s *quotaService) refused(ctx context.Context, userID uuid.UUID, kind ports.QuotaKind) {
 	s.logger.Warn("quota_refused", zap.String("user_id", userID.String()), zap.String("kind", string(kind)))
 	s.analytics.Track(ctx, userID, "quota_refused", map[string]any{"kind": string(kind)})
 }
 
-func (s *Service) monthlyLimit(plan types.Plan, kind ports.QuotaKind) (int64, error) {
+func (s *quotaService) monthlyLimit(plan types.Plan, kind ports.QuotaKind) (int64, error) {
 	saves, audio, asks := s.cfg.PlanLimits(plan)
 
 	switch kind {

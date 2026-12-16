@@ -20,7 +20,6 @@ import (
 	"go.uber.org/zap"
 	"go.uber.org/zap/zaptest/observer"
 
-	"github.com/omkar273/snipple/server/internal/analytics"
 	"github.com/omkar273/snipple/server/internal/config"
 	"github.com/omkar273/snipple/server/internal/domain/items"
 	"github.com/omkar273/snipple/server/internal/domain/jobs"
@@ -70,7 +69,7 @@ func (r *recTracker) errorTags() []map[string]string {
 
 type rig struct {
 	env    *testdb.Env
-	h      *Handler
+	h      *telegramService
 	saver  *portstest.FakeSaver
 	search *portstest.FakeSearcher
 	tr     *recTracker
@@ -99,8 +98,8 @@ func newRig(t *testing.T) *rig {
 	core, logs := observer.New(zap.DebugLevel)
 	saver, search, tr := &portstest.FakeSaver{}, &portstest.FakeSearcher{}, &recTracker{}
 
-	h := &Handler{
-		cfg: newConfig(), pool: env.Pool, registry: builtin.New(sources.Config{}), saver: saver, searcher: search,
+	h := &telegramService{
+		cfg: newConfig(), pool: env.Pool, registry: builtin.New(sources.Config{}), itemService: saver, search: search,
 		riverClient: rc, tracker: tr, logger: zap.New(core), now: time.Now,
 	}
 
@@ -114,7 +113,7 @@ func newRig(t *testing.T) *rig {
 func (r *rig) say(t *testing.T, text string) (reply string, progress int) {
 	t.Helper()
 
-	reply = r.h.Handle(t.Context(), Incoming{ChatID: r.chat, FromID: r.chat, Private: true, Text: text}, func() { progress++ })
+	reply = r.h.handle(t.Context(), Incoming{ChatID: r.chat, FromID: r.chat, Private: true, Text: text}, func() { progress++ })
 
 	return reply, progress
 }
@@ -142,9 +141,8 @@ func cards(n int) []items.Card {
 
 func TestStrangerGetsOnlyLinkText(t *testing.T) {
 	r := newRig(t)
-	h := *r.h
 
-	reply := h.Handle(t.Context(), Incoming{ChatID: rand.Int64N(1 << 40), Private: true, Text: "https://x.com/a/status/1"}, func() { t.Fatal("progress called") }) //nolint:gosec // an unlinked chat id
+	reply := r.h.handle(t.Context(), Incoming{ChatID: rand.Int64N(1 << 40), Private: true, Text: "https://x.com/a/status/1"}, func() { t.Fatal("progress called") }) //nolint:gosec // an unlinked chat id
 
 	assert.True(t, strings.HasPrefix(reply, "This chat isn't linked"))
 	assert.Empty(t, r.saver.Calls)
@@ -155,7 +153,7 @@ func TestGroupChatIgnored(t *testing.T) {
 	item := r.env.NewItem(t, r.user, testdb.Item{Title: itemThing})
 
 	for _, text := range []string{"/find x", urlA1, "a plain note", "/remind 1"} {
-		reply := r.h.Handle(t.Context(), Incoming{ChatID: r.chat, Private: false, Text: text}, func() {})
+		reply := r.h.handle(t.Context(), Incoming{ChatID: r.chat, Private: false, Text: text}, func() {})
 		assert.Empty(t, reply, text)
 	}
 
@@ -319,7 +317,7 @@ func TestSavesEveryLinkInAMessage(t *testing.T) {
 
 func TestDuplicateReply(t *testing.T) {
 	r := newRig(t)
-	r.h.saver = stubSaver{res: ports.SaveResult{Duplicate: true, Title: itemThing}}
+	r.h.itemService = stubSaver{res: ports.SaveResult{Duplicate: true, Title: itemThing}}
 
 	reply, _ := r.say(t, urlA1)
 	assert.Equal(t, "Already saved: Thing", reply)
@@ -351,7 +349,7 @@ func TestPanicRepliesOnlyToLinked(t *testing.T) {
 	assert.Equal(t, panicText, reply)
 	assert.Equal(t, []map[string]string{{"component": "telegram_handler"}}, r.tr.errorTags())
 
-	stranger := r.h.Handle(t.Context(), Incoming{ChatID: rand.Int64N(1 << 40), Private: true, Text: urlBoom}, func() {}) //nolint:gosec // an unlinked chat id
+	stranger := r.h.handle(t.Context(), Incoming{ChatID: rand.Int64N(1 << 40), Private: true, Text: urlBoom}, func() {}) //nolint:gosec // an unlinked chat id
 	assert.Equal(t, r.h.linkText(), stranger)
 }
 
@@ -360,7 +358,6 @@ const pollWait = 5 * time.Second
 type loop struct {
 	*rig
 	api *telegramtest.API
-	p   *Poller
 }
 
 func newLoop(t *testing.T) *loop {
@@ -372,17 +369,16 @@ func newLoop(t *testing.T) *loop {
 	n, err := tgnotify.New(tgnotify.Config{Token: r.h.cfg.Telegram.BotToken, ServerURL: api.URL()})
 	require.NoError(t, err)
 
-	p := newPollerWithURL(r.h.cfg, r.h, newSender(r.h.cfg, r.env.Pool, n, zap.NewNop()), analytics.Nop(), r.h.logger, api.URL())
-	p.tracker = r.tr
+	r.h.notifier, r.h.poll.client, r.h.poll.serverURL = n, newConflictClient(), api.URL()
 
-	return &loop{rig: r, api: api, p: p}
+	return &loop{rig: r, api: api}
 }
 
 func (l *loop) run(t *testing.T) {
 	t.Helper()
 
-	require.NoError(t, l.p.Start(t.Context()))
-	t.Cleanup(func() { _ = l.p.Stop(context.WithoutCancel(t.Context())) })
+	require.NoError(t, l.h.Start(t.Context()))
+	t.Cleanup(func() { _ = l.h.Stop(context.WithoutCancel(t.Context())) })
 }
 
 func (*loop) say(chat int64, id int, text string) models.Update {
@@ -461,7 +457,7 @@ func TestErrorsHandlerRedactsToken(t *testing.T) {
 	l := newLoop(t)
 	tok := l.h.cfg.Telegram.BotToken
 
-	l.p.onError(fmt.Errorf("x https://api.telegram.org/bot%s/getUpdates", tok)) //nolint:err113 // a throwaway error carrying the token
+	l.h.onError(fmt.Errorf("x https://api.telegram.org/bot%s/getUpdates", tok)) //nolint:err113 // a throwaway error carrying the token
 
 	entries := l.logs.FilterMessage(logPollFailed).All()
 	require.Len(t, entries, 1)

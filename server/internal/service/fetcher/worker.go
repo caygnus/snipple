@@ -12,7 +12,6 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/riverqueue/river"
 	"github.com/samber/lo"
-	"go.uber.org/fx"
 	"go.uber.org/zap"
 
 	"github.com/omkar273/snipple/server/internal/analytics"
@@ -67,26 +66,15 @@ type FetchWorker struct {
 	client     *fetch.Client
 	store      *media.Store
 	registry   *sources.Registry
-	pacing     *Pacing
+	pacing     *pacing
 	httpClient *http.Client
 	analytics  *analytics.Client
 	logger     *zap.Logger
 }
 
-type FetchWorkerParams struct {
-	fx.In
-	service.Params
-
-	Client         *fetch.Client
-	MediaStore     *media.Store
-	SourceRegistry *sources.Registry
-	Pacing         *Pacing
-	HTTPClient     *http.Client
-}
-
-func NewFetchWorker(p FetchWorkerParams) *FetchWorker {
+func NewFetchWorker(p service.Params, client *fetch.Client, store *media.Store, registry *sources.Registry, httpClient *http.Client) *FetchWorker {
 	return &FetchWorker{
-		pool: p.Pool, client: p.Client, store: p.MediaStore, registry: p.SourceRegistry, pacing: p.Pacing, httpClient: p.HTTPClient,
+		pool: p.Pool, client: client, store: store, registry: registry, pacing: newPacing(p.Pool), httpClient: httpClient,
 		analytics: p.Analytics, logger: p.Logger,
 	}
 }
@@ -112,7 +100,6 @@ func (w *FetchWorker) hasMedia(slug string) bool {
 	return ok && a.Info().HasMedia
 }
 
-//nolint:ireturn // the adapter capability is an interface
 func (w *FetchWorker) mapper(slug string) (sources.FetchMapper, bool) {
 	a, _ := w.registry.Lookup(slug)
 	m, ok := a.(sources.FetchMapper)
@@ -581,7 +568,7 @@ type MediaSweepWorker struct {
 	logger *zap.Logger
 }
 
-func newSweepWorker(store *media.Store, logger *zap.Logger) *MediaSweepWorker {
+func NewSweepWorker(store *media.Store, logger *zap.Logger) *MediaSweepWorker {
 	return &MediaSweepWorker{store: store, logger: logger}
 }
 
@@ -616,8 +603,4 @@ func PeriodicJobs() []*river.PeriodicJob {
 	)}
 }
 
-func Module() fx.Option {
-	return fx.Module("fetcher", fetch.Module(), fx.Provide(
-		newFetchConfig, func() *http.Client { return &http.Client{Timeout: httpTimeout} }, NewPacing, NewFetchWorker, newSweepWorker,
-	))
-}
+func NewHTTPClient() *http.Client { return &http.Client{Timeout: httpTimeout} }

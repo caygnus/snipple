@@ -17,7 +17,6 @@ import (
 	"go.uber.org/zap"
 
 	"github.com/omkar273/snipple/server/internal/analytics"
-	"github.com/omkar273/snipple/server/internal/app"
 	"github.com/omkar273/snipple/server/internal/config"
 	"github.com/omkar273/snipple/server/internal/domain/items"
 	"github.com/omkar273/snipple/server/internal/domain/ports"
@@ -58,7 +57,7 @@ func newRig(t *testing.T) rig {
 	env := testdb.New(t)
 	signer := authjwttest.NewSigner(t, authURL+"/auth/v1")
 	searcher := &portstest.FakeSearcher{}
-	gw := mcpgw.New(app.MCPConfig(cfg), signer.Verifier(t, audience), mcp.NewTools(service.NewParams(cfg, zap.NewNop(), env.Pool, analytics.Nop()), searcher))
+	gw := mcpgw.New(mcp.GatewayConfig(cfg), signer.Verifier(t, audience), mcp.NewTools(service.NewParams(cfg, zap.NewNop(), env.Pool, analytics.Nop()), searcher))
 
 	srv := httptest.NewServer(gw.Handler())
 	t.Cleanup(srv.Close)

@@ -1,7 +1,7 @@
 internal/config/check.go:ModeAPI
 internal/domain/jobs/jobs.go:KindProcessItem
 internal/domain/jobs/jobs.go:QueueLive
-internal/service/ai/adapter.go:purposeUnderstand
+internal/service/ai/service.go:purposeUnderstand
 internal/service/ask/service.go:outcomeAnswer
 internal/service/collections/service.go:KindShoppingList
 internal/service/fetcher/worker.go:captionOK
@@ -16,7 +16,7 @@ internal/service/pipeline/process.go:reasonNoContent
 internal/service/pipeline/process.go:sourceTelegram
 internal/service/pipeline/process.go:statusReady
 internal/service/resurface/service.go:channelFCM
-internal/service/telegram/handler.go:kindStart
+internal/service/telegram/service.go:kindStart
 internal/service/telegram/poller.go:logSendFailed
 internal/service/telegram/poller.go:statusReady
 internal/types/uid.go:PrefixItem

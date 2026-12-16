@@ -22,8 +22,6 @@ import (
 	"github.com/samber/lo"
 	"go.uber.org/zap"
 
-	"github.com/omkar273/snipple/server/internal/analytics"
-	"github.com/omkar273/snipple/server/internal/config"
 	"github.com/omkar273/snipple/server/internal/db"
 	"github.com/omkar273/snipple/server/internal/domain/items"
 	"github.com/omkar273/snipple/server/internal/domain/jobs"
@@ -31,7 +29,6 @@ import (
 	"github.com/omkar273/snipple/server/internal/repository/postgres/telegram/dbgen"
 	"github.com/omkar273/snipple/server/internal/service"
 	"github.com/omkar273/snipple/server/pkg/notifications"
-	tgnotify "github.com/omkar273/snipple/server/pkg/notifications/telegram"
 )
 
 const (
@@ -45,15 +42,9 @@ const (
 	tokenRedaction  = "<token>"
 )
 
-type Poller struct {
-	cfg            *config.Configuration
-	handler        *Handler
-	sender         *Sender
-	tracker        tracker
-	logger         *zap.Logger
-	serverURL      string
-	now            func() time.Time
-	conflictClient *conflictClient
+type poll struct {
+	client    *conflictClient
+	serverURL string
 
 	mu          sync.Mutex
 	lastCapture time.Time
@@ -61,45 +52,37 @@ type Poller struct {
 	done        chan struct{}
 }
 
-func NewPoller(p service.Params, handler *Handler, sender *Sender) *Poller {
-	return newPollerWithURL(p.Config, handler, sender, p.Analytics, p.Logger, "")
-}
-
-func newPollerWithURL(cfg *config.Configuration, h *Handler, s *Sender, an *analytics.Client, logger *zap.Logger, serverURL string) *Poller {
-	return &Poller{cfg: cfg, handler: h, sender: s, tracker: an, logger: logger, serverURL: serverURL, now: time.Now, conflictClient: newConflictClient()}
-}
-
-func (p *Poller) Start(ctx context.Context) error {
-	token := p.cfg.Telegram.BotToken
+func (s *telegramService) Start(ctx context.Context) error {
+	token := s.cfg.Telegram.BotToken
 	if token == "" {
-		p.logger.Info("telegram_bot_off")
+		s.logger.Info("telegram_bot_off")
 
 		return nil
 	}
 
 	opts := []bot.Option{
 		bot.WithSkipGetMe(),
-		bot.WithDefaultHandler(p.onUpdate),
-		bot.WithErrorsHandler(p.onError),
+		bot.WithDefaultHandler(s.onUpdate),
+		bot.WithErrorsHandler(s.onError),
 		bot.WithAllowedUpdates(bot.AllowedUpdates{"message"}),
 		bot.WithNotAsyncHandlers(),
-		bot.WithHTTPClient(pollTimeout, p.conflictClient),
+		bot.WithHTTPClient(pollTimeout, s.poll.client),
 	}
-	if p.serverURL != "" {
-		opts = append(opts, bot.WithServerURL(p.serverURL))
+	if s.poll.serverURL != "" {
+		opts = append(opts, bot.WithServerURL(s.poll.serverURL))
 	}
 
 	b, err := bot.New(token, opts...)
 	if err != nil {
-		return fmt.Errorf("telegram: new poller: %w", errors.New(p.redact(err))) //nolint:err113 // the library error can carry the token
+		return fmt.Errorf("telegram: new poller: %w", errors.New(s.redact(err))) //nolint:err113 // the library error can carry the token
 	}
 
 	pollCtx, cancel := context.WithCancel(context.WithoutCancel(ctx))
 	done := make(chan struct{})
 
-	p.mu.Lock()
-	p.cancel, p.done = cancel, done
-	p.mu.Unlock()
+	s.poll.mu.Lock()
+	s.poll.cancel, s.poll.done = cancel, done
+	s.poll.mu.Unlock()
 
 	go func() {
 		defer close(done)
@@ -107,15 +90,15 @@ func (p *Poller) Start(ctx context.Context) error {
 		b.Start(pollCtx)
 	}()
 
-	p.logger.Info("telegram_poller_started")
+	s.logger.Info("telegram_poller_started")
 
 	return nil
 }
 
-func (p *Poller) Stop(ctx context.Context) error {
-	p.mu.Lock()
-	cancel, done := p.cancel, p.done
-	p.mu.Unlock()
+func (s *telegramService) Stop(ctx context.Context) error {
+	s.poll.mu.Lock()
+	cancel, done := s.poll.cancel, s.poll.done
+	s.poll.mu.Unlock()
 
 	if cancel == nil {
 		return nil
@@ -131,7 +114,7 @@ func (p *Poller) Stop(ctx context.Context) error {
 	}
 }
 
-func (p *Poller) onUpdate(ctx context.Context, _ *bot.Bot, u *models.Update) {
+func (s *telegramService) onUpdate(ctx context.Context, _ *bot.Bot, u *models.Update) {
 	m := u.Message
 	if m == nil || m.From == nil {
 		return
@@ -145,43 +128,43 @@ func (p *Poller) onUpdate(ctx context.Context, _ *bot.Bot, u *models.Update) {
 	chat := m.Chat.ID
 	in := Incoming{ChatID: chat, FromID: m.From.ID, Private: m.Chat.Type == models.ChatTypePrivate, Text: text}
 
-	reply := p.handler.Handle(ctx, in, func() { p.send(ctx, chat, progressText) })
+	reply := s.handle(ctx, in, func() { s.send(ctx, chat, progressText) })
 	if reply != "" {
-		p.send(ctx, chat, reply)
+		s.send(ctx, chat, reply)
 	}
 }
 
-func (p *Poller) send(ctx context.Context, chat int64, text string) {
-	if err := p.sender.SendToChat(ctx, chat, text); err != nil {
-		p.logger.Warn(logSendFailed, zap.String("error", p.redact(err)))
+func (s *telegramService) send(ctx context.Context, chat int64, text string) {
+	if err := s.sendToChat(ctx, chat, text); err != nil {
+		s.logger.Warn(logSendFailed, zap.String("error", s.redact(err)))
 	}
 }
 
-func (p *Poller) onError(err error) {
-	if p.conflictClient.conflict.Load() {
-		p.logger.Warn(logPollConflict, zap.Int64("wait_ms", p.conflictClient.pendingWait().Milliseconds()))
+func (s *telegramService) onError(err error) {
+	if s.poll.client.conflict.Load() {
+		s.logger.Warn(logPollConflict, zap.Int64("wait_ms", s.poll.client.pendingWait().Milliseconds()))
 
 		return
 	}
 
-	redacted := p.redact(err)
-	p.logger.Error(logPollFailed, zap.String("error", redacted))
+	redacted := s.redact(err)
+	s.logger.Error(logPollFailed, zap.String("error", redacted))
 
-	p.mu.Lock()
-	now := p.now()
-	due := now.Sub(p.lastCapture) >= captureEvery
+	s.poll.mu.Lock()
+	now := s.now()
+	due := now.Sub(s.poll.lastCapture) >= captureEvery
 	if due {
-		p.lastCapture = now
+		s.poll.lastCapture = now
 	}
-	p.mu.Unlock()
+	s.poll.mu.Unlock()
 
 	if due {
-		p.tracker.CaptureError(context.Background(), errors.New(redacted), map[string]string{tagComponent: componentPoll}) //nolint:err113,forbidigo // the message is the redacted library error; the callback has no context
+		s.tracker.CaptureError(context.Background(), errors.New(redacted), map[string]string{tagComponent: componentPoll}) //nolint:err113,forbidigo // the message is the redacted library error; the callback has no context
 	}
 }
 
-func (p *Poller) redact(err error) string {
-	token := p.cfg.Telegram.BotToken
+func (s *telegramService) redact(err error) string {
+	token := s.cfg.Telegram.BotToken
 	if token == "" {
 		return err.Error()
 	}
@@ -301,13 +284,13 @@ const (
 type readyWorker struct {
 	river.WorkerDefaults[jobs.TelegramItemReady]
 	pool     *pgxpool.Pool
-	sender   *Sender
-	searcher ports.Searcher
+	telegram TelegramService
+	search   ports.SearchService
 	logger   *zap.Logger
 }
 
-func RegisterReady(pool *pgxpool.Pool, sender *Sender, searcher ports.Searcher, logger *zap.Logger) func(*river.Workers) {
-	w := &readyWorker{pool: pool, sender: sender, searcher: searcher, logger: logger}
+func RegisterReady(p service.Params, telegram TelegramService, search ports.SearchService) func(*river.Workers) {
+	w := &readyWorker{pool: p.Pool, telegram: telegram, search: search, logger: p.Logger}
 
 	return func(ws *river.Workers) { river.AddWorker(ws, w) }
 }
@@ -333,7 +316,7 @@ func (w *readyWorker) Work(ctx context.Context, job *river.Job[jobs.TelegramItem
 	var related []items.Card
 
 	if it.Status == statusReady {
-		related, err = w.searcher.Related(ctx, uid, itemID, relatedLimit)
+		related, err = w.search.Related(ctx, uid, itemID, relatedLimit)
 		if err != nil {
 			w.logger.Warn("telegram_related_failed", zap.String("user_id", uid.String()), zap.String("item_id", itemID), zap.Error(err))
 
@@ -346,7 +329,7 @@ func (w *readyWorker) Work(ctx context.Context, job *river.Job[jobs.TelegramItem
 		return nil
 	}
 
-	if _, err := w.sender.SendToUser(ctx, uid, text); err != nil {
+	if _, err := w.telegram.SendToUser(ctx, uid, text); err != nil {
 		return fmt.Errorf("telegram: send ready reply: %w", err)
 	}
 
@@ -413,22 +396,7 @@ type notifier interface {
 	Enabled() bool
 }
 
-type Sender struct {
-	cfg      *config.Configuration
-	pool     *pgxpool.Pool
-	notifier notifier
-	logger   *zap.Logger
-}
-
-func NewSender(p service.Params, client *tgnotify.Sender) *Sender {
-	return newSender(p.Config, p.Pool, client, p.Logger)
-}
-
-func newSender(cfg *config.Configuration, pool *pgxpool.Pool, n notifier, logger *zap.Logger) *Sender {
-	return &Sender{cfg: cfg, pool: pool, notifier: n, logger: logger}
-}
-
-func (s *Sender) SendToUser(ctx context.Context, userID uuid.UUID, text string) (bool, error) {
+func (s *telegramService) SendToUser(ctx context.Context, userID uuid.UUID, text string) (bool, error) {
 	if !s.notifier.Enabled() {
 		return false, nil
 	}
@@ -465,7 +433,7 @@ func (s *Sender) SendToUser(ctx context.Context, userID uuid.UUID, text string) 
 	return false, err
 }
 
-func (s *Sender) SendToChat(ctx context.Context, chatID int64, text string) error {
+func (s *telegramService) sendToChat(ctx context.Context, chatID int64, text string) error {
 	outcome, err := s.notifier.Send(ctx, recipient(chatID), notifications.Message{Body: text})
 
 	switch outcome {
@@ -483,7 +451,7 @@ func (s *Sender) SendToChat(ctx context.Context, chatID int64, text string) erro
 	return err
 }
 
-func (s *Sender) clearChat(ctx context.Context, userID uuid.UUID) error {
+func (s *telegramService) clearChat(ctx context.Context, userID uuid.UUID) error {
 	err := db.WithUser(ctx, s.pool, userID, func(tx pgx.Tx) error {
 		return dbgen.New(tx).ClearChat(ctx, userID)
 	})

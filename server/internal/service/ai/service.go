@@ -13,7 +13,6 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
-	"go.uber.org/fx"
 	"go.uber.org/zap"
 
 	"github.com/omkar273/snipple/server/internal/config"
@@ -32,15 +31,7 @@ const (
 	unpricedPrefix                    = "unpriced:"
 )
 
-func Module() fx.Option {
-	return fx.Module("service-ai", fx.Provide(
-		fx.Annotate(NewClient, fx.As(new(ports.AI))),
-		newGatewayConfig,
-		newSpendStore,
-	))
-}
-
-func newGatewayConfig(cfg *config.Configuration) aigw.Config {
+func GatewayConfig(cfg *config.Configuration) aigw.Config {
 	return aigw.Config{
 		Enabled:        cfg.AI.Enabled,
 		BaseURL:        cfg.AI.GatewayBaseURL,
@@ -49,21 +40,21 @@ func newGatewayConfig(cfg *config.Configuration) aigw.Config {
 	}
 }
 
-type Client struct {
+type aiService struct {
 	gateway *aigw.Client
 	cfg     *config.Configuration
-	quota   ports.Quota
+	quota   ports.QuotaService
 	logger  *zap.Logger
 
 	mu     sync.Mutex
 	logged map[aigw.Reason]time.Time
 }
 
-func NewClient(p service.Params, gateway *aigw.Client, quota ports.Quota) *Client {
-	return &Client{gateway: gateway, cfg: p.Config, quota: quota, logger: p.Logger, logged: map[aigw.Reason]time.Time{}}
+func NewAIService(p service.Params, gateway *aigw.Client, quota ports.QuotaService) ports.AIService {
+	return &aiService{gateway: gateway, cfg: p.Config, quota: quota, logger: p.Logger, logged: map[aigw.Reason]time.Time{}}
 }
 
-func (c *Client) Complete(ctx context.Context, r ports.CompleteRequest) (ports.CompleteResponse, error) {
+func (c *aiService) Complete(ctx context.Context, r ports.CompleteRequest) (ports.CompleteResponse, error) {
 	req := aigw.Request{
 		Model: r.Model, System: r.System, Prompt: r.Prompt, Images: r.Images, JSONSchema: r.JSONSchema, MaxTokens: r.MaxTokens,
 	}
@@ -90,7 +81,7 @@ func (c *Client) Complete(ctx context.Context, r ports.CompleteRequest) (ports.C
 	}, c.mapErr(err)
 }
 
-func (c *Client) Embed(ctx context.Context, texts []string, kind ports.EmbedKind) ([][]float32, error) { //nolint:forbidigo // embedding vectors are floats
+func (c *aiService) Embed(ctx context.Context, texts []string, kind ports.EmbedKind) ([][]float32, error) { //nolint:forbidigo // embedding vectors are floats
 	start := time.Now()
 	vectors, usage, err := c.gateway.Embed(ctx, c.cfg.AI.Models.Embed, texts, string(kind))
 	c.after(ctx, uuid.Nil, "embed", c.cfg.AI.Models.Embed, usage, false, err, start)
@@ -98,7 +89,7 @@ func (c *Client) Embed(ctx context.Context, texts []string, kind ports.EmbedKind
 	return vectors, c.mapErr(err)
 }
 
-func (c *Client) Transcribe(ctx context.Context, audioPath string, userID uuid.UUID) (ports.Transcript, error) {
+func (c *aiService) Transcribe(ctx context.Context, audioPath string, userID uuid.UUID) (ports.Transcript, error) {
 	audio, err := os.ReadFile(audioPath) //nolint:gosec // the pipeline passes a path from media.Store
 	if err != nil {
 		return ports.Transcript{}, fmt.Errorf("read audio: %w", err)
@@ -111,7 +102,7 @@ func (c *Client) Transcribe(ctx context.Context, audioPath string, userID uuid.U
 	return ports.Transcript{Text: t.Text, Language: t.Language, Seconds: t.Usage.Seconds}, c.mapErr(err)
 }
 
-func (c *Client) after(ctx context.Context, user uuid.UUID, purpose, reqModel string, u aigw.Usage, refused bool, err error, start time.Time) {
+func (c *aiService) after(ctx context.Context, user uuid.UUID, purpose, reqModel string, u aigw.Usage, refused bool, err error, start time.Time) {
 	model, unpriced := strings.CutPrefix(u.Model, unpricedPrefix)
 	if unpriced {
 		c.logger.Error("ai_price_unknown", zap.String("model", model))
@@ -151,7 +142,7 @@ func outcome(err error, refused bool) string {
 	return "ok"
 }
 
-func (c *Client) mapErr(err error) error {
+func (c *aiService) mapErr(err error) error {
 	var unavailable *aigw.UnavailableError
 
 	switch {
@@ -170,7 +161,7 @@ func (c *Client) mapErr(err error) error {
 	return err
 }
 
-func (c *Client) logUnavailable(e *aigw.UnavailableError) {
+func (c *aiService) logUnavailable(e *aigw.UnavailableError) {
 	c.mu.Lock()
 	seen := c.logged[e.Reason].Equal(e.RetryAt)
 	c.logged[e.Reason] = e.RetryAt
@@ -189,7 +180,7 @@ func (c *Client) logUnavailable(e *aigw.UnavailableError) {
 
 type spendStore struct{ pool *pgxpool.Pool }
 
-func newSpendStore(pool *pgxpool.Pool) aigw.SpendStore { //nolint:ireturn // pkg/ai takes the store as an interface
+func NewSpendStore(pool *pgxpool.Pool) aigw.SpendStore {
 	return &spendStore{pool: pool}
 }
 

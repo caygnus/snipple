@@ -11,25 +11,30 @@ import (
 	"github.com/omkar273/snipple/server/pkg/resend"
 )
 
-type Service struct {
+type WaitlistService interface {
+	Enabled() bool
+	JoinIOS(ctx context.Context, email string) error
+}
+
+type waitlistService struct {
 	contacts  *resend.Client
 	segmentID string
 	limiter   *rate.Limiter
 }
 
-func New(contacts *resend.Client, cfg *config.Configuration) *Service {
+func NewWaitlistService(contacts *resend.Client, cfg *config.Configuration) WaitlistService {
 	perMinute := cfg.Waitlist.JoinsPerMinute
 
-	return &Service{
+	return &waitlistService{
 		contacts:  contacts,
 		segmentID: cfg.Waitlist.IOSSegmentID,
 		limiter:   rate.NewLimiter(rate.Limit(perMinute)/60, perMinute),
 	}
 }
 
-func (s *Service) Enabled() bool { return s.contacts.Enabled() && s.segmentID != "" }
+func (s *waitlistService) Enabled() bool { return s.contacts.Enabled() && s.segmentID != "" }
 
-func (s *Service) JoinIOS(ctx context.Context, email string) error {
+func (s *waitlistService) JoinIOS(ctx context.Context, email string) error {
 	if !s.Enabled() {
 		return ierr.New(ierr.CodeWaitlistDisabled, "the waitlist is not open")
 	}

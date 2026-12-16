@@ -41,19 +41,19 @@ var itemsSchema = hybridsearch.Schema{ //nolint:gochecknoglobals // a constant d
 
 var modes = []string{"keyword", "embedding", "hybrid", modeRerank} //nolint:gochecknoglobals // the closed set of request modes
 
-type Searcher struct {
+type searchService struct {
 	pool      *pgxpool.Pool
-	ai        ports.AI
+	ai        ports.AIService
 	cfg       *config.Configuration
 	analytics *analytics.Client
 	logger    *zap.Logger
 }
 
-func NewSearcher(p service.Params, ai ports.AI) *Searcher {
-	return &Searcher{pool: p.Pool, ai: ai, cfg: p.Config, analytics: p.Analytics, logger: p.Logger}
+func NewSearchService(p service.Params, ai ports.AIService) ports.SearchService {
+	return &searchService{pool: p.Pool, ai: ai, cfg: p.Config, analytics: p.Analytics, logger: p.Logger}
 }
 
-func (s *Searcher) Search(ctx context.Context, userID uuid.UUID, p ports.SearchParams) (ports.SearchResult, error) {
+func (s *searchService) Search(ctx context.Context, userID uuid.UUID, p ports.SearchParams) (ports.SearchResult, error) {
 	start := time.Now()
 	text := types.CleanText(p.Query)
 	requested := s.mode(ctx, userID, p.Mode)
@@ -108,7 +108,7 @@ func (s *Searcher) Search(ctx context.Context, userID uuid.UUID, p ports.SearchP
 	return res, nil
 }
 
-func (s *Searcher) Related(ctx context.Context, userID uuid.UUID, itemID string, n int) ([]items.Card, error) {
+func (s *searchService) Related(ctx context.Context, userID uuid.UUID, itemID string, n int) ([]items.Card, error) {
 	cards := []items.Card{}
 	if n <= 0 {
 		return cards, nil
@@ -144,7 +144,7 @@ func (s *Searcher) Related(ctx context.Context, userID uuid.UUID, itemID string,
 	return cards, err
 }
 
-func (s *Searcher) mode(ctx context.Context, userID uuid.UUID, requested string) string {
+func (s *searchService) mode(ctx context.Context, userID uuid.UUID, requested string) string {
 	if lo.Contains(modes, requested) {
 		return requested
 	}
@@ -158,7 +158,7 @@ func resolve(mode string) string {
 	return lo.Ternary(mode == modeRerank, string(hybridsearch.ModeHybrid), mode)
 }
 
-func (s *Searcher) embed(ctx context.Context, text string) ([]float32, error) {
+func (s *searchService) embed(ctx context.Context, text string) ([]float32, error) {
 	vecs, err := s.ai.Embed(ctx, []string{text}, "query")
 	if err != nil {
 		return nil, err
@@ -190,7 +190,7 @@ func errorClass(err error) string {
 	}
 }
 
-func (s *Searcher) run(ctx context.Context, userID uuid.UUID, sql string, args []any) ([]items.Card, []float64, error) {
+func (s *searchService) run(ctx context.Context, userID uuid.UUID, sql string, args []any) ([]items.Card, []float64, error) {
 	var (
 		cards  []items.Card
 		scores []float64
@@ -284,7 +284,7 @@ type rerankReply struct {
 	IDs []int `json:"ids"`
 }
 
-func (s *Searcher) rerank(ctx context.Context, userID uuid.UUID, query string, limit int, res ports.SearchResult) ports.SearchResult {
+func (s *searchService) rerank(ctx context.Context, userID uuid.UUID, query string, limit int, res ports.SearchResult) ports.SearchResult {
 	cards := res.Items
 
 	order, err := s.rerankOrder(ctx, userID, query, cards[:min(rerankN, len(cards))])
@@ -302,7 +302,7 @@ func (s *Searcher) rerank(ctx context.Context, userID uuid.UUID, query string, l
 	return res
 }
 
-func (s *Searcher) rerankOrder(ctx context.Context, userID uuid.UUID, query string, candidates []items.Card) ([]int, error) {
+func (s *searchService) rerankOrder(ctx context.Context, userID uuid.UUID, query string, candidates []items.Card) ([]int, error) {
 	prompt, err := rerankPrompt(query, candidates)
 	if err != nil {
 		return nil, err

@@ -6,6 +6,6 @@ import (
 	"github.com/omkar273/snipple/server/internal/domain/jobs"
 )
 
-func NewRequeueWorker(s *Service) river.Worker[jobs.RequeueOverQuota] {
+func NewRequeueWorker(s BillingService) river.Worker[jobs.RequeueOverQuota] {
 	return &requeueWorker{service: s}
 }
