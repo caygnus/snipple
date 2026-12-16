@@ -79,7 +79,7 @@ func (s *Searcher) Search(ctx context.Context, userID uuid.UUID, p ports.SearchP
 		Limit: lo.Ternary(requested == modeRerank, max(limit, rerankN), limit),
 	})
 	if err != nil {
-		return ports.SearchResult{}, err //nolint:wrapcheck // the builder errors are programmer errors, a generic 500
+		return ports.SearchResult{}, err
 	}
 
 	cards, scores, err := s.run(ctx, userID, sql, args)
@@ -126,17 +126,17 @@ func (s *Searcher) Related(ctx context.Context, userID uuid.UUID, itemID string,
 			},
 		})
 		if err != nil {
-			return err //nolint:wrapcheck // see Search
+			return err
 		}
 
 		hits, err := repo.Rank(ctx, tx, sql, args)
 		if err != nil {
-			return err //nolint:wrapcheck // repository errors are already classified
+			return err
 		}
 
 		cards, err = itemsrepo.Cards(ctx, tx, lo.Map(hits, func(h domain.Hit, _ int) string { return h.ID }))
 
-		return err //nolint:wrapcheck // see above
+		return err
 	})
 
 	return cards, err
@@ -159,7 +159,7 @@ func resolve(mode string) string {
 func (s *Searcher) embed(ctx context.Context, text string) ([]float32, error) { //nolint:forbidigo // embedding components are not money or exact values
 	vecs, err := s.ai.Embed(ctx, []string{text}, "query")
 	if err != nil {
-		return nil, err //nolint:wrapcheck // the caller only classifies it
+		return nil, err
 	}
 
 	if len(vecs) != 1 || len(vecs[0]) == 0 {
@@ -197,12 +197,12 @@ func (s *Searcher) run(ctx context.Context, userID uuid.UUID, sql string, args [
 	err := db.WithUser(ctx, s.pool, userID, func(tx pgx.Tx) error {
 		hits, err := repo.Rank(ctx, tx, sql, args)
 		if err != nil {
-			return err //nolint:wrapcheck // repository errors are already classified
+			return err
 		}
 
 		cards, err = itemsrepo.Cards(ctx, tx, lo.Map(hits, func(h domain.Hit, _ int) string { return h.ID }))
 		if err != nil {
-			return err //nolint:wrapcheck // see above
+			return err
 		}
 
 		byID := lo.SliceToMap(hits, func(h domain.Hit) (string, float64) { return h.ID, h.Score }) //nolint:forbidigo // see above

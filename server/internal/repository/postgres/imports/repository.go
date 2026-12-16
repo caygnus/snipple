@@ -19,13 +19,13 @@ func Insert(ctx context.Context, tx pgx.Tx, id, platform, format, filename, uplo
 		ID: id, Platform: platform, Format: format, Filename: filename, UploadPath: text(uploadPath),
 	})
 
-	return err //nolint:wrapcheck // an unclassified database error is a generic 500
+	return err
 }
 
 func CountActive(ctx context.Context, tx pgx.Tx) (int, error) {
 	n, err := dbgen.New(tx).CountActiveImports(ctx)
 
-	return int(n), err //nolint:wrapcheck // an unclassified database error is a generic 500
+	return int(n), err
 }
 
 func List(ctx context.Context, tx pgx.Tx, id string) ([]domain.Import, error) {
@@ -33,12 +33,12 @@ func List(ctx context.Context, tx pgx.Tx, id string) ([]domain.Import, error) {
 
 	rows, err := q.ListImports(ctx, text(id))
 	if err != nil {
-		return nil, err //nolint:wrapcheck // an unclassified database error is a generic 500
+		return nil, err
 	}
 
 	counts, err := q.ImportCounts(ctx, lo.Map(rows, func(r dbgen.ListImportsRow, _ int) string { return r.ID }))
 	if err != nil {
-		return nil, err //nolint:wrapcheck // an unclassified database error is a generic 500
+		return nil, err
 	}
 
 	byID := lo.SliceToMap(counts, func(c dbgen.ImportCountsRow) (string, dbgen.ImportCountsRow) { return c.ImportID, c })
@@ -67,7 +67,7 @@ func Load(ctx context.Context, tx pgx.Tx, id string) (domain.Work, error) {
 	}
 
 	if err != nil {
-		return domain.Work{}, err //nolint:wrapcheck // an unclassified database error is a generic 500
+		return domain.Work{}, err
 	}
 
 	return domain.Work{Platform: r.Platform, Format: r.Format, Filename: r.Filename, Status: r.Status, UploadPath: r.UploadPath.String}, nil
@@ -76,7 +76,7 @@ func Load(ctx context.Context, tx pgx.Tx, id string) (domain.Work, error) {
 func SetStatus(ctx context.Context, tx pgx.Tx, id, status, message string) error {
 	err := dbgen.New(tx).SetImportStatus(ctx, dbgen.SetImportStatusParams{ID: id, Status: status, Error: text(message)})
 
-	return err //nolint:wrapcheck // an unclassified database error is a generic 500
+	return err
 }
 
 type itemRow struct {
@@ -93,12 +93,12 @@ func InsertItems(ctx context.Context, tx pgx.Tx, importID string, batch []items.
 		return itemRow{ID: n.ID, URL: n.URL, CanonicalURL: n.CanonicalURL, Platform: n.Platform, PostColumns: n.Columns}
 	}))
 	if err != nil {
-		return nil, err //nolint:wrapcheck // columns hold only marshalable values
+		return nil, err
 	}
 
 	placed, err := dbgen.New(tx).InsertImportItems(ctx, dbgen.InsertImportItemsParams{ImportID: importID, Rows: rows})
 	if err != nil {
-		return nil, err //nolint:wrapcheck // an unclassified database error is a generic 500
+		return nil, err
 	}
 
 	return lo.Map(placed, func(r dbgen.InsertImportItemsRow, _ int) domain.Placed {
@@ -107,13 +107,13 @@ func InsertItems(ctx context.Context, tx pgx.Tx, importID string, batch []items.
 }
 
 func InsertFolders(ctx context.Context, tx pgx.Tx, ids, names []string) error {
-	return dbgen.New(tx).InsertImportFolders(ctx, dbgen.InsertImportFoldersParams{Ids: ids, Names: names}) //nolint:wrapcheck // an unclassified database error is a generic 500
+	return dbgen.New(tx).InsertImportFolders(ctx, dbgen.InsertImportFoldersParams{Ids: ids, Names: names})
 }
 
 func FolderIDs(ctx context.Context, tx pgx.Tx, names []string) (map[string]string, error) {
 	rows, err := dbgen.New(tx).ImportFolderIDs(ctx, names)
 	if err != nil {
-		return nil, err //nolint:wrapcheck // an unclassified database error is a generic 500
+		return nil, err
 	}
 
 	return lo.SliceToMap(rows, func(r dbgen.ImportFolderIDsRow) (string, string) { return r.Name, r.ID }), nil
@@ -122,22 +122,22 @@ func FolderIDs(ctx context.Context, tx pgx.Tx, names []string) (map[string]strin
 func ActiveItemIDs(ctx context.Context, tx pgx.Tx, urls []string) (map[string]string, error) {
 	rows, err := dbgen.New(tx).ActiveItemIDsByURL(ctx, urls)
 	if err != nil {
-		return nil, err //nolint:wrapcheck // an unclassified database error is a generic 500
+		return nil, err
 	}
 
 	return lo.SliceToMap(rows, func(r dbgen.ActiveItemIDsByURLRow) (string, string) { return r.CanonicalUrl, r.ID }), nil
 }
 
 func LinkItems(ctx context.Context, tx pgx.Tx, folderIDs, itemIDs []string) error {
-	return dbgen.New(tx).LinkImportItems(ctx, dbgen.LinkImportItemsParams{CollectionIds: folderIDs, ItemIds: itemIDs}) //nolint:wrapcheck // an unclassified database error is a generic 500
+	return dbgen.New(tx).LinkImportItems(ctx, dbgen.LinkImportItemsParams{CollectionIds: folderIDs, ItemIds: itemIDs})
 }
 
 func MarkRunning(ctx context.Context, tx pgx.Tx, id string, total int) error {
-	return dbgen.New(tx).MarkImportRunning(ctx, dbgen.MarkImportRunningParams{ID: id, Total: int32(total)}) //nolint:wrapcheck,gosec // total is at most 20,000
+	return dbgen.New(tx).MarkImportRunning(ctx, dbgen.MarkImportRunningParams{ID: id, Total: int32(total)}) //nolint:gosec // total is at most 20,000
 }
 
 func ClearUpload(ctx context.Context, tx pgx.Tx, id string) error {
-	return dbgen.New(tx).ClearImportUpload(ctx, id) //nolint:wrapcheck // an unclassified database error is a generic 500
+	return dbgen.New(tx).ClearImportUpload(ctx, id)
 }
 
 func text(s string) pgtype.Text { return pgtype.Text{String: s, Valid: s != ""} }
@@ -150,7 +150,7 @@ const (
 func NextItems(ctx context.Context, tx pgx.Tx, perUser, maxTotal int, include, exclude []string, withCaption bool) ([]domain.Picked, error) {
 	rows, err := tx.Query(ctx, nextItemsSQL, perUser, maxTotal, include, exclude, withCaption)
 	if err != nil {
-		return nil, err //nolint:wrapcheck // the job logger records the failure
+		return nil, err
 	}
 
 	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (domain.Picked, error) {
@@ -158,14 +158,14 @@ func NextItems(ctx context.Context, tx pgx.Tx, perUser, maxTotal int, include, e
 
 		err := row.Scan(&p.ItemID, &p.UserID, &p.Platform)
 
-		return p, err //nolint:wrapcheck // the job logger records the failure
+		return p, err
 	})
 }
 
 func FinishImports(ctx context.Context, tx pgx.Tx) ([]domain.Finished, error) {
 	rows, err := tx.Query(ctx, finishSQL)
 	if err != nil {
-		return nil, err //nolint:wrapcheck // the job logger records the failure
+		return nil, err
 	}
 
 	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (domain.Finished, error) {
@@ -173,10 +173,10 @@ func FinishImports(ctx context.Context, tx pgx.Tx) ([]domain.Finished, error) {
 
 		err := row.Scan(&f.ImportID, &f.UserID, &f.Platform, &f.Count, &f.Failed)
 
-		return f, err //nolint:wrapcheck // the job logger records the failure
+		return f, err
 	})
 }
 
 func PausedKeys(ctx context.Context, tx pgx.Tx) ([]string, error) {
-	return dbgen.New(tx).PausedFetchKeys(ctx) //nolint:wrapcheck // the job logger records the failure
+	return dbgen.New(tx).PausedFetchKeys(ctx)
 }

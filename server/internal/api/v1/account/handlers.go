@@ -47,7 +47,7 @@ func getMe(s *svc.Service) func(context.Context, *dto.GetMeInput) (*dto.GetMeOut
 	return func(ctx context.Context, _ *dto.GetMeInput) (*dto.GetMeOutput, error) {
 		a, err := s.Me(ctx, auth.UserID(ctx))
 		if err != nil {
-			return nil, err //nolint:wrapcheck // service errors are already classified
+			return nil, err
 		}
 
 		return &dto.GetMeOutput{Body: me(a)}, nil
@@ -65,7 +65,7 @@ func updateMe(s *svc.Service) func(context.Context, *dto.UpdateMeInput) (*dto.Up
 
 		a, err := s.UpdateMe(ctx, auth.UserID(ctx), set)
 		if err != nil {
-			return nil, err //nolint:wrapcheck // service errors are already classified
+			return nil, err
 		}
 
 		return &dto.UpdateMeOutput{Body: me(a)}, nil
@@ -75,7 +75,7 @@ func updateMe(s *svc.Service) func(context.Context, *dto.UpdateMeInput) (*dto.Up
 func deleteMe(s *svc.Service) func(context.Context, *dto.DeleteMeInput) (*dto.DeleteMeOutput, error) {
 	return func(ctx context.Context, _ *dto.DeleteMeInput) (*dto.DeleteMeOutput, error) {
 		if err := s.Delete(ctx, auth.UserID(ctx)); err != nil {
-			return nil, err //nolint:wrapcheck // service errors are already classified
+			return nil, err
 		}
 
 		return &dto.DeleteMeOutput{}, nil

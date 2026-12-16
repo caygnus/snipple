@@ -154,7 +154,7 @@ func (s *Saver) save(ctx context.Context, userID uuid.UUID, in saveInput) (ports
 			}
 		}
 
-		return ports.SaveResult{}, err //nolint:wrapcheck // service errors are already classified
+		return ports.SaveResult{}, err
 	}
 
 	s.logger.Info("item_saved", zap.String("item_id", res.ItemID), zap.String("platform", p.item.Platform),
@@ -212,7 +212,7 @@ func (s *Saver) saveIn(ctx context.Context, tx pgx.Tx, p *pending) (ports.SaveRe
 
 	inserted, err := repo.InsertItem(ctx, tx, p.item)
 	if err != nil {
-		return ports.SaveResult{}, err //nolint:wrapcheck // repository errors are already classified
+		return ports.SaveResult{}, err
 	}
 
 	res := ports.SaveResult{ItemID: p.item.ID, Status: statusQueued, Title: p.in.Title}
@@ -229,7 +229,7 @@ func (s *Saver) saveIn(ctx context.Context, tx pgx.Tx, p *pending) (ports.SaveRe
 	err = repo.LinkFolders(ctx, tx, p.userID, p.item.ID, folderIDs, p.names,
 		func() string { return types.GenerateUIDWithPrefix(types.PrefixFolder) })
 	if err != nil {
-		return ports.SaveResult{}, err //nolint:wrapcheck // repository errors are already classified
+		return ports.SaveResult{}, err
 	}
 
 	if enqueue {
@@ -243,7 +243,7 @@ func requireOwned(ctx context.Context, tx pgx.Tx, userID uuid.UUID, folderIDs []
 	for _, id := range folderIDs {
 		owned, err := repo.OwnedFolderExists(ctx, tx, userID, id)
 		if err != nil {
-			return err //nolint:wrapcheck // repository errors are already classified
+			return err
 		}
 
 		if !owned {
@@ -257,14 +257,14 @@ func requireOwned(ctx context.Context, tx pgx.Tx, userID uuid.UUID, folderIDs []
 func refill(ctx context.Context, tx pgx.Tx, p *pending) (res ports.SaveResult, hasText bool, err error) { //nolint:nonamedreturns // names tell the results apart
 	ex, err := repo.LockItemByCanonicalURL(ctx, tx, p.userID, p.item.CanonicalURL)
 	if err != nil {
-		return res, false, err //nolint:wrapcheck // repository errors are already classified
+		return res, false, err
 	}
 
 	requeue, restore := lo.Contains(retryable, ex.Status), ex.RecordStatus == domain.RecordArchived
 
 	hasText, err = repo.FillItem(ctx, tx, p.userID, ex.ID, p.item.Columns, restore, requeue)
 	if err != nil {
-		return res, false, err //nolint:wrapcheck // repository errors are already classified
+		return res, false, err
 	}
 
 	return ports.SaveResult{
@@ -284,7 +284,7 @@ func (s *Saver) enqueue(ctx context.Context, tx pgx.Tx, p *pending, hasText bool
 
 	job := firstJob(p.info, p.userID, p.item.ID, hasText, p.in.HasAudio, p.in.Frames)
 	if _, err := s.riverClient.InsertTx(ctx, tx, job, nil); err != nil {
-		return err //nolint:wrapcheck // an unclassified queue error is a generic 500
+		return err
 	}
 
 	return nil

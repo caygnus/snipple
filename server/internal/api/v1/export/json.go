@@ -53,24 +53,24 @@ func (s *jsonSink) Start(u domain.User) error {
 		User       jsonUser  `json:"user"`
 	}{s.at, jsonUser{Timezone: u.Timezone, Digest: jsonDigest{Enabled: u.DigestEnabled, Day: u.DigestDay, Hour: u.DigestHour}, Plan: u.Plan}})
 	if err != nil {
-		return err //nolint:wrapcheck // the service logs it
+		return err
 	}
 
 	_, err = io.WriteString(s.w, string(head[:len(head)-1])+`,"items":[`)
 
-	return err //nolint:wrapcheck // see above
+	return err
 }
 
 func (s *jsonSink) Page(page []items.Detail) error {
 	for i := range page {
 		item, err := v1.Item(page[i])
 		if err != nil {
-			return err //nolint:wrapcheck // see above
+			return err
 		}
 
 		b, err := json.Marshal(item)
 		if err != nil {
-			return err //nolint:wrapcheck // see above
+			return err
 		}
 
 		if s.wrote {
@@ -80,7 +80,7 @@ func (s *jsonSink) Page(page []items.Detail) error {
 		s.wrote = true
 
 		if _, err := s.w.Write(b); err != nil {
-			return err //nolint:wrapcheck // see above
+			return err
 		}
 	}
 
@@ -100,10 +100,10 @@ func (s *jsonSink) Finish(collections []domain.Collection, reminders []domain.Re
 		}),
 	})
 	if err != nil {
-		return err //nolint:wrapcheck // see above
+		return err
 	}
 
 	_, err = io.WriteString(s.w, "],"+string(tail[1:]))
 
-	return err //nolint:wrapcheck // see above
+	return err
 }

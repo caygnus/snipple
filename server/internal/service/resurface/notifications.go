@@ -88,7 +88,7 @@ func (n *notifier) pushAll(ctx context.Context, userID uuid.UUID, m notification
 	err := db.WithUser(ctx, n.pool, userID, func(tx pgx.Tx) (err error) { //nolint:nonamedreturns // the closure assigns the outer result
 		devices, err = repo.ListActiveDevices(ctx, tx)
 
-		return err //nolint:wrapcheck // repository errors are already classified
+		return err
 	})
 	if err != nil {
 		return 0, fmt.Errorf("list devices: %w", err)
@@ -117,7 +117,7 @@ func (n *notifier) pushAll(ctx context.Context, userID uuid.UUID, m notification
 
 func (n *notifier) archiveDevice(ctx context.Context, userID, deviceID uuid.UUID) error {
 	err := db.WithUser(ctx, n.pool, userID, func(tx pgx.Tx) error {
-		return repo.ArchiveDeviceByID(ctx, tx, deviceID) //nolint:wrapcheck // repository errors are already classified
+		return repo.ArchiveDeviceByID(ctx, tx, deviceID)
 	})
 	if err != nil {
 		return fmt.Errorf("archive device: %w", err)
@@ -156,7 +156,7 @@ func (w *SendReminderWorker) Work(ctx context.Context, job *river.Job[jobs.SendR
 	err := db.WithUser(ctx, w.pool, userID, func(tx pgx.Tx) (err error) { //nolint:nonamedreturns // the closure assigns the outer results
 		due, found, err = repo.GetUnsentReminder(ctx, tx, id)
 
-		return err //nolint:wrapcheck // repository errors are already classified
+		return err
 	})
 	if err != nil {
 		return fmt.Errorf("load reminder: %w", err)
@@ -182,7 +182,7 @@ func (w *SendReminderWorker) Work(ctx context.Context, job *river.Job[jobs.SendR
 	}
 
 	err = db.WithUser(ctx, w.pool, userID, func(tx pgx.Tx) error {
-		return repo.MarkReminderSent(ctx, tx, id) //nolint:wrapcheck // repository errors are already classified
+		return repo.MarkReminderSent(ctx, tx, id)
 	})
 	if err != nil {
 		return fmt.Errorf("mark reminder sent: %w", err)

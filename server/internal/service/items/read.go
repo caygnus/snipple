@@ -78,7 +78,7 @@ func (s *Service) List(ctx context.Context, userID uuid.UUID, f domain.ListFilte
 	err := db.WithUser(ctx, s.pool, userID, func(tx pgx.Tx) error {
 		keys, err := repo.ListItemIDs(ctx, tx, userID, f)
 		if err != nil {
-			return err //nolint:wrapcheck // repository errors are already classified
+			return err
 		}
 
 		if len(keys) > limit {
@@ -91,7 +91,7 @@ func (s *Service) List(ctx context.Context, userID uuid.UUID, f domain.ListFilte
 		return err
 	})
 
-	return page, err //nolint:wrapcheck // see above
+	return page, err
 }
 
 func encodeCursor(c domain.Cursor) string {
@@ -103,7 +103,7 @@ var errBadCursor = errors.New("malformed cursor")
 func decodeCursor(s string) (domain.Cursor, error) {
 	raw, err := base64.RawURLEncoding.DecodeString(s)
 	if err != nil {
-		return domain.Cursor{}, err //nolint:wrapcheck // the caller classifies it as bad_cursor
+		return domain.Cursor{}, err
 	}
 
 	at, id, ok := strings.Cut(string(raw), "|")
@@ -113,7 +113,7 @@ func decodeCursor(s string) (domain.Cursor, error) {
 
 	savedAt, err := time.Parse(time.RFC3339Nano, at)
 	if err != nil {
-		return domain.Cursor{}, err //nolint:wrapcheck // see above
+		return domain.Cursor{}, err
 	}
 
 	return domain.Cursor{SavedAt: savedAt, ID: id}, nil
@@ -130,15 +130,15 @@ func (s *Service) Get(ctx context.Context, userID uuid.UUID, id string) (domain.
 
 		d, err = repo.Detail(ctx, tx, card)
 
-		return err //nolint:wrapcheck // repository errors are already classified
+		return err
 	})
 	if err != nil {
-		return domain.Detail{}, err //nolint:wrapcheck // see above
+		return domain.Detail{}, err
 	}
 
 	d.Related, err = s.searcher.Related(ctx, userID, id, relatedN)
 
-	return d, err //nolint:wrapcheck // searcher errors are already classified
+	return d, err
 }
 
 func (s *Service) UpdateNote(ctx context.Context, userID uuid.UUID, id, note string) (domain.Card, error) {
@@ -152,7 +152,7 @@ func (s *Service) UpdateNote(ctx context.Context, userID uuid.UUID, id, note str
 
 		if hasEmbedding {
 			if _, err := s.riverClient.InsertTx(ctx, tx, jobs.Reembed{UserID: userID, ItemIDs: []string{id}}, nil); err != nil {
-				return err //nolint:wrapcheck // an unclassified queue error is a generic 500
+				return err
 			}
 		}
 
@@ -161,7 +161,7 @@ func (s *Service) UpdateNote(ctx context.Context, userID uuid.UUID, id, note str
 		return err
 	})
 
-	return card, err //nolint:wrapcheck // see above
+	return card, err
 }
 
 func (s *Service) Delete(ctx context.Context, userID uuid.UUID, id string) error {
@@ -171,10 +171,10 @@ func (s *Service) Delete(ctx context.Context, userID uuid.UUID, id string) error
 			err = errNotFound()
 		}
 
-		return err //nolint:wrapcheck // repository errors are already classified
+		return err
 	})
 	if err != nil {
-		return err //nolint:wrapcheck // see above
+		return err
 	}
 
 	if err := s.store.Delete("items/" + id + "/"); err != nil {
@@ -193,7 +193,7 @@ func (s *Service) Open(ctx context.Context, userID uuid.UUID, id string) (card d
 
 		if deepening = deepenable(s.registry, target); deepening {
 			if _, err := s.riverClient.InsertTx(ctx, tx, jobs.DeepenItem{UserID: userID, ItemID: id}, nil); err != nil {
-				return err //nolint:wrapcheck // an unclassified queue error is a generic 500
+				return err
 			}
 		}
 
@@ -202,7 +202,7 @@ func (s *Service) Open(ctx context.Context, userID uuid.UUID, id string) (card d
 		return err
 	})
 
-	return card, deepening, err //nolint:wrapcheck // see above
+	return card, deepening, err
 }
 
 func (s *Service) Transcribe(ctx context.Context, userID uuid.UUID, ids []string) (queued, skipped int, err error) { //nolint:nonamedreturns // names tell the counts apart
@@ -211,7 +211,7 @@ func (s *Service) Transcribe(ctx context.Context, userID uuid.UUID, ids []string
 	err = db.WithUser(ctx, s.pool, userID, func(tx pgx.Tx) error {
 		targets, err := repo.LockDeepenTargets(ctx, tx, userID, ids)
 		if err != nil {
-			return err //nolint:wrapcheck // repository errors are already classified
+			return err
 		}
 
 		params := lo.FilterMap(targets, func(t domain.DeepenTarget, _ int) (river.InsertManyParams, bool) {
@@ -224,10 +224,10 @@ func (s *Service) Transcribe(ctx context.Context, userID uuid.UUID, ids []string
 		res, err := s.riverClient.InsertManyTx(ctx, tx, params)
 		queued = lo.CountBy(res, func(r *rivertype.JobInsertResult) bool { return !r.UniqueSkippedAsDuplicate })
 
-		return err //nolint:wrapcheck // an unclassified queue error is a generic 500
+		return err
 	})
 
-	return queued, len(ids) - queued, err //nolint:wrapcheck // see above
+	return queued, len(ids) - queued, err
 }
 
 func oneCard(ctx context.Context, tx pgx.Tx, id string) (domain.Card, error) {
@@ -280,10 +280,10 @@ func RegisterDeepen(pool *pgxpool.Pool, reg *sources.Registry) func(*river.Worke
 func (w *deepenWorker) Work(ctx context.Context, job *river.Job[jobs.DeepenItem]) error {
 	a := job.Args
 
-	return db.WithUser(ctx, w.pool, a.UserID, func(tx pgx.Tx) error { //nolint:wrapcheck // the job logger records the failure
+	return db.WithUser(ctx, w.pool, a.UserID, func(tx pgx.Tx) error {
 		targets, err := repo.LockDeepenTargets(ctx, tx, a.UserID, []string{a.ItemID})
 		if err != nil {
-			return err //nolint:wrapcheck // see above
+			return err
 		}
 
 		t, found := lo.First(targets)
@@ -295,12 +295,12 @@ func (w *deepenWorker) Work(ctx context.Context, job *river.Job[jobs.DeepenItem]
 		}
 
 		if err := repo.MarkDeepenQueued(ctx, tx, t.ID); err != nil {
-			return err //nolint:wrapcheck // see above
+			return err
 		}
 
 		fetch := jobs.FetchItem{UserID: a.UserID, ItemIDs: []string{t.ID}, Want: "media", Live: true}
 		_, err = river.ClientFromContext[pgx.Tx](ctx).InsertTx(ctx, tx, fetch, nil)
 
-		return err //nolint:wrapcheck // see above
+		return err
 	})
 }

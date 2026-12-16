@@ -26,7 +26,7 @@ func createImport(s *svc.Service) func(context.Context, *dto.CreateImportInput) 
 
 		im, err := s.Create(ctx, auth.UserID(ctx), form.File, form.File.Size, form.File.Filename, form.Platform)
 		if err != nil {
-			return nil, err //nolint:wrapcheck // service errors are already classified
+			return nil, err
 		}
 
 		return &dto.CreateImportOutput{Body: toImport(im)}, nil
@@ -37,7 +37,7 @@ func listImports(s *svc.Service) func(context.Context, *dto.ListImportsInput) (*
 	return func(ctx context.Context, _ *dto.ListImportsInput) (*dto.ListImportsOutput, error) {
 		rows, err := s.List(ctx, auth.UserID(ctx))
 		if err != nil {
-			return nil, err //nolint:wrapcheck // service errors are already classified
+			return nil, err
 		}
 
 		return &dto.ListImportsOutput{Body: lo.Map(rows, func(r domain.Import, _ int) dto.Import { return toImport(r) })}, nil
@@ -48,7 +48,7 @@ func getImport(s *svc.Service) func(context.Context, *dto.GetImportInput) (*dto.
 	return func(ctx context.Context, in *dto.GetImportInput) (*dto.GetImportOutput, error) {
 		im, err := s.Get(ctx, auth.UserID(ctx), string(in.ID))
 		if err != nil {
-			return nil, err //nolint:wrapcheck // service errors are already classified
+			return nil, err
 		}
 
 		return &dto.GetImportOutput{Body: toImport(im)}, nil

@@ -31,7 +31,7 @@ func LoadItem(ctx context.Context, tx pgx.Tx, userID uuid.UUID, itemID string) (
 	}
 
 	if err != nil {
-		return domain.Item{}, err //nolint:wrapcheck // the job logger records the failure
+		return domain.Item{}, err
 	}
 
 	return domain.Item{
@@ -48,23 +48,23 @@ func LoadItem(ctx context.Context, tx pgx.Tx, userID uuid.UUID, itemID string) (
 }
 
 func SetProcessing(ctx context.Context, tx pgx.Tx, userID uuid.UUID, itemID string) error {
-	return dbgen.New(tx).SetProcessing(ctx, dbgen.SetProcessingParams{ID: itemID, UserID: userID}) //nolint:wrapcheck // the job logger records the failure
+	return dbgen.New(tx).SetProcessing(ctx, dbgen.SetProcessingParams{ID: itemID, UserID: userID})
 }
 
 func RequeueProcessing(ctx context.Context, tx pgx.Tx, userID uuid.UUID, itemID string) error {
-	return dbgen.New(tx).RequeueProcessing(ctx, dbgen.RequeueProcessingParams{ID: itemID, UserID: userID}) //nolint:wrapcheck // see above
+	return dbgen.New(tx).RequeueProcessing(ctx, dbgen.RequeueProcessingParams{ID: itemID, UserID: userID})
 }
 
 func MarkSavesCharged(ctx context.Context, tx pgx.Tx, userID uuid.UUID, itemID string) error {
-	return dbgen.New(tx).MarkSavesCharged(ctx, dbgen.MarkSavesChargedParams{ID: itemID, UserID: userID}) //nolint:wrapcheck // see above
+	return dbgen.New(tx).MarkSavesCharged(ctx, dbgen.MarkSavesChargedParams{ID: itemID, UserID: userID})
 }
 
 func MarkAudioCharged(ctx context.Context, tx pgx.Tx, userID uuid.UUID, itemID string) error {
-	return dbgen.New(tx).MarkAudioCharged(ctx, dbgen.MarkAudioChargedParams{ID: itemID, UserID: userID}) //nolint:wrapcheck // see above
+	return dbgen.New(tx).MarkAudioCharged(ctx, dbgen.MarkAudioChargedParams{ID: itemID, UserID: userID})
 }
 
 func SaveTranscript(ctx context.Context, tx pgx.Tx, userID uuid.UUID, itemID string, t domain.Transcript) error {
-	return dbgen.New(tx).SaveTranscript(ctx, dbgen.SaveTranscriptParams{ //nolint:wrapcheck // see above
+	return dbgen.New(tx).SaveTranscript(ctx, dbgen.SaveTranscriptParams{
 		ID: itemID, UserID: userID, Transcript: pgtype.Text{String: t.Text, Valid: true},
 		Language: t.Language, AudioSeconds: int32(t.Seconds), //nolint:gosec // the gateway reports seconds of a bounded clip
 	})
@@ -78,7 +78,7 @@ func SaveUnderstood(ctx context.Context, tx pgx.Tx, userID uuid.UUID, itemID str
 		UnderstoodDepth: pgtype.Text{String: u.Depth, Valid: true},
 	})
 	if err != nil {
-		return domain.Saved{}, err //nolint:wrapcheck // the job logger records the failure
+		return domain.Saved{}, err
 	}
 
 	return domain.Saved{
@@ -88,13 +88,13 @@ func SaveUnderstood(ctx context.Context, tx pgx.Tx, userID uuid.UUID, itemID str
 }
 
 func UpsertEmbedding(ctx context.Context, tx pgx.Tx, userID uuid.UUID, itemID, model string, vec []float32) error { //nolint:forbidigo // embedding vectors are floats
-	return dbgen.New(tx).UpsertEmbedding(ctx, dbgen.UpsertEmbeddingParams{ //nolint:wrapcheck // see above
+	return dbgen.New(tx).UpsertEmbedding(ctx, dbgen.UpsertEmbeddingParams{
 		ItemID: itemID, UserID: userID, Model: model, Embedding: pgvector.NewVector(vec),
 	})
 }
 
 func Finalize(ctx context.Context, tx pgx.Tx, userID uuid.UUID, itemID, status, reason, depth string) error {
-	return dbgen.New(tx).FinaliseItem(ctx, dbgen.FinaliseItemParams{ //nolint:wrapcheck // see above
+	return dbgen.New(tx).FinaliseItem(ctx, dbgen.FinaliseItemParams{
 		ID: itemID, UserID: userID, Status: status, Error: pgtype.Text{String: reason, Valid: reason != ""}, Depth: depth,
 	})
 }
@@ -104,7 +104,7 @@ func ReembedItems(ctx context.Context, tx pgx.Tx, userID uuid.UUID, ids []string
 		UserID: userID, Ids: lo.Ternary(ids == nil, []string{}, ids), AfterID: afterID, Batch: int32(batch), //nolint:gosec // batch is a small constant
 	})
 	if err != nil {
-		return nil, err //nolint:wrapcheck // the job logger records the failure
+		return nil, err
 	}
 
 	return lo.Map(rows, func(r dbgen.ReembedItemsRow, _ int) domain.Item {
@@ -122,25 +122,25 @@ func AutoFileEligible(ctx context.Context, tx pgx.Tx, userID uuid.UUID, itemID s
 		return false, nil
 	}
 
-	return ok, err //nolint:wrapcheck // the job logger records the failure
+	return ok, err
 }
 
 func ActiveFolderNames(ctx context.Context, tx pgx.Tx, userID uuid.UUID) ([]string, error) {
-	return dbgen.New(tx).ActiveFolderNames(ctx, userID) //nolint:wrapcheck // see above
+	return dbgen.New(tx).ActiveFolderNames(ctx, userID)
 }
 
 func LinkAutoFolder(ctx context.Context, tx pgx.Tx, userID uuid.UUID, itemID, name string) (bool, error) {
 	n, err := dbgen.New(tx).LinkAutoFolder(ctx, dbgen.LinkAutoFolderParams{UserID: userID, ItemID: itemID, Name: name})
 
-	return n > 0, err //nolint:wrapcheck // see above
+	return n > 0, err
 }
 
 func CountAutoFolders(ctx context.Context, tx pgx.Tx, userID uuid.UUID) (int, error) {
 	n, err := dbgen.New(tx).CountAutoFolders(ctx, userID)
 
-	return int(n), err //nolint:wrapcheck // see above
+	return int(n), err
 }
 
 func InsertAutoFolder(ctx context.Context, tx pgx.Tx, userID uuid.UUID, id, name string) error {
-	return dbgen.New(tx).InsertAutoFolder(ctx, dbgen.InsertAutoFolderParams{ID: id, UserID: userID, Name: name}) //nolint:wrapcheck // see above
+	return dbgen.New(tx).InsertAutoFolder(ctx, dbgen.InsertAutoFolderParams{ID: id, UserID: userID, Name: name})
 }

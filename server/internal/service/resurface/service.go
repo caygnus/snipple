@@ -53,7 +53,7 @@ func (s *Service) CreateReminder(ctx context.Context, userID uuid.UUID, itemID s
 	err = db.WithUser(ctx, s.pool, userID, func(tx pgx.Tx) error {
 		cards, err := itemsrepo.Cards(ctx, tx, []string{itemID})
 		if err != nil {
-			return err //nolint:wrapcheck // service errors are already classified
+			return err
 		}
 
 		card, ok := lo.First(cards)
@@ -64,12 +64,12 @@ func (s *Service) CreateReminder(ctx context.Context, userID uuid.UUID, itemID s
 		r.Card = card
 
 		if err := repo.InsertReminder(ctx, tx, r.ID, itemID, due); err != nil {
-			return err //nolint:wrapcheck // repository errors are already classified
+			return err
 		}
 
 		_, err = s.riverClient.InsertTx(ctx, tx, jobs.SendReminder{UserID: userID, ReminderID: r.ID}, &river.InsertOpts{ScheduledAt: due})
 
-		return err //nolint:wrapcheck // an unclassified queue error is a generic 500
+		return err
 	})
 	if err != nil {
 		return domain.Reminder{}, err
@@ -104,12 +104,12 @@ func (s *Service) ListReminders(ctx context.Context, userID uuid.UUID) ([]domain
 	err := db.WithUser(ctx, s.pool, userID, func(tx pgx.Tx) error {
 		rows, err := repo.ListReminders(ctx, tx)
 		if err != nil {
-			return err //nolint:wrapcheck // repository errors are already classified
+			return err
 		}
 
 		cards, err := itemsrepo.Cards(ctx, tx, lo.Map(rows, func(r domain.Reminder, _ int) string { return r.ItemID }))
 		if err != nil {
-			return err //nolint:wrapcheck // service errors are already classified
+			return err
 		}
 
 		byID := lo.KeyBy(cards, func(c items.Card) string { return c.ID })
@@ -133,7 +133,7 @@ func (s *Service) DeleteReminder(ctx context.Context, userID uuid.UUID, id strin
 			err = ierr.New(ierr.CodeNotFound, "reminder not found")
 		}
 
-		return err //nolint:wrapcheck // repository errors are already classified
+		return err
 	})
 	if err != nil {
 		return err
@@ -145,13 +145,13 @@ func (s *Service) DeleteReminder(ctx context.Context, userID uuid.UUID, id strin
 }
 
 func (s *Service) RegisterDevice(ctx context.Context, userID uuid.UUID, token string) error {
-	return db.WithUser(ctx, s.pool, userID, func(tx pgx.Tx) error { //nolint:wrapcheck // repository errors are already classified
+	return db.WithUser(ctx, s.pool, userID, func(tx pgx.Tx) error {
 		return repo.ClaimDevice(ctx, tx, token)
 	})
 }
 
 func (s *Service) UnregisterDevice(ctx context.Context, userID uuid.UUID, token string) error {
-	return db.WithUser(ctx, s.pool, userID, func(tx pgx.Tx) error { //nolint:wrapcheck // repository errors are already classified
+	return db.WithUser(ctx, s.pool, userID, func(tx pgx.Tx) error {
 		return repo.ArchiveDevice(ctx, tx, token)
 	})
 }
@@ -163,12 +163,12 @@ func (s *Service) GetLatestDigest(ctx context.Context, userID uuid.UUID) (domain
 		var err error
 
 		if d, err = repo.LatestDigest(ctx, tx); err != nil {
-			return err //nolint:wrapcheck // repository errors are already classified
+			return err
 		}
 
 		d.Cards, err = itemsrepo.Cards(ctx, tx, d.ItemIDs)
 
-		return err //nolint:wrapcheck // service errors are already classified
+		return err
 	})
 
 	return d, err
@@ -185,7 +185,7 @@ func (s *Service) MarkDigestOpened(ctx context.Context, userID uuid.UUID, id str
 
 		first, sentAt, err = repo.MarkDigestOpened(ctx, tx, id)
 
-		return err //nolint:wrapcheck // repository errors are already classified
+		return err
 	})
 	if err != nil || !first {
 		return err

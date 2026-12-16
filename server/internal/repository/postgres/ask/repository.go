@@ -13,7 +13,7 @@ import (
 func Items(ctx context.Context, tx pgx.Tx, ids []string) ([]domain.Item, error) {
 	rows, err := dbgen.New(tx).AskItems(ctx, ids)
 	if err != nil {
-		return nil, err //nolint:wrapcheck // an unclassified database error is a generic 500
+		return nil, err
 	}
 
 	out := make([]domain.Item, len(rows))
@@ -27,7 +27,7 @@ func Items(ctx context.Context, tx pgx.Tx, ids []string) ([]domain.Item, error) 
 		}
 
 		if err := json.Unmarshal(r.KeyPoints, &out[i].KeyPoints); err != nil {
-			return nil, err //nolint:wrapcheck // see above
+			return nil, err
 		}
 	}
 

@@ -109,7 +109,7 @@ func (s *Service) Create(ctx context.Context, userID uuid.UUID, file Upload, siz
 			return domain.Import{}, ierr.Wrap(err, ierr.CodeFileTooLarge, "the file is over 100 MB")
 		}
 
-		return domain.Import{}, err //nolint:wrapcheck // an unclassified storage error is a generic 500
+		return domain.Import{}, err
 	}
 
 	if err := s.insert(ctx, userID, id, slug, format, name, key); err != nil {
@@ -140,7 +140,7 @@ func (s *Service) checkActive(ctx context.Context, userID uuid.UUID) error {
 	return db.WithUser(ctx, s.pool, userID, func(tx pgx.Tx) error {
 		n, err := repo.CountActive(ctx, tx)
 		if err != nil {
-			return err //nolint:wrapcheck // repository errors are already classified
+			return err
 		}
 
 		if n >= maxActive {
@@ -154,12 +154,12 @@ func (s *Service) checkActive(ctx context.Context, userID uuid.UUID) error {
 func (s *Service) insert(ctx context.Context, userID uuid.UUID, id, slug, format, name, key string) error {
 	return db.WithUser(ctx, s.pool, userID, func(tx pgx.Tx) error {
 		if err := repo.Insert(ctx, tx, id, slug, format, name, key); err != nil {
-			return err //nolint:wrapcheck // repository errors are already classified
+			return err
 		}
 
 		_, err := s.riverClient.InsertTx(ctx, tx, jobs.ImportFile{UserID: userID, ImportID: id}, nil)
 
-		return err //nolint:wrapcheck // an unclassified queue error is a generic 500
+		return err
 	})
 }
 
@@ -176,7 +176,7 @@ func (s *Service) list(ctx context.Context, userID uuid.UUID, id string) ([]doma
 		rows, err := repo.List(ctx, tx, id)
 		out = rows
 
-		return err //nolint:wrapcheck // repository errors are already classified
+		return err
 	})
 
 	return out, err

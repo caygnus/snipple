@@ -20,7 +20,7 @@ func dodoWebhook(s *svc.Service, rc *river.Client[pgx.Tx]) func(context.Context,
 	return func(ctx context.Context, in *dto.DodoWebhookInput) (*dto.DodoWebhookOutput, error) {
 		err := s.Webhook(ctx, rc, svc.WebhookInput{ID: in.WebhookID, Timestamp: in.WebhookTimestamp, Signature: in.WebhookSignature, Body: in.RawBody})
 		if err != nil {
-			return nil, err //nolint:wrapcheck // service errors are already classified
+			return nil, err
 		}
 
 		return &dto.DodoWebhookOutput{}, nil
@@ -31,7 +31,7 @@ func checkout(s *svc.Service) func(context.Context, *dto.CreateCheckoutSessionIn
 	return func(ctx context.Context, _ *dto.CreateCheckoutSessionInput) (*dto.CreateCheckoutSessionOutput, error) {
 		url, err := s.Checkout(ctx, auth.UserID(ctx))
 		if err != nil {
-			return nil, err //nolint:wrapcheck // service errors are already classified
+			return nil, err
 		}
 
 		return &dto.CreateCheckoutSessionOutput{Body: dto.UrlResponse{URL: url}}, nil
@@ -42,7 +42,7 @@ func portal(s *svc.Service) func(context.Context, *dto.CreatePortalSessionInput)
 	return func(ctx context.Context, _ *dto.CreatePortalSessionInput) (*dto.CreatePortalSessionOutput, error) {
 		url, err := s.Portal(ctx, auth.UserID(ctx))
 		if err != nil {
-			return nil, err //nolint:wrapcheck // service errors are already classified
+			return nil, err
 		}
 
 		return &dto.CreatePortalSessionOutput{Body: dto.UrlResponse{URL: url}}, nil

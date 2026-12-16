@@ -21,7 +21,7 @@ const uniqueViolation = "23505"
 func LoadItems(ctx context.Context, tx pgx.Tx, userID uuid.UUID, ids []string) ([]domain.Item, error) {
 	rows, err := dbgen.New(tx).LoadFetchItems(ctx, dbgen.LoadFetchItemsParams{Ids: ids, UserID: userID})
 	if err != nil {
-		return nil, err //nolint:wrapcheck // the job logger records the failure
+		return nil, err
 	}
 
 	return lo.Map(rows, func(r dbgen.LoadFetchItemsRow, _ int) domain.Item {
@@ -44,24 +44,24 @@ func StartAttempt(ctx context.Context, tx pgx.Tx, userID uuid.UUID, id string) (
 		return 0, false, nil
 	}
 
-	return int(n), err == nil, err //nolint:wrapcheck // the job logger records the failure
+	return int(n), err == nil, err
 }
 
 func SaveFetched(ctx context.Context, tx pgx.Tx, userID uuid.UUID, id string, f domain.Fetched) error {
-	return dbgen.New(tx).SaveFetched(ctx, dbgen.SaveFetchedParams{ //nolint:wrapcheck // the job logger records the failure
+	return dbgen.New(tx).SaveFetched(ctx, dbgen.SaveFetchedParams{
 		ID: id, UserID: userID, PageText: f.PageText, Transcript: f.Transcript, Language: f.Language, TextPartial: f.TextPartial, ThumbnailUrl: f.ThumbnailURL,
 		AudioSeconds: lo.Ternary(f.AudioSeconds == nil, pgtype.Int4{}, pgtype.Int4{Int32: int32(lo.FromPtr(f.AudioSeconds)), Valid: true}), //nolint:gosec // capped at 600
 	})
 }
 
 func SetOutcome(ctx context.Context, tx pgx.Tx, userID uuid.UUID, id string, o domain.Outcome) error {
-	return dbgen.New(tx).SetFetchOutcome(ctx, dbgen.SetFetchOutcomeParams{ //nolint:wrapcheck // the job logger records the failure
+	return dbgen.New(tx).SetFetchOutcome(ctx, dbgen.SetFetchOutcomeParams{
 		ID: id, UserID: userID, Status: o.Status, Error: o.Error, Gone: o.Gone,
 	})
 }
 
 func SetResolved(ctx context.Context, tx pgx.Tx, userID uuid.UUID, id, canonical, externalID string) error {
-	return dbgen.New(tx).SetResolvedURL(ctx, dbgen.SetResolvedURLParams{ //nolint:wrapcheck // IsCanonicalTaken reads the cause
+	return dbgen.New(tx).SetResolvedURL(ctx, dbgen.SetResolvedURLParams{
 		ID: id, UserID: userID, CanonicalUrl: canonical, ExternalID: pgtype.Text{String: externalID, Valid: true},
 	})
 }
@@ -77,19 +77,19 @@ func MergeDuplicate(ctx context.Context, tx pgx.Tx, userID uuid.UUID, fromID, ca
 
 	into, err := q.LockItemByCanonical(ctx, dbgen.LockItemByCanonicalParams{UserID: userID, CanonicalUrl: canonical})
 	if err != nil {
-		return "", false, err //nolint:wrapcheck // the job logger records the failure
+		return "", false, err
 	}
 
 	if err := q.MoveFolderLinks(ctx, dbgen.MoveFolderLinksParams{IntoID: into.ID, FromID: fromID, UserID: userID}); err != nil {
-		return "", false, err //nolint:wrapcheck // see above
+		return "", false, err
 	}
 
 	if err := q.MoveNote(ctx, dbgen.MoveNoteParams{IntoID: into.ID, FromID: fromID, UserID: userID}); err != nil {
-		return "", false, err //nolint:wrapcheck // see above
+		return "", false, err
 	}
 
 	if err := q.ArchiveItem(ctx, dbgen.ArchiveItemParams{ID: fromID, UserID: userID}); err != nil {
-		return "", false, err //nolint:wrapcheck // see above
+		return "", false, err
 	}
 
 	_, err = q.RequeueFailedItem(ctx, dbgen.RequeueFailedItemParams{ID: into.ID, UserID: userID})
@@ -97,9 +97,9 @@ func MergeDuplicate(ctx context.Context, tx pgx.Tx, userID uuid.UUID, fromID, ca
 		return into.ID, false, nil
 	}
 
-	return into.ID, err == nil, err //nolint:wrapcheck // see above
+	return into.ID, err == nil, err
 }
 
 func RequeueForFetcher(ctx context.Context, tx pgx.Tx, userID uuid.UUID, ids []string) error {
-	return dbgen.New(tx).RequeueFetchItems(ctx, dbgen.RequeueFetchItemsParams{Ids: ids, UserID: userID}) //nolint:wrapcheck // the job logger records the failure
+	return dbgen.New(tx).RequeueFetchItems(ctx, dbgen.RequeueFetchItemsParams{Ids: ids, UserID: userID})
 }

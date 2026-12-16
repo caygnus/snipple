@@ -18,7 +18,7 @@ func GetSave(ctx context.Context, tx pgx.Tx, userID uuid.UUID, id string) (domai
 	}
 
 	if err != nil {
-		return domain.Save{}, false, err //nolint:wrapcheck // an unclassified database error is a generic 500
+		return domain.Save{}, false, err
 	}
 
 	return domain.Save{
