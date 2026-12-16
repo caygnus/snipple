@@ -15,6 +15,8 @@ const Format = "snipple.post.v1"
 
 type Kind string
 
+type Subtype string
+
 const (
 	KindPost     Kind = "post"
 	KindComment  Kind = "comment"
@@ -67,7 +69,7 @@ type PostRef struct {
 	Platform    string         `json:"platform,omitempty" pattern:"^[a-z0-9][a-z0-9-]{0,39}$"`
 	ExternalID  string         `json:"external_id,omitempty" maxLength:"200"`
 	Kind        Kind           `json:"kind,omitempty" pattern:"^[a-z][a-z0-9_-]{0,29}$"`
-	Subtype     string         `json:"subtype,omitempty" pattern:"^[a-z][a-z0-9_-]{0,29}$"`
+	Subtype     Subtype        `json:"subtype,omitempty" pattern:"^[a-z][a-z0-9_-]{0,29}$"`
 	Title       string         `json:"title,omitempty" maxLength:"500"`
 	Text        string         `json:"text,omitempty" maxLength:"200000"`
 	TextPartial bool           `json:"text_partial,omitempty"`
@@ -93,7 +95,7 @@ type SavedPost struct {
 	Platform    string         `json:"platform,omitempty" pattern:"^[a-z0-9][a-z0-9-]{0,39}$"`
 	ExternalID  string         `json:"external_id,omitempty" maxLength:"200"`
 	Kind        Kind           `json:"kind,omitempty" pattern:"^[a-z][a-z0-9_-]{0,29}$"`
-	Subtype     string         `json:"subtype,omitempty" pattern:"^[a-z][a-z0-9_-]{0,29}$"`
+	Subtype     Subtype        `json:"subtype,omitempty" pattern:"^[a-z][a-z0-9_-]{0,29}$"`
 	Title       string         `json:"title,omitempty" maxLength:"500"`
 	Text        string         `json:"text,omitempty" maxLength:"200000"`
 	TextPartial bool           `json:"text_partial,omitempty"`
@@ -161,4 +163,26 @@ func Host(u *url.URL) string {
 
 type Config struct {
 	YouTubeAPIKey string
+}
+
+type Policy struct {
+	MinDelay, MaxDelay time.Duration
+	BlockedBy          []string
+	Names              []string
+}
+
+//nolint:revive,gocritic // the pair is fixed by sources.FetchPolicy
+func (p Policy) Pace() (time.Duration, time.Duration) { return p.MinDelay, p.MaxDelay }
+
+func (p Policy) Extractors() []string { return p.Names }
+
+func (p Policy) Blocked(stderr string) bool {
+	low := strings.ToLower(stderr)
+	for _, s := range p.BlockedBy {
+		if strings.Contains(low, strings.ToLower(s)) {
+			return true
+		}
+	}
+
+	return false
 }

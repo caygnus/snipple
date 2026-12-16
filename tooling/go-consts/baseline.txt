@@ -25,4 +25,3 @@ internal/types/uid.go:PrefixItem
 pkg/fetch/ytdlp.go:kindVideo
 pkg/payments/dodotest/api.go:keyMessage
 pkg/sources/reddit/metadata.go:kindPost
-pkg/sources/youtube/fetchmap.go:subtypeShort

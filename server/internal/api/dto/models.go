@@ -83,7 +83,7 @@ type Item struct {
 	Error           string            `json:"error,omitempty"`
 	CreatedAt       time.Time         `json:"created_at"`
 	Collections     []FolderRef       `json:"collections"`
-	Subtype         string            `json:"subtype,omitempty"`
+	Subtype         sources.Subtype   `json:"subtype,omitempty"`
 	SourceSummary   string            `json:"source_summary,omitempty"`
 	SourceTags      []string          `json:"source_tags"`
 	Community       string            `json:"community,omitempty"`

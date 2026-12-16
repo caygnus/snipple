@@ -5,6 +5,8 @@ import (
 	"errors"
 	"net/http"
 	"time"
+
+	"go.uber.org/fx"
 )
 
 type Config struct {
@@ -73,4 +75,8 @@ type Provider interface {
 	Subscription(ctx context.Context, id string) (Subscription, error)
 	CancelAtPeriodEnd(ctx context.Context, subscriptionID string) error
 	VerifyWebhook(body []byte, h http.Header) (Event, error)
+}
+
+func Module() fx.Option { //nolint:ireturn // fx modules are only available as fx.Option
+	return fx.Module("payments", fx.Provide(fx.Annotate(NewDodo, fx.As(new(Provider)))))
 }
