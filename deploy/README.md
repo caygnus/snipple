@@ -137,7 +137,7 @@ Migrations are additive, so an older version runs on the newer schema (C-02). Ro
 
 ## Migrations
 
-Each environment's pipeline runs `snipple migrate` as its own job, from the new server image, in a one-off container. That container is the only one holding the environment's owner database credentials. A failed migration stops that environment's deploy and the old version keeps running: fix it and deploy again. Kamal's `pre-deploy` hook (`.kamal/hooks/pre-deploy`) runs the same command for manual deploys; goose makes the second run a no-op. The server never migrates itself on start (decision 24).
+Each environment's pipeline runs `/migrate` from the new server image as its own job, in a one-off container. That container is the only one holding the environment's owner database credentials. A failed migration stops that environment's deploy and the old version keeps running: fix it and deploy again. Kamal's `pre-deploy` hook (`.kamal/hooks/pre-deploy`) runs the same command for manual deploys; goose makes the second run a no-op. The server never migrates itself on start (decision 24).
 
 ## Logs
 
