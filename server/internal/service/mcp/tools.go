@@ -11,19 +11,15 @@ import (
 	"unicode/utf8"
 
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgxpool"
 	sdk "github.com/modelcontextprotocol/go-sdk/mcp"
 	"github.com/samber/lo"
 	"go.uber.org/zap"
 
 	"github.com/omkar273/snipple/server/internal/analytics"
 	"github.com/omkar273/snipple/server/internal/config"
-	"github.com/omkar273/snipple/server/internal/db"
 	"github.com/omkar273/snipple/server/internal/domain/items"
-	domain "github.com/omkar273/snipple/server/internal/domain/mcp"
 	"github.com/omkar273/snipple/server/internal/domain/ports"
-	repo "github.com/omkar273/snipple/server/internal/repository/postgres/mcp"
+	ierr "github.com/omkar273/snipple/server/internal/errors"
 	"github.com/omkar273/snipple/server/internal/service"
 	"github.com/omkar273/snipple/server/internal/types"
 	"github.com/omkar273/snipple/server/pkg/authjwt"
@@ -104,14 +100,14 @@ type GetSaveOut struct {
 
 type tools struct {
 	searcher  ports.SearchService
-	pool      *pgxpool.Pool
+	repo      items.Repository
 	cfg       *config.Configuration
 	analytics *analytics.Client
 	logger    *zap.Logger
 }
 
-func NewTools(p service.Params, searcher ports.SearchService) mcpgw.Tools {
-	return &tools{searcher: searcher, pool: p.Pool, cfg: p.Config, analytics: p.Analytics, logger: p.Logger}
+func NewTools(p service.Params, repo items.Repository, searcher ports.SearchService) mcpgw.Tools {
+	return &tools{searcher: searcher, repo: repo, cfg: p.Config, analytics: p.Analytics, logger: p.Logger}
 }
 
 func (t *tools) Register(srv *sdk.Server, caller authjwt.Claims) {
@@ -241,25 +237,16 @@ func (t *tools) get(ctx context.Context, in GetSaveIn) (GetSaveOut, error) {
 		return GetSaveOut{}, errNotFound
 	}
 
-	var (
-		save  *domain.Save
-		found bool
-	)
+	save, err := t.repo.Detail(ctx, in.ID)
+	if ierr.Is(err, ierr.CodeNotFound) {
+		return GetSaveOut{}, errNotFound
+	}
 
-	err := db.WithTx(ctx, t.pool, func(tx pgx.Tx) error {
-		var err error
-		save, found, err = repo.GetSave(ctx, tx, in.ID)
-
-		return err
-	})
 	if err != nil {
 		return GetSaveOut{}, fmt.Errorf("load save: %w", err)
 	}
 
-	if !found {
-		return GetSaveOut{}, errNotFound
-	}
-
+	author := lo.FromPtr(save.Author)
 	cut := false
 	capped := func(s string, n int) string {
 		out, c := capRunes(s, n)
@@ -269,9 +256,9 @@ func (t *tools) get(ctx context.Context, in GetSaveIn) (GetSaveOut, error) {
 	}
 
 	out := GetSaveOut{
-		Hit:           hit(save.ID, save.Title, save.URL, save.Platform, "", "", 0, save.SavedAt, save.Tags, save.AuthorName, save.AuthorHandle, save.AuthorURL),
-		Kind:          save.Kind,
-		KeyPoints:     keyPoints(save.KeyPoints),
+		Hit:           hit(save.ID, save.Title, save.URL, save.Platform, "", "", 0, save.SavedAt, save.Tags, author.Name, author.Handle, author.URL),
+		Kind:          string(save.Kind),
+		KeyPoints:     lo.Ternary(save.KeyPoints == nil, []string{}, save.KeyPoints),
 		Caption:       capped(save.Caption, captionCap),
 		SourceSummary: capped(save.SourceSummary, sourceSummaryCap),
 		Transcript:    capped(save.Transcript, transcriptCap),
@@ -313,19 +300,6 @@ func capRunes(s string, n int) (string, bool) {
 	}
 
 	return string([]rune(s)[:n]) + ellipsis, true
-}
-
-func keyPoints(raw []byte) []string {
-	points := []string{}
-	if len(raw) == 0 {
-		return points
-	}
-
-	if err := json.Unmarshal(raw, &points); err != nil {
-		return []string{}
-	}
-
-	return points
 }
 
 func stripURLs(raw []byte) map[string]any {

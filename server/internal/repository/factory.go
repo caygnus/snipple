@@ -6,19 +6,23 @@ import (
 	"github.com/riverqueue/river"
 
 	"github.com/omkar273/snipple/server/internal/domain/account"
+	"github.com/omkar273/snipple/server/internal/domain/ask"
 	"github.com/omkar273/snipple/server/internal/domain/auth"
 	"github.com/omkar273/snipple/server/internal/domain/collections"
 	"github.com/omkar273/snipple/server/internal/domain/export"
 	"github.com/omkar273/snipple/server/internal/domain/items"
 	"github.com/omkar273/snipple/server/internal/domain/ports"
 	"github.com/omkar273/snipple/server/internal/domain/public"
+	"github.com/omkar273/snipple/server/internal/domain/search"
 	accountpostgres "github.com/omkar273/snipple/server/internal/repository/postgres/account"
+	askpostgres "github.com/omkar273/snipple/server/internal/repository/postgres/ask"
 	authpostgres "github.com/omkar273/snipple/server/internal/repository/postgres/auth"
 	collectionspostgres "github.com/omkar273/snipple/server/internal/repository/postgres/collections"
 	exportpostgres "github.com/omkar273/snipple/server/internal/repository/postgres/export"
 	itemspostgres "github.com/omkar273/snipple/server/internal/repository/postgres/items"
 	"github.com/omkar273/snipple/server/internal/repository/postgres/jobqueue"
 	publicpostgres "github.com/omkar273/snipple/server/internal/repository/postgres/public"
+	searchpostgres "github.com/omkar273/snipple/server/internal/repository/postgres/search"
 )
 
 type Params struct {
@@ -29,6 +33,8 @@ func NewParams(pool *pgxpool.Pool) Params { return Params{Pool: pool} }
 
 func NewAccountRepository(p Params) account.Repository { return accountpostgres.New(p.Pool) }
 
+func NewAskRepository(p Params) ask.Repository { return askpostgres.New(p.Pool) }
+
 func NewAuthRepository(p Params) auth.Repository { return authpostgres.New(p.Pool) }
 
 func NewCollectionRepository(p Params) collections.Repository { return collectionspostgres.New(p.Pool) }
@@ -38,6 +44,8 @@ func NewExportRepository(p Params) export.Repository { return exportpostgres.New
 func NewItemRepository(p Params) items.Repository { return itemspostgres.New(p.Pool) }
 
 func NewPublicRepository(p Params) public.Repository { return publicpostgres.New(p.Pool) }
+
+func NewSearchRepository(p Params) search.Repository { return searchpostgres.New(p.Pool) }
 
 func NewJobQueue(p Params, riverClient *river.Client[pgx.Tx]) ports.JobQueue {
 	return jobqueue.New(p.Pool, riverClient)

@@ -1,6 +1,7 @@
 package ask
 
 import (
+	"context"
 	"time"
 
 	"github.com/omkar273/snipple/server/internal/domain/items"
@@ -33,4 +34,8 @@ type Answer struct {
 	Fallback  []items.Card
 	FellBack  bool
 	OverQuota bool
+}
+
+type Repository interface {
+	Items(ctx context.Context, ids []string) ([]Item, error)
 }
