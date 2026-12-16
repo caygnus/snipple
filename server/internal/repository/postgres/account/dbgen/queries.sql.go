@@ -105,31 +105,6 @@ func (q *Queries) ListImportIDs(ctx context.Context) ([]string, error) {
 	return items, nil
 }
 
-const listItemIDs = `-- name: ListItemIDs :many
-select id from app.items
-`
-
-// reads-archived: account deletion removes the media of every row
-func (q *Queries) ListItemIDs(ctx context.Context) ([]string, error) {
-	rows, err := q.db.Query(ctx, listItemIDs)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	items := []string{}
-	for rows.Next() {
-		var id string
-		if err := rows.Scan(&id); err != nil {
-			return nil, err
-		}
-		items = append(items, id)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
 const ping = `-- name: Ping :one
 select 1
 `

@@ -12,8 +12,6 @@ type Querier interface {
 	ArchiveItem(ctx context.Context, id string) (int64, error)
 	CardsByIDs(ctx context.Context, ids []string) ([]CardsByIDsRow, error)
 	FillItem(ctx context.Context, arg FillItemParams) (FillItemRow, error)
-	FolderExists(ctx context.Context, id string) (bool, error)
-	FolderIDsByName(ctx context.Context, names []string) ([]string, error)
 	HasEmbedding(ctx context.Context, itemID string) (bool, error)
 	InsertFolders(ctx context.Context, arg InsertFoldersParams) error
 	InsertItem(ctx context.Context, arg InsertItemParams) (InsertItemRow, error)

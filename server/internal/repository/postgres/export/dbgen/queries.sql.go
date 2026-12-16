@@ -17,7 +17,7 @@ select ci.collection_id, ci.item_id
 from app.collection_items ci
 join app.collections c on c.id = ci.collection_id
 join app.items i on i.id = ci.item_id
-where ci.user_id = $1 and ci.record_status = 'active' and c.record_status = 'active' and i.record_status = 'active'
+where ci.record_status = 'active' and c.record_status = 'active' and i.record_status = 'active'
 order by ci.collection_id, ci.added_at, ci.item_id
 `
 
@@ -26,8 +26,8 @@ type ExportCollectionLinksRow struct {
 	ItemID       string `json:"item_id"`
 }
 
-func (q *Queries) ExportCollectionLinks(ctx context.Context, userID uuid.UUID) ([]ExportCollectionLinksRow, error) {
-	rows, err := q.db.Query(ctx, exportCollectionLinks, userID)
+func (q *Queries) ExportCollectionLinks(ctx context.Context) ([]ExportCollectionLinksRow, error) {
+	rows, err := q.db.Query(ctx, exportCollectionLinks)
 	if err != nil {
 		return nil, err
 	}
@@ -46,58 +46,14 @@ func (q *Queries) ExportCollectionLinks(ctx context.Context, userID uuid.UUID) (
 	return items, nil
 }
 
-const exportCollections = `-- name: ExportCollections :many
-select id, name, public_slug, created_at
-from app.collections
-where user_id = $1 and record_status = 'active'
-order by created_at, id
-`
-
-type ExportCollectionsRow struct {
-	ID         string             `json:"id"`
-	Name       string             `json:"name"`
-	PublicSlug pgtype.Text        `json:"public_slug"`
-	CreatedAt  pgtype.Timestamptz `json:"created_at"`
-}
-
-func (q *Queries) ExportCollections(ctx context.Context, userID uuid.UUID) ([]ExportCollectionsRow, error) {
-	rows, err := q.db.Query(ctx, exportCollections, userID)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	items := []ExportCollectionsRow{}
-	for rows.Next() {
-		var i ExportCollectionsRow
-		if err := rows.Scan(
-			&i.ID,
-			&i.Name,
-			&i.PublicSlug,
-			&i.CreatedAt,
-		); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
 const exportItemFolders = `-- name: ExportItemFolders :many
 select ci.item_id, c.id, c.name, c.origin
 from app.collection_items ci
 join app.collections c on c.id = ci.collection_id
-where ci.item_id = any($1::text[]) and ci.user_id = $2
+where ci.item_id = any($1::text[])
   and ci.record_status = 'active' and c.record_status = 'active'
 order by ci.item_id, lower(c.name)
 `
-
-type ExportItemFoldersParams struct {
-	ItemIds []string  `json:"item_ids"`
-	UserID  uuid.UUID `json:"user_id"`
-}
 
 type ExportItemFoldersRow struct {
 	ItemID string `json:"item_id"`
@@ -106,8 +62,8 @@ type ExportItemFoldersRow struct {
 	Origin string `json:"origin"`
 }
 
-func (q *Queries) ExportItemFolders(ctx context.Context, arg ExportItemFoldersParams) ([]ExportItemFoldersRow, error) {
-	rows, err := q.db.Query(ctx, exportItemFolders, arg.ItemIds, arg.UserID)
+func (q *Queries) ExportItemFolders(ctx context.Context, itemIds []string) ([]ExportItemFoldersRow, error) {
+	rows, err := q.db.Query(ctx, exportItemFolders, itemIds)
 	if err != nil {
 		return nil, err
 	}
@@ -138,14 +94,9 @@ select id, url, canonical_url, platform, external_id, source, author_name, autho
        language, content_type, structured, caption, page_text, transcript, ocr_text, note, thumbnail_url, depth,
        status, error, opened_at, source_gone_at, created_at
 from app.items
-where id = any($1::text[]) and user_id = $2
+where id = any($1::text[])
 order by saved_at desc, id desc
 `
-
-type ExportItemsParams struct {
-	Ids    []string  `json:"ids"`
-	UserID uuid.UUID `json:"user_id"`
-}
 
 type ExportItemsRow struct {
 	ID              string             `json:"id"`
@@ -195,8 +146,8 @@ type ExportItemsRow struct {
 }
 
 // reads-archived: the ids were active when the page was picked, so a save archived since is still exported
-func (q *Queries) ExportItems(ctx context.Context, arg ExportItemsParams) ([]ExportItemsRow, error) {
-	rows, err := q.db.Query(ctx, exportItems, arg.Ids, arg.UserID)
+func (q *Queries) ExportItems(ctx context.Context, ids []string) ([]ExportItemsRow, error) {
+	rows, err := q.db.Query(ctx, exportItems, ids)
 	if err != nil {
 		return nil, err
 	}
@@ -264,7 +215,7 @@ const exportReminders = `-- name: ExportReminders :many
 select r.id, r.item_id, r.due_at, r.sent_at
 from app.reminders r
 join app.items i on i.id = r.item_id
-where r.user_id = $1 and r.record_status = 'active' and i.record_status = 'active'
+where r.record_status = 'active' and i.record_status = 'active'
 order by r.due_at, r.id
 `
 
@@ -275,8 +226,8 @@ type ExportRemindersRow struct {
 	SentAt pgtype.Timestamptz `json:"sent_at"`
 }
 
-func (q *Queries) ExportReminders(ctx context.Context, userID uuid.UUID) ([]ExportRemindersRow, error) {
-	rows, err := q.db.Query(ctx, exportReminders, userID)
+func (q *Queries) ExportReminders(ctx context.Context) ([]ExportRemindersRow, error) {
+	rows, err := q.db.Query(ctx, exportReminders)
 	if err != nil {
 		return nil, err
 	}

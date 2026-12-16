@@ -25,10 +25,32 @@ func Conds(f domain.Filter) listquery.Conds {
 	return out
 }
 
-func ListItemIDs(ctx context.Context, tx pgx.Tx, f domain.ListFilter) (*types.Page[string], error) {
+func listConds(f domain.ListFilter) listquery.Conds {
 	conds := Conds(f.Filter)
 	conds.Add(len(f.Statuses) > 0, "d.status = any(?)", f.Statuses)
 	conds.Add(f.Opened != nil, "(d.opened_at is not null) = ?", f.Opened)
 
-	return listquery.IDs(ctx, tx, table, f.BaseFilter, conds)
+	return conds
+}
+
+func IDs(ctx context.Context, tx pgx.Tx, f domain.ListFilter) (*types.Page[string], error) {
+	return listquery.IDs(ctx, tx, table, f.BaseFilter, listConds(f))
+}
+
+func List(ctx context.Context, tx pgx.Tx, f domain.ListFilter) (*types.Page[domain.Card], error) {
+	ids, err := IDs(ctx, tx, f)
+	if err != nil {
+		return nil, err
+	}
+
+	cards, err := Cards(ctx, tx, ids.Items)
+	if err != nil {
+		return nil, err
+	}
+
+	return types.PageWith(ids, cards), nil
+}
+
+func Count(ctx context.Context, tx pgx.Tx, f domain.ListFilter) (int, error) {
+	return listquery.Count(ctx, tx, table, f.BaseFilter, listConds(f))
 }

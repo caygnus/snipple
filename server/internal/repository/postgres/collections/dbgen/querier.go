@@ -12,9 +12,8 @@ type Querier interface {
 	AddCollectionItems(ctx context.Context, arg AddCollectionItemsParams) error
 	ArchiveCollection(ctx context.Context, id string) (int64, error)
 	ArchiveCollectionItem(ctx context.Context, arg ArchiveCollectionItemParams) (int64, error)
-	CollectionActive(ctx context.Context, id string) (bool, error)
+	CollectionsByIDs(ctx context.Context, arg CollectionsByIDsParams) ([]CollectionsByIDsRow, error)
 	InsertCollection(ctx context.Context, arg InsertCollectionParams) (InsertCollectionRow, error)
-	ListCollections(ctx context.Context) ([]ListCollectionsRow, error)
 	OutcomeRows(ctx context.Context, id string) ([]OutcomeRowsRow, error)
 	Ping(ctx context.Context) (int32, error)
 	UpdateCollection(ctx context.Context, arg UpdateCollectionParams) (UpdateCollectionRow, error)

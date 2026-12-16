@@ -15,7 +15,11 @@ const (
 )
 
 type BaseFilter struct {
+	IDs             []string
+	IncludeArchived bool
+
 	Limit  int
+	All    bool
 	Cursor string
 	Offset int
 	Oldest bool

@@ -60,15 +60,65 @@ func (q *Queries) ArchiveCollectionItem(ctx context.Context, arg ArchiveCollecti
 	return result.RowsAffected(), nil
 }
 
-const collectionActive = `-- name: CollectionActive :one
-select exists (select 1 from app.collections where id = $1 and record_status = 'active')::boolean
+const collectionsByIDs = `-- name: CollectionsByIDs :many
+select c.id, c.name, c.origin, c.public_slug, c.created_at,
+  (case when $1::boolean then (select count(*) from app.collection_items ci join app.items i on i.id = ci.item_id
+    where ci.collection_id = c.id and ci.record_status = 'active' and i.record_status = 'active') else 0 end)::int as item_count,
+  array_remove(array[
+    case when $1::boolean and exists (select 1 from app.collection_items ci join app.items i on i.id = ci.item_id
+                      where ci.collection_id = c.id and ci.record_status = 'active' and i.record_status = 'active'
+                        and jsonb_typeof(i.structured->'recipe'->'ingredients') = 'array'
+                        and i.structured->'recipe'->'ingredients' <> '[]'::jsonb) then 'shopping_list' end,
+    case when $1::boolean and exists (select 1 from app.collection_items ci join app.items i on i.id = ci.item_id
+                      where ci.collection_id = c.id and ci.record_status = 'active' and i.record_status = 'active'
+                        and jsonb_typeof(i.structured->'places') = 'array'
+                        and i.structured->'places' <> '[]'::jsonb) then 'map' end
+  ], null)::text[] as outcomes
+from app.collections c
+where c.id = any($2::text[]) and c.record_status = 'active'
 `
 
-func (q *Queries) CollectionActive(ctx context.Context, id string) (bool, error) {
-	row := q.db.QueryRow(ctx, collectionActive, id)
-	var column_1 bool
-	err := row.Scan(&column_1)
-	return column_1, err
+type CollectionsByIDsParams struct {
+	WithItems bool     `json:"with_items"`
+	Ids       []string `json:"ids"`
+}
+
+type CollectionsByIDsRow struct {
+	ID         string             `json:"id"`
+	Name       string             `json:"name"`
+	Origin     string             `json:"origin"`
+	PublicSlug pgtype.Text        `json:"public_slug"`
+	CreatedAt  pgtype.Timestamptz `json:"created_at"`
+	ItemCount  int32              `json:"item_count"`
+	Outcomes   []string           `json:"outcomes"`
+}
+
+func (q *Queries) CollectionsByIDs(ctx context.Context, arg CollectionsByIDsParams) ([]CollectionsByIDsRow, error) {
+	rows, err := q.db.Query(ctx, collectionsByIDs, arg.WithItems, arg.Ids)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []CollectionsByIDsRow{}
+	for rows.Next() {
+		var i CollectionsByIDsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Name,
+			&i.Origin,
+			&i.PublicSlug,
+			&i.CreatedAt,
+			&i.ItemCount,
+			&i.Outcomes,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const insertCollection = `-- name: InsertCollection :one
@@ -104,63 +154,6 @@ func (q *Queries) InsertCollection(ctx context.Context, arg InsertCollectionPara
 		&i.Outcomes,
 	)
 	return i, err
-}
-
-const listCollections = `-- name: ListCollections :many
-select c.id, c.name, c.origin, c.public_slug, c.created_at,
-  (select count(*) from app.collection_items ci join app.items i on i.id = ci.item_id
-    where ci.collection_id = c.id and ci.record_status = 'active' and i.record_status = 'active')::int as item_count,
-  array_remove(array[
-    case when exists (select 1 from app.collection_items ci join app.items i on i.id = ci.item_id
-                      where ci.collection_id = c.id and ci.record_status = 'active' and i.record_status = 'active'
-                        and jsonb_typeof(i.structured->'recipe'->'ingredients') = 'array'
-                        and i.structured->'recipe'->'ingredients' <> '[]'::jsonb) then 'shopping_list' end,
-    case when exists (select 1 from app.collection_items ci join app.items i on i.id = ci.item_id
-                      where ci.collection_id = c.id and ci.record_status = 'active' and i.record_status = 'active'
-                        and jsonb_typeof(i.structured->'places') = 'array'
-                        and i.structured->'places' <> '[]'::jsonb) then 'map' end
-  ], null)::text[] as outcomes
-from app.collections c
-where c.record_status = 'active'
-order by c.created_at desc, c.id desc
-`
-
-type ListCollectionsRow struct {
-	ID         string             `json:"id"`
-	Name       string             `json:"name"`
-	Origin     string             `json:"origin"`
-	PublicSlug pgtype.Text        `json:"public_slug"`
-	CreatedAt  pgtype.Timestamptz `json:"created_at"`
-	ItemCount  int32              `json:"item_count"`
-	Outcomes   []string           `json:"outcomes"`
-}
-
-func (q *Queries) ListCollections(ctx context.Context) ([]ListCollectionsRow, error) {
-	rows, err := q.db.Query(ctx, listCollections)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	items := []ListCollectionsRow{}
-	for rows.Next() {
-		var i ListCollectionsRow
-		if err := rows.Scan(
-			&i.ID,
-			&i.Name,
-			&i.Origin,
-			&i.PublicSlug,
-			&i.CreatedAt,
-			&i.ItemCount,
-			&i.Outcomes,
-		); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
 }
 
 const outcomeRows = `-- name: OutcomeRows :many

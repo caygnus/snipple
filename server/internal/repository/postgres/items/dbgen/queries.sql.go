@@ -200,43 +200,6 @@ func (q *Queries) FillItem(ctx context.Context, arg FillItemParams) (FillItemRow
 	return i, err
 }
 
-const folderExists = `-- name: FolderExists :one
-select exists (select 1 from app.collections where id = $1 and record_status = 'active')::boolean
-`
-
-func (q *Queries) FolderExists(ctx context.Context, id string) (bool, error) {
-	row := q.db.QueryRow(ctx, folderExists, id)
-	var column_1 bool
-	err := row.Scan(&column_1)
-	return column_1, err
-}
-
-const folderIDsByName = `-- name: FolderIDsByName :many
-select id
-from app.collections
-where record_status = 'active' and lower(name) in (select lower(n) from unnest($1::text[]) as n)
-`
-
-func (q *Queries) FolderIDsByName(ctx context.Context, names []string) ([]string, error) {
-	rows, err := q.db.Query(ctx, folderIDsByName, names)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	items := []string{}
-	for rows.Next() {
-		var id string
-		if err := rows.Scan(&id); err != nil {
-			return nil, err
-		}
-		items = append(items, id)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
 const hasEmbedding = `-- name: HasEmbedding :one
 select exists (select 1 from app.item_embeddings where item_id = $1)::boolean
 `

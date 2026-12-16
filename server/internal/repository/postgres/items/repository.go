@@ -12,8 +12,10 @@ import (
 	"github.com/samber/lo"
 
 	"github.com/omkar273/snipple/server/internal/db"
+	"github.com/omkar273/snipple/server/internal/domain/collections"
 	domain "github.com/omkar273/snipple/server/internal/domain/items"
 	ierr "github.com/omkar273/snipple/server/internal/errors"
+	collectionspostgres "github.com/omkar273/snipple/server/internal/repository/postgres/collections"
 	"github.com/omkar273/snipple/server/internal/repository/postgres/items/dbgen"
 	"github.com/omkar273/snipple/server/internal/types"
 	"github.com/omkar273/snipple/server/pkg/sources"
@@ -33,23 +35,12 @@ func notFound(err error) error {
 	return err
 }
 
-func (r *Repository) List(ctx context.Context, f domain.ListFilter) (page *types.Page[domain.Card], err error) {
-	err = db.WithTx(ctx, r.pool, func(tx pgx.Tx) error {
-		ids, err := ListItemIDs(ctx, tx, f)
-		if err != nil {
-			return err
-		}
+func (r *Repository) List(ctx context.Context, f domain.ListFilter) (*types.Page[domain.Card], error) {
+	return db.WithTxReturning(ctx, r.pool, func(tx pgx.Tx) (*types.Page[domain.Card], error) { return List(ctx, tx, f) })
+}
 
-		cards, err := Cards(ctx, tx, ids.Items)
-		page = types.PageWith(ids, cards)
-
-		return err
-	})
-	if err != nil {
-		return nil, err
-	}
-
-	return page, nil
+func (r *Repository) Count(ctx context.Context, f domain.ListFilter) (int, error) {
+	return db.WithTxReturning(ctx, r.pool, func(tx pgx.Tx) (int, error) { return Count(ctx, tx, f) })
 }
 
 func Cards(ctx context.Context, tx pgx.Tx, ids []string) ([]domain.Card, error) {
@@ -174,16 +165,7 @@ func FillItem(ctx context.Context, tx pgx.Tx, id string, c domain.PostColumns, r
 }
 
 func (r *Repository) RequireFolder(ctx context.Context, id string) error {
-	return db.WithTx(ctx, r.pool, func(tx pgx.Tx) error { return requireFolder(ctx, dbgen.New(tx), id) })
-}
-
-func requireFolder(ctx context.Context, q *dbgen.Queries, id string) error {
-	exists, err := q.FolderExists(ctx, id)
-	if err == nil && !exists {
-		err = ierr.New(ierr.CodeCollectionNotFound, "collection not found")
-	}
-
-	return err
+	return db.WithTx(ctx, r.pool, func(tx pgx.Tx) error { return collectionspostgres.Require(ctx, tx, id) })
 }
 
 func (r *Repository) LinkFolders(ctx context.Context, itemID string, folderIDs, names []string) error {
@@ -196,12 +178,12 @@ func (r *Repository) LinkFolders(ctx context.Context, itemID string, folderIDs, 
 				return err
 			}
 
-			named, err := q.FolderIDsByName(ctx, names)
+			named, err := collectionspostgres.IDs(ctx, tx, collections.ListFilter{All: true, Names: names})
 			if err != nil {
 				return err
 			}
 
-			folderIDs = append(folderIDs, named...)
+			folderIDs = append(folderIDs, named.Items...)
 		}
 
 		if len(folderIDs) == 0 {
@@ -354,7 +336,7 @@ func (r *Repository) AddReminders(ctx context.Context, itemIDs []string, dueAt t
 
 func (r *Repository) MoveToFolder(ctx context.Context, folderID string, ids []string) (int, error) {
 	n, err := db.WithTxReturning(ctx, r.pool, func(tx pgx.Tx) (int64, error) {
-		if err := requireFolder(ctx, dbgen.New(tx), folderID); err != nil {
+		if err := collectionspostgres.Require(ctx, tx, folderID); err != nil {
 			return 0, err
 		}
 
