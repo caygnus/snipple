@@ -3,6 +3,8 @@ package config
 import (
 	"errors"
 	"fmt"
+
+	"github.com/omkar273/snipple/server/internal/types"
 )
 
 const (
@@ -73,13 +75,13 @@ func (c *Configuration) WebAppURL() string {
 	return c.Server.PublicURL
 }
 
-func (c *Configuration) PlanLimits(plan string) (int64, int64, int64) { //nolint:revive,gocritic // nonamedreturns bans names, so the order is documented
+func (c *Configuration) PlanLimits(plan types.Plan) (int64, int64, int64) { //nolint:revive,gocritic // nonamedreturns bans names, so the order is documented
 	if !c.BillingEnabled() {
 		return -1, -1, -1
 	}
 
 	limit := c.Limits.Free
-	if plan == "paid" {
+	if plan == types.PlanPaid {
 		limit = c.Limits.Paid
 	}
 
