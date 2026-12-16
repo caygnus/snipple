@@ -114,7 +114,7 @@ func WithUserID(ctx context.Context, id uuid.UUID) context.Context {
 func UserID(ctx context.Context) uuid.UUID {
 	id, ok := ctx.Value(userKey{}).(uuid.UUID)
 	if !ok {
-		panic("auth.UserID called outside the auth middleware")
+		panic("auth.UserID called outside the auth middleware") //nolint:forbidigo // a wiring bug, as documented
 	}
 
 	return id

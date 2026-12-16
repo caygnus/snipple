@@ -74,5 +74,5 @@ func mustMarshal(v map[string]any) []byte {
 }
 
 func fail(msg string) {
-	panic(msg)
+	panic(msg) //nolint:forbidigo // test helpers have no error to return and a bad fixture must stop the test
 }

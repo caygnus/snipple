@@ -46,7 +46,7 @@ func (f *FakeSaver) SaveURL(_ context.Context, userID uuid.UUID, r ports.SaveReq
 	f.Calls = append(f.Calls, SaveCall{UserID: userID, Req: r})
 
 	if f.PanicOn != "" && r.Post.URL == f.PanicOn {
-		panic("portstest: FakeSaver.PanicOn")
+		panic("portstest: FakeSaver.PanicOn") //nolint:forbidigo // the fake exists to test recover paths
 	}
 
 	if err := f.ErrFor[r.Post.URL]; err != nil {

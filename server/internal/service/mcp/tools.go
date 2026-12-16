@@ -220,7 +220,7 @@ func (t *tools) search(ctx context.Context, userID uuid.UUID, in SearchSavesIn) 
 
 func parseDate(field, v string) (*time.Time, error) {
 	if v == "" {
-		return nil, nil
+		return nil, nil //nolint:nilnil // an absent bound is no bound
 	}
 
 	for _, layout := range dateFormats {

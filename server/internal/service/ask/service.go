@@ -225,7 +225,7 @@ func buildPrompt(question string, posts []askItem) (system, prompt string) {
 
 	body, err := json.Marshal(rows)
 	if err != nil {
-		panic("ask: prompt items are always marshalable: " + err.Error())
+		panic("ask: prompt items are always marshalable: " + err.Error()) //nolint:forbidigo // plain strings and ints cannot fail to marshal
 	}
 
 	return systemPrompt, "Question: " + question + "\n\n<saved_items>\n" + string(body) + "\n</saved_items>"

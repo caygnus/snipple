@@ -299,7 +299,7 @@ func (s *billingService) processEvent(ctx context.Context, rc *river.Client[pgx.
 	}
 
 	if seen {
-		return nil, nil
+		return nil, nil //nolint:nilnil // a replay has nothing to apply
 	}
 
 	var subs []string
@@ -428,13 +428,13 @@ func (s *billingService) applySubscription(ctx context.Context, tx pgx.Tx, rc *r
 		s.logger.Error("billing_customer_mismatch", zap.String("user_id", userID.String()), zap.String("subscription_id", sub.ID))
 		s.analytics.CaptureError(ctx, errCustomerMismatch, map[string]string{"op": "apply_subscription", "subscription_id": sub.ID})
 
-		return nil, nil
+		return nil, nil //nolint:nilnil // a mismatched subscription is skipped, not an error
 	}
 
 	if isStaleSubscription(u, sub) {
 		s.logger.Info("billing_stale_subscription_ignored", zap.String("user_id", userID.String()), zap.String("subscription_id", sub.ID))
 
-		return nil, nil
+		return nil, nil //nolint:nilnil // a lapsed older subscription must not downgrade the active one
 	}
 
 	var stored *time.Time
@@ -456,7 +456,7 @@ func (s *billingService) applySubscription(ctx context.Context, tx pgx.Tx, rc *r
 	}
 
 	if types.Plan(u.Plan) == plan {
-		return nil, nil
+		return nil, nil //nolint:nilnil // no plan change to report
 	}
 
 	if plan == types.PlanPaid {

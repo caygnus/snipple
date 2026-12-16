@@ -52,7 +52,7 @@ func TestStubReturns501(t *testing.T) {
 }
 
 func TestMergeConflictNamesOperation(t *testing.T) {
-	set := func(context.Context, *dto.CreateItemInput) (*dto.CreateItemOutput, error) { return nil, nil }
+	set := func(context.Context, *dto.CreateItemInput) (*dto.CreateItemOutput, error) { return nil, nil } //nolint:nilnil // never called
 
 	_, err := api.Merge([]api.Handlers{{CreateItem: set}, {CreateItem: set}})
 

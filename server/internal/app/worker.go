@@ -160,7 +160,7 @@ func jobLogging(an *analytics.Client, logger *zap.Logger) river.WorkerMiddleware
 				zap.Int64("duration_ms", time.Since(start).Milliseconds()), zap.String("outcome", string(outcome)))...)
 
 			if recovered != nil {
-				panic(recovered)
+				panic(recovered) //nolint:forbidigo // re-raise after reporting, so River records the panic
 			}
 		}()
 

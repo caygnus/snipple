@@ -47,7 +47,7 @@ var _ notifications.Sender = (*Sender)(nil)
 
 func New(cfg Config) (*Sender, error) {
 	if cfg.ProjectID == "" {
-		return nil, nil
+		return nil, nil //nolint:nilnil // an empty project means push is off
 	}
 
 	base := cfg.BaseURL

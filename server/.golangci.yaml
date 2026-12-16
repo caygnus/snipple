@@ -13,6 +13,7 @@ linters:
     - musttag
     - nilerr
     - nilnesserr
+    - nilnil
     - noctx
     - rowserrcheck
     - sqlclosecheck
@@ -305,6 +306,9 @@ linters:
         - pattern: ^os\.Exit$
           pkg: ^os$
           msg: only main exits
+        - pattern: ^(panic|print|println)$
+          pkg: ^$
+          msg: return an error, or log with the zap logger
         - pattern: ^fmt\.Print(f|ln)?$
           pkg: ^fmt$
           msg: log with the zap logger

@@ -260,7 +260,7 @@ func (r *run) reserve(ctx context.Context, kind ports.QuotaKind, n int64, mark f
 
 func (r *run) chargeSave(ctx context.Context) (*outcome, error) {
 	if r.item.SavesCharged || (r.item.Source == sourceImport && r.jobDepth == depthText) {
-		return nil, nil
+		return nil, nil //nolint:nilnil // no outcome means the next step runs
 	}
 
 	ok, err := r.reserve(ctx, quotaSaves, 1, repo.MarkSavesCharged)
@@ -270,12 +270,12 @@ func (r *run) chargeSave(ctx context.Context) (*outcome, error) {
 
 	r.item.SavesCharged = true
 
-	return nil, nil
+	return nil, nil //nolint:nilnil // see above
 }
 
 func (r *run) transcribe(ctx context.Context) (*outcome, error) {
 	if r.audio == "" || r.item.Transcript != nil {
-		return nil, nil
+		return nil, nil //nolint:nilnil // see above
 	}
 
 	if !r.item.AudioCharged {
@@ -313,7 +313,7 @@ func (r *run) understand(ctx context.Context) (*outcome, error) {
 			Title: r.item.Title, Summary: r.item.Summary, SummaryOriginal: r.item.SummaryOriginal, OCRText: r.item.OCRText, Tags: r.item.Tags,
 		}
 
-		return nil, nil
+		return nil, nil //nolint:nilnil // see above
 	}
 
 	autoFile, folders, err := r.autoFileContext(ctx)

@@ -60,7 +60,7 @@ func inTx(ctx context.Context, pool *pgxpool.Pool, fn func(tx pgx.Tx) error) (er
 		if p := recover(); p != nil {
 			_ = tx.Rollback(ctx)
 
-			panic(p)
+			panic(p) //nolint:forbidigo // re-panic after the rollback, as WithUser promises
 		}
 	}()
 
