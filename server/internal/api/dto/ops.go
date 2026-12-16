@@ -178,15 +178,6 @@ type DodoWebhookInput struct {
 
 type DodoWebhookOutput struct{}
 
-type JoinWaitlistRequest struct {
-	Email   string `json:"email" format:"email" maxLength:"320" doc:"Where to send word when the iPhone app is ready."`
-	Website string `json:"website,omitempty" maxLength:"200" doc:"Leave empty. A filled value marks a bot and is dropped."`
-}
-
-type JoinWaitlistInput struct{ Body JoinWaitlistRequest }
-
-type JoinWaitlistOutput struct{}
-
 type CreateTelegramLinkCodeInput struct{}
 
 type CreateTelegramLinkCodeOutput struct{ Body TelegramLinkCode }

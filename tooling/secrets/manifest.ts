@@ -35,7 +35,6 @@ export const DEPLOY_FOLDERS = [
   "ai",
   "billing",
   "telegram",
-  "mail",
   "push",
   "analytics",
   "youtube",
@@ -69,11 +68,6 @@ export const KEYS: Key[] = [
     { optional: true },
   ),
   ...group("telegram", ["SNIPPLE_OPERATOR_TELEGRAM_CHAT_ID"], { manual: true }),
-  ...group(
-    "mail",
-    ["SNIPPLE_RESEND_API_KEY", "SNIPPLE_WAITLIST_IOS_SEGMENT_ID"],
-    { optional: true },
-  ),
   ...group(
     "push",
     ["SNIPPLE_FIREBASE_PROJECT_ID", "SNIPPLE_FIREBASE_SERVICE_ACCOUNT_JSON"],

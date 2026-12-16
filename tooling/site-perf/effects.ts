@@ -131,7 +131,8 @@ export const effects: Effect[] = [
   {
     id: "cursor-text",
     kind: "pointer",
-    target: "#wl-email",
+    url: "/docs",
+    target: "[data-doc-search]",
     viewports: FINE,
     moves: [
       { x: 0.5, y: 0.5 },
@@ -234,15 +235,6 @@ export const effects: Effect[] = [
       { do: "click", selector: ".acc-i:nth-child(2) summary" },
     ],
     capture: ".acc",
-  },
-  {
-    id: "waitlist-states",
-    kind: "state",
-    steps: [
-      { do: "click", selector: "#wl-email" },
-      { do: "click", selector: ".wl-form button" },
-    ],
-    capture: ".wl",
   },
   {
     id: "footer-scroll",

@@ -12,7 +12,6 @@ import Thumbs from "../components/Thumbs.astro";
 import SectionHead from "../components/SectionHead.astro";
 import SignOff from "../components/SignOff.astro";
 import Trow from "../components/Trow.astro";
-import Waitlist from "../components/Waitlist.astro";
 import { apps, faq, headline, proof, second, trust, trustNote, vsRows, vsTitle } from "../copy";
 import { benchProtocol, links } from "../links";
 import { pricingNote } from "../pricing";
@@ -103,7 +102,7 @@ const heroSaves = [
           <Play />
           <a class="btn" href={links.appUrl}>Open on the web</a>
         </div>
-        <p class="hero-note in3">Free to start · Open source · <a href="#iphone">iPhone waitlist</a></p>
+        <p class="hero-note in3">Free to start · Open source</p>
       </div>
       <div class="hero-demo">
         {heroSaves.map((t) => (
@@ -418,7 +417,6 @@ const heroSaves = [
           ))}
         </div>
       </div>
-      <Waitlist />
     </div>
   </section>
 

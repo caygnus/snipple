@@ -39,7 +39,6 @@ var (
 	CodeCollectionNotFound = Code{"collection_not_found", http.StatusNotFound}
 	CodeTelegramDisabled   = Code{"telegram_disabled", http.StatusNotFound}
 	CodeBillingDisabled    = Code{"billing_disabled", http.StatusNotFound}
-	CodeWaitlistDisabled   = Code{"waitlist_disabled", http.StatusNotFound}
 	CodeNameTaken          = Code{"name_taken", http.StatusConflict}
 	CodeUpgradeUnavailable = Code{"upgrade_unavailable", http.StatusConflict}
 	CodeNoCustomer         = Code{"no_customer", http.StatusConflict}

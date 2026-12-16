@@ -33,7 +33,7 @@ export const faq = [
   ],
   [
     "Is there an iPhone app?",
-    "Not yet. On iPhone, share links to the Snipple Telegram bot and find them in the web app. Join the waitlist below and we'll email you once when it's ready.",
+    "Not yet. On iPhone, share links to the Snipple Telegram bot and find them in the web app.",
   ],
   [
     "Can I leave?",
@@ -171,14 +171,4 @@ export const proof = {
     ],
     ["In the open", "The protocol, the queries and the code are on GitHub."],
   ],
-} as const;
-
-export const waitlist = {
-  title: "On iPhone? We'll tell you when it's ready.",
-  body: "There's no iPhone app yet. Leave your email and we'll send one message when there is. Until then, save on iPhone through the Telegram bot and find things in the web app.",
-  button: "Tell me",
-  note: "One email when the iPhone app is ready. Nothing else.",
-  done: "Done. We'll email you once, when the iPhone app is ready.",
-  invalid: "That email doesn't look right. Check it and try again.",
-  failed: "That didn't go through. Try again in a minute.",
 } as const;

@@ -41,7 +41,6 @@ type Configuration struct {
 	Admin    Admin    `mapstructure:"admin"`
 	PostHog  PostHog  `mapstructure:"posthog"`
 	Android  Android  `mapstructure:"android"`
-	Waitlist Waitlist `mapstructure:"waitlist"`
 
 	v    *viper.Viper
 	envs map[string]string
@@ -125,12 +124,6 @@ type Telegram struct {
 	BotToken       string `env:"SNIPPLE_TELEGRAM_BOT_TOKEN" mapstructure:"bot_token"`
 	BotUsername    string `env:"SNIPPLE_TELEGRAM_BOT_USERNAME" mapstructure:"bot_username"`
 	OperatorChatID int64  `env:"SNIPPLE_OPERATOR_TELEGRAM_CHAT_ID" mapstructure:"operator_chat_id"`
-}
-
-type Waitlist struct {
-	ResendAPIKey   string `env:"SNIPPLE_RESEND_API_KEY" mapstructure:"resend_api_key"`
-	IOSSegmentID   string `env:"SNIPPLE_WAITLIST_IOS_SEGMENT_ID" mapstructure:"ios_segment_id"`
-	JoinsPerMinute int    `env:"SNIPPLE_WAITLIST_JOINS_PER_MINUTE" mapstructure:"joins_per_minute" validate:"min=1"`
 }
 
 type YouTube struct {

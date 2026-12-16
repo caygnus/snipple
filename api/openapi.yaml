@@ -826,21 +826,6 @@ components:
         - status
         - depth
       type: object
-    JoinWaitlistRequest:
-      additionalProperties: false
-      properties:
-        email:
-          description: Where to send word when the iPhone app is ready.
-          format: email
-          maxLength: 320
-          type: string
-        website:
-          description: Leave empty. A filled value marks a bot and is dropped.
-          maxLength: 200
-          type: string
-      required:
-        - email
-      type: object
     LinkCard:
       additionalProperties: false
       properties:
@@ -3025,52 +3010,6 @@ paths:
       summary: Get a code to link Telegram
       tags:
         - telegram
-  /v1/waitlist/ios:
-    post:
-      description: "Errors: 404 `waitlist_disabled`, 429 `rate_limited`, 502 `upstream_failed`."
-      operationId: joinWaitlist
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/JoinWaitlistRequest"
-        required: true
-      responses:
-        "202":
-          description: Accepted
-        "404":
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/APIError"
-          description: Not Found
-        "422":
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/APIError"
-          description: Unprocessable Entity
-        "429":
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/APIError"
-          description: Too Many Requests
-        "500":
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/APIError"
-          description: Internal Server Error
-        "502":
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/APIError"
-          description: Bad Gateway
-      summary: Join the iPhone waitlist
-      tags:
-        - waitlist
 x-raw-routes:
   - route: GET /healthz
     lane: A
