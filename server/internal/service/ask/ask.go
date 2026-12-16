@@ -11,13 +11,15 @@ import (
 	"github.com/samber/lo"
 	"go.uber.org/zap"
 
+	"go.uber.org/fx"
+
 	"github.com/omkar273/snipple/server/internal/analytics"
-	"github.com/omkar273/snipple/server/internal/config"
 	"github.com/omkar273/snipple/server/internal/db"
 	domain "github.com/omkar273/snipple/server/internal/domain/ask"
 	"github.com/omkar273/snipple/server/internal/domain/items"
 	"github.com/omkar273/snipple/server/internal/domain/ports"
 	repo "github.com/omkar273/snipple/server/internal/repository/postgres/ask"
+	"github.com/omkar273/snipple/server/internal/service"
 	"github.com/omkar273/snipple/server/internal/types"
 )
 
@@ -33,13 +35,13 @@ const (
 )
 
 type Service struct {
-	pool   *pgxpool.Pool
-	search ports.Searcher
-	ai     ports.AI
-	quota  ports.Quota
-	model  string
-	an     *analytics.Client
-	logger *zap.Logger
+	pool      *pgxpool.Pool
+	search    ports.Searcher
+	ai        ports.AI
+	quota     ports.Quota
+	model     string
+	analytics *analytics.Client
+	logger    *zap.Logger
 }
 
 type result struct {
@@ -48,11 +50,19 @@ type result struct {
 	results int
 }
 
-func New(
-	pool *pgxpool.Pool, s ports.Searcher, ai ports.AI, q ports.Quota,
-	cfg *config.Configuration, an *analytics.Client, logger *zap.Logger,
-) *Service {
-	return &Service{pool: pool, search: s, ai: ai, quota: q, model: cfg.AI.Models.Ask, an: an, logger: logger}
+type Params struct {
+	fx.In
+	service.Params
+
+	Searcher ports.Searcher
+	AI       ports.AI
+	Quota    ports.Quota
+}
+
+func New(p Params) *Service {
+	return &Service{
+		pool: p.Pool, search: p.Searcher, ai: p.AI, quota: p.Quota, model: p.Config.AI.Models.Ask, analytics: p.Analytics, logger: p.Logger,
+	}
 }
 
 func (s *Service) Ask(ctx context.Context, userID uuid.UUID, question string, filters ports.SearchParams) (domain.Answer, error) {
@@ -66,7 +76,7 @@ func (s *Service) Ask(ctx context.Context, userID uuid.UUID, question string, fi
 	s.logger.Info("ask_done", zap.String("user_id", userID.String()), zap.Int("results", r.results),
 		zap.Int("citations", len(r.answer.Citations)), zap.String("outcome", r.outcome),
 		zap.Int64("duration_ms", time.Since(start).Milliseconds()))
-	s.an.Track(ctx, userID, "ask", map[string]any{"result_count": r.results, "fell_back": r.answer.FellBack || r.answer.OverQuota})
+	s.analytics.Track(ctx, userID, "ask", map[string]any{"result_count": r.results, "fell_back": r.answer.FellBack || r.answer.OverQuota})
 
 	return r.answer, nil
 }

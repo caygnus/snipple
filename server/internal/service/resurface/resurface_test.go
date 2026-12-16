@@ -21,12 +21,14 @@ import (
 	"go.uber.org/zap"
 
 	"github.com/omkar273/snipple/server/internal/analytics"
+	"github.com/omkar273/snipple/server/internal/config"
 	"github.com/omkar273/snipple/server/internal/db"
 	"github.com/omkar273/snipple/server/internal/domain/jobs"
 	"github.com/omkar273/snipple/server/internal/domain/ports/portstest"
 	domain "github.com/omkar273/snipple/server/internal/domain/resurface"
 	ierr "github.com/omkar273/snipple/server/internal/errors"
 	repo "github.com/omkar273/snipple/server/internal/repository/postgres/resurface"
+	"github.com/omkar273/snipple/server/internal/service"
 	"github.com/omkar273/snipple/server/internal/testdb"
 	"github.com/omkar273/snipple/server/pkg/notifications/fcm"
 )
@@ -122,10 +124,10 @@ func newRig(t *testing.T) rig {
 
 	logger := zap.NewNop()
 	tg := &portstest.FakeTelegram{}
-	n := &notifier{push: sender, tg: tg, pool: env.Pool, an: analytics.Nop(), logger: logger}
+	n := &notifier{push: sender, telegram: tg, pool: env.Pool, analytics: analytics.Nop(), logger: logger}
 
 	return rig{
-		env: env, svc: New(env.Pool, rc, analytics.Nop(), logger), n: n, push: push, tg: tg, user: env.NewUser(t).ID,
+		env: env, svc: New(service.NewParams(&config.Configuration{}, logger, env.Pool, analytics.Nop()), rc), n: n, push: push, tg: tg, user: env.NewUser(t).ID,
 		reminder: newReminderWorker(n, env.Pool, logger), digest: newWeeklyDigestWorker(n, env.Pool, logger),
 	}
 }

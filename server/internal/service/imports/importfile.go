@@ -49,7 +49,7 @@ var (
 type ImportFileWorker struct {
 	river.WorkerDefaults[jobs.ImportFile]
 
-	s *Service
+	service *Service
 }
 
 func (*ImportFileWorker) Timeout(*river.Job[jobs.ImportFile]) time.Duration { return fileTimeout }
@@ -79,7 +79,7 @@ func (w *ImportFileWorker) Work(ctx context.Context, job *river.Job[jobs.ImportF
 		return err
 	}
 
-	w.s.an.CaptureError(ctx, err, map[string]string{"kind": "import_file", keyPlatform: work.Platform})
+	w.service.analytics.CaptureError(ctx, err, map[string]string{"kind": "import_file", keyPlatform: work.Platform})
 
 	return w.fail(ctx, a, work, messageInternal)
 }
@@ -100,7 +100,7 @@ func failMessage(err error) string {
 func (w *ImportFileWorker) claim(ctx context.Context, a jobs.ImportFile) (domain.Work, error) {
 	var work domain.Work
 
-	err := db.WithUser(ctx, w.s.pool, a.UserID, func(tx pgx.Tx) error {
+	err := db.WithUser(ctx, w.service.pool, a.UserID, func(tx pgx.Tx) error {
 		loaded, err := repo.Load(ctx, tx, a.ImportID)
 		if err != nil {
 			return err //nolint:wrapcheck // the caller classifies a missing import
@@ -119,15 +119,15 @@ func (w *ImportFileWorker) claim(ctx context.Context, a jobs.ImportFile) (domain
 }
 
 func (w *ImportFileWorker) fail(ctx context.Context, a jobs.ImportFile, work domain.Work, message string) error {
-	err := db.WithUser(ctx, w.s.pool, a.UserID, func(tx pgx.Tx) error {
+	err := db.WithUser(ctx, w.service.pool, a.UserID, func(tx pgx.Tx) error {
 		return repo.SetStatus(ctx, tx, a.ImportID, statusFailed, message)
 	})
 	if err != nil {
 		return err //nolint:wrapcheck // the job logger records the failure
 	}
 
-	w.s.logger.Warn("import_failed", zap.String("import_id", a.ImportID), zap.String(keyPlatform, work.Platform), zap.String("reason", message))
-	w.s.an.Track(ctx, a.UserID, "import_finished", map[string]any{keyPlatform: work.Platform, "count": 0, "failed": 0})
+	w.service.logger.Warn("import_failed", zap.String("import_id", a.ImportID), zap.String(keyPlatform, work.Platform), zap.String("reason", message))
+	w.service.analytics.Track(ctx, a.UserID, "import_finished", map[string]any{keyPlatform: work.Platform, "count": 0, "failed": 0})
 
 	return nil
 }
@@ -148,7 +148,7 @@ func (w *ImportFileWorker) run(ctx context.Context, a jobs.ImportFile, work doma
 	t.found = found
 	w.cleanup(ctx, a)
 
-	w.s.logger.Info("import_parsed",
+	w.service.logger.Info("import_parsed",
 		zap.String("import_id", a.ImportID), zap.String(keyPlatform, work.Platform), zap.Int("found", t.found),
 		zap.Int("inserted", t.inserted), zap.Int("restored", t.restored), zap.Int("skipped", t.found-t.inserted-t.restored),
 		zap.Int("collections", t.collections))
@@ -161,7 +161,7 @@ func (w *ImportFileWorker) parse(ctx context.Context, work domain.Work) ([]entry
 		return nil, 0, errUploadExpired
 	}
 
-	f, err := w.s.store.Open(work.UploadPath)
+	f, err := w.service.store.Open(work.UploadPath)
 	if errors.Is(err, fs.ErrNotExist) {
 		return nil, 0, errUploadExpired
 	}
@@ -182,7 +182,7 @@ func (w *ImportFileWorker) parse(ctx context.Context, work domain.Work) ([]entry
 		return nil, 0, err
 	}
 
-	c := &collector{reg: w.s.reg, byURL: map[string]int{}}
+	c := &collector{registry: w.service.registry, byURL: map[string]int{}}
 
 	if err := w.read(ctx, fsys, work, c.add); err != nil {
 		return nil, 0, err
@@ -233,7 +233,7 @@ func (w *ImportFileWorker) read(ctx context.Context, fsys *limitFS, work domain.
 		return sources.ParsePostFile(r, emit) //nolint:wrapcheck // a malformed file is retried, then reported as a generic failure
 	}
 
-	a, _ := w.s.reg.Lookup(work.Platform)
+	a, _ := w.service.registry.Lookup(work.Platform)
 
 	p, ok := a.(sources.ExportParser)
 	if !ok {
@@ -249,10 +249,10 @@ type entry struct {
 }
 
 type collector struct {
-	reg     *sources.Registry
-	byURL   map[string]int
-	entries []entry
-	found   int
+	registry *sources.Registry
+	byURL    map[string]int
+	entries  []entry
+	found    int
 }
 
 func (c *collector) add(p sources.SavedPost) error {
@@ -262,7 +262,7 @@ func (c *collector) add(p sources.SavedPost) error {
 		return errTooManyPosts
 	}
 
-	p, ref, err := sources.Normalize(p, c.reg)
+	p, ref, err := sources.Normalize(p, c.registry)
 	if err != nil {
 		return nil //nolint:nilerr // a post that does not normalise is skipped and counted
 	}
@@ -309,7 +309,7 @@ func clampPost(p sources.SavedPost) sources.SavedPost {
 func (w *ImportFileWorker) persist(ctx context.Context, a jobs.ImportFile, entries []entry) (tally, error) {
 	var t tally
 
-	err := db.WithUser(ctx, w.s.pool, a.UserID, func(tx pgx.Tx) error {
+	err := db.WithUser(ctx, w.service.pool, a.UserID, func(tx pgx.Tx) error {
 		t = tally{}
 
 		if err := insertItems(ctx, tx, a, entries, &t); err != nil {
@@ -400,12 +400,12 @@ func fileFolders(ctx context.Context, tx pgx.Tx, entries []entry, t *tally) erro
 }
 
 func (w *ImportFileWorker) cleanup(ctx context.Context, a jobs.ImportFile) {
-	if err := w.s.store.Delete("imports/" + a.ImportID + "/"); err != nil {
-		w.s.logger.Warn("import_upload_cleanup_failed", zap.String("import_id", a.ImportID), zap.Error(err))
+	if err := w.service.store.Delete("imports/" + a.ImportID + "/"); err != nil {
+		w.service.logger.Warn("import_upload_cleanup_failed", zap.String("import_id", a.ImportID), zap.Error(err))
 	}
 
-	err := db.WithUser(ctx, w.s.pool, a.UserID, func(tx pgx.Tx) error { return repo.ClearUpload(ctx, tx, a.ImportID) })
+	err := db.WithUser(ctx, w.service.pool, a.UserID, func(tx pgx.Tx) error { return repo.ClearUpload(ctx, tx, a.ImportID) })
 	if err != nil {
-		w.s.logger.Warn("import_upload_clear_failed", zap.String("import_id", a.ImportID), zap.Error(err))
+		w.service.logger.Warn("import_upload_clear_failed", zap.String("import_id", a.ImportID), zap.Error(err))
 	}
 }

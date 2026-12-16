@@ -46,15 +46,15 @@ func PeriodicJobs() []*river.PeriodicJob { return periodicJobs() }
 type monthlyResetWorker struct {
 	river.WorkerDefaults[jobs.MonthlyQuotaReset]
 
-	s *Service
+	service *Service
 }
 
 func RegisterMonthlyReset(s *Service) func(*river.Workers) {
-	return func(ws *river.Workers) { river.AddWorker(ws, &monthlyResetWorker{s: s}) }
+	return func(ws *river.Workers) { river.AddWorker(ws, &monthlyResetWorker{service: s}) }
 }
 
 func (w *monthlyResetWorker) Work(ctx context.Context, _ *river.Job[jobs.MonthlyQuotaReset]) error {
-	s := w.s
+	s := w.service
 	rc := river.ClientFromContext[pgx.Tx](ctx)
 
 	var errs []error
@@ -91,7 +91,7 @@ func (s *Service) eachUser(ctx context.Context, event string, list func(*dbgen.Q
 	return lo.FilterMap(ids, func(id uuid.UUID, _ int) (error, bool) {
 		err := do(id)
 		if err != nil {
-			s.log.Error(event, zap.String("user_id", id.String()), zap.Error(err))
+			s.logger.Error(event, zap.String("user_id", id.String()), zap.Error(err))
 		}
 
 		return err, err != nil
@@ -132,7 +132,7 @@ func (s *Service) syncLocked(ctx context.Context, tx pgx.Tx, rc *river.Client[pg
 	}
 
 	if u.DodoSubscriptionID.Valid {
-		sub, err := s.pay.Subscription(ctx, u.DodoSubscriptionID.String)
+		sub, err := s.paymentProvider.Subscription(ctx, u.DodoSubscriptionID.String)
 		if err == nil {
 			return s.applySubscription(ctx, tx, rc, userID, u, sub)
 		}
@@ -164,7 +164,7 @@ func (s *Service) syncLocked(ctx context.Context, tx pgx.Tx, rc *river.Client[pg
 		return nil, nil //nolint:nilnil // no plan change to report
 	}
 
-	s.log.Info("billing_plan_changed", zap.String("user_id", userID.String()), zap.String("from", u.Plan), zap.String("to", plan))
+	s.logger.Info("billing_plan_changed", zap.String("user_id", userID.String()), zap.String("from", u.Plan), zap.String("to", plan))
 
 	return &[2]string{u.Plan, plan}, nil
 }

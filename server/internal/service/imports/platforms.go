@@ -22,7 +22,7 @@ type Platform struct {
 }
 
 func (s *Service) Platforms() []Platform {
-	out := lo.Map(s.reg.All(), func(i sources.Info, _ int) Platform {
+	out := lo.Map(s.registry.All(), func(i sources.Info, _ int) Platform {
 		return Platform{Slug: i.Slug, Name: i.Name, IconURL: s.cfg.Server.PublicURL + iconPath + i.Slug + ".svg"}
 	})
 
@@ -40,7 +40,7 @@ func (s *Service) IconHandler() http.Handler {
 			return
 		}
 
-		a, ok := s.reg.Lookup(strings.TrimSuffix(name, ".svg"))
+		a, ok := s.registry.Lookup(strings.TrimSuffix(name, ".svg"))
 		if !ok {
 			http.NotFound(w, r)
 

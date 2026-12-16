@@ -18,8 +18,9 @@ import (
 	"github.com/omkar273/snipple/server/internal/domain/items"
 	"github.com/omkar273/snipple/server/internal/domain/ports"
 	domain "github.com/omkar273/snipple/server/internal/domain/search"
+	itemsrepo "github.com/omkar273/snipple/server/internal/repository/postgres/items"
 	repo "github.com/omkar273/snipple/server/internal/repository/postgres/search"
-	itemsvc "github.com/omkar273/snipple/server/internal/service/items"
+	"github.com/omkar273/snipple/server/internal/service"
 	"github.com/omkar273/snipple/server/internal/types"
 	"github.com/omkar273/snipple/server/pkg/hybridsearch"
 )
@@ -39,15 +40,15 @@ var itemsSchema = hybridsearch.Schema{ //nolint:gochecknoglobals // a constant d
 var modes = []string{"keyword", "embedding", "hybrid", modeRerank} //nolint:gochecknoglobals // the closed set of request modes
 
 type Searcher struct {
-	pool   *pgxpool.Pool
-	ai     ports.AI
-	cfg    *config.Configuration
-	an     *analytics.Client
-	logger *zap.Logger
+	pool      *pgxpool.Pool
+	ai        ports.AI
+	cfg       *config.Configuration
+	analytics *analytics.Client
+	logger    *zap.Logger
 }
 
-func NewSearcher(pool *pgxpool.Pool, ai ports.AI, cfg *config.Configuration, an *analytics.Client, logger *zap.Logger) *Searcher {
-	return &Searcher{pool: pool, ai: ai, cfg: cfg, an: an, logger: logger}
+func NewSearcher(p service.Params, ai ports.AI) *Searcher {
+	return &Searcher{pool: p.Pool, ai: ai, cfg: p.Config, analytics: p.Analytics, logger: p.Logger}
 }
 
 func (s *Searcher) Search(ctx context.Context, userID uuid.UUID, p ports.SearchParams) (ports.SearchResult, error) {
@@ -98,7 +99,7 @@ func (s *Searcher) Search(ctx context.Context, userID uuid.UUID, p ports.SearchP
 
 	s.logger.Info("search_done", zap.String("mode_used", res.ModeUsed), zap.Bool("fell_back", res.FellBackToKeyword),
 		zap.Int("results", len(res.Items)), zap.Int64("duration_ms", elapsed.Milliseconds()))
-	s.an.Track(ctx, userID, "search", map[string]any{
+	s.analytics.Track(ctx, userID, "search", map[string]any{
 		"mode": res.ModeUsed, "result_count": len(res.Items), "latency_ms": elapsed.Milliseconds(),
 	})
 
@@ -133,7 +134,7 @@ func (s *Searcher) Related(ctx context.Context, userID uuid.UUID, itemID string,
 			return err //nolint:wrapcheck // repository errors are already classified
 		}
 
-		cards, err = itemsvc.Cards(ctx, tx, lo.Map(hits, func(h domain.Hit, _ int) string { return h.ID }))
+		cards, err = itemsrepo.Cards(ctx, tx, lo.Map(hits, func(h domain.Hit, _ int) string { return h.ID }))
 
 		return err //nolint:wrapcheck // see above
 	})
@@ -146,7 +147,7 @@ func (s *Searcher) mode(ctx context.Context, userID uuid.UUID, requested string)
 		return requested
 	}
 
-	flagged := s.an.FlagString(ctx, "search_default_mode", userID, s.cfg.Search.DefaultMode)
+	flagged := s.analytics.FlagString(ctx, "search_default_mode", userID, s.cfg.Search.DefaultMode)
 
 	return lo.Ternary(lo.Contains(modes, flagged), flagged, s.cfg.Search.DefaultMode)
 }
@@ -199,7 +200,7 @@ func (s *Searcher) run(ctx context.Context, userID uuid.UUID, sql string, args [
 			return err //nolint:wrapcheck // repository errors are already classified
 		}
 
-		cards, err = itemsvc.Cards(ctx, tx, lo.Map(hits, func(h domain.Hit, _ int) string { return h.ID }))
+		cards, err = itemsrepo.Cards(ctx, tx, lo.Map(hits, func(h domain.Hit, _ int) string { return h.ID }))
 		if err != nil {
 			return err //nolint:wrapcheck // see above
 		}

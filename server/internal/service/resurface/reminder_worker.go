@@ -21,13 +21,13 @@ const untitled = "A saved post"
 
 type SendReminderWorker struct {
 	river.WorkerDefaults[jobs.SendReminder]
-	n      *notifier
-	pool   *pgxpool.Pool
-	logger *zap.Logger
+	notifier *notifier
+	pool     *pgxpool.Pool
+	logger   *zap.Logger
 }
 
 func newReminderWorker(n *notifier, pool *pgxpool.Pool, logger *zap.Logger) *SendReminderWorker {
-	return &SendReminderWorker{n: n, pool: pool, logger: logger}
+	return &SendReminderWorker{notifier: n, pool: pool, logger: logger}
 }
 
 func RegisterReminder(w *SendReminderWorker) func(*river.Workers) {
@@ -59,8 +59,8 @@ func (w *SendReminderWorker) Work(ctx context.Context, job *river.Job[jobs.SendR
 
 	title := cmp.Or(due.Title, untitled)
 
-	delivered, pushErr := w.n.pushAll(ctx, userID, pushMessage(kindReminder, id, "Reminder", title, "snipple://item/"+due.ItemID))
-	telegram, tgErr := w.n.tg.SendToUser(ctx, userID, "Reminder: "+title+"\n"+due.URL)
+	delivered, pushErr := w.notifier.pushAll(ctx, userID, pushMessage(kindReminder, id, "Reminder", title, "snipple://item/"+due.ItemID))
+	telegram, tgErr := w.notifier.telegram.SendToUser(ctx, userID, "Reminder: "+title+"\n"+due.URL)
 
 	if sendErr := errors.Join(pushErr, tgErr); sendErr != nil {
 		if job.Attempt < job.MaxAttempts {
@@ -78,11 +78,11 @@ func (w *SendReminderWorker) Work(ctx context.Context, job *river.Job[jobs.SendR
 	}
 
 	if delivered > 0 {
-		w.n.an.Track(ctx, userID, "reminder_sent", map[string]any{"channel": "push"})
+		w.notifier.analytics.Track(ctx, userID, "reminder_sent", map[string]any{"channel": "push"})
 	}
 
 	if telegram {
-		w.n.an.Track(ctx, userID, "reminder_sent", map[string]any{"channel": "telegram"})
+		w.notifier.analytics.Track(ctx, userID, "reminder_sent", map[string]any{"channel": "telegram"})
 	}
 
 	w.logger.Info("reminder_sent", zap.String("reminder_id", id), zap.Int("push_delivered", delivered), zap.Bool("telegram", telegram))

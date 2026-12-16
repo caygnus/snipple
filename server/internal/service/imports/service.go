@@ -13,6 +13,8 @@ import (
 	"github.com/samber/lo"
 	"go.uber.org/zap"
 
+	"go.uber.org/fx"
+
 	"github.com/omkar273/snipple/server/internal/analytics"
 	"github.com/omkar273/snipple/server/internal/config"
 	"github.com/omkar273/snipple/server/internal/db"
@@ -20,6 +22,7 @@ import (
 	"github.com/omkar273/snipple/server/internal/domain/jobs"
 	ierr "github.com/omkar273/snipple/server/internal/errors"
 	repo "github.com/omkar273/snipple/server/internal/repository/postgres/imports"
+	"github.com/omkar273/snipple/server/internal/service"
 	"github.com/omkar273/snipple/server/internal/types"
 	"github.com/omkar273/snipple/server/pkg/media"
 	"github.com/omkar273/snipple/server/pkg/sources"
@@ -35,20 +38,28 @@ const (
 var maxUpload int64 = 100 << 20
 
 type Service struct {
-	pool   *pgxpool.Pool
-	rc     *river.Client[pgx.Tx]
-	reg    *sources.Registry
-	store  *media.Store
-	cfg    *config.Configuration
-	an     *analytics.Client
-	logger *zap.Logger
+	pool        *pgxpool.Pool
+	riverClient *river.Client[pgx.Tx]
+	registry    *sources.Registry
+	store       *media.Store
+	cfg         *config.Configuration
+	analytics   *analytics.Client
+	logger      *zap.Logger
 }
 
-func New(
-	pool *pgxpool.Pool, rc *river.Client[pgx.Tx], reg *sources.Registry, store *media.Store,
-	cfg *config.Configuration, an *analytics.Client, logger *zap.Logger,
-) *Service {
-	return &Service{pool: pool, rc: rc, reg: reg, store: store, cfg: cfg, an: an, logger: logger}
+type Params struct {
+	fx.In
+	service.Params
+
+	RiverClient    *river.Client[pgx.Tx]
+	SourceRegistry *sources.Registry
+	MediaStore     *media.Store
+}
+
+func New(p Params) *Service {
+	return &Service{
+		pool: p.Pool, riverClient: p.RiverClient, registry: p.SourceRegistry, store: p.MediaStore, cfg: p.Config, analytics: p.Analytics, logger: p.Logger,
+	}
 }
 
 type Upload interface {
@@ -104,18 +115,18 @@ func (s *Service) Create(ctx context.Context, userID uuid.UUID, file Upload, siz
 		return domain.Import{}, err
 	}
 
-	s.an.Track(ctx, userID, "import_started", map[string]any{keyPlatform: slug, "format": format})
+	s.analytics.Track(ctx, userID, "import_started", map[string]any{keyPlatform: slug, "format": format})
 
 	return s.Get(ctx, userID, id)
 }
 
 func (s *Service) detectOrHint(file io.ReaderAt, size int64, name, hint string) (string, error) {
-	slug, _, err := detect(file, size, name, s.reg)
+	slug, _, err := detect(file, size, name, s.registry)
 	if !errors.Is(err, ErrUnrecognised) {
 		return slug, err
 	}
 
-	if hint == snippleSlug || lo.ContainsBy(parsers(s.reg), func(p parser) bool { return p.slug == hint }) {
+	if hint == snippleSlug || lo.ContainsBy(parsers(s.registry), func(p parser) bool { return p.slug == hint }) {
 		return hint, nil
 	}
 
@@ -143,7 +154,7 @@ func (s *Service) insert(ctx context.Context, userID uuid.UUID, id, slug, format
 			return err //nolint:wrapcheck // repository errors are already classified
 		}
 
-		_, err := s.rc.InsertTx(ctx, tx, jobs.ImportFile{UserID: userID, ImportID: id}, nil)
+		_, err := s.riverClient.InsertTx(ctx, tx, jobs.ImportFile{UserID: userID, ImportID: id}, nil)
 
 		return err //nolint:wrapcheck // an unclassified queue error is a generic 500
 	})

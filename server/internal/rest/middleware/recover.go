@@ -11,7 +11,7 @@ import (
 
 	"github.com/omkar273/snipple/server/internal/analytics"
 	ierr "github.com/omkar273/snipple/server/internal/errors"
-	"github.com/omkar273/snipple/server/internal/reqctx"
+	"github.com/omkar273/snipple/server/internal/types"
 )
 
 var errPanic = errors.New("panic")
@@ -36,7 +36,7 @@ func report(w http.ResponseWriter, r *http.Request, an *analytics.Client, logger
 	}
 
 	id := ""
-	if info := reqctx.From(r.Context()); info != nil {
+	if info := types.RequestInfoFrom(r.Context()); info != nil {
 		id = info.RequestID
 	}
 

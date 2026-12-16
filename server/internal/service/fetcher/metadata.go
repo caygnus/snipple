@@ -23,7 +23,7 @@ func metaGap() fetch.Gap { return fetch.Gap{Min: time.Second, Max: time.Second, 
 
 //nolint:ireturn // the adapter capability is an interface
 func (w *FetchWorker) metaSource(slug string) (sources.MetadataSource, bool) {
-	a, _ := w.reg.Lookup(slug)
+	a, _ := w.registry.Lookup(slug)
 	m, ok := a.(sources.MetadataSource)
 
 	return m, ok
@@ -50,7 +50,7 @@ func (w *FetchWorker) fetchMeta(ctx context.Context, job *river.Job[jobs.FetchIt
 		return err
 	}
 
-	found, err := src.Lookup(ctx, w.hc, lo.Map(runs, func(r *run, _ int) sources.SavedPost {
+	found, err := src.Lookup(ctx, w.httpClient, lo.Map(runs, func(r *run, _ int) sources.SavedPost {
 		return sources.SavedPost{URL: r.item.URL, Platform: r.item.Platform, ExternalID: r.item.ExternalID}
 	}))
 	if errors.Is(err, sources.ErrNoMetadata) {

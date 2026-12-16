@@ -19,6 +19,7 @@ import (
 	"github.com/omkar273/snipple/server/internal/db"
 	ierr "github.com/omkar273/snipple/server/internal/errors"
 	"github.com/omkar273/snipple/server/internal/repository/postgres/telegram/dbgen"
+	"github.com/omkar273/snipple/server/internal/service"
 )
 
 const (
@@ -57,8 +58,8 @@ type LinkCode struct {
 	ExpiresAt time.Time
 }
 
-func NewLinker(cfg *config.Configuration, pool *pgxpool.Pool, logger *zap.Logger) *Linker {
-	return &Linker{cfg: cfg, pool: pool, logger: logger}
+func NewLinker(p service.Params) *Linker {
+	return &Linker{cfg: p.Config, pool: p.Pool, logger: p.Logger}
 }
 
 func (l *Linker) CreateLinkCode(ctx context.Context, userID uuid.UUID) (LinkCode, error) {

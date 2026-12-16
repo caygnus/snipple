@@ -9,7 +9,7 @@ import (
 
 	"go.uber.org/zap"
 
-	"github.com/omkar273/snipple/server/internal/reqctx"
+	"github.com/omkar273/snipple/server/internal/types"
 )
 
 const requestIDHeader = "X-Request-ID"
@@ -39,7 +39,7 @@ func RequestLog(logger *zap.Logger) func(http.Handler) http.Handler {
 
 			w.Header().Set(requestIDHeader, id)
 
-			ctx, info := reqctx.With(r.Context(), id)
+			ctx, info := types.WithRequestInfo(r.Context(), id)
 			sw := &statusWriter{ResponseWriter: w, status: http.StatusOK}
 
 			next.ServeHTTP(sw, r.WithContext(ctx))

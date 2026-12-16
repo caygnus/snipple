@@ -15,6 +15,7 @@ import (
 
 	"github.com/omkar273/snipple/server/internal/config"
 	"github.com/omkar273/snipple/server/internal/domain/ports"
+	"github.com/omkar273/snipple/server/internal/service"
 	aigw "github.com/omkar273/snipple/server/pkg/ai"
 )
 
@@ -44,17 +45,17 @@ func newGatewayConfig(cfg *config.Configuration) aigw.Config {
 }
 
 type Client struct {
-	gw     *aigw.Client
-	cfg    *config.Configuration
-	quota  ports.Quota
-	logger *zap.Logger
+	gateway *aigw.Client
+	cfg     *config.Configuration
+	quota   ports.Quota
+	logger  *zap.Logger
 
 	mu     sync.Mutex
 	logged map[aigw.Reason]time.Time
 }
 
-func NewClient(c *aigw.Client, cfg *config.Configuration, q ports.Quota, logger *zap.Logger) *Client {
-	return &Client{gw: c, cfg: cfg, quota: q, logger: logger, logged: map[aigw.Reason]time.Time{}}
+func NewClient(p service.Params, gateway *aigw.Client, quota ports.Quota) *Client {
+	return &Client{gateway: gateway, cfg: p.Config, quota: quota, logger: p.Logger, logged: map[aigw.Reason]time.Time{}}
 }
 
 func (c *Client) Complete(ctx context.Context, r ports.CompleteRequest) (ports.CompleteResponse, error) {
@@ -72,9 +73,9 @@ func (c *Client) Complete(ctx context.Context, r ports.CompleteRequest) (ports.C
 		err  error
 	)
 	if r.Purpose == purposeUnderstand && (len(r.Images) > 0 || r.JSONSchema != nil) {
-		resp, err = c.gw.Understand(ctx, req)
+		resp, err = c.gateway.Understand(ctx, req)
 	} else {
-		resp, err = c.gw.Complete(ctx, req)
+		resp, err = c.gateway.Complete(ctx, req)
 	}
 
 	c.after(ctx, r.UserID, r.Purpose, r.Model, resp.Usage, resp.Refused, err, start)
@@ -86,7 +87,7 @@ func (c *Client) Complete(ctx context.Context, r ports.CompleteRequest) (ports.C
 
 func (c *Client) Embed(ctx context.Context, texts []string, kind ports.EmbedKind) ([][]float32, error) { //nolint:forbidigo // embedding vectors are floats
 	start := time.Now()
-	vectors, usage, err := c.gw.Embed(ctx, c.cfg.AI.Models.Embed, texts, string(kind))
+	vectors, usage, err := c.gateway.Embed(ctx, c.cfg.AI.Models.Embed, texts, string(kind))
 	c.after(ctx, uuid.Nil, "embed", c.cfg.AI.Models.Embed, usage, false, err, start)
 
 	return vectors, c.mapErr(err)
@@ -99,7 +100,7 @@ func (c *Client) Transcribe(ctx context.Context, audioPath string, userID uuid.U
 	}
 
 	start := time.Now()
-	t, err := c.gw.Transcribe(ctx, c.cfg.AI.Models.Transcribe, audio, audioMediaType)
+	t, err := c.gateway.Transcribe(ctx, c.cfg.AI.Models.Transcribe, audio, audioMediaType)
 	c.after(ctx, userID, "transcribe", c.cfg.AI.Models.Transcribe, t.Usage, false, err, start)
 
 	return ports.Transcript{Text: t.Text, Language: t.Language, Seconds: t.Usage.Seconds}, c.mapErr(err)

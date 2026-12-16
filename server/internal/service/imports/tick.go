@@ -32,15 +32,15 @@ const (
 type ImportTickWorker struct {
 	river.WorkerDefaults[jobs.ImportTick]
 
-	s *Service
+	service *Service
 }
 
 func Register(p service.Params, reg *sources.Registry, store *media.Store) func(*river.Workers) {
-	s := &Service{pool: p.Pool, reg: reg, store: store, cfg: p.Config, an: p.Analytics, logger: p.Logger}
+	s := &Service{pool: p.Pool, registry: reg, store: store, cfg: p.Config, analytics: p.Analytics, logger: p.Logger}
 
 	return func(ws *river.Workers) {
-		river.AddWorker(ws, &ImportFileWorker{s: s})
-		river.AddWorker(ws, &ImportTickWorker{s: s})
+		river.AddWorker(ws, &ImportFileWorker{service: s})
+		river.AddWorker(ws, &ImportTickWorker{service: s})
 	}
 }
 
@@ -58,7 +58,7 @@ func (w *ImportTickWorker) Work(ctx context.Context, _ *river.Job[jobs.ImportTic
 		finished []domain.Finished
 	)
 
-	err := db.WithSystem(ctx, w.s.pool, func(tx pgx.Tx) error {
+	err := db.WithSystem(ctx, w.service.pool, func(tx pgx.Tx) error {
 		var err error
 
 		if queued, err = w.enqueue(ctx, tx); err != nil {
@@ -74,10 +74,10 @@ func (w *ImportTickWorker) Work(ctx context.Context, _ *river.Job[jobs.ImportTic
 	}
 
 	for _, f := range finished {
-		w.s.an.Track(ctx, f.UserID, "import_finished", map[string]any{keyPlatform: f.Platform, "count": f.Count, "failed": f.Failed})
+		w.service.analytics.Track(ctx, f.UserID, "import_finished", map[string]any{keyPlatform: f.Platform, "count": f.Count, "failed": f.Failed})
 	}
 
-	w.s.logger.Info("import_tick", zap.Int("queued", queued), zap.Int("finished", len(finished)))
+	w.service.logger.Info("import_tick", zap.Int("queued", queued), zap.Int("finished", len(finished)))
 
 	return nil
 }
@@ -88,11 +88,11 @@ func (w *ImportTickWorker) lists(ctx context.Context, tx pgx.Tx) (meta, paused [
 		return nil, nil, err //nolint:wrapcheck // the job logger records the failure
 	}
 
-	slugs := lo.Map(w.s.reg.All(), func(i sources.Info, _ int) string { return i.Slug })
+	slugs := lo.Map(w.service.registry.All(), func(i sources.Info, _ int) string { return i.Slug })
 
 	paused = lo.Filter(slugs, func(s string, _ int) bool { return lo.Contains(keys, s) })
 	meta = lo.Filter(slugs, func(s string, _ int) bool {
-		a, _ := w.s.reg.Lookup(s)
+		a, _ := w.service.registry.Lookup(s)
 		_, ok := a.(sources.MetadataSource)
 
 		return ok && !lo.Contains(keys, s+metaSuffix)

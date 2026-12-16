@@ -17,6 +17,7 @@ import (
 	"github.com/omkar273/snipple/server/internal/db"
 	"github.com/omkar273/snipple/server/internal/domain/ports"
 	"github.com/omkar273/snipple/server/internal/repository/postgres/quota/dbgen"
+	"github.com/omkar273/snipple/server/internal/service"
 )
 
 const (
@@ -31,15 +32,15 @@ const (
 var errBadUsage = errors.New("quota: unknown kind or negative amount")
 
 type Service struct {
-	cfg    *config.Configuration
-	pool   *pgxpool.Pool
-	an     *analytics.Client
-	logger *zap.Logger
-	Now    func() time.Time
+	cfg       *config.Configuration
+	pool      *pgxpool.Pool
+	analytics *analytics.Client
+	logger    *zap.Logger
+	Now       func() time.Time
 }
 
-func New(cfg *config.Configuration, pool *pgxpool.Pool, an *analytics.Client, logger *zap.Logger) *Service {
-	return &Service{cfg: cfg, pool: pool, an: an, logger: logger, Now: time.Now}
+func New(p service.Params) *Service {
+	return &Service{cfg: p.Config, pool: p.Pool, analytics: p.Analytics, logger: p.Logger, Now: time.Now}
 }
 
 func (s *Service) Reserve(ctx context.Context, userID uuid.UUID, kind ports.QuotaKind, n int64) (bool, error) {
@@ -162,7 +163,7 @@ func (s *Service) recordTx(ctx context.Context, tx pgx.Tx, userID uuid.UUID, kin
 
 func (s *Service) refused(ctx context.Context, userID uuid.UUID, kind ports.QuotaKind) {
 	s.logger.Warn("quota_refused", zap.String("user_id", userID.String()), zap.String("kind", string(kind)))
-	s.an.Track(ctx, userID, "quota_refused", map[string]any{"kind": string(kind)})
+	s.analytics.Track(ctx, userID, "quota_refused", map[string]any{"kind": string(kind)})
 }
 
 func (s *Service) monthlyLimit(plan string, kind ports.QuotaKind) (int64, error) {

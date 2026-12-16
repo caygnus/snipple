@@ -17,8 +17,9 @@ import (
 	"github.com/omkar273/snipple/server/internal/domain/jobs"
 	domain "github.com/omkar273/snipple/server/internal/domain/resurface"
 	ierr "github.com/omkar273/snipple/server/internal/errors"
+	itemsrepo "github.com/omkar273/snipple/server/internal/repository/postgres/items"
 	repo "github.com/omkar273/snipple/server/internal/repository/postgres/resurface"
-	itemsvc "github.com/omkar273/snipple/server/internal/service/items"
+	"github.com/omkar273/snipple/server/internal/service"
 	"github.com/omkar273/snipple/server/internal/types"
 )
 
@@ -29,14 +30,14 @@ const (
 )
 
 type Service struct {
-	pool   *pgxpool.Pool
-	rc     *river.Client[pgx.Tx]
-	an     *analytics.Client
-	logger *zap.Logger
+	pool        *pgxpool.Pool
+	riverClient *river.Client[pgx.Tx]
+	analytics   *analytics.Client
+	logger      *zap.Logger
 }
 
-func New(pool *pgxpool.Pool, rc *river.Client[pgx.Tx], an *analytics.Client, logger *zap.Logger) *Service {
-	return &Service{pool: pool, rc: rc, an: an, logger: logger}
+func New(p service.Params, riverClient *river.Client[pgx.Tx]) *Service {
+	return &Service{pool: p.Pool, riverClient: riverClient, analytics: p.Analytics, logger: p.Logger}
 }
 
 func (s *Service) CreateReminder(ctx context.Context, userID uuid.UUID, itemID string, days *int, dueAt *time.Time) (domain.Reminder, error) {
@@ -50,7 +51,7 @@ func (s *Service) CreateReminder(ctx context.Context, userID uuid.UUID, itemID s
 	r := domain.Reminder{ID: types.GenerateUIDWithPrefix(types.PrefixReminder), ItemID: itemID, DueAt: due}
 
 	err = db.WithUser(ctx, s.pool, userID, func(tx pgx.Tx) error {
-		cards, err := itemsvc.Cards(ctx, tx, []string{itemID})
+		cards, err := itemsrepo.Cards(ctx, tx, []string{itemID})
 		if err != nil {
 			return err //nolint:wrapcheck // service errors are already classified
 		}
@@ -66,7 +67,7 @@ func (s *Service) CreateReminder(ctx context.Context, userID uuid.UUID, itemID s
 			return err //nolint:wrapcheck // repository errors are already classified
 		}
 
-		_, err = s.rc.InsertTx(ctx, tx, jobs.SendReminder{UserID: userID, ReminderID: r.ID}, &river.InsertOpts{ScheduledAt: due})
+		_, err = s.riverClient.InsertTx(ctx, tx, jobs.SendReminder{UserID: userID, ReminderID: r.ID}, &river.InsertOpts{ScheduledAt: due})
 
 		return err //nolint:wrapcheck // an unclassified queue error is a generic 500
 	})
@@ -76,7 +77,7 @@ func (s *Service) CreateReminder(ctx context.Context, userID uuid.UUID, itemID s
 
 	s.logger.Info("reminder_created", zap.String("reminder_id", r.ID), zap.String("item_id", itemID),
 		zap.Int("days_ahead", int(due.Sub(now)/day)))
-	s.an.Track(ctx, userID, "reminder_set", map[string]any{"source": sourceApp})
+	s.analytics.Track(ctx, userID, "reminder_set", map[string]any{"source": sourceApp})
 
 	return r, nil
 }
@@ -106,7 +107,7 @@ func (s *Service) ListReminders(ctx context.Context, userID uuid.UUID) ([]domain
 			return err //nolint:wrapcheck // repository errors are already classified
 		}
 
-		cards, err := itemsvc.Cards(ctx, tx, lo.Map(rows, func(r domain.Reminder, _ int) string { return r.ItemID }))
+		cards, err := itemsrepo.Cards(ctx, tx, lo.Map(rows, func(r domain.Reminder, _ int) string { return r.ItemID }))
 		if err != nil {
 			return err //nolint:wrapcheck // service errors are already classified
 		}
@@ -165,7 +166,7 @@ func (s *Service) GetLatestDigest(ctx context.Context, userID uuid.UUID) (domain
 			return err //nolint:wrapcheck // repository errors are already classified
 		}
 
-		d.Cards, err = itemsvc.Cards(ctx, tx, d.ItemIDs)
+		d.Cards, err = itemsrepo.Cards(ctx, tx, d.ItemIDs)
 
 		return err //nolint:wrapcheck // service errors are already classified
 	})
@@ -191,7 +192,7 @@ func (s *Service) MarkDigestOpened(ctx context.Context, userID uuid.UUID, id str
 	}
 
 	s.logger.Info("digest_opened", zap.String("digest_id", id), zap.Int("hours_after_send", int(time.Since(sentAt)/time.Hour)))
-	s.an.Track(ctx, userID, "digest_opened", map[string]any{})
+	s.analytics.Track(ctx, userID, "digest_opened", map[string]any{})
 
 	return nil
 }

@@ -75,13 +75,13 @@ func ServiceModule() fx.Option { //nolint:ireturn // fx modules are only availab
 		func(q *quota.Service) ports.Quota { return q },
 		fx.Annotate(search.NewSearcher, fx.As(new(ports.Searcher))),
 		items.NewSaver,
-		items.NewService,
+		items.New,
 		asksvc.New,
 		func(s *items.Saver) ports.ItemSaver { return s },
 		fx.Annotate(telegram.NewSender, fx.As(fx.Self()), fx.As(new(ports.TelegramSender))),
 		MCPConfig,
 		mcptools.NewTools,
-		billing.NewAccount,
+		billing.New,
 		func(s *billing.Service) ports.BillingAccount { return s },
 		billing.PaymentsConfig,
 
@@ -174,10 +174,10 @@ func provideRoutes(cfg *config.Configuration, gw *mcpgw.Gateway, pool *pgxpool.P
 	}
 }
 
-func provideWorkers(p service.Params, n *tgnotify.Sender, reg *sources.Registry, aiClient ports.AI, q *quota.Service, store *media.Store, bill *billing.Service, reminders *resurfacesvc.SendReminderWorker, digestTick *resurfacesvc.DigestTickWorker, digest *resurfacesvc.WeeklyDigestWorker, sender *telegram.Sender, searcher ports.Searcher, fetchWorker *fetcher.FetchWorker, sweep *fetcher.MediaSweepWorker) []WorkerReg {
+func provideWorkers(p service.Params, n *tgnotify.Sender, pipelineParams pipeline.Params, reg *sources.Registry, store *media.Store, bill *billing.Service, reminders *resurfacesvc.SendReminderWorker, digestTick *resurfacesvc.DigestTickWorker, digest *resurfacesvc.WeeklyDigestWorker, sender *telegram.Sender, searcher ports.Searcher, fetchWorker *fetcher.FetchWorker, sweep *fetcher.MediaSweepWorker) []WorkerReg {
 	return []WorkerReg{
-		ops.Register(p, n), items.RegisterDeepen(p.Pool, reg), pipeline.Register(p, aiClient, q, store, reg),
-		pipeline.RegisterReembed(p.Pool, aiClient, p.Config.AI.Models.Embed), billing.RegisterRequeue(bill), billing.RegisterMonthlyReset(bill),
+		ops.Register(p, n), items.RegisterDeepen(p.Pool, reg), pipeline.Register(pipelineParams),
+		pipeline.RegisterReembed(p.Pool, pipelineParams.AI, p.Config.AI.Models.Embed), billing.RegisterRequeue(bill), billing.RegisterMonthlyReset(bill),
 		resurfacesvc.RegisterReminder(reminders), resurfacesvc.RegisterDigestTick(digestTick), resurfacesvc.RegisterWeeklyDigest(digest), importssvc.Register(p, reg, store),
 		fetcher.RegisterFetch(fetchWorker), fetcher.RegisterSweep(sweep), telegram.RegisterReady(p.Pool, sender, searcher, p.Logger),
 	}

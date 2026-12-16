@@ -11,40 +11,38 @@ import (
 
 	"github.com/omkar273/snipple/server/internal/analytics"
 	"github.com/omkar273/snipple/server/internal/config"
+	"github.com/omkar273/snipple/server/internal/service"
 	"github.com/omkar273/snipple/server/pkg/payments"
 )
 
 type Service struct {
-	pool  *pgxpool.Pool
-	cfg   *config.Configuration
-	pay   payments.Provider
-	an    *analytics.Client
-	log   *zap.Logger
-	now   func() time.Time
-	track func(ctx context.Context, userID uuid.UUID, event string, props map[string]any)
+	pool            *pgxpool.Pool
+	cfg             *config.Configuration
+	paymentProvider payments.Provider
+	analytics       *analytics.Client
+	logger          *zap.Logger
+	now             func() time.Time
+	track           func(ctx context.Context, userID uuid.UUID, event string, props map[string]any)
 
 	afterBatch func()
 }
 
 type Params struct {
 	fx.In
+	service.Params
 
-	Cfg       *config.Configuration
-	Pool      *pgxpool.Pool
-	Pay       payments.Provider
-	Analytics *analytics.Client
-	Logger    *zap.Logger
+	PaymentProvider payments.Provider
 }
 
-func NewAccount(p Params) *Service {
+func New(p Params) *Service {
 	return &Service{
-		pool:  p.Pool,
-		cfg:   p.Cfg,
-		pay:   p.Pay,
-		an:    p.Analytics,
-		log:   p.Logger,
-		now:   time.Now,
-		track: p.Analytics.Track,
+		pool:            p.Pool,
+		cfg:             p.Config,
+		paymentProvider: p.PaymentProvider,
+		analytics:       p.Analytics,
+		logger:          p.Logger,
+		now:             time.Now,
+		track:           p.Analytics.Track,
 	}
 }
 

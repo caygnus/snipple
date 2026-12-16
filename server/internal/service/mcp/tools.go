@@ -24,6 +24,7 @@ import (
 	domain "github.com/omkar273/snipple/server/internal/domain/mcp"
 	"github.com/omkar273/snipple/server/internal/domain/ports"
 	repo "github.com/omkar273/snipple/server/internal/repository/postgres/mcp"
+	"github.com/omkar273/snipple/server/internal/service"
 	"github.com/omkar273/snipple/server/internal/types"
 	"github.com/omkar273/snipple/server/pkg/authjwt"
 	"github.com/omkar273/snipple/server/pkg/mcpgw"
@@ -102,15 +103,15 @@ type GetSaveOut struct {
 }
 
 type tools struct {
-	searcher ports.Searcher
-	pool     *pgxpool.Pool
-	cfg      *config.Configuration
-	an       *analytics.Client
-	logger   *zap.Logger
+	searcher  ports.Searcher
+	pool      *pgxpool.Pool
+	cfg       *config.Configuration
+	analytics *analytics.Client
+	logger    *zap.Logger
 }
 
-func NewTools(s ports.Searcher, pool *pgxpool.Pool, cfg *config.Configuration, an *analytics.Client, logger *zap.Logger) mcpgw.Tools { //nolint:ireturn // the gateway takes the interface
-	return &tools{searcher: s, pool: pool, cfg: cfg, an: an, logger: logger}
+func NewTools(p service.Params, searcher ports.Searcher) mcpgw.Tools { //nolint:ireturn // the gateway takes the interface
+	return &tools{searcher: searcher, pool: p.Pool, cfg: p.Config, analytics: p.Analytics, logger: p.Logger}
 }
 
 func (t *tools) Register(srv *sdk.Server, caller authjwt.Claims) {
@@ -159,7 +160,7 @@ func (t *tools) Register(srv *sdk.Server, caller authjwt.Claims) {
 }
 
 func (t *tools) record(ctx context.Context, userID uuid.UUID, clientID, tool string, start time.Time, results int, err error) {
-	t.an.Track(ctx, userID, "mcp_tool_called", map[string]any{"tool": tool})
+	t.analytics.Track(ctx, userID, "mcp_tool_called", map[string]any{"tool": tool})
 	t.logger.Info("mcp_tool_called", zap.String("tool", tool), zap.String("user_id", userID.String()),
 		zap.String("client_id", clientID), zap.Int("results", results),
 		zap.String("outcome", lo.Ternary(err == nil, "ok", "error")), zap.Int64("duration_ms", time.Since(start).Milliseconds()))

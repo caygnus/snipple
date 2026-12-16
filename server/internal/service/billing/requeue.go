@@ -20,15 +20,15 @@ const requeueBatch = 100
 type requeueWorker struct {
 	river.WorkerDefaults[jobs.RequeueOverQuota]
 
-	s *Service
+	service *Service
 }
 
 func RegisterRequeue(s *Service) func(*river.Workers) {
-	return func(ws *river.Workers) { river.AddWorker(ws, &requeueWorker{s: s}) }
+	return func(ws *river.Workers) { river.AddWorker(ws, &requeueWorker{service: s}) }
 }
 
 func (w *requeueWorker) Work(ctx context.Context, job *river.Job[jobs.RequeueOverQuota]) error {
-	err := w.s.requeueUser(ctx, river.ClientFromContext[pgx.Tx](ctx), job.Args.UserID, false)
+	err := w.service.requeueUser(ctx, river.ClientFromContext[pgx.Tx](ctx), job.Args.UserID, false)
 
 	return err
 }
@@ -77,7 +77,7 @@ func (s *Service) requeueUser(ctx context.Context, rc *river.Client[pgx.Tx], use
 		after = ids[len(ids)-1]
 	}
 
-	s.log.Info("billing_requeued", zap.String("user_id", userID.String()), zap.Int("count", total))
+	s.logger.Info("billing_requeued", zap.String("user_id", userID.String()), zap.Int("count", total))
 
 	return nil
 }

@@ -37,7 +37,7 @@ func (s *Service) billingUser(ctx context.Context, userID uuid.UUID) (dbgen.GetB
 }
 
 func (s *Service) providerFailed(op string, err error) error {
-	s.log.Error("billing_provider_failed", zap.String("op", op), zap.Error(err))
+	s.logger.Error("billing_provider_failed", zap.String("op", op), zap.Error(err))
 
 	return fmt.Errorf("billing provider %s: %w", op, err)
 }
@@ -65,7 +65,7 @@ func (s *Service) Checkout(ctx context.Context, userID uuid.UUID) (string, error
 		return "", err
 	}
 
-	url, err := s.pay.Checkout(ctx, payments.CheckoutRequest{
+	url, err := s.paymentProvider.Checkout(ctx, payments.CheckoutRequest{
 		ProductID:  s.cfg.Billing.Dodo.ProductID,
 		CustomerID: customerID,
 		ReturnURL:  s.returnURL(),
@@ -96,7 +96,7 @@ func (s *Service) portal(ctx context.Context, u dbgen.GetBillingUserRow) (string
 		return "", ierr.New(ierr.CodeNoCustomer, "there is no billing account yet")
 	}
 
-	url, err := s.pay.Portal(ctx, u.DodoCustomerID.String, s.returnURL())
+	url, err := s.paymentProvider.Portal(ctx, u.DodoCustomerID.String, s.returnURL())
 	if err != nil {
 		return "", s.providerFailed("portal", err)
 	}
@@ -115,7 +115,7 @@ func (s *Service) ensureCustomer(ctx context.Context, userID uuid.UUID, u dbgen.
 
 	name, _, _ := strings.Cut(u.Email.String, "@")
 
-	created, err := s.pay.CreateCustomer(ctx, u.Email.String, name)
+	created, err := s.paymentProvider.CreateCustomer(ctx, u.Email.String, name)
 	if err != nil {
 		return "", s.providerFailed("create_customer", err)
 	}

@@ -16,7 +16,7 @@ import (
 	"github.com/omkar273/snipple/server/pkg/sources"
 )
 
-func CardsByIDs(ctx context.Context, tx pgx.Tx, ids []string) ([]domain.Card, error) {
+func Cards(ctx context.Context, tx pgx.Tx, ids []string) ([]domain.Card, error) {
 	rows, err := dbgen.New(tx).CardsByIDs(ctx, ids)
 	if err != nil {
 		return nil, err //nolint:wrapcheck // an unclassified database error is a generic 500
@@ -45,7 +45,13 @@ func CardsByIDs(ctx context.Context, tx pgx.Tx, ids []string) ([]domain.Card, er
 		}
 	}
 
-	return cards, nil
+	byID := lo.KeyBy(cards, func(c domain.Card) string { return c.ID })
+
+	return lo.FilterMap(ids, func(id string, _ int) (domain.Card, bool) {
+		c, ok := byID[id]
+
+		return c, ok
+	}), nil
 }
 
 func author(r *dbgen.CardsByIDsRow) *sources.Author {

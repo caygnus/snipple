@@ -1,4 +1,4 @@
-package jobs
+package app
 
 import (
 	"context"
@@ -16,16 +16,18 @@ import (
 	"github.com/omkar273/snipple/server/internal/analytics"
 )
 
+type jobOutcome string
+
 const (
-	outcomeOK        = "ok"
-	outcomeSnoozed   = "snoozed"
-	outcomeError     = "error"
-	outcomeCancelled = "cancelled" //nolint:misspell // the logged outcome is spelled so
+	outcomeOK        jobOutcome = "ok"
+	outcomeSnoozed   jobOutcome = "snoozed"
+	outcomeError     jobOutcome = "error"
+	outcomeCancelled jobOutcome = "cancelled" //nolint:misspell // the logged outcome is spelled so
 )
 
 var errPanic = errors.New("job panicked")
 
-func LoggingMiddleware(an *analytics.Client, logger *zap.Logger) river.WorkerMiddlewareFunc {
+func jobLogging(an *analytics.Client, logger *zap.Logger) river.WorkerMiddlewareFunc {
 	return river.WorkerMiddlewareFunc(func(ctx context.Context, job *rivertype.JobRow, doInner func(context.Context) error) (err error) {
 		start := time.Now()
 
@@ -55,7 +57,7 @@ func LoggingMiddleware(an *analytics.Client, logger *zap.Logger) river.WorkerMid
 			}
 
 			logger.Info("job_finished", append(fields,
-				zap.Int64("duration_ms", time.Since(start).Milliseconds()), zap.String("outcome", outcome))...)
+				zap.Int64("duration_ms", time.Since(start).Milliseconds()), zap.String("outcome", string(outcome)))...)
 
 			if recovered != nil {
 				panic(recovered) //nolint:forbidigo // re-raise after reporting, so River records the panic
@@ -66,7 +68,7 @@ func LoggingMiddleware(an *analytics.Client, logger *zap.Logger) river.WorkerMid
 	})
 }
 
-func outcomeOf(err error) string {
+func outcomeOf(err error) jobOutcome {
 	if err == nil {
 		return outcomeOK
 	}

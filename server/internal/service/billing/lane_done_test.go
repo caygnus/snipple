@@ -23,6 +23,7 @@ import (
 	apibilling "github.com/omkar273/snipple/server/internal/api/v1/billing" //nolint:depguard // the lane check drives the real webhook handler
 	"github.com/omkar273/snipple/server/internal/config"
 	"github.com/omkar273/snipple/server/internal/domain/jobs"
+	"github.com/omkar273/snipple/server/internal/service"
 	svc "github.com/omkar273/snipple/server/internal/service/billing"
 	"github.com/omkar273/snipple/server/internal/testdb"
 	"github.com/omkar273/snipple/server/internal/types"
@@ -69,7 +70,7 @@ func newLaneStack(t *testing.T) *laneStack {
 	cfg.Billing.Dodo.ProductID = "pdt_lane_done"
 	cfg.Server.PublicURL = "https://app.example.test"
 
-	s := svc.NewAccount(svc.Params{Cfg: cfg, Pool: env.Pool, Pay: pay, Analytics: analytics.Nop(), Logger: zap.NewNop()})
+	s := svc.New(svc.Params{Params: service.NewParams(cfg, zap.NewNop(), env.Pool, analytics.Nop()), PaymentProvider: pay})
 
 	rc, err := river.NewClient(riverpgxv5.New(env.Pool), &river.Config{Schema: riverSchema})
 	require.NoError(t, err)

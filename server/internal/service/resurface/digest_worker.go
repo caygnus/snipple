@@ -33,14 +33,14 @@ const (
 
 type WeeklyDigestWorker struct {
 	river.WorkerDefaults[jobs.WeeklyDigest]
-	n      *notifier
-	pool   *pgxpool.Pool
-	now    func() time.Time
-	logger *zap.Logger
+	notifier *notifier
+	pool     *pgxpool.Pool
+	now      func() time.Time
+	logger   *zap.Logger
 }
 
 func newWeeklyDigestWorker(n *notifier, pool *pgxpool.Pool, logger *zap.Logger) *WeeklyDigestWorker {
-	return &WeeklyDigestWorker{n: n, pool: pool, now: time.Now, logger: logger}
+	return &WeeklyDigestWorker{notifier: n, pool: pool, now: time.Now, logger: logger}
 }
 
 func RegisterWeeklyDigest(w *WeeklyDigestWorker) func(*river.Workers) {
@@ -65,7 +65,7 @@ func (w *WeeklyDigestWorker) Work(ctx context.Context, job *river.Job[jobs.Weekl
 	out := w.deliver(ctx, userID, rec, items)
 
 	if !hadChannel && len(out.channels) > 0 {
-		w.n.an.Track(ctx, userID, "digest_sent", map[string]any{"item_count": len(items), "channels": out.channels})
+		w.notifier.analytics.Track(ctx, userID, "digest_sent", map[string]any{"item_count": len(items), "channels": out.channels})
 	}
 
 	if sendErr := out.err; sendErr != nil {
@@ -100,7 +100,7 @@ func (w *WeeklyDigestWorker) deliver(ctx context.Context, userID uuid.UUID, rec 
 	if !slices.Contains(out.channels, channelPush) {
 		var pushErr error
 
-		out.delivered, pushErr = w.n.pushAll(ctx, userID, pushMessage("digest", rec.ID, head, body, "snipple://digest/"+rec.ID))
+		out.delivered, pushErr = w.notifier.pushAll(ctx, userID, pushMessage("digest", rec.ID, head, body, "snipple://digest/"+rec.ID))
 		errs = append(errs, pushErr)
 
 		if out.delivered > 0 {
@@ -112,7 +112,7 @@ func (w *WeeklyDigestWorker) deliver(ctx context.Context, userID uuid.UUID, rec 
 	if !slices.Contains(out.channels, channelTG) {
 		var tgErr error
 
-		out.telegram, tgErr = w.n.tg.SendToUser(ctx, userID, telegramText(head, items))
+		out.telegram, tgErr = w.notifier.telegram.SendToUser(ctx, userID, telegramText(head, items))
 		errs = append(errs, tgErr)
 
 		if out.telegram {
@@ -149,7 +149,7 @@ func (w *WeeklyDigestWorker) prepare(ctx context.Context, userID uuid.UUID, now 
 				return err //nolint:wrapcheck // repository errors are already classified
 			}
 
-			weights := parseWeights(w.n.an.FlagString(ctx, "digest_weights", userID, weightsFlagDefault))
+			weights := parseWeights(w.notifier.analytics.FlagString(ctx, "digest_weights", userID, weightsFlagDefault))
 
 			picked := pick(cands, now, weights, seedFor(now, userID), digestSize)
 			if len(picked) == 0 {

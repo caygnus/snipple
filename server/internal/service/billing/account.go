@@ -29,9 +29,9 @@ func (s *Service) CancelSubscription(ctx context.Context, userID uuid.UUID) erro
 
 	id := u.DodoSubscriptionID.String
 
-	sub, err := s.pay.Subscription(ctx, id)
+	sub, err := s.paymentProvider.Subscription(ctx, id)
 	if errors.Is(err, payments.ErrNotFound) {
-		s.log.Warn("billing_cancel_missing", zap.String("subscription_id", id))
+		s.logger.Warn("billing_cancel_missing", zap.String("subscription_id", id))
 
 		return nil
 	}
@@ -44,7 +44,7 @@ func (s *Service) CancelSubscription(ctx context.Context, userID uuid.UUID) erro
 		return nil
 	}
 
-	if err := s.pay.CancelAtPeriodEnd(ctx, id); err != nil {
+	if err := s.paymentProvider.CancelAtPeriodEnd(ctx, id); err != nil {
 		return s.providerFailed("cancel_subscription", err)
 	}
 

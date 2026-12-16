@@ -14,6 +14,8 @@ import (
 	"github.com/samber/lo"
 	"go.uber.org/zap"
 
+	"go.uber.org/fx"
+
 	"github.com/omkar273/snipple/server/internal/analytics"
 	"github.com/omkar273/snipple/server/internal/db"
 	domain "github.com/omkar273/snipple/server/internal/domain/fetcher"
@@ -21,6 +23,7 @@ import (
 	"github.com/omkar273/snipple/server/internal/domain/jobs"
 	repo "github.com/omkar273/snipple/server/internal/repository/postgres/fetcher"
 	itemsrepo "github.com/omkar273/snipple/server/internal/repository/postgres/items"
+	"github.com/omkar273/snipple/server/internal/service"
 	"github.com/omkar273/snipple/server/pkg/fetch"
 	"github.com/omkar273/snipple/server/pkg/media"
 	"github.com/omkar273/snipple/server/pkg/sources"
@@ -61,27 +64,38 @@ type FetchWorker struct {
 
 	GapFor func(slug string) fetch.Gap
 
-	pool   *pgxpool.Pool
-	client *fetch.Client
-	store  *media.Store
-	reg    *sources.Registry
-	pacing *Pacing
-	hc     *http.Client
-	an     *analytics.Client
-	logger *zap.Logger
+	pool       *pgxpool.Pool
+	client     *fetch.Client
+	store      *media.Store
+	registry   *sources.Registry
+	pacing     *Pacing
+	httpClient *http.Client
+	analytics  *analytics.Client
+	logger     *zap.Logger
 }
 
-func NewFetchWorker(
-	pool *pgxpool.Pool, client *fetch.Client, store *media.Store, reg *sources.Registry, pacing *Pacing, hc *http.Client,
-	an *analytics.Client, logger *zap.Logger,
-) *FetchWorker {
-	return &FetchWorker{pool: pool, client: client, store: store, reg: reg, pacing: pacing, hc: hc, an: an, logger: logger}
+type FetchWorkerParams struct {
+	fx.In
+	service.Params
+
+	Client         *fetch.Client
+	MediaStore     *media.Store
+	SourceRegistry *sources.Registry
+	Pacing         *Pacing
+	HTTPClient     *http.Client
+}
+
+func NewFetchWorker(p FetchWorkerParams) *FetchWorker {
+	return &FetchWorker{
+		pool: p.Pool, client: p.Client, store: p.MediaStore, registry: p.SourceRegistry, pacing: p.Pacing, httpClient: p.HTTPClient,
+		analytics: p.Analytics, logger: p.Logger,
+	}
 }
 
 func (*FetchWorker) Timeout(*river.Job[jobs.FetchItem]) time.Duration { return workTimeout }
 
 func (w *FetchWorker) policyGap(slug string) fetch.Gap {
-	a, _ := w.reg.Lookup(slug)
+	a, _ := w.registry.Lookup(slug)
 
 	p, ok := a.(sources.FetchPolicy)
 	if !ok {
@@ -94,14 +108,14 @@ func (w *FetchWorker) policyGap(slug string) fetch.Gap {
 }
 
 func (w *FetchWorker) hasMedia(slug string) bool {
-	a, ok := w.reg.Lookup(slug)
+	a, ok := w.registry.Lookup(slug)
 
 	return ok && a.Info().HasMedia
 }
 
 //nolint:ireturn // the adapter capability is an interface
 func (w *FetchWorker) mapper(slug string) (sources.FetchMapper, bool) {
-	a, _ := w.reg.Lookup(slug)
+	a, _ := w.registry.Lookup(slug)
 	m, ok := a.(sources.FetchMapper)
 
 	return m, ok
@@ -280,7 +294,7 @@ func (r *run) gone() result {
 }
 
 func (r *run) resolve(ctx context.Context) (result, error) {
-	ref, err := r.w.reg.Parse(r.item.URL)
+	ref, err := r.w.registry.Parse(r.item.URL)
 	if err != nil || !ref.NeedsResolve {
 		return result{}, nil //nolint:nilerr // an unparseable url needs no resolving; the fetcher classifies it
 	}
@@ -290,7 +304,7 @@ func (r *run) resolve(ctx context.Context) (result, error) {
 		return r.coded(resp.Error), err //nolint:wrapcheck // the job logger records the failure
 	}
 
-	final, err := r.w.reg.Parse(resp.FinalURL)
+	final, err := r.w.registry.Parse(resp.FinalURL)
 	if err != nil || final.NeedsResolve {
 		return failed(fetch.ErrUnsupported), nil //nolint:nilerr // a link that stays unresolved is an unsupported outcome
 	}
@@ -538,7 +552,7 @@ func (r *run) persist(ctx context.Context, tx pgx.Tx, res result, out domain.Out
 
 func (r *run) finish(ctx context.Context, res result) {
 	if res.capture {
-		r.w.an.CaptureError(ctx, fmt.Errorf("%w: %s", errFetch, res.code), map[string]string{"kind": "fetch", "platform": r.item.Platform})
+		r.w.analytics.CaptureError(ctx, fmt.Errorf("%w: %s", errFetch, res.code), map[string]string{"kind": "fetch", "platform": r.item.Platform})
 	}
 
 	fields := []zap.Field{
