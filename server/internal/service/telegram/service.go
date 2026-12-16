@@ -250,7 +250,7 @@ func (s *telegramService) addNote(ctx context.Context, note string) string {
 			return fmt.Errorf("insert reembed: %w", err)
 		}
 
-		reply = "Note added to: " + cardLabel(*last)
+		reply = "Note added to: " + lo.CoalesceOrEmpty(last.Title, last.URL)
 
 		return nil
 	})
@@ -383,7 +383,7 @@ func (s *telegramService) remind(ctx context.Context, arg string) string {
 		}
 
 		set = true
-		reply = fmt.Sprintf("I'll remind you about %s on %s.", cardLabel(*last), dueAt.In(s.userLocation(ctx)).Format(remindDateFmt))
+		reply = fmt.Sprintf("I'll remind you about %s on %s.", lo.CoalesceOrEmpty(last.Title, last.URL), dueAt.In(s.userLocation(ctx)).Format(remindDateFmt))
 
 		return nil
 	})
