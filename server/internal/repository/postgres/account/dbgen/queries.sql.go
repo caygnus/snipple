@@ -80,17 +80,6 @@ func (q *Queries) GetMonthUsage(ctx context.Context, arg GetMonthUsageParams) (G
 	return i, err
 }
 
-const ping = `-- name: Ping :one
-select 1
-`
-
-func (q *Queries) Ping(ctx context.Context) (int32, error) {
-	row := q.db.QueryRow(ctx, ping)
-	var column_1 int32
-	err := row.Scan(&column_1)
-	return column_1, err
-}
-
 const updateSettings = `-- name: UpdateSettings :one
 update app.users set
   timezone = coalesce($1, timezone),

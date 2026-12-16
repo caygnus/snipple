@@ -9,7 +9,6 @@ import (
 )
 
 type Querier interface {
-	Ping(ctx context.Context) (int32, error)
 	RelatedTarget(ctx context.Context, itemID string) (RelatedTargetRow, error)
 }
 

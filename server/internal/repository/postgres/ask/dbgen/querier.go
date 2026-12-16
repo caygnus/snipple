@@ -10,7 +10,6 @@ import (
 
 type Querier interface {
 	AskItems(ctx context.Context, ids []string) ([]AskItemsRow, error)
-	Ping(ctx context.Context) (int32, error)
 }
 
 var _ Querier = (*Queries)(nil)

@@ -1,6 +1,3 @@
--- name: Ping :one
-select 1;
-
 -- name: GetAccount :one
 select id, email, timezone, digest_enabled, digest_dow, digest_hour, plan,
        (telegram_chat_id is not null)::boolean as telegram_linked, share_usage_data, auto_file

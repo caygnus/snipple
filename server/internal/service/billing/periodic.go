@@ -7,15 +7,15 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/riverqueue/river"
 	"github.com/samber/lo"
 	"go.uber.org/zap"
 
 	"github.com/omkar273/snipple/server/internal/db"
+	domain "github.com/omkar273/snipple/server/internal/domain/billing"
+	"github.com/omkar273/snipple/server/internal/domain/items"
 	"github.com/omkar273/snipple/server/internal/domain/jobs"
-	"github.com/omkar273/snipple/server/internal/repository/postgres/billing/dbgen"
+	ierr "github.com/omkar273/snipple/server/internal/errors"
 	"github.com/omkar273/snipple/server/internal/types"
 	"github.com/omkar273/snipple/server/pkg/payments"
 )
@@ -55,39 +55,34 @@ func RegisterMonthlyReset(s BillingService) func(*river.Workers) {
 }
 
 func (w *monthlyResetWorker) Work(ctx context.Context, _ *river.Job[jobs.MonthlyQuotaReset]) error {
-	return w.service.MonthlyReset(ctx, river.ClientFromContext[pgx.Tx](ctx))
+	return w.service.MonthlyReset(ctx)
 }
 
-func (s *billingService) MonthlyReset(ctx context.Context, rc *river.Client[pgx.Tx]) error {
+func (s *billingService) MonthlyReset(ctx context.Context) error {
 	var errs []error
 
 	if s.cfg.BillingEnabled() {
-		errs = append(errs, s.eachUser(ctx, "billing_sync_failed", (*dbgen.Queries).UsersDueBillingSync, func(id uuid.UUID) error {
-			return s.syncUser(types.WithUserID(ctx, id), rc)
+		//lint:all-users each user due a sync is synced in their own context
+		ids, err := s.repo.DueSyncAllUsers(ctx)
+		errs = append(errs, s.eachUser("billing_sync_failed", ids, err, func(id uuid.UUID) error {
+			return s.syncUser(types.WithUserID(ctx, id))
 		})...)
 	}
 
 	if s.now().UTC().Day() == 1 {
-		errs = append(errs, s.eachUser(ctx, "billing_requeue_failed", (*dbgen.Queries).UsersWithLiveOverQuota, func(id uuid.UUID) error {
-			return s.Requeue(types.WithUserID(ctx, id), rc, true)
+		//lint:all-users each user with waiting saves is requeued in their own context
+		ids, err := s.repo.OverQuotaAllUsers(ctx)
+		errs = append(errs, s.eachUser("billing_requeue_failed", ids, err, func(id uuid.UUID) error {
+			return s.Requeue(types.WithUserID(ctx, id), RequeueLiveSaves)
 		})...)
 	}
 
 	return errors.Join(errs...)
 }
 
-func (s *billingService) eachUser(ctx context.Context, event string, list func(*dbgen.Queries, context.Context) ([]uuid.UUID, error), do func(uuid.UUID) error) []error {
-	var ids []uuid.UUID
-
-	err := db.WithTx(ctx, s.pool, func(tx pgx.Tx) error {
-		var err error
-
-		ids, err = list(dbgen.New(tx), ctx)
-
-		return err
-	})
-	if err != nil {
-		return []error{fmt.Errorf("%s: list users: %w", event, err)}
+func (s *billingService) eachUser(event string, ids []uuid.UUID, listErr error, do func(uuid.UUID) error) []error {
+	if listErr != nil {
+		return []error{fmt.Errorf("%s: list users: %w", event, listErr)}
 	}
 
 	return lo.FilterMap(ids, func(id uuid.UUID, _ int) (error, bool) {
@@ -100,13 +95,11 @@ func (s *billingService) eachUser(ctx context.Context, event string, list func(*
 	})
 }
 
-func (s *billingService) syncUser(ctx context.Context, rc *river.Client[pgx.Tx]) error {
+func (s *billingService) syncUser(ctx context.Context) error {
 	var change *[2]string
 
-	err := db.WithTx(ctx, s.pool, func(tx pgx.Tx) error {
-		var err error
-
-		change, err = s.syncLocked(ctx, tx, rc)
+	err := db.WithGroupTx(ctx, s.pool, func(ctx context.Context) (err error) {
+		change, err = s.syncLocked(ctx)
 
 		return err
 	})
@@ -121,13 +114,9 @@ func (s *billingService) syncUser(ctx context.Context, rc *river.Client[pgx.Tx])
 	return nil
 }
 
-func (s *billingService) syncLocked(ctx context.Context, tx pgx.Tx, rc *river.Client[pgx.Tx]) (*[2]string, error) {
-	userID := types.UserID(ctx)
-
-	q := dbgen.New(tx)
-
-	u, err := q.GetBillingUserForUpdate(ctx)
-	if errors.Is(err, pgx.ErrNoRows) {
+func (s *billingService) syncLocked(ctx context.Context) (*[2]string, error) {
+	u, err := s.repo.Lock(ctx)
+	if ierr.Is(err, ierr.CodeNotFound) {
 		return nil, nil //nolint:nilnil // the user is gone, nothing to sync
 	}
 
@@ -135,10 +124,10 @@ func (s *billingService) syncLocked(ctx context.Context, tx pgx.Tx, rc *river.Cl
 		return nil, fmt.Errorf("lock billing user: %w", err)
 	}
 
-	if u.DodoSubscriptionID.Valid {
-		sub, err := s.paymentProvider.Subscription(ctx, u.DodoSubscriptionID.String)
+	if u.SubscriptionID != "" {
+		sub, err := s.paymentProvider.Subscription(ctx, u.SubscriptionID)
 		if err == nil {
-			return s.applySubscription(ctx, tx, rc, u, sub)
+			return s.applySubscription(ctx, u, sub)
 		}
 
 		if !errors.Is(err, payments.ErrNotFound) {
@@ -146,34 +135,31 @@ func (s *billingService) syncLocked(ctx context.Context, tx pgx.Tx, rc *river.Cl
 		}
 	}
 
-	var stored *time.Time
-	if u.PaidUntil.Valid {
-		stored = &u.PaidUntil.Time
-	}
-
-	plan, paidUntil := decide("", time.Time{}, stored, s.now())
-
-	err = q.UpdatePlan(ctx, dbgen.UpdatePlanParams{
-		Plan:               string(plan),
-		SubscriptionStatus: u.SubscriptionStatus.String,
-		SubscriptionID:     u.DodoSubscriptionID.String,
-		CustomerID:         u.DodoCustomerID.String,
-		PaidUntil:          pgtype.Timestamptz{Time: lo.FromPtr(paidUntil), Valid: paidUntil != nil},
-	})
-	if err != nil {
-		return nil, fmt.Errorf("update plan: %w", err)
-	}
-
-	if types.Plan(u.Plan) == plan {
+	plan, _ := decide("", time.Time{}, u.PaidUntil, s.now())
+	if u.Plan == plan {
 		return nil, nil //nolint:nilnil // no plan change to report
 	}
 
-	s.logger.Info("billing_plan_changed", zap.String("user_id", userID.String()), zap.String("from", u.Plan), zap.String("to", string(plan)))
+	if _, err := s.repo.Update(ctx, domain.Changes{Plan: &plan}); err != nil {
+		return nil, fmt.Errorf("update plan: %w", err)
+	}
 
-	return &[2]string{u.Plan, string(plan)}, nil
+	s.logger.Info("billing_plan_changed", zap.String("user_id", types.UserID(ctx).String()), zap.String("from", string(u.Plan)), zap.String("to", string(plan)))
+
+	return &[2]string{string(u.Plan), string(plan)}, nil
 }
 
-const requeueBatch = 100
+const (
+	requeueBatch = 100
+	sourceImport = "import"
+)
+
+type itemStatus string
+
+const (
+	itemOverQuota itemStatus = "over_quota"
+	itemQueued    itemStatus = "queued"
+)
 
 type requeueWorker struct {
 	river.WorkerDefaults[jobs.RequeueOverQuota]
@@ -186,35 +172,34 @@ func RegisterRequeue(s BillingService) func(*river.Workers) {
 }
 
 func (w *requeueWorker) Work(ctx context.Context, job *river.Job[jobs.RequeueOverQuota]) error {
-	return w.service.Requeue(types.WithUserID(ctx, job.Args.UserID), river.ClientFromContext[pgx.Tx](ctx), false)
+	return w.service.Requeue(types.WithUserID(ctx, job.Args.UserID), RequeueEverything)
 }
 
-func (s *billingService) Requeue(ctx context.Context, rc *river.Client[pgx.Tx], liveOnly bool) error {
-	userID := types.UserID(ctx)
+func (s *billingService) Requeue(ctx context.Context, scope RequeueScope) error {
+	userID, total := types.UserID(ctx), 0
 
-	total := 0
+	filter := items.ListFilter{Statuses: []string{string(itemOverQuota)}, SortOrder: types.SortOldest, Limit: requeueBatch}
+	if scope == RequeueLiveSaves {
+		filter.ExceptSources = []string{sourceImport}
+	}
 
-	for after := ""; ; {
-		var ids []string
+	for {
+		page, err := s.items.List(ctx, filter)
+		if err != nil {
+			return fmt.Errorf("list over quota: %w", err)
+		}
 
-		err := db.WithTx(ctx, s.pool, func(tx pgx.Tx) error {
-			q := dbgen.New(tx)
-
-			var err error
-
-			ids, err = q.OverQuotaBatch(ctx, dbgen.OverQuotaBatchParams{AfterID: after, LiveOnly: liveOnly, BatchLimit: requeueBatch})
-			if err != nil || len(ids) == 0 {
-				return err
-			}
-
-			n, err := q.RequeueItems(ctx, ids)
+		err = db.WithGroupTx(ctx, s.pool, func(ctx context.Context) error {
+			ids, err := s.items.UpdateMany(ctx, lo.Map(page.Items, func(c items.Card, _ int) string { return c.ID }), items.Changes{
+				Only: types.Only{Statuses: []string{string(itemOverQuota)}}, Status: new(string(itemQueued)),
+			})
 			if err != nil {
 				return err
 			}
 
-			total += int(n)
+			total += len(ids)
 
-			_, err = rc.InsertManyTx(ctx, tx, lo.Map(ids, func(id string, _ int) river.InsertManyParams {
+			_, err = s.queue.InsertMany(ctx, lo.Map(ids, func(id string, _ int) river.InsertManyParams {
 				return river.InsertManyParams{Args: jobs.ProcessItem{UserID: userID, ItemID: id, Depth: "text"}}
 			}))
 
@@ -224,15 +209,11 @@ func (s *billingService) Requeue(ctx context.Context, rc *river.Client[pgx.Tx], 
 			return fmt.Errorf("requeue batch: %w", err)
 		}
 
-		if s.afterBatch != nil {
-			s.afterBatch()
-		}
-
-		if len(ids) < requeueBatch {
+		if !page.HasMore {
 			break
 		}
 
-		after = ids[len(ids)-1]
+		filter.Cursor = page.NextCursor
 	}
 
 	s.logger.Info("billing_requeued", zap.String("user_id", userID.String()), zap.Int("count", total))

@@ -26,17 +26,6 @@ func (q *Queries) AddSpend(ctx context.Context, arg AddSpendParams) error {
 	return err
 }
 
-const ping = `-- name: Ping :one
-select 1
-`
-
-func (q *Queries) Ping(ctx context.Context) (int32, error) {
-	row := q.db.QueryRow(ctx, ping)
-	var column_1 int32
-	err := row.Scan(&column_1)
-	return column_1, err
-}
-
 const spentOn = `-- name: SpentOn :one
 select usd_micros from app.ai_spend where day = $1
 `

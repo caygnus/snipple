@@ -8,18 +8,14 @@ import (
 	"context"
 
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5/pgtype"
 )
 
 type Querier interface {
 	GetBillingUser(ctx context.Context) (GetBillingUserRow, error)
 	GetBillingUserForUpdate(ctx context.Context) (GetBillingUserForUpdateRow, error)
 	InsertPaymentEvent(ctx context.Context, arg InsertPaymentEventParams) (int64, error)
-	OverQuotaBatch(ctx context.Context, arg OverQuotaBatchParams) ([]string, error)
 	PaymentEventSeen(ctx context.Context, webhookID string) (bool, error)
-	RequeueItems(ctx context.Context, ids []string) (int64, error)
-	SetCustomerIfNull(ctx context.Context, customerID string) (pgtype.Text, error)
-	UpdatePlan(ctx context.Context, arg UpdatePlanParams) error
+	UpdateBillingUser(ctx context.Context, arg UpdateBillingUserParams) (UpdateBillingUserRow, error)
 	UserForDodoCustomer(ctx context.Context, customerID string) (uuid.UUID, error)
 	UsersDueBillingSync(ctx context.Context) ([]uuid.UUID, error)
 	UsersWithLiveOverQuota(ctx context.Context) ([]uuid.UUID, error)

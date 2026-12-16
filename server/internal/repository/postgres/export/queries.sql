@@ -1,6 +1,3 @@
--- name: Ping :one
-select 1;
-
 -- name: ExportUser :one
 select timezone, digest_enabled, digest_dow, digest_hour, plan
 from app.users

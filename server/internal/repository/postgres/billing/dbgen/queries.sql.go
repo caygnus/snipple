@@ -86,40 +86,6 @@ func (q *Queries) InsertPaymentEvent(ctx context.Context, arg InsertPaymentEvent
 	return result.RowsAffected(), nil
 }
 
-const overQuotaBatch = `-- name: OverQuotaBatch :many
-select id from app.items
-where status = 'over_quota' and record_status = 'active' and id > $1
-  and (not $2::bool or source <> 'import')
-order by id limit $3
-for update skip locked
-`
-
-type OverQuotaBatchParams struct {
-	AfterID    string `json:"after_id"`
-	LiveOnly   bool   `json:"live_only"`
-	BatchLimit int32  `json:"batch_limit"`
-}
-
-func (q *Queries) OverQuotaBatch(ctx context.Context, arg OverQuotaBatchParams) ([]string, error) {
-	rows, err := q.db.Query(ctx, overQuotaBatch, arg.AfterID, arg.LiveOnly, arg.BatchLimit)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	items := []string{}
-	for rows.Next() {
-		var id string
-		if err := rows.Scan(&id); err != nil {
-			return nil, err
-		}
-		items = append(items, id)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
 const paymentEventSeen = `-- name: PaymentEventSeen :one
 select exists(select 1 from app.payment_events where webhook_id = $1::text)
 `
@@ -131,59 +97,53 @@ func (q *Queries) PaymentEventSeen(ctx context.Context, webhookID string) (bool,
 	return exists, err
 }
 
-const requeueItems = `-- name: RequeueItems :execrows
-update app.items set status = 'queued', updated_at = now()
-where id = any($1::text[]) and status = 'over_quota' and record_status = 'active'
-`
-
-func (q *Queries) RequeueItems(ctx context.Context, ids []string) (int64, error) {
-	result, err := q.db.Exec(ctx, requeueItems, ids)
-	if err != nil {
-		return 0, err
-	}
-	return result.RowsAffected(), nil
-}
-
-const setCustomerIfNull = `-- name: SetCustomerIfNull :one
-update app.users set dodo_customer_id = coalesce(dodo_customer_id, $1::text)
-where id = app.current_user_id() returning dodo_customer_id
-`
-
-func (q *Queries) SetCustomerIfNull(ctx context.Context, customerID string) (pgtype.Text, error) {
-	row := q.db.QueryRow(ctx, setCustomerIfNull, customerID)
-	var dodo_customer_id pgtype.Text
-	err := row.Scan(&dodo_customer_id)
-	return dodo_customer_id, err
-}
-
-const updatePlan = `-- name: UpdatePlan :exec
+const updateBillingUser = `-- name: UpdateBillingUser :one
 update app.users set
-  plan = $1,
-  subscription_status = nullif($2::text, ''),
-  dodo_subscription_id = nullif($3::text, ''),
+  plan = coalesce($1, plan),
+  subscription_status = case when $2::text is null then subscription_status else nullif($2::text, '') end,
+  dodo_subscription_id = case when $3::text is null then dodo_subscription_id else nullif($3::text, '') end,
   dodo_customer_id = coalesce(dodo_customer_id, nullif($4::text, '')),
-  paid_until = $5,
-  plan_updated_at = case when plan is distinct from $1 then now() else plan_updated_at end
+  paid_until = coalesce($5, paid_until),
+  plan_updated_at = case when plan is distinct from coalesce($1, plan) then now() else plan_updated_at end
 where id = app.current_user_id()
+returning plan, dodo_customer_id, dodo_subscription_id, subscription_status, paid_until, email
 `
 
-type UpdatePlanParams struct {
-	Plan               string             `json:"plan"`
-	SubscriptionStatus string             `json:"subscription_status"`
-	SubscriptionID     string             `json:"subscription_id"`
-	CustomerID         string             `json:"customer_id"`
+type UpdateBillingUserParams struct {
+	Plan               pgtype.Text        `json:"plan"`
+	SubscriptionStatus pgtype.Text        `json:"subscription_status"`
+	SubscriptionID     pgtype.Text        `json:"subscription_id"`
+	CustomerID         pgtype.Text        `json:"customer_id"`
 	PaidUntil          pgtype.Timestamptz `json:"paid_until"`
 }
 
-func (q *Queries) UpdatePlan(ctx context.Context, arg UpdatePlanParams) error {
-	_, err := q.db.Exec(ctx, updatePlan,
+type UpdateBillingUserRow struct {
+	Plan               string             `json:"plan"`
+	DodoCustomerID     pgtype.Text        `json:"dodo_customer_id"`
+	DodoSubscriptionID pgtype.Text        `json:"dodo_subscription_id"`
+	SubscriptionStatus pgtype.Text        `json:"subscription_status"`
+	PaidUntil          pgtype.Timestamptz `json:"paid_until"`
+	Email              pgtype.Text        `json:"email"`
+}
+
+func (q *Queries) UpdateBillingUser(ctx context.Context, arg UpdateBillingUserParams) (UpdateBillingUserRow, error) {
+	row := q.db.QueryRow(ctx, updateBillingUser,
 		arg.Plan,
 		arg.SubscriptionStatus,
 		arg.SubscriptionID,
 		arg.CustomerID,
 		arg.PaidUntil,
 	)
-	return err
+	var i UpdateBillingUserRow
+	err := row.Scan(
+		&i.Plan,
+		&i.DodoCustomerID,
+		&i.DodoSubscriptionID,
+		&i.SubscriptionStatus,
+		&i.PaidUntil,
+		&i.Email,
+	)
+	return i, err
 }
 
 const userForDodoCustomer = `-- name: UserForDodoCustomer :one

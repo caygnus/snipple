@@ -23,6 +23,7 @@ import (
 	apibilling "github.com/omkar273/snipple/server/internal/api/v1/billing" //nolint:depguard // the lane check drives the real webhook handler
 	"github.com/omkar273/snipple/server/internal/config"
 	"github.com/omkar273/snipple/server/internal/domain/jobs"
+	"github.com/omkar273/snipple/server/internal/repository"
 	"github.com/omkar273/snipple/server/internal/service"
 	svc "github.com/omkar273/snipple/server/internal/service/billing"
 	"github.com/omkar273/snipple/server/internal/testdb"
@@ -70,13 +71,17 @@ func newLaneStack(t *testing.T) *laneStack {
 	cfg.Billing.Dodo.ProductID = "pdt_lane_done"
 	cfg.Server.PublicURL = "https://app.example.test"
 
-	s := svc.NewBillingService(service.NewParams(cfg, zap.NewNop(), env.Pool, analytics.Nop()), pay)
-
 	rc, err := river.NewClient(riverpgxv5.New(env.Pool), &river.Config{Schema: riverSchema})
 	require.NoError(t, err)
 
+	repos := repository.NewParams(env.Pool)
+	s := svc.NewBillingService(
+		service.NewParams(cfg, zap.NewNop(), env.Pool, analytics.Nop()),
+		repository.NewBillingRepository(repos), repository.NewItemRepository(repos), repository.NewJobQueue(repos, rc), pay,
+	)
+
 	a := api.NewAPI(http.NewServeMux(), analytics.Nop(), zap.NewNop())
-	api.Register(a, apibilling.Handlers(s, rc))
+	api.Register(a, apibilling.Handlers(s))
 
 	return &laneStack{env: env, user: user, s: s, fake: fake, rc: rc, ta: humatest.Wrap(t, a)}
 }

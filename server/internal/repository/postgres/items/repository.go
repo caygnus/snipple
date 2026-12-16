@@ -178,10 +178,10 @@ func (r *Repository) Update(ctx context.Context, id string, c domain.Changes) (*
 	return card(dbgen.CardsByIDsRow(rows[0])), nil
 }
 
-func (r *Repository) UpdateMany(ctx context.Context, ids []string, c domain.Changes) (int, error) {
+func (r *Repository) UpdateMany(ctx context.Context, ids []string, c domain.Changes) ([]string, error) {
 	rows, err := r.update(ctx, ids, c)
 
-	return len(rows), err
+	return lo.Map(rows, func(r dbgen.UpdateItemsRow, _ int) string { return r.ID }), err
 }
 
 func (r *Repository) Delete(ctx context.Context, id string) error {

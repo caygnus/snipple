@@ -46,7 +46,8 @@ func (h *handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	page, err := h.repo.Page(r.Context(), slug)
+	//lint:all-users a published folder is open to anyone with its link
+	page, err := h.repo.PageAllUsers(r.Context(), slug)
 
 	switch {
 	case ierr.Is(err, ierr.CodeNotFound):

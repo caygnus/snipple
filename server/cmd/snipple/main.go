@@ -167,7 +167,7 @@ func packageModules() fx.Option {
 		fcm.Module(), tgnotify.Module(), payments.Module(), resend.Module(),
 
 		fx.Provide(
-			ai.GatewayConfig, ai.NewSpendStore, billing.PaymentsConfig, fetcher.FetchConfig, fetcher.NewHTTPClient, resurface.FCMConfig, mcptools.GatewayConfig,
+			ai.GatewayConfig, billing.PaymentsConfig, fetcher.FetchConfig, fetcher.NewHTTPClient, resurface.FCMConfig, mcptools.GatewayConfig,
 			func(cfg *config.Configuration) tgnotify.Config { return tgnotify.Config{Token: cfg.Telegram.BotToken} },
 			func(cfg *config.Configuration) resend.Config { return resend.Config{APIKey: cfg.Waitlist.ResendAPIKey} },
 		),
@@ -183,6 +183,9 @@ func serviceProviders() fx.Option {
 		repository.NewItemRepository,
 		repository.NewImportRepository,
 		repository.NewPipelineRepository,
+		repository.NewBillingRepository,
+		repository.NewQuotaRepository,
+		repository.NewSpendStore,
 		repository.NewFetchRepository,
 		repository.NewPublicRepository,
 		repository.NewReminderRepository,
@@ -224,14 +227,14 @@ func serviceProviders() fx.Option {
 }
 
 func provideHandlers(
-	cfg *config.Configuration, riverClient *river.Client[pgx.Tx], searchService ports.SearchService, itemService items.ItemService,
+	cfg *config.Configuration, searchService ports.SearchService, itemService items.ItemService,
 	accountService account.AccountService, askService ask.AskService, exportService export.ExportService, collectionService collections.CollectionService,
 	billingService billing.BillingService, resurfaceService resurface.ResurfaceService, telegramService telegram.TelegramService,
 	waitlistService waitlist.WaitlistService, importService imports.ImportService,
 ) []api.Handlers {
 	return []api.Handlers{
 		searchapi.Handlers(searchService), itemsapi.Handlers(itemService), accountapi.Handlers(accountService, cfg), askapi.Handlers(askService),
-		exportapi.Handlers(exportService), collectionsapi.Handlers(collectionService), billingapi.Handlers(billingService, riverClient),
+		exportapi.Handlers(exportService), collectionsapi.Handlers(collectionService), billingapi.Handlers(billingService),
 		resurfaceapi.Handlers(resurfaceService), telegramapi.Handlers(telegramService), waitlistapi.Handlers(waitlistService),
 		importsapi.Handlers(importService),
 	}
@@ -275,14 +278,14 @@ func provideRoutes(cfg *config.Configuration, gateway *mcpgw.Gateway, publicRepo
 
 func provideWorkers(
 	params service.Params, itemRepository domainitems.Repository, importRepository domainimports.Repository, pipelineRepository domainpipeline.Repository,
-	collectionRepository domaincollections.Repository, queue ports.JobQueue, alerts *tgnotify.Sender, registry *sources.Registry, store *media.Store,
+	collectionRepository domaincollections.Repository, queue ports.JobQueue, spend aigateway.SpendStore, alerts *tgnotify.Sender, registry *sources.Registry, store *media.Store,
 	aiService ports.AIService, quotaService quota.QuotaService, searchService ports.SearchService,
 	billingService billing.BillingService, telegramService telegram.TelegramService,
 	reminder *resurface.SendReminderWorker, digestTick *resurface.DigestTickWorker, weeklyDigest *resurface.WeeklyDigestWorker,
 	fetch *fetcher.FetchWorker, sweep *fetcher.MediaSweepWorker,
 ) []app.WorkerReg {
 	return []app.WorkerReg{
-		ops.Register(params, alerts),
+		ops.Register(params, queue, spend, alerts),
 		items.RegisterDeepen(params.Pool, itemRepository, queue, registry),
 		pipeline.Register(params, pipelineRepository, itemRepository, collectionRepository, queue, aiService, quotaService, store, registry),
 		pipeline.RegisterReembed(pipelineRepository, itemRepository, aiService, params.Config.AI.Models.Embed),

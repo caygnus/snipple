@@ -128,6 +128,7 @@ type ListFilter struct {
 	OpenState    OpenState
 
 	UnderstoodDepths []string
+	ExceptSources    []string
 }
 
 type DeepenTarget struct {
@@ -174,7 +175,7 @@ type Repository interface {
 
 	Create(ctx context.Context, n NewItem) (created *Card, duplicate bool, err error)
 	Update(ctx context.Context, id string, c Changes) (*Card, error)
-	UpdateMany(ctx context.Context, ids []string, c Changes) (updated int, err error)
+	UpdateMany(ctx context.Context, ids []string, c Changes) (updatedIDs []string, err error)
 	Delete(ctx context.Context, id string) error
 
 	LockByCanonicalURL(ctx context.Context, canonicalURL string) (*Existing, error)

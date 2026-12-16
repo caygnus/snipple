@@ -96,7 +96,10 @@ type TelegramService interface {
 	SendToUser(ctx context.Context, text string) (sent bool, err error)
 }
 
+type JobCounts struct{ Available, Finished, Discarded int64 }
+
 type JobQueue interface {
 	Insert(ctx context.Context, job river.JobArgs, opts *river.InsertOpts) error
 	InsertMany(ctx context.Context, jobs []river.InsertManyParams) (queued int, err error)
+	Counts(ctx context.Context) (*JobCounts, error)
 }

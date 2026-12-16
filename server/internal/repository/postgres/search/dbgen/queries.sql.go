@@ -12,17 +12,6 @@ import (
 	pgvector_go "github.com/pgvector/pgvector-go"
 )
 
-const ping = `-- name: Ping :one
-select 1
-`
-
-func (q *Queries) Ping(ctx context.Context) (int32, error) {
-	row := q.db.QueryRow(ctx, ping)
-	var column_1 int32
-	err := row.Scan(&column_1)
-	return column_1, err
-}
-
 const relatedTarget = `-- name: RelatedTarget :one
 select e.embedding, i.saved_at
 from app.item_embeddings e

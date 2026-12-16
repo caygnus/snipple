@@ -8,39 +8,16 @@ package dbgen
 import (
 	"context"
 
-	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
-const getPlan = `-- name: GetPlan :one
-select plan from app.users where id = $1
-`
-
-func (q *Queries) GetPlan(ctx context.Context, userID uuid.UUID) (string, error) {
-	row := q.db.QueryRow(ctx, getPlan, userID)
-	var plan string
-	err := row.Scan(&plan)
-	return plan, err
-}
-
-const ping = `-- name: Ping :one
-select 1
-`
-
-func (q *Queries) Ping(ctx context.Context) (int32, error) {
-	row := q.db.QueryRow(ctx, ping)
-	var column_1 int32
-	err := row.Scan(&column_1)
-	return column_1, err
-}
-
 const recordDaily = `-- name: RecordDaily :exec
 insert into app.usage_daily (user_id, day, saves, audio_seconds, asks, ai_tokens)
-values ($1, $2,
-  case when $3::text = 'saves' then $4::bigint else 0 end,
-  case when $3::text = 'audio_seconds' then $4::bigint else 0 end,
-  case when $3::text = 'asks' then $4::bigint else 0 end,
-  case when $3::text = 'ai_tokens' then $4::bigint else 0 end)
+values (app.current_user_id(), $1,
+  case when $2::text = 'saves' then $3::bigint else 0 end,
+  case when $2::text = 'audio_seconds' then $3::bigint else 0 end,
+  case when $2::text = 'asks' then $3::bigint else 0 end,
+  case when $2::text = 'ai_tokens' then $3::bigint else 0 end)
 on conflict (user_id, day) do update set
   saves = usage_daily.saves + excluded.saves,
   audio_seconds = usage_daily.audio_seconds + excluded.audio_seconds,
@@ -49,29 +26,23 @@ on conflict (user_id, day) do update set
 `
 
 type RecordDailyParams struct {
-	UserID uuid.UUID   `json:"user_id"`
-	Day    pgtype.Date `json:"day"`
-	Kind   string      `json:"kind"`
-	N      int64       `json:"n"`
+	Day  pgtype.Date `json:"day"`
+	Kind string      `json:"kind"`
+	N    int64       `json:"n"`
 }
 
 func (q *Queries) RecordDaily(ctx context.Context, arg RecordDailyParams) error {
-	_, err := q.db.Exec(ctx, recordDaily,
-		arg.UserID,
-		arg.Day,
-		arg.Kind,
-		arg.N,
-	)
+	_, err := q.db.Exec(ctx, recordDaily, arg.Day, arg.Kind, arg.N)
 	return err
 }
 
 const recordMonthly = `-- name: RecordMonthly :exec
 insert into app.usage (user_id, month, saves, audio_seconds, asks, ai_tokens)
-values ($1, $2,
-  case when $3::text = 'saves' then $4::bigint else 0 end,
-  case when $3::text = 'audio_seconds' then $4::bigint else 0 end,
-  case when $3::text = 'asks' then $4::bigint else 0 end,
-  case when $3::text = 'ai_tokens' then $4::bigint else 0 end)
+values (app.current_user_id(), $1,
+  case when $2::text = 'saves' then $3::bigint else 0 end,
+  case when $2::text = 'audio_seconds' then $3::bigint else 0 end,
+  case when $2::text = 'asks' then $3::bigint else 0 end,
+  case when $2::text = 'ai_tokens' then $3::bigint else 0 end)
 on conflict (user_id, month) do update set
   saves = usage.saves + excluded.saves,
   audio_seconds = usage.audio_seconds + excluded.audio_seconds,
@@ -80,48 +51,40 @@ on conflict (user_id, month) do update set
 `
 
 type RecordMonthlyParams struct {
-	UserID uuid.UUID   `json:"user_id"`
-	Month  pgtype.Date `json:"month"`
-	Kind   string      `json:"kind"`
-	N      int64       `json:"n"`
+	Month pgtype.Date `json:"month"`
+	Kind  string      `json:"kind"`
+	N     int64       `json:"n"`
 }
 
 func (q *Queries) RecordMonthly(ctx context.Context, arg RecordMonthlyParams) error {
-	_, err := q.db.Exec(ctx, recordMonthly,
-		arg.UserID,
-		arg.Month,
-		arg.Kind,
-		arg.N,
-	)
+	_, err := q.db.Exec(ctx, recordMonthly, arg.Month, arg.Kind, arg.N)
 	return err
 }
 
 const reserveDaily = `-- name: ReserveDaily :one
 insert into app.usage_daily (user_id, day, saves, audio_seconds, asks)
-values ($1, $2,
-  case when $3::text = 'saves' then $4::bigint else 0 end,
-  case when $3::text = 'audio_seconds' then $4::bigint else 0 end,
-  case when $3::text = 'asks' then $4::bigint else 0 end)
+values (app.current_user_id(), $1,
+  case when $2::text = 'saves' then $3::bigint else 0 end,
+  case when $2::text = 'audio_seconds' then $3::bigint else 0 end,
+  case when $2::text = 'asks' then $3::bigint else 0 end)
 on conflict (user_id, day) do update set
   saves = usage_daily.saves + excluded.saves,
   audio_seconds = usage_daily.audio_seconds + excluded.audio_seconds,
   asks = usage_daily.asks + excluded.asks
-where $5::bigint < 0 or
-  (case $3::text when 'saves' then usage_daily.saves when 'audio_seconds' then usage_daily.audio_seconds else usage_daily.asks end) + $4::bigint <= $5::bigint
+where $4::bigint < 0 or
+  (case $2::text when 'saves' then usage_daily.saves when 'audio_seconds' then usage_daily.audio_seconds else usage_daily.asks end) + $3::bigint <= $4::bigint
 returning 1
 `
 
 type ReserveDailyParams struct {
-	UserID uuid.UUID   `json:"user_id"`
-	Day    pgtype.Date `json:"day"`
-	Kind   string      `json:"kind"`
-	N      int64       `json:"n"`
-	Lim    int64       `json:"lim"`
+	Day  pgtype.Date `json:"day"`
+	Kind string      `json:"kind"`
+	N    int64       `json:"n"`
+	Lim  int64       `json:"lim"`
 }
 
 func (q *Queries) ReserveDaily(ctx context.Context, arg ReserveDailyParams) (int32, error) {
 	row := q.db.QueryRow(ctx, reserveDaily,
-		arg.UserID,
 		arg.Day,
 		arg.Kind,
 		arg.N,
@@ -134,30 +97,28 @@ func (q *Queries) ReserveDaily(ctx context.Context, arg ReserveDailyParams) (int
 
 const reserveMonthly = `-- name: ReserveMonthly :one
 insert into app.usage (user_id, month, saves, audio_seconds, asks)
-values ($1, $2,
-  case when $3::text = 'saves' then $4::bigint else 0 end,
-  case when $3::text = 'audio_seconds' then $4::bigint else 0 end,
-  case when $3::text = 'asks' then $4::bigint else 0 end)
+values (app.current_user_id(), $1,
+  case when $2::text = 'saves' then $3::bigint else 0 end,
+  case when $2::text = 'audio_seconds' then $3::bigint else 0 end,
+  case when $2::text = 'asks' then $3::bigint else 0 end)
 on conflict (user_id, month) do update set
   saves = usage.saves + excluded.saves,
   audio_seconds = usage.audio_seconds + excluded.audio_seconds,
   asks = usage.asks + excluded.asks
-where $5::bigint < 0 or
-  (case $3::text when 'saves' then usage.saves when 'audio_seconds' then usage.audio_seconds else usage.asks end) + $4::bigint <= $5::bigint
+where $4::bigint < 0 or
+  (case $2::text when 'saves' then usage.saves when 'audio_seconds' then usage.audio_seconds else usage.asks end) + $3::bigint <= $4::bigint
 returning 1
 `
 
 type ReserveMonthlyParams struct {
-	UserID uuid.UUID   `json:"user_id"`
-	Month  pgtype.Date `json:"month"`
-	Kind   string      `json:"kind"`
-	N      int64       `json:"n"`
-	Lim    int64       `json:"lim"`
+	Month pgtype.Date `json:"month"`
+	Kind  string      `json:"kind"`
+	N     int64       `json:"n"`
+	Lim   int64       `json:"lim"`
 }
 
 func (q *Queries) ReserveMonthly(ctx context.Context, arg ReserveMonthlyParams) (int32, error) {
 	row := q.db.QueryRow(ctx, reserveMonthly,
-		arg.UserID,
 		arg.Month,
 		arg.Kind,
 		arg.N,

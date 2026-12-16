@@ -12,7 +12,6 @@ import (
 
 type Querier interface {
 	AddSpend(ctx context.Context, arg AddSpendParams) error
-	Ping(ctx context.Context) (int32, error)
 	SpentOn(ctx context.Context, day pgtype.Date) (int64, error)
 }
 

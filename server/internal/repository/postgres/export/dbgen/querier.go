@@ -16,7 +16,6 @@ type Querier interface {
 	// reads-archived: the ids were active when the page was picked, so a save archived since is still exported
 	ExportItems(ctx context.Context, ids []string) ([]ExportItemsRow, error)
 	ExportUser(ctx context.Context, id uuid.UUID) (ExportUserRow, error)
-	Ping(ctx context.Context) (int32, error)
 }
 
 var _ Querier = (*Queries)(nil)
