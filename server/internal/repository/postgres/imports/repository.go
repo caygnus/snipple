@@ -25,19 +25,11 @@ func New(pool *pgxpool.Pool) *Repository { return &Repository{pool: pool} }
 
 var table = listquery.Table{Name: "app.imports", SortBy: "created_at"}
 
-func conds(f domain.ListFilter) listquery.Conds {
-	var out listquery.Conds
-
-	out.Add(len(f.Statuses) > 0, "d.status = any(?)", f.Statuses)
-
-	return out
+func IDs(ctx context.Context, tx pgx.Tx, f types.BaseFilter) (*types.Page[string], error) {
+	return listquery.IDs(ctx, tx, table, f, nil)
 }
 
-func IDs(ctx context.Context, tx pgx.Tx, f domain.ListFilter) (*types.Page[string], error) {
-	return listquery.IDs(ctx, tx, table, f.BaseFilter, conds(f))
-}
-
-func (r *Repository) List(ctx context.Context, f domain.ListFilter) (*types.Page[domain.Import], error) {
+func (r *Repository) List(ctx context.Context, f types.BaseFilter) (*types.Page[domain.Import], error) {
 	return db.WithTxReturning(ctx, r.pool, func(tx pgx.Tx) (*types.Page[domain.Import], error) {
 		ids, err := IDs(ctx, tx, f)
 		if err != nil {
@@ -65,9 +57,9 @@ func (r *Repository) List(ctx context.Context, f domain.ListFilter) (*types.Page
 	})
 }
 
-func (r *Repository) Count(ctx context.Context, f domain.ListFilter) (int, error) {
+func (r *Repository) Count(ctx context.Context, f types.BaseFilter) (int, error) {
 	return db.WithTxReturning(ctx, r.pool, func(tx pgx.Tx) (int, error) {
-		return listquery.Count(ctx, tx, table, f.BaseFilter, conds(f))
+		return listquery.Count(ctx, tx, table, f, nil)
 	})
 }
 

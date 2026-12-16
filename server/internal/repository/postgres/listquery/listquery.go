@@ -91,6 +91,7 @@ func matching(ctx context.Context, t Table, f types.BaseFilter, own Conds) Conds
 	conds := Conds{{SQL: "d.user_id = ?", Args: []any{types.UserID(ctx)}}}
 	conds.Add(!f.IncludeArchived && !t.NoArchive, "d.record_status = 'active'")
 	conds.Add(f.IDs != nil, "d.id::text = any(?)", f.IDs)
+	conds.Add(len(f.Statuses) > 0, "d.status = any(?)", f.Statuses)
 
 	return append(conds, own...)
 }

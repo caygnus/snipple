@@ -129,8 +129,7 @@ type ListFilter struct {
 	types.BaseFilter
 	Filter
 
-	Statuses []string
-	Opened   *bool
+	Opened *bool
 }
 
 type DeepenTarget struct {

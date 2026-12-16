@@ -90,7 +90,7 @@ func (s *importService) Create(ctx context.Context, form *dto.CreateImportForm) 
 
 	format := formatOf(slug)
 
-	active, err := s.repo.Count(ctx, domain.ListFilter{Statuses: activeStatuses})
+	active, err := s.repo.Count(ctx, types.BaseFilter{Statuses: activeStatuses})
 	if err != nil {
 		return nil, err
 	}
@@ -162,7 +162,7 @@ func (s *importService) discard(dir string) {
 }
 
 func (s *importService) List(ctx context.Context) ([]domain.Import, error) {
-	page, err := s.repo.List(ctx, domain.ListFilter{Limit: listLimit})
+	page, err := s.repo.List(ctx, types.BaseFilter{Limit: listLimit})
 	if err != nil {
 		return nil, err
 	}
@@ -171,7 +171,7 @@ func (s *importService) List(ctx context.Context) ([]domain.Import, error) {
 }
 
 func (s *importService) Get(ctx context.Context, id string) (*domain.Import, error) {
-	page, err := s.repo.List(ctx, domain.ListFilter{IDs: []string{id}})
+	page, err := s.repo.List(ctx, types.BaseFilter{IDs: []string{id}})
 	if err != nil {
 		return nil, err
 	}

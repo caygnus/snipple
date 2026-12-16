@@ -26,12 +26,6 @@ type Import struct {
 
 func (i Import) Waiting() int { return i.Total - i.Searchable - i.Failed }
 
-type ListFilter struct {
-	types.BaseFilter
-
-	Statuses []string
-}
-
 type NewImport struct {
 	ID, Platform, Format, Filename, UploadPath string
 }
@@ -75,8 +69,8 @@ type Finished struct {
 }
 
 type Repository interface {
-	List(ctx context.Context, f ListFilter) (*types.Page[Import], error)
-	Count(ctx context.Context, f ListFilter) (int, error)
+	List(ctx context.Context, f types.BaseFilter) (*types.Page[Import], error)
+	Count(ctx context.Context, f types.BaseFilter) (int, error)
 	Create(ctx context.Context, n NewImport) (*Import, error)
 	Lock(ctx context.Context, id string) (*Work, error)
 	SetStatus(ctx context.Context, id, status, message string) error
