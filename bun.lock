@@ -63,20 +63,6 @@
         "typescript": "6.0.3",
       },
     },
-    "apps/site-v2": {
-      "name": "@snipple/site-v2",
-      "dependencies": {
-        "@fontsource-variable/fraunces": "5.3.1",
-        "@snipple/ui": "workspace:*",
-        "@tailwindcss/vite": "4.3.5",
-        "astro": "7.5.0",
-        "tailwindcss": "4.3.5",
-      },
-      "devDependencies": {
-        "@astrojs/check": "0.9.12",
-        "typescript": "6.0.3",
-      },
-    },
     "apps/web": {
       "name": "web",
       "version": "0.0.0",
@@ -573,8 +559,6 @@
     "@snipple/edge": ["@snipple/edge@workspace:apps/edge"],
 
     "@snipple/site": ["@snipple/site@workspace:apps/site"],
-
-    "@snipple/site-v2": ["@snipple/site-v2@workspace:apps/site-v2"],
 
     "@snipple/ui": ["@snipple/ui@workspace:packages/ui"],
 
