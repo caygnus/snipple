@@ -54,12 +54,13 @@ func ListReminders(ctx context.Context, tx pgx.Tx, f domain.ReminderFilter) (*ty
 
 	byID := lo.KeyBy(rows, func(r dbgen.RemindersByIDsRow) string { return r.ID })
 
-	return types.PageWith(ids, lo.Map(ids.Items, func(id string, _ int) domain.Reminder {
+	return types.PageWith(ids, lo.FilterMap(ids.Items, func(id string, _ int) (domain.Reminder, bool) {
 		r := byID[id]
+		card, ok := cards[r.ItemID]
 
 		return domain.Reminder{
-			ID: r.ID, ItemID: r.ItemID, DueAt: r.DueAt.Time, SentAt: lo.Ternary(r.SentAt.Valid, &r.SentAt.Time, nil), Card: cards[r.ItemID],
-		}
+			ID: r.ID, ItemID: r.ItemID, DueAt: r.DueAt.Time, SentAt: lo.Ternary(r.SentAt.Valid, &r.SentAt.Time, nil), Card: card,
+		}, ok || !f.WithCards
 	})), nil
 }
 
