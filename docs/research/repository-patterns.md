@@ -184,7 +184,7 @@ flowchart TB
   main --> factory["repository/factory.go<br/>NewItemRepository(Params)"]
   factory -->|returns| iface["domain/items.Repository<br/>no pgx, no tx"]
   svc["service/items"] --> iface
-  svc --> tx["ports.Transactor<br/>groups steps"]
+  svc --> tx["db.WithGroupTx<br/>groups steps"]
   svc --> queue["ports.JobQueue<br/>inserts jobs"]
   iface -.implemented by.-> pg["repository/postgres/items<br/>dbgen and Conds"]
   pg --> wu["db.WithUser<br/>opens or joins, sets app.user_id"]
@@ -215,7 +215,7 @@ func NewSearchRepository(p Params) search.Repository          { return searchpos
 | --- | --- |
 | One repository call | The repository method |
 | Several queries that answer one question (page keys, then cards) | Still one repository method |
-| Several steps that must all succeed, or a job with a write | The service, with `WithTx` |
+| Several steps that must all succeed, or a job with a write | The service, with `db.WithGroupTx` |
 
 ```mermaid
 sequenceDiagram
@@ -233,7 +233,7 @@ sequenceDiagram
   T->>T: commit, or roll back on error
 ```
 
-In `db` the group version is `WithGroupTx`. Services reach it as `ports.Transactor.WithTx`:
+In `db` the group version is `WithGroupTx`. A service calls it with the pool from `service.Params`:
 
 ```go
 func WithGroupTx(ctx context.Context, pool *pgxpool.Pool, fn func(ctx context.Context) error) error {
@@ -376,7 +376,7 @@ Cursor is the default. Sending both is a 400. No endpoint takes an offset yet.
 **After:**
 
 ```go
-err := s.tx.WithTx(ctx, func(ctx context.Context) (err error) {
+err := db.WithGroupTx(ctx, s.pool, func(ctx context.Context) (err error) {
 	hasEmbedding, err := s.items.UpdateNote(ctx, id, note)
 	if err != nil {
 		return err
@@ -456,7 +456,7 @@ Every PR stands alone and leaves `main` working. All stay far below 100 changed 
 | 9 | fetcher | 12 | Workers fit; the duplicate item queries go |
 | 10 | pipeline | 8 | The savepoint inside a job fits |
 | 11 | billing, quota, AI spend and ops | 20 | No service touches `dbgen` |
-| 12 | `ci`: ban `internal/repository` and pgx in services, delete leftovers | 5 | The shape can't slip back |
+| 12 | Delete leftovers | 5 | No service runs its own query. No lint ban: services keep the pool for transactions (decision 79) |
 
 PRs 5 to 11 each drop the `user_id` conditions from their own queries. PRs 2, 3 and 4 don't depend on each other. After 5, the order is free. If you stop after 5, nothing is half broken: the old functions and the new repositories work side by side.
 
