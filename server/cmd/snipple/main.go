@@ -74,6 +74,8 @@ var serverModes = map[string]fx.Option{
 }
 
 func main() {
+	time.Local = time.UTC
+
 	modes := append(slices.Sorted(maps.Keys(serverModes)), config.ModeMigrate, config.ModeOpenAPI)
 	if len(os.Args) != 2 || !slices.Contains(modes, os.Args[1]) {
 		fmt.Fprintf(os.Stderr, "usage: snipple <%s>\n", strings.Join(modes, "|"))
@@ -130,7 +132,11 @@ func serve(mode string, logger *zap.Logger) error {
 		return dig.RootCause(err)
 	}
 
+	logger.Info("process_started", zap.String("mode", mode))
+
 	<-application.Done()
+
+	logger.Info("process_stopping", zap.String("mode", mode))
 
 	stopCtx, cancelStop := context.WithTimeout(context.Background(), application.StopTimeout())
 	defer cancelStop()

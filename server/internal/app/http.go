@@ -22,6 +22,7 @@ const (
 	readTimeout       = 60 * time.Second
 	writeTimeout      = 60 * time.Second
 	idleTimeout       = 60 * time.Second
+	drainTimeout      = 7 * time.Second
 )
 
 func StartHTTPServer(
@@ -56,6 +57,17 @@ func StartHTTPServer(
 
 			return nil
 		},
-		OnStop: server.Shutdown,
+		OnStop: func(ctx context.Context) error {
+			drainCtx, cancel := context.WithTimeout(ctx, drainTimeout)
+			defer cancel()
+
+			if err := server.Shutdown(drainCtx); err != nil {
+				logger.Warn("http_drain_timed_out", zap.Error(err))
+
+				return server.Close()
+			}
+
+			return nil
+		},
 	})
 }
