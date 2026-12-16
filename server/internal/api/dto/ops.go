@@ -142,7 +142,7 @@ type ListPlatformsOutput struct{ Body []PlatformInfo }
 
 type CreateImportForm struct {
 	File     huma.FormFile `form:"file" required:"true" doc:"At most 100 MB: .zip, .json, .ndjson or .csv."`
-	Platform string        `form:"platform" pattern:"^[a-z0-9][a-z0-9-]{0,39}$" doc:"A slug; detected when absent."`
+	Platform string        `form:"platform" required:"false" pattern:"^[a-z0-9][a-z0-9-]{0,39}$" doc:"A slug; detected when absent."`
 }
 
 type CreateImportInput struct {
