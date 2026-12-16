@@ -1986,7 +1986,7 @@ export interface operations {
                      */
                     file: string;
                     /** @description A slug; detected when absent. */
-                    platform: string;
+                    platform?: string;
                 };
             };
         };
@@ -2308,8 +2308,8 @@ export interface operations {
                      * Format: binary
                      * @description At most 25 MB.
                      */
-                    audio: string;
-                    frames: string[];
+                    audio?: string;
+                    frames?: string[];
                     /** @description CreateItemRequest as JSON. */
                     meta: string;
                 };
