@@ -15,7 +15,7 @@ ai:
   daily_budget_usd: "5"
   models:
     understand: claude-haiku-5-5
-    ask: claude-sonnet-5-5
+    ask: claude-haiku-5-5
     rerank: claude-haiku-5-5
     embed: voyage/voyage-4
     transcribe: openai/gpt-transcribe

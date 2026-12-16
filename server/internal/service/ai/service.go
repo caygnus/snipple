@@ -21,7 +21,6 @@ import (
 
 const (
 	purposeUnderstand                 = "understand"
-	purposeRerank                     = "rerank"
 	kindAITokens      ports.QuotaKind = "ai_tokens"
 	audioMediaType                    = "audio/mp4"
 	unpricedPrefix                    = "unpriced:"
@@ -53,9 +52,7 @@ func NewAIService(p service.Params, gateway *aigw.Client, quota ports.QuotaServi
 func (c *aiService) Complete(ctx context.Context, r ports.CompleteRequest) (*ports.CompleteResponse, error) {
 	req := aigw.Request{
 		Model: r.Model, System: r.System, Prompt: r.Prompt, Images: r.Images, JSONSchema: r.JSONSchema, MaxTokens: r.MaxTokens,
-	}
-	if r.Purpose == purposeUnderstand || r.Purpose == purposeRerank {
-		req.Effort = aigw.EffortLow
+		Effort: aigw.EffortLow,
 	}
 
 	start := time.Now()
