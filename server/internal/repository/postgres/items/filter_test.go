@@ -116,8 +116,8 @@ func TestListFilters(t *testing.T) {
 		"from":           {domain.ListFilter{From: day(2)}, []string{"video", "tied"}},
 		"to":             {domain.ListFilter{To: day(2)}, []string{"reel"}},
 		"status":         {domain.ListFilter{Statuses: []string{"failed"}}, []string{"video"}},
-		"opened":         {domain.ListFilter{Opened: new(true)}, []string{"video"}},
-		"unopened":       {domain.ListFilter{Opened: new(false)}, []string{"reel", "tied"}},
+		"opened":         {domain.ListFilter{OpenState: domain.Opened}, []string{"video"}},
+		"unopened":       {domain.ListFilter{OpenState: domain.Unopened}, []string{"reel", "tied"}},
 		"ids":            {domain.ListFilter{IDs: []string{l.id("video"), l.id("stranger"), l.id("archived")}}, []string{"video"}},
 		"no ids":         {domain.ListFilter{IDs: []string{}}, []string{}},
 		"author and tag": {domain.ListFilter{Author: "asha", Tag: "pasta"}, []string{"reel"}},
@@ -140,14 +140,14 @@ func TestListPagesWithoutGapsOrRepeats(t *testing.T) {
 	}
 
 	for name, next := range advance {
-		for _, oldest := range []bool{false, true} {
-			all, err := l.page(t, domain.ListFilter{Oldest: oldest})
+		for _, sort := range []types.SortOrder{types.SortNewest, types.SortOldest} {
+			all, err := l.page(t, domain.ListFilter{Sort: sort})
 			require.NoError(t, err)
 			require.Len(t, all.Items, 3)
 			assert.False(t, all.HasMore)
-			assert.Equal(t, oldest, l.names[all.Items[0]] == "reel")
+			assert.Equal(t, sort == types.SortOldest, l.names[all.Items[0]] == "reel")
 
-			f, walked, more := domain.ListFilter{Oldest: oldest, Limit: 1}, []string{}, true
+			f, walked, more := domain.ListFilter{Sort: sort, Limit: 1}, []string{}, true
 			for more && len(walked) < 5 {
 				page, err := l.page(t, f)
 				require.NoError(t, err)

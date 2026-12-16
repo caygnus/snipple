@@ -68,12 +68,17 @@ func created(card items.Card, res ports.SaveResult) *dto.CreateItemOutput {
 
 func listItems(svc itemsvc.ItemService) func(context.Context, *dto.ListItemsInput) (*dto.ListItemsOutput, error) {
 	return func(ctx context.Context, in *dto.ListItemsInput) (*dto.ListItemsOutput, error) {
+		var openState items.OpenState
+		if in.Opened.IsSet {
+			openState = lo.Ternary(in.Opened.Value, items.Opened, items.Unopened)
+		}
+
 		page, err := svc.List(ctx, items.ListFilter{
 			Platforms: in.Platform, Author: in.Author, Tag: in.Tag, CollectionID: string(in.CollectionID),
 			From:     lo.Ternary(in.From.IsZero(), nil, &in.From),
 			To:       lo.Ternary(in.To.IsZero(), nil, &in.To),
-			Statuses: in.Status, Opened: lo.Ternary(in.Opened.IsSet, &in.Opened.Value, nil),
-			Oldest: in.Sort == "oldest", Limit: in.Limit, Cursor: in.Cursor,
+			Statuses: in.Status, OpenState: openState,
+			Sort: in.Sort, Limit: in.Limit, Cursor: in.Cursor,
 		})
 		if err != nil {
 			return nil, err

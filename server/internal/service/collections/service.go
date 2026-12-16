@@ -50,7 +50,7 @@ func (s *collectionService) PublicURL(slug string) string {
 }
 
 func (s *collectionService) List(ctx context.Context) ([]domain.Collection, error) {
-	page, err := s.repo.List(ctx, domain.ListFilter{All: true, WithItems: true})
+	page, err := s.repo.List(ctx, domain.ListFilter{Limit: types.NoLimit, Expand: []types.Expand{types.ExpandItems}})
 	if err != nil {
 		return nil, err
 	}

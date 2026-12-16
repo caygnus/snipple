@@ -2,6 +2,7 @@ package collections
 
 import (
 	"context"
+	"slices"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/samber/lo"
@@ -33,7 +34,7 @@ func List(ctx context.Context, tx pgx.Tx, f domain.ListFilter) (*types.Page[doma
 		return nil, err
 	}
 
-	rows, err := dbgen.New(tx).CollectionsByIDs(ctx, dbgen.CollectionsByIDsParams{Ids: ids.Items, WithItems: f.WithItems})
+	rows, err := dbgen.New(tx).CollectionsByIDs(ctx, dbgen.CollectionsByIDsParams{Ids: ids.Items, WithItems: slices.Contains(f.Expand, types.ExpandItems)})
 	if err != nil {
 		return nil, err
 	}
