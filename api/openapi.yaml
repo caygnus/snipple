@@ -1286,6 +1286,22 @@ components:
       required:
         - item_ids
       type: object
+    UpdateDigestRequest:
+      additionalProperties: false
+      properties:
+        day:
+          format: int64
+          maximum: 6
+          minimum: 0
+          type: integer
+        enabled:
+          type: boolean
+        hour:
+          format: int64
+          maximum: 23
+          minimum: 0
+          type: integer
+      type: object
     UpdateItemRequest:
       additionalProperties: false
       properties:
@@ -1301,28 +1317,12 @@ components:
         auto_file:
           type: boolean
         digest:
-          $ref: "#/components/schemas/UpdateMeRequestDigestStruct"
+          $ref: "#/components/schemas/UpdateDigestRequest"
         share_usage_data:
           type: boolean
         timezone:
           description: An IANA zone.
           type: string
-      type: object
-    UpdateMeRequestDigestStruct:
-      additionalProperties: false
-      properties:
-        day:
-          format: int64
-          maximum: 6
-          minimum: 0
-          type: integer
-        enabled:
-          type: boolean
-        hour:
-          format: int64
-          maximum: 23
-          minimum: 0
-          type: integer
       type: object
     UrlResponse:
       additionalProperties: false

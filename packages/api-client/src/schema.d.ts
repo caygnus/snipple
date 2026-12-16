@@ -1112,22 +1112,22 @@ export interface components {
         TranscribeItemsRequest: {
             item_ids: string[] | null;
         };
-        UpdateItemRequest: {
-            note: string;
-        };
-        UpdateMeRequest: {
-            auto_file?: boolean;
-            digest?: components["schemas"]["UpdateMeRequestDigestStruct"];
-            share_usage_data?: boolean;
-            /** @description An IANA zone. */
-            timezone?: string;
-        };
-        UpdateMeRequestDigestStruct: {
+        UpdateDigestRequest: {
             /** Format: int64 */
             day?: number;
             enabled?: boolean;
             /** Format: int64 */
             hour?: number;
+        };
+        UpdateItemRequest: {
+            note: string;
+        };
+        UpdateMeRequest: {
+            auto_file?: boolean;
+            digest?: components["schemas"]["UpdateDigestRequest"];
+            share_usage_data?: boolean;
+            /** @description An IANA zone. */
+            timezone?: string;
         };
         UrlResponse: {
             url: string;

@@ -93,15 +93,17 @@ type GetMeInput struct{}
 
 type GetMeOutput struct{ Body Me }
 
+type UpdateDigestRequest struct {
+	Enabled *bool `json:"enabled,omitempty"`
+	Day     *int  `json:"day,omitempty" minimum:"0" maximum:"6"`
+	Hour    *int  `json:"hour,omitempty" minimum:"0" maximum:"23"`
+}
+
 type UpdateMeRequest struct {
-	Timezone *string `json:"timezone,omitempty" doc:"An IANA zone."`
-	Digest   *struct {
-		Enabled *bool `json:"enabled,omitempty"`
-		Day     *int  `json:"day,omitempty" minimum:"0" maximum:"6"`
-		Hour    *int  `json:"hour,omitempty" minimum:"0" maximum:"23"`
-	} `json:"digest,omitempty"`
-	ShareUsageData *bool `json:"share_usage_data,omitempty"`
-	AutoFile       *bool `json:"auto_file,omitempty"`
+	Timezone       *string              `json:"timezone,omitempty" doc:"An IANA zone."`
+	Digest         *UpdateDigestRequest `json:"digest,omitempty"`
+	ShareUsageData *bool                `json:"share_usage_data,omitempty"`
+	AutoFile       *bool                `json:"auto_file,omitempty"`
 }
 
 func (r *UpdateMeRequest) Validate() error {
