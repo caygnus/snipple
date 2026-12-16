@@ -11,6 +11,10 @@ guessed (decision 69).
 - **A `xService` struct has no `NewXService`** that returns its interface.
 - **A package has more than one `...Service` struct.** Merge them, or make the
   extra one a private helper.
+- **A function takes a user id next to its context.** The signed-in user lives
+  in the context (decision 71): read `types.UserID(ctx)`, and act for another
+  user with `types.WithUserID(ctx, id)`. This one also covers
+  `internal/analytics`, `internal/domain` and `internal/repository`.
 
 `forbidigo` in `server/.golangci.yaml` bans `fx.In`, so a constructor lists its
 dependencies as arguments.

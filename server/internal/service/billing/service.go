@@ -30,11 +30,11 @@ import (
 
 type BillingService interface {
 	ports.BillingService
-	Checkout(ctx context.Context, userID uuid.UUID) (string, error)
-	Portal(ctx context.Context, userID uuid.UUID) (string, error)
+	Checkout(ctx context.Context) (string, error)
+	Portal(ctx context.Context) (string, error)
 	Webhook(ctx context.Context, rc *river.Client[pgx.Tx], in WebhookInput) error
 	MonthlyReset(ctx context.Context, rc *river.Client[pgx.Tx]) error
-	Requeue(ctx context.Context, rc *river.Client[pgx.Tx], userID uuid.UUID) error
+	Requeue(ctx context.Context, rc *river.Client[pgx.Tx]) error
 }
 
 type billingService struct {
@@ -44,7 +44,7 @@ type billingService struct {
 	analytics       *analytics.Client
 	logger          *zap.Logger
 	now             func() time.Time
-	track           func(ctx context.Context, userID uuid.UUID, event string, props map[string]any)
+	track           func(ctx context.Context, event string, props map[string]any)
 
 	afterBatch func()
 }
@@ -71,12 +71,12 @@ func PaymentsConfig(c *config.Configuration) payments.Config {
 
 var endedStatuses = []payments.Status{payments.StatusCancelled, payments.StatusExpired, payments.StatusFailed}
 
-func (s *billingService) CancelSubscription(ctx context.Context, userID uuid.UUID) error {
+func (s *billingService) CancelSubscription(ctx context.Context) error {
 	if !s.cfg.BillingEnabled() {
 		return nil
 	}
 
-	u, err := s.billingUser(ctx, userID)
+	u, err := s.billingUser(ctx)
 	if err != nil {
 		return err
 	}
@@ -109,12 +109,12 @@ func (s *billingService) CancelSubscription(ctx context.Context, userID uuid.UUI
 	return nil
 }
 
-func (s *billingService) IsPaid(ctx context.Context, userID uuid.UUID) (bool, error) {
+func (s *billingService) IsPaid(ctx context.Context) (bool, error) {
 	if !s.cfg.BillingEnabled() {
 		return true, nil
 	}
 
-	u, err := s.billingUser(ctx, userID)
+	u, err := s.billingUser(ctx)
 	if err != nil {
 		return false, err
 	}
@@ -126,10 +126,10 @@ const statusActive = "active"
 
 func (s *billingService) returnURL() string { return s.cfg.WebAppURL() + "/settings?billing=return" }
 
-func (s *billingService) billingUser(ctx context.Context, userID uuid.UUID) (dbgen.GetBillingUserRow, error) {
+func (s *billingService) billingUser(ctx context.Context) (dbgen.GetBillingUserRow, error) {
 	var u dbgen.GetBillingUserRow
 
-	err := db.WithUser(ctx, s.pool, userID, func(tx pgx.Tx) error {
+	err := db.WithUser(ctx, s.pool, func(tx pgx.Tx) error {
 		var err error
 
 		u, err = dbgen.New(tx).GetBillingUser(ctx)
@@ -149,7 +149,9 @@ func (s *billingService) providerFailed(op string, err error) error {
 	return fmt.Errorf("billing provider %s: %w", op, err)
 }
 
-func (s *billingService) Checkout(ctx context.Context, userID uuid.UUID) (string, error) {
+func (s *billingService) Checkout(ctx context.Context) (string, error) {
+	userID := types.UserID(ctx)
+
 	if !s.cfg.BillingEnabled() {
 		return "", ierr.New(ierr.CodeBillingDisabled, "billing is off")
 	}
@@ -158,7 +160,7 @@ func (s *billingService) Checkout(ctx context.Context, userID uuid.UUID) (string
 		return "", ierr.New(ierr.CodeUpgradeUnavailable, "upgrading is not open yet")
 	}
 
-	u, err := s.billingUser(ctx, userID)
+	u, err := s.billingUser(ctx)
 	if err != nil {
 		return "", err
 	}
@@ -167,7 +169,7 @@ func (s *billingService) Checkout(ctx context.Context, userID uuid.UUID) (string
 		return s.portal(ctx, u)
 	}
 
-	customerID, err := s.ensureCustomer(ctx, userID, u)
+	customerID, err := s.ensureCustomer(ctx, u)
 	if err != nil {
 		return "", err
 	}
@@ -185,12 +187,12 @@ func (s *billingService) Checkout(ctx context.Context, userID uuid.UUID) (string
 	return url, nil
 }
 
-func (s *billingService) Portal(ctx context.Context, userID uuid.UUID) (string, error) {
+func (s *billingService) Portal(ctx context.Context) (string, error) {
 	if !s.cfg.BillingEnabled() {
 		return "", ierr.New(ierr.CodeBillingDisabled, "billing is off")
 	}
 
-	u, err := s.billingUser(ctx, userID)
+	u, err := s.billingUser(ctx)
 	if err != nil {
 		return "", err
 	}
@@ -211,7 +213,7 @@ func (s *billingService) portal(ctx context.Context, u dbgen.GetBillingUserRow) 
 	return url, nil
 }
 
-func (s *billingService) ensureCustomer(ctx context.Context, userID uuid.UUID, u dbgen.GetBillingUserRow) (string, error) {
+func (s *billingService) ensureCustomer(ctx context.Context, u dbgen.GetBillingUserRow) (string, error) {
 	if u.DodoCustomerID.Valid {
 		return u.DodoCustomerID.String, nil
 	}
@@ -229,7 +231,7 @@ func (s *billingService) ensureCustomer(ctx context.Context, userID uuid.UUID, u
 
 	var stored string
 
-	err = db.WithUser(ctx, s.pool, userID, func(tx pgx.Tx) error {
+	err = db.WithUser(ctx, s.pool, func(tx pgx.Tx) error {
 		id, err := dbgen.New(tx).SetCustomerIfNull(ctx, created)
 		if err != nil {
 			return err
@@ -278,7 +280,7 @@ func (s *billingService) Webhook(ctx context.Context, rc *river.Client[pgx.Tx], 
 	}
 
 	for userID, change := range changes {
-		s.track(ctx, userID, "plan_changed", map[string]any{"from": change[0], "to": change[1]})
+		s.track(types.WithUserID(ctx, userID), "plan_changed", map[string]any{"from": change[0], "to": change[1]})
 	}
 
 	return nil
@@ -320,10 +322,11 @@ func (s *billingService) processEvent(ctx context.Context, rc *river.Client[pgx.
 		return nil, s.recordEvent(ctx, ev)
 	}
 
+	ctx = types.WithUserID(ctx, userID)
 	changes := map[uuid.UUID][2]string{}
 
-	err = db.WithUser(ctx, s.pool, userID, func(tx pgx.Tx) error {
-		return s.applyEvent(ctx, tx, rc, ev, userID, subs, changes)
+	err = db.WithUser(ctx, s.pool, func(tx pgx.Tx) error {
+		return s.applyEvent(ctx, tx, rc, ev, subs, changes)
 	})
 	if err != nil {
 		return nil, fmt.Errorf("apply webhook: %w", err)
@@ -332,7 +335,9 @@ func (s *billingService) processEvent(ctx context.Context, rc *river.Client[pgx.
 	return changes, nil
 }
 
-func (s *billingService) applyEvent(ctx context.Context, tx pgx.Tx, rc *river.Client[pgx.Tx], ev payments.Event, userID uuid.UUID, subs []string, changes map[uuid.UUID][2]string) error {
+func (s *billingService) applyEvent(ctx context.Context, tx pgx.Tx, rc *river.Client[pgx.Tx], ev payments.Event, subs []string, changes map[uuid.UUID][2]string) error {
+	userID := types.UserID(ctx)
+
 	q := dbgen.New(tx)
 
 	n, err := q.InsertPaymentEvent(ctx, dbgen.InsertPaymentEventParams{WebhookID: ev.ID, Type: ev.Type})
@@ -365,7 +370,7 @@ func (s *billingService) applyEvent(ctx context.Context, tx pgx.Tx, rc *river.Cl
 			return s.providerFailed("subscription", err)
 		}
 
-		change, err := s.applySubscription(ctx, tx, rc, userID, u, sub)
+		change, err := s.applySubscription(ctx, tx, rc, u, sub)
 		if err != nil {
 			return err
 		}
@@ -423,7 +428,9 @@ func isStaleSubscription(u dbgen.GetBillingUserForUpdateRow, sub payments.Subscr
 		u.SubscriptionStatus.String == statusActive && sub.Status != payments.StatusActive
 }
 
-func (s *billingService) applySubscription(ctx context.Context, tx pgx.Tx, rc *river.Client[pgx.Tx], userID uuid.UUID, u dbgen.GetBillingUserForUpdateRow, sub payments.Subscription) (*[2]string, error) {
+func (s *billingService) applySubscription(ctx context.Context, tx pgx.Tx, rc *river.Client[pgx.Tx], u dbgen.GetBillingUserForUpdateRow, sub payments.Subscription) (*[2]string, error) {
+	userID := types.UserID(ctx)
+
 	if u.DodoCustomerID.Valid && u.DodoCustomerID.String != sub.CustomerID {
 		s.logger.Error("billing_customer_mismatch", zap.String("user_id", userID.String()), zap.String("subscription_id", sub.ID))
 		s.analytics.CaptureError(ctx, errCustomerMismatch, map[string]string{"op": "apply_subscription", "subscription_id": sub.ID})

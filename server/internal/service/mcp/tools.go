@@ -127,9 +127,10 @@ func (t *tools) Register(srv *sdk.Server, caller authjwt.Claims) {
 		Description: "Search the user's saved posts, videos and links by describing what they remember." + untrustedNote,
 		Annotations: readOnly,
 	}, func(ctx context.Context, _ *sdk.CallToolRequest, in SearchSavesIn) (*sdk.CallToolResult, SearchSavesOut, error) {
+		ctx = types.WithUserID(ctx, userID)
 		start := time.Now()
-		out, err := t.search(ctx, userID, in)
-		t.record(ctx, userID, caller.ClientID, toolSearch, start, len(out.Results), err)
+		out, err := t.search(ctx, in)
+		t.record(ctx, caller.ClientID, toolSearch, start, len(out.Results), err)
 
 		if err != nil {
 			return nil, SearchSavesOut{}, err
@@ -145,9 +146,10 @@ func (t *tools) Register(srv *sdk.Server, caller authjwt.Claims) {
 		Description: "Read one saved post in full: its summary, key points, transcript and text." + untrustedNote,
 		Annotations: readOnly,
 	}, func(ctx context.Context, _ *sdk.CallToolRequest, in GetSaveIn) (*sdk.CallToolResult, GetSaveOut, error) {
+		ctx = types.WithUserID(ctx, userID)
 		start := time.Now()
-		out, err := t.get(ctx, userID, in)
-		t.record(ctx, userID, caller.ClientID, toolGet, start, lo.Ternary(err == nil, 1, 0), err)
+		out, err := t.get(ctx, in)
+		t.record(ctx, caller.ClientID, toolGet, start, lo.Ternary(err == nil, 1, 0), err)
 
 		if err != nil {
 			return nil, GetSaveOut{}, err
@@ -159,8 +161,10 @@ func (t *tools) Register(srv *sdk.Server, caller authjwt.Claims) {
 	})
 }
 
-func (t *tools) record(ctx context.Context, userID uuid.UUID, clientID, tool string, start time.Time, results int, err error) {
-	t.analytics.Track(ctx, userID, "mcp_tool_called", map[string]any{"tool": tool})
+func (t *tools) record(ctx context.Context, clientID, tool string, start time.Time, results int, err error) {
+	userID := types.UserID(ctx)
+
+	t.analytics.Track(ctx, "mcp_tool_called", map[string]any{"tool": tool})
 	t.logger.Info("mcp_tool_called", zap.String("tool", tool), zap.String("user_id", userID.String()),
 		zap.String("client_id", clientID), zap.Int("results", results),
 		zap.String("outcome", lo.Ternary(err == nil, "ok", "error")), zap.Int64("duration_ms", time.Since(start).Milliseconds()))
@@ -175,7 +179,7 @@ func labeled(out any) (*sdk.CallToolResult, error) {
 	return &sdk.CallToolResult{Content: []sdk.Content{&sdk.TextContent{Text: untrustedLabel + "\n" + string(body)}}}, nil
 }
 
-func (t *tools) search(ctx context.Context, userID uuid.UUID, in SearchSavesIn) (SearchSavesOut, error) {
+func (t *tools) search(ctx context.Context, in SearchSavesIn) (SearchSavesOut, error) {
 	q := strings.TrimSpace(types.CleanText(in.Query))
 	if q == "" {
 		return SearchSavesOut{Results: []Hit{}}, nil
@@ -206,7 +210,7 @@ func (t *tools) search(ctx context.Context, userID uuid.UUID, in SearchSavesIn) 
 		return SearchSavesOut{}, err
 	}
 
-	res, err := t.searcher.Search(ctx, userID, p)
+	res, err := t.searcher.Search(ctx, p)
 	if err != nil {
 		return SearchSavesOut{}, fmt.Errorf("search: %w", err)
 	}
@@ -232,7 +236,7 @@ func parseDate(field, v string) (*time.Time, error) {
 	return nil, fmt.Errorf("%s %w", field, errDate)
 }
 
-func (t *tools) get(ctx context.Context, userID uuid.UUID, in GetSaveIn) (GetSaveOut, error) {
+func (t *tools) get(ctx context.Context, in GetSaveIn) (GetSaveOut, error) {
 	if !types.HasPrefix(types.PrefixItem, in.ID) {
 		return GetSaveOut{}, errNotFound
 	}
@@ -242,9 +246,9 @@ func (t *tools) get(ctx context.Context, userID uuid.UUID, in GetSaveIn) (GetSav
 		found bool
 	)
 
-	err := db.WithUser(ctx, t.pool, userID, func(tx pgx.Tx) error {
+	err := db.WithUser(ctx, t.pool, func(tx pgx.Tx) error {
 		var err error
-		save, found, err = repo.GetSave(ctx, tx, userID, in.ID)
+		save, found, err = repo.GetSave(ctx, tx, in.ID)
 
 		return err
 	})

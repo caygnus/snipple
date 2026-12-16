@@ -13,7 +13,6 @@ import (
 	"github.com/omkar273/snipple/server/internal/api"
 	"github.com/omkar273/snipple/server/internal/api/dto"
 	v1 "github.com/omkar273/snipple/server/internal/api/v1"
-	"github.com/omkar273/snipple/server/internal/auth"
 	"github.com/omkar273/snipple/server/internal/domain/items"
 	"github.com/omkar273/snipple/server/internal/domain/ports"
 	ierr "github.com/omkar273/snipple/server/internal/errors"
@@ -30,7 +29,7 @@ func Handlers(svc itemsvc.ItemService) api.Handlers {
 
 func createItem(svc itemsvc.ItemService) func(context.Context, *dto.CreateItemInput) (*dto.CreateItemOutput, error) {
 	return func(ctx context.Context, in *dto.CreateItemInput) (*dto.CreateItemOutput, error) {
-		card, res, err := svc.Create(ctx, auth.UserID(ctx), createInput(in.Body))
+		card, res, err := svc.Create(ctx, createInput(in.Body))
 		if err != nil {
 			return nil, err
 		}
@@ -61,7 +60,7 @@ func uploadItem(svc itemsvc.ItemService) func(context.Context, *dto.UploadItemIn
 			up.Audio = &itemsvc.Part{Body: form.Audio, Size: form.Audio.Size}
 		}
 
-		card, res, err := svc.Upload(ctx, auth.UserID(ctx), up)
+		card, res, err := svc.Upload(ctx, up)
 		if err != nil {
 			return nil, err
 		}
@@ -114,7 +113,7 @@ func created(card items.Card, res ports.SaveResult) *dto.CreateItemOutput {
 
 func listItems(svc itemsvc.ItemService) func(context.Context, *dto.ListItemsInput) (*dto.ListItemsOutput, error) {
 	return func(ctx context.Context, in *dto.ListItemsInput) (*dto.ListItemsOutput, error) {
-		page, err := svc.List(ctx, auth.UserID(ctx), items.ListFilter{
+		page, err := svc.List(ctx, items.ListFilter{
 			Platforms: in.Platform, Statuses: in.Status, Author: in.Author, Tag: in.Tag, CollectionID: string(in.CollectionID),
 			From:   lo.Ternary(in.From.IsZero(), nil, &in.From),
 			To:     lo.Ternary(in.To.IsZero(), nil, &in.To),
@@ -134,7 +133,7 @@ func listItems(svc itemsvc.ItemService) func(context.Context, *dto.ListItemsInpu
 
 func getItem(svc itemsvc.ItemService) func(context.Context, *dto.GetItemInput) (*dto.GetItemOutput, error) {
 	return func(ctx context.Context, in *dto.GetItemInput) (*dto.GetItemOutput, error) {
-		d, err := svc.Get(ctx, auth.UserID(ctx), string(in.ID))
+		d, err := svc.Get(ctx, string(in.ID))
 		if err != nil {
 			return nil, err
 		}
@@ -153,7 +152,7 @@ func getItem(svc itemsvc.ItemService) func(context.Context, *dto.GetItemInput) (
 
 func updateItem(svc itemsvc.ItemService) func(context.Context, *dto.UpdateItemInput) (*dto.UpdateItemOutput, error) {
 	return func(ctx context.Context, in *dto.UpdateItemInput) (*dto.UpdateItemOutput, error) {
-		card, err := svc.UpdateNote(ctx, auth.UserID(ctx), string(in.ID), in.Body.Note)
+		card, err := svc.UpdateNote(ctx, string(in.ID), in.Body.Note)
 		if err != nil {
 			return nil, err
 		}
@@ -164,13 +163,13 @@ func updateItem(svc itemsvc.ItemService) func(context.Context, *dto.UpdateItemIn
 
 func deleteItem(svc itemsvc.ItemService) func(context.Context, *dto.DeleteItemInput) (*dto.DeleteItemOutput, error) {
 	return func(ctx context.Context, in *dto.DeleteItemInput) (*dto.DeleteItemOutput, error) {
-		return &dto.DeleteItemOutput{}, svc.Delete(ctx, auth.UserID(ctx), string(in.ID))
+		return &dto.DeleteItemOutput{}, svc.Delete(ctx, string(in.ID))
 	}
 }
 
 func openItem(svc itemsvc.ItemService) func(context.Context, *dto.OpenItemInput) (*dto.OpenItemOutput, error) {
 	return func(ctx context.Context, in *dto.OpenItemInput) (*dto.OpenItemOutput, error) {
-		card, deepening, err := svc.Open(ctx, auth.UserID(ctx), string(in.ID))
+		card, deepening, err := svc.Open(ctx, string(in.ID))
 		if err != nil {
 			return nil, err
 		}
@@ -186,7 +185,7 @@ func transcribeItems(svc itemsvc.ItemService) func(context.Context, *dto.Transcr
 	return func(ctx context.Context, in *dto.TranscribeItemsInput) (*dto.TranscribeItemsOutput, error) {
 		ids := lo.Map(in.Body.ItemIDs, func(id dto.ItemID, _ int) string { return string(id) })
 
-		queued, skipped, err := svc.Transcribe(ctx, auth.UserID(ctx), ids)
+		queued, skipped, err := svc.Transcribe(ctx, ids)
 		if err != nil {
 			return nil, err
 		}
@@ -200,7 +199,7 @@ func transcribeItems(svc itemsvc.ItemService) func(context.Context, *dto.Transcr
 
 func bulkItems(svc itemsvc.ItemService) func(context.Context, *dto.BulkItemsInput) (*dto.BulkItemsOutput, error) {
 	return func(ctx context.Context, in *dto.BulkItemsInput) (*dto.BulkItemsOutput, error) {
-		res, err := svc.Bulk(ctx, auth.UserID(ctx), itemsvc.BulkInput{
+		res, err := svc.Bulk(ctx, itemsvc.BulkInput{
 			Action:       in.Body.Action,
 			IDs:          lo.Map(in.Body.ItemIDs, func(id dto.ItemID, _ int) string { return string(id) }),
 			Days:         lo.FromPtr(in.Body.Days),

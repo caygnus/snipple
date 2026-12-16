@@ -8,7 +8,6 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/google/uuid"
 	"github.com/samber/lo"
 
 	"github.com/omkar273/snipple/server/internal/config"
@@ -20,15 +19,15 @@ import (
 
 type CollectionService interface {
 	PublicURL(slug string) string
-	List(ctx context.Context, userID uuid.UUID) ([]domain.Collection, error)
-	Create(ctx context.Context, userID uuid.UUID, name string) (*domain.Collection, error)
-	Rename(ctx context.Context, userID uuid.UUID, id, name string) (*domain.Collection, error)
-	Delete(ctx context.Context, userID uuid.UUID, id string) error
-	AddItems(ctx context.Context, userID uuid.UUID, id string, itemIDs []string) error
-	RemoveItem(ctx context.Context, userID uuid.UUID, id, itemID string) error
-	Publish(ctx context.Context, userID uuid.UUID, id string) (*domain.Collection, error)
-	Unpublish(ctx context.Context, userID uuid.UUID, id string) (*domain.Collection, error)
-	Outcome(ctx context.Context, userID uuid.UUID, id, kind string) (*Outcome, error)
+	List(ctx context.Context) ([]domain.Collection, error)
+	Create(ctx context.Context, name string) (*domain.Collection, error)
+	Rename(ctx context.Context, id, name string) (*domain.Collection, error)
+	Delete(ctx context.Context, id string) error
+	AddItems(ctx context.Context, id string, itemIDs []string) error
+	RemoveItem(ctx context.Context, id, itemID string) error
+	Publish(ctx context.Context, id string) (*domain.Collection, error)
+	Unpublish(ctx context.Context, id string) (*domain.Collection, error)
+	Outcome(ctx context.Context, id, kind string) (*Outcome, error)
 }
 
 type collectionService struct {
@@ -49,46 +48,46 @@ func (s *collectionService) PublicURL(slug string) string {
 	return s.publicURL + "/c/" + slug
 }
 
-func (s *collectionService) List(ctx context.Context, userID uuid.UUID) ([]domain.Collection, error) {
-	return s.repo.List(ctx, userID)
+func (s *collectionService) List(ctx context.Context) ([]domain.Collection, error) {
+	return s.repo.List(ctx)
 }
 
-func (s *collectionService) Create(ctx context.Context, userID uuid.UUID, name string) (*domain.Collection, error) {
+func (s *collectionService) Create(ctx context.Context, name string) (*domain.Collection, error) {
 	name, err := cleanName(name)
 	if err != nil {
 		return nil, err
 	}
 
-	return s.repo.Create(ctx, userID, types.GenerateUIDWithPrefix(types.PrefixFolder), name)
+	return s.repo.Create(ctx, types.GenerateUIDWithPrefix(types.PrefixFolder), name)
 }
 
-func (s *collectionService) Rename(ctx context.Context, userID uuid.UUID, id, name string) (*domain.Collection, error) {
+func (s *collectionService) Rename(ctx context.Context, id, name string) (*domain.Collection, error) {
 	name, err := cleanName(name)
 	if err != nil {
 		return nil, err
 	}
 
-	return s.repo.Rename(ctx, userID, id, name)
+	return s.repo.Rename(ctx, id, name)
 }
 
-func (s *collectionService) Delete(ctx context.Context, userID uuid.UUID, id string) error {
-	return s.repo.Archive(ctx, userID, id)
+func (s *collectionService) Delete(ctx context.Context, id string) error {
+	return s.repo.Archive(ctx, id)
 }
 
-func (s *collectionService) AddItems(ctx context.Context, userID uuid.UUID, id string, itemIDs []string) error {
-	return s.repo.AddItems(ctx, userID, id, itemIDs)
+func (s *collectionService) AddItems(ctx context.Context, id string, itemIDs []string) error {
+	return s.repo.AddItems(ctx, id, itemIDs)
 }
 
-func (s *collectionService) RemoveItem(ctx context.Context, userID uuid.UUID, id, itemID string) error {
-	return s.repo.RemoveItem(ctx, userID, id, itemID)
+func (s *collectionService) RemoveItem(ctx context.Context, id, itemID string) error {
+	return s.repo.RemoveItem(ctx, id, itemID)
 }
 
-func (s *collectionService) Publish(ctx context.Context, userID uuid.UUID, id string) (*domain.Collection, error) {
-	return s.repo.Publish(ctx, userID, id, strings.ToLower(rand.Text()))
+func (s *collectionService) Publish(ctx context.Context, id string) (*domain.Collection, error) {
+	return s.repo.Publish(ctx, id, strings.ToLower(rand.Text()))
 }
 
-func (s *collectionService) Unpublish(ctx context.Context, userID uuid.UUID, id string) (*domain.Collection, error) {
-	return s.repo.Unpublish(ctx, userID, id)
+func (s *collectionService) Unpublish(ctx context.Context, id string) (*domain.Collection, error) {
+	return s.repo.Unpublish(ctx, id)
 }
 
 func cleanName(name string) (string, error) {
@@ -125,8 +124,8 @@ type OutcomeItem struct {
 	ItemIDs    []string
 }
 
-func (s *collectionService) Outcome(ctx context.Context, userID uuid.UUID, id, kind string) (*Outcome, error) {
-	rows, err := s.repo.OutcomeRows(ctx, userID, id)
+func (s *collectionService) Outcome(ctx context.Context, id, kind string) (*Outcome, error) {
+	rows, err := s.repo.OutcomeRows(ctx, id)
 	if err != nil {
 		return nil, err
 	}
@@ -134,7 +133,7 @@ func (s *collectionService) Outcome(ctx context.Context, userID uuid.UUID, id, k
 	list := shoppingList(rows)
 	places := mapPlaces(rows)
 
-	paid, err := s.billing.IsPaid(ctx, userID)
+	paid, err := s.billing.IsPaid(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("check paid plan: %w", err)
 	}

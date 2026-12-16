@@ -278,7 +278,7 @@ type recordedProcess struct {
 }
 
 func (w *recordedProcess) Work(ctx context.Context, job *river.Job[jobs.ProcessItem]) error {
-	err := db.WithUser(ctx, w.pool, job.Args.UserID, func(tx pgx.Tx) error {
+	err := db.WithUser(types.WithUserID(ctx, job.Args.UserID), w.pool, func(tx pgx.Tx) error {
 		_, err := tx.Exec(ctx, "update app.items set processed_at = now(), status = case when status = 'blocked' then status else 'ready' end where id = $1", job.Args.ItemID)
 
 		return err
@@ -312,7 +312,7 @@ func importsAPI(t *testing.T, s ImportService, userID uuid.UUID) humatest.TestAP
 
 			defer form.File.Close() //nolint:errcheck // a close failure on a read-only upload part changes nothing
 
-			im, err := s.Create(ctx, userID, form.File, form.File.Size, form.File.Filename, form.Platform)
+			im, err := s.Create(types.WithUserID(ctx, userID), form.File, form.File.Size, form.File.Filename, form.Platform)
 			if err != nil {
 				return nil, err
 			}
@@ -320,7 +320,7 @@ func importsAPI(t *testing.T, s ImportService, userID uuid.UUID) humatest.TestAP
 			return &dto.CreateImportOutput{Body: laneImport(*im)}, nil
 		},
 		GetImport: func(ctx context.Context, in *dto.GetImportInput) (*dto.GetImportOutput, error) {
-			im, err := s.Get(ctx, userID, string(in.ID))
+			im, err := s.Get(types.WithUserID(ctx, userID), string(in.ID))
 			if err != nil {
 				return nil, err
 			}
@@ -457,7 +457,7 @@ func startLane(t *testing.T, env *testdb.Env, userIDs []uuid.UUID) *laneStack {
 	cfg.PostHog.Key, cfg.PostHog.Host, cfg.PostHog.Environment = "phc_test", ph.URL, "test"
 
 	logger := zap.NewNop()
-	an := analytics.New(cfg, func(context.Context, uuid.UUID) (bool, error) { return false, nil }, logger)
+	an := analytics.New(cfg, func(context.Context) (bool, error) { return false, nil }, logger)
 
 	t.Cleanup(tiktok.SetOEmbed(fakeOEmbed(t).URL, 0))
 
@@ -485,7 +485,9 @@ type laneRun struct {
 	liveID string
 }
 
-func (l *laneStack) saveLive(ctx context.Context, t *testing.T, env *testdb.Env, userID uuid.UUID) string {
+func (l *laneStack) saveLive(ctx context.Context, t *testing.T, env *testdb.Env) string {
+	userID := types.UserID(ctx)
+
 	t.Helper()
 
 	id := types.GenerateUIDWithPrefix(types.PrefixItem)
@@ -521,7 +523,7 @@ func (l *laneStack) await(ctx context.Context, t *testing.T, env *testdb.Env, us
 		}
 
 		if run.liveID == "" && run.a.Searchable >= laneLiveAt {
-			run.liveID = l.saveLive(ctx, t, env, userA)
+			run.liveID = l.saveLive(types.WithUserID(ctx, userA), t, env)
 		}
 
 		if run.a.Status == "done" && run.b.Status == "done" {

@@ -320,7 +320,7 @@ func TestCrossUserRowsInvisible(t *testing.T) {
 			column = "id"
 		}
 
-		err := db.WithUser(ctx, env.Pool, a.ID, func(tx pgx.Tx) error {
+		err := db.WithUser(types.WithUserID(ctx, a.ID), env.Pool, func(tx pgx.Tx) error {
 			var visible int
 			require.NoError(t, tx.QueryRow(ctx, fmt.Sprintf(`select count(*) from app.%s where %s = $1`, table, column), b.ID).Scan(&visible))
 			assert.Zero(t, visible, "%s: B's rows are visible to A", table)
@@ -337,7 +337,7 @@ func TestCrossUserRowsInvisible(t *testing.T) {
 		})
 		require.NoError(t, err)
 
-		err = db.WithUser(ctx, env.Pool, a.ID, func(tx pgx.Tx) error { return build(ctx, tx, b.ID) })
+		err = db.WithUser(types.WithUserID(ctx, a.ID), env.Pool, func(tx pgx.Tx) error { return build(ctx, tx, b.ID) })
 		require.Error(t, err, "%s: A inserted a row for B", table)
 		assert.Contains(t, err.Error(), "row-level security", table)
 	}
@@ -376,7 +376,7 @@ func TestCrossUserForeignKeysRefused(t *testing.T) {
 	}
 
 	for name, attempt := range attempts {
-		err := db.WithUser(ctx, env.Pool, a.ID, func(tx pgx.Tx) error {
+		err := db.WithUser(types.WithUserID(ctx, a.ID), env.Pool, func(tx pgx.Tx) error {
 			_, err := tx.Exec(ctx, attempt.sql, attempt.args...)
 
 			return err

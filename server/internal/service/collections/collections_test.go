@@ -15,6 +15,7 @@ import (
 	repo "github.com/omkar273/snipple/server/internal/repository/postgres/collections"
 	"github.com/omkar273/snipple/server/internal/service/collections"
 	"github.com/omkar273/snipple/server/internal/testdb"
+	"github.com/omkar273/snipple/server/internal/types"
 )
 
 type rig struct {
@@ -34,7 +35,7 @@ func newRig(t *testing.T) rig {
 func (r rig) folder(t *testing.T) domain.Collection {
 	t.Helper()
 
-	c, err := r.svc.Create(t.Context(), r.user, "Dinner "+uuid.NewString())
+	c, err := r.svc.Create(types.WithUserID(t.Context(), r.user), "Dinner "+uuid.NewString())
 	require.NoError(t, err)
 
 	return *c
@@ -43,7 +44,7 @@ func (r rig) folder(t *testing.T) domain.Collection {
 func (r rig) find(t *testing.T, user uuid.UUID, id string) (domain.Collection, bool) {
 	t.Helper()
 
-	list, err := r.svc.List(t.Context(), user)
+	list, err := r.svc.List(types.WithUserID(t.Context(), user))
 	require.NoError(t, err)
 
 	return lo.Find(list, func(c domain.Collection) bool { return c.ID == id })
@@ -55,7 +56,7 @@ func TestAddCollectionItemsIsolation(t *testing.T) {
 	mine, theirs := r.env.NewItem(t, r.user, testdb.Item{Title: "mine"}), r.env.NewItem(t, other, testdb.Item{Title: "theirs"})
 	folder := r.folder(t)
 
-	require.NoError(t, r.svc.AddItems(t.Context(), r.user, folder.ID, []string{mine, theirs}))
+	require.NoError(t, r.svc.AddItems(types.WithUserID(t.Context(), r.user), folder.ID, []string{mine, theirs}))
 
 	got, ok := r.find(t, r.user, folder.ID)
 	require.True(t, ok)
@@ -65,15 +66,15 @@ func TestAddCollectionItemsIsolation(t *testing.T) {
 	require.NoError(t, r.env.Owner.QueryRow(t.Context(), `select count(*) from app.collection_items where item_id = $1`, theirs).Scan(&foreign))
 	assert.Zero(t, foreign)
 
-	err := r.svc.AddItems(t.Context(), other, folder.ID, []string{theirs})
+	err := r.svc.AddItems(types.WithUserID(t.Context(), other), folder.ID, []string{theirs})
 	assert.True(t, ierr.Is(err, ierr.CodeCollectionNotFound))
 
 	_, visible := r.find(t, other, folder.ID)
 	assert.False(t, visible)
 
-	_, err = r.svc.Publish(t.Context(), other, folder.ID)
+	_, err = r.svc.Publish(types.WithUserID(t.Context(), other), folder.ID)
 	assert.True(t, ierr.Is(err, ierr.CodeCollectionNotFound))
-	assert.True(t, ierr.Is(r.svc.Delete(t.Context(), other, folder.ID), ierr.CodeCollectionNotFound))
+	assert.True(t, ierr.Is(r.svc.Delete(types.WithUserID(t.Context(), other), folder.ID), ierr.CodeCollectionNotFound))
 }
 
 func TestCollectionsArchived(t *testing.T) {
@@ -82,9 +83,9 @@ func TestCollectionsArchived(t *testing.T) {
 	archivedItem := r.env.NewItem(t, r.user, testdb.Item{Title: "archived", Archived: true})
 	kept, deleted := r.folder(t), r.folder(t)
 
-	require.NoError(t, r.svc.AddItems(t.Context(), r.user, kept.ID, []string{item, archivedItem}))
-	require.NoError(t, r.svc.AddItems(t.Context(), r.user, deleted.ID, []string{item}))
-	require.NoError(t, r.svc.Delete(t.Context(), r.user, deleted.ID))
+	require.NoError(t, r.svc.AddItems(types.WithUserID(t.Context(), r.user), kept.ID, []string{item, archivedItem}))
+	require.NoError(t, r.svc.AddItems(types.WithUserID(t.Context(), r.user), deleted.ID, []string{item}))
+	require.NoError(t, r.svc.Delete(types.WithUserID(t.Context(), r.user), deleted.ID))
 
 	got, ok := r.find(t, r.user, kept.ID)
 	require.True(t, ok)
@@ -93,11 +94,11 @@ func TestCollectionsArchived(t *testing.T) {
 	_, ok = r.find(t, r.user, deleted.ID)
 	assert.False(t, ok)
 
-	assert.True(t, ierr.Is(r.svc.AddItems(t.Context(), r.user, deleted.ID, []string{item}), ierr.CodeCollectionNotFound))
-	assert.True(t, ierr.Is(r.svc.Delete(t.Context(), r.user, deleted.ID), ierr.CodeCollectionNotFound))
+	assert.True(t, ierr.Is(r.svc.AddItems(types.WithUserID(t.Context(), r.user), deleted.ID, []string{item}), ierr.CodeCollectionNotFound))
+	assert.True(t, ierr.Is(r.svc.Delete(types.WithUserID(t.Context(), r.user), deleted.ID), ierr.CodeCollectionNotFound))
 
-	require.NoError(t, r.svc.RemoveItem(t.Context(), r.user, kept.ID, item))
-	assert.True(t, ierr.Is(r.svc.RemoveItem(t.Context(), r.user, kept.ID, item), ierr.CodeCollectionNotFound))
+	require.NoError(t, r.svc.RemoveItem(types.WithUserID(t.Context(), r.user), kept.ID, item))
+	assert.True(t, ierr.Is(r.svc.RemoveItem(types.WithUserID(t.Context(), r.user), kept.ID, item), ierr.CodeCollectionNotFound))
 
 	got, _ = r.find(t, r.user, kept.ID)
 	assert.Zero(t, got.ItemCount)
@@ -107,16 +108,16 @@ func TestPublishKeepsSlugUntilUnpublished(t *testing.T) {
 	r := newRig(t)
 	folder := r.folder(t)
 
-	first, err := r.svc.Publish(t.Context(), r.user, folder.ID)
+	first, err := r.svc.Publish(types.WithUserID(t.Context(), r.user), folder.ID)
 	require.NoError(t, err)
-	again, err := r.svc.Publish(t.Context(), r.user, folder.ID)
+	again, err := r.svc.Publish(types.WithUserID(t.Context(), r.user), folder.ID)
 	require.NoError(t, err)
 
 	assert.Regexp(t, `^[a-z2-7]{26}$`, first.PublicSlug)
 	assert.Equal(t, first.PublicSlug, again.PublicSlug)
 	assert.Equal(t, "/c/"+first.PublicSlug, r.svc.PublicURL(first.PublicSlug))
 
-	off, err := r.svc.Unpublish(t.Context(), r.user, folder.ID)
+	off, err := r.svc.Unpublish(types.WithUserID(t.Context(), r.user), folder.ID)
 	require.NoError(t, err)
 	assert.Empty(t, off.PublicSlug)
 }

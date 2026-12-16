@@ -6,8 +6,6 @@ import (
 	"errors"
 	"time"
 
-	"github.com/google/uuid"
-
 	"github.com/omkar273/snipple/server/internal/domain/items"
 	"github.com/omkar273/snipple/server/pkg/sources"
 )
@@ -15,8 +13,8 @@ import (
 type QuotaKind string
 
 type QuotaService interface {
-	Reserve(ctx context.Context, userID uuid.UUID, kind QuotaKind, n int64) (ok bool, err error)
-	Record(ctx context.Context, userID uuid.UUID, kind QuotaKind, n int64) error
+	Reserve(ctx context.Context, kind QuotaKind, n int64) (ok bool, err error)
+	Record(ctx context.Context, kind QuotaKind, n int64) error
 }
 
 type CompleteRequest struct {
@@ -24,7 +22,6 @@ type CompleteRequest struct {
 	Images                [][]byte
 	JSONSchema            map[string]any
 	MaxTokens             int
-	UserID                uuid.UUID
 	Purpose               string
 }
 
@@ -45,7 +42,7 @@ type EmbedKind string
 type AIService interface {
 	Complete(ctx context.Context, r CompleteRequest) (*CompleteResponse, error)
 	Embed(ctx context.Context, texts []string, kind EmbedKind) ([][]float32, error)
-	Transcribe(ctx context.Context, audioPath string, userID uuid.UUID) (*Transcript, error)
+	Transcribe(ctx context.Context, audioPath string) (*Transcript, error)
 }
 
 var ErrAIDisabled = errors.New("ai disabled")
@@ -76,9 +73,9 @@ type SearchResult struct {
 }
 
 type SearchService interface {
-	Search(ctx context.Context, userID uuid.UUID, p SearchParams) (*SearchResult, error)
+	Search(ctx context.Context, p SearchParams) (*SearchResult, error)
 
-	Related(ctx context.Context, userID uuid.UUID, itemID string, n int) ([]items.Card, error)
+	Related(ctx context.Context, itemID string, n int) ([]items.Card, error)
 }
 
 type SaveRequest struct {
@@ -97,14 +94,14 @@ type SaveResult struct {
 }
 
 type ItemService interface {
-	SaveURL(ctx context.Context, userID uuid.UUID, r SaveRequest) (*SaveResult, error)
+	SaveURL(ctx context.Context, r SaveRequest) (*SaveResult, error)
 }
 
 type BillingService interface {
-	CancelSubscription(ctx context.Context, userID uuid.UUID) error
-	IsPaid(ctx context.Context, userID uuid.UUID) (bool, error)
+	CancelSubscription(ctx context.Context) error
+	IsPaid(ctx context.Context) (bool, error)
 }
 
 type TelegramService interface {
-	SendToUser(ctx context.Context, userID uuid.UUID, text string) (sent bool, err error)
+	SendToUser(ctx context.Context, text string) (sent bool, err error)
 }

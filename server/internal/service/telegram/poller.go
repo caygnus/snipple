@@ -14,7 +14,6 @@ import (
 
 	"github.com/go-telegram/bot"
 	"github.com/go-telegram/bot/models"
-	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -28,6 +27,7 @@ import (
 	"github.com/omkar273/snipple/server/internal/domain/ports"
 	"github.com/omkar273/snipple/server/internal/repository/postgres/telegram/dbgen"
 	"github.com/omkar273/snipple/server/internal/service"
+	"github.com/omkar273/snipple/server/internal/types"
 	"github.com/omkar273/snipple/server/pkg/notifications"
 )
 
@@ -297,10 +297,11 @@ func RegisterReady(p service.Params, telegram TelegramService, search ports.Sear
 
 func (w *readyWorker) Work(ctx context.Context, job *river.Job[jobs.TelegramItemReady]) error {
 	uid, itemID := job.Args.UserID, job.Args.ItemID
+	ctx = types.WithUserID(ctx, uid)
 
 	var it dbgen.ItemForReplyRow
 
-	err := db.WithUser(ctx, w.pool, uid, func(tx pgx.Tx) (err error) {
+	err := db.WithUser(ctx, w.pool, func(tx pgx.Tx) (err error) {
 		it, err = dbgen.New(tx).ItemForReply(ctx, itemID)
 
 		return err
@@ -316,7 +317,7 @@ func (w *readyWorker) Work(ctx context.Context, job *river.Job[jobs.TelegramItem
 	var related []items.Card
 
 	if it.Status == statusReady {
-		related, err = w.search.Related(ctx, uid, itemID, relatedLimit)
+		related, err = w.search.Related(ctx, itemID, relatedLimit)
 		if err != nil {
 			w.logger.Warn("telegram_related_failed", zap.String("user_id", uid.String()), zap.String("item_id", itemID), zap.Error(err))
 
@@ -329,7 +330,7 @@ func (w *readyWorker) Work(ctx context.Context, job *river.Job[jobs.TelegramItem
 		return nil
 	}
 
-	if _, err := w.telegram.SendToUser(ctx, uid, text); err != nil {
+	if _, err := w.telegram.SendToUser(ctx, text); err != nil {
 		return fmt.Errorf("telegram: send ready reply: %w", err)
 	}
 
@@ -396,14 +397,16 @@ type notifier interface {
 	Enabled() bool
 }
 
-func (s *telegramService) SendToUser(ctx context.Context, userID uuid.UUID, text string) (bool, error) {
+func (s *telegramService) SendToUser(ctx context.Context, text string) (bool, error) {
+	userID := types.UserID(ctx)
+
 	if !s.notifier.Enabled() {
 		return false, nil
 	}
 
 	var chat pgtype.Int8
 
-	err := db.WithUser(ctx, s.pool, userID, func(tx pgx.Tx) (err error) {
+	err := db.WithUser(ctx, s.pool, func(tx pgx.Tx) (err error) {
 		chat, err = dbgen.New(tx).ChatForUser(ctx, userID)
 
 		return err
@@ -422,7 +425,7 @@ func (s *telegramService) SendToUser(ctx context.Context, userID uuid.UUID, text
 	case notifications.OutcomeDelivered:
 		return true, nil
 	case notifications.OutcomeGone:
-		return false, s.clearChat(ctx, userID)
+		return false, s.clearChat(ctx)
 	case notifications.OutcomeFailed:
 	}
 
@@ -451,8 +454,10 @@ func (s *telegramService) sendToChat(ctx context.Context, chatID int64, text str
 	return err
 }
 
-func (s *telegramService) clearChat(ctx context.Context, userID uuid.UUID) error {
-	err := db.WithUser(ctx, s.pool, userID, func(tx pgx.Tx) error {
+func (s *telegramService) clearChat(ctx context.Context) error {
+	userID := types.UserID(ctx)
+
+	err := db.WithUser(ctx, s.pool, func(tx pgx.Tx) error {
 		return dbgen.New(tx).ClearChat(ctx, userID)
 	})
 	if err != nil {

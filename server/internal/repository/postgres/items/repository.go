@@ -6,13 +6,13 @@ import (
 	"errors"
 	"time"
 
-	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/samber/lo"
 
 	domain "github.com/omkar273/snipple/server/internal/domain/items"
 	"github.com/omkar273/snipple/server/internal/repository/postgres/items/dbgen"
+	"github.com/omkar273/snipple/server/internal/types"
 	"github.com/omkar273/snipple/server/pkg/sources"
 )
 
@@ -94,7 +94,9 @@ func InsertItem(ctx context.Context, tx pgx.Tx, n domain.NewItem) (bool, error) 
 	return err == nil, err
 }
 
-func LockItemByCanonicalURL(ctx context.Context, tx pgx.Tx, userID uuid.UUID, canonicalURL string) (*domain.Existing, error) {
+func LockItemByCanonicalURL(ctx context.Context, tx pgx.Tx, canonicalURL string) (*domain.Existing, error) {
+	userID := types.UserID(ctx)
+
 	row, err := dbgen.New(tx).LockItemByCanonicalURL(ctx, dbgen.LockItemByCanonicalURLParams{
 		UserID: userID, CanonicalUrl: canonicalURL,
 	})
@@ -105,7 +107,9 @@ func LockItemByCanonicalURL(ctx context.Context, tx pgx.Tx, userID uuid.UUID, ca
 	return &domain.Existing{ID: row.ID, Status: row.Status, RecordStatus: domain.RecordStatus(row.RecordStatus), Title: row.Title.String}, nil
 }
 
-func FillItem(ctx context.Context, tx pgx.Tx, userID uuid.UUID, id string, c domain.PostColumns, restore, requeue bool) (hasText bool, err error) {
+func FillItem(ctx context.Context, tx pgx.Tx, id string, c domain.PostColumns, restore, requeue bool) (hasText bool, err error) {
+	userID := types.UserID(ctx)
+
 	columns, err := json.Marshal(c)
 	if err != nil {
 		return false, err
@@ -116,11 +120,15 @@ func FillItem(ctx context.Context, tx pgx.Tx, userID uuid.UUID, id string, c dom
 	})
 }
 
-func OwnedFolderExists(ctx context.Context, tx pgx.Tx, userID uuid.UUID, id string) (bool, error) {
+func OwnedFolderExists(ctx context.Context, tx pgx.Tx, id string) (bool, error) {
+	userID := types.UserID(ctx)
+
 	return dbgen.New(tx).OwnedFolderExists(ctx, dbgen.OwnedFolderExistsParams{ID: id, UserID: userID})
 }
 
-func LinkFolders(ctx context.Context, tx pgx.Tx, userID uuid.UUID, itemID string, folderIDs, names []string, newID func() string) error {
+func LinkFolders(ctx context.Context, tx pgx.Tx, itemID string, folderIDs, names []string, newID func() string) error {
+	userID := types.UserID(ctx)
+
 	q := dbgen.New(tx)
 
 	if len(names) > 0 {
@@ -148,7 +156,9 @@ func LinkFolders(ctx context.Context, tx pgx.Tx, userID uuid.UUID, itemID string
 	return q.LinkFolders(ctx, dbgen.LinkFoldersParams{FolderIds: lo.Uniq(folderIDs), ItemID: itemID, UserID: userID})
 }
 
-func ListItemIDs(ctx context.Context, tx pgx.Tx, userID uuid.UUID, f domain.ListFilter) ([]domain.Cursor, error) {
+func ListItemIDs(ctx context.Context, tx pgx.Tx, f domain.ListFilter) ([]domain.Cursor, error) {
+	userID := types.UserID(ctx)
+
 	p := dbgen.ListItemIDsParams{
 		UserID: userID, Platforms: lo.Ternary(f.Platforms == nil, []string{}, f.Platforms), Author: f.Author, Tag: f.Tag,
 		CollectionID: f.CollectionID, FromAt: timestamptz(f.From), ToAt: timestamptz(f.To),
@@ -241,7 +251,9 @@ func OpenItem(ctx context.Context, tx pgx.Tx, id string) (*domain.DeepenTarget, 
 	return &domain.DeepenTarget{ID: r.ID, Platform: r.Platform, Depth: r.Depth, Status: r.Status}, nil
 }
 
-func LockDeepenTargets(ctx context.Context, tx pgx.Tx, userID uuid.UUID, ids []string) ([]domain.DeepenTarget, error) {
+func LockDeepenTargets(ctx context.Context, tx pgx.Tx, ids []string) ([]domain.DeepenTarget, error) {
+	userID := types.UserID(ctx)
+
 	rows, err := dbgen.New(tx).LockDeepenTargets(ctx, dbgen.LockDeepenTargetsParams{Ids: ids, UserID: userID})
 	if err != nil {
 		return nil, err
@@ -256,13 +268,17 @@ func MarkDeepenQueued(ctx context.Context, tx pgx.Tx, id string) error {
 	return dbgen.New(tx).MarkDeepenQueued(ctx, id)
 }
 
-func SetRecordStatus(ctx context.Context, tx pgx.Tx, userID uuid.UUID, ids []string, from, to domain.RecordStatus) (int, error) {
+func SetRecordStatus(ctx context.Context, tx pgx.Tx, ids []string, from, to domain.RecordStatus) (int, error) {
+	userID := types.UserID(ctx)
+
 	n, err := dbgen.New(tx).SetRecordStatus(ctx, dbgen.SetRecordStatusParams{ToStatus: string(to), UserID: userID, Ids: ids, FromStatus: string(from)})
 
 	return int(n), err
 }
 
-func InsertReminders(ctx context.Context, tx pgx.Tx, userID uuid.UUID, itemIDs, reminderIDs []string, dueAt time.Time) (map[string]string, error) {
+func InsertReminders(ctx context.Context, tx pgx.Tx, itemIDs, reminderIDs []string, dueAt time.Time) (map[string]string, error) {
+	userID := types.UserID(ctx)
+
 	rows, err := dbgen.New(tx).InsertReminders(ctx, dbgen.InsertRemindersParams{
 		UserID: userID, DueAt: timestamptz(&dueAt), ReminderIds: reminderIDs, ItemIds: itemIDs,
 	})
@@ -273,7 +289,9 @@ func InsertReminders(ctx context.Context, tx pgx.Tx, userID uuid.UUID, itemIDs, 
 	return lo.SliceToMap(rows, func(r dbgen.InsertRemindersRow) (string, string) { return r.ItemID, r.ID }), nil
 }
 
-func MoveToFolder(ctx context.Context, tx pgx.Tx, userID uuid.UUID, folderID string, ids []string) (int, error) {
+func MoveToFolder(ctx context.Context, tx pgx.Tx, folderID string, ids []string) (int, error) {
+	userID := types.UserID(ctx)
+
 	n, err := dbgen.New(tx).MoveToFolder(ctx, dbgen.MoveToFolderParams{CollectionID: folderID, UserID: userID, Ids: ids})
 
 	return int(n), err

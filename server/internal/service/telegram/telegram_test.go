@@ -46,7 +46,7 @@ type recTracker struct {
 	Events []string
 }
 
-func (r *recTracker) Track(_ context.Context, _ uuid.UUID, event string, _ map[string]any) {
+func (r *recTracker) Track(_ context.Context, event string, _ map[string]any) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 
@@ -129,7 +129,7 @@ func (r *rig) note(t *testing.T, item string) string {
 
 type stubSaver struct{ res ports.SaveResult }
 
-func (s stubSaver) SaveURL(context.Context, uuid.UUID, ports.SaveRequest) (*ports.SaveResult, error) {
+func (s stubSaver) SaveURL(context.Context, ports.SaveRequest) (*ports.SaveResult, error) {
 	return &s.res, nil
 }
 

@@ -4,14 +4,16 @@ import (
 	"context"
 	"errors"
 
-	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
 	domain "github.com/omkar273/snipple/server/internal/domain/mcp"
 	"github.com/omkar273/snipple/server/internal/repository/postgres/mcp/dbgen"
+	"github.com/omkar273/snipple/server/internal/types"
 )
 
-func GetSave(ctx context.Context, tx pgx.Tx, userID uuid.UUID, id string) (*domain.Save, bool, error) {
+func GetSave(ctx context.Context, tx pgx.Tx, id string) (*domain.Save, bool, error) {
+	userID := types.UserID(ctx)
+
 	r, err := dbgen.New(tx).GetSave(ctx, dbgen.GetSaveParams{ID: id, UserID: userID})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, false, nil

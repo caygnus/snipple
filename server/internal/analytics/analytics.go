@@ -18,7 +18,7 @@ import (
 
 const optOutTTL = 5 * time.Minute
 
-type UsageOptOut func(ctx context.Context, userID uuid.UUID) (optedOut bool, err error)
+type UsageOptOut func(ctx context.Context) (optedOut bool, err error)
 
 type cached struct {
 	optedOut bool
@@ -61,7 +61,9 @@ func New(cfg *config.Configuration, optOut UsageOptOut, logger *zap.Logger) *Cli
 
 func (c *Client) on() bool { return c != nil && c.ph != nil }
 
-func (c *Client) Track(ctx context.Context, userID uuid.UUID, event string, props map[string]any) {
+func (c *Client) Track(ctx context.Context, event string, props map[string]any) {
+	userID := types.UserID(ctx)
+
 	if !c.on() {
 		return
 	}
@@ -85,7 +87,7 @@ func (c *Client) Track(ctx context.Context, userID uuid.UUID, event string, prop
 		kept.Set(name, props[name])
 	}
 
-	if c.optedOut(ctx, userID) {
+	if c.optedOut(ctx) {
 		return
 	}
 
@@ -94,7 +96,9 @@ func (c *Client) Track(ctx context.Context, userID uuid.UUID, event string, prop
 	_ = c.ph.Enqueue(posthog.Capture{DistinctId: userID.String(), Event: event, Properties: kept})
 }
 
-func (c *Client) optedOut(ctx context.Context, userID uuid.UUID) bool {
+func (c *Client) optedOut(ctx context.Context) bool {
+	userID := types.UserID(ctx)
+
 	c.mu.Lock()
 	hit, ok := c.cache[userID]
 	c.mu.Unlock()
@@ -103,7 +107,7 @@ func (c *Client) optedOut(ctx context.Context, userID uuid.UUID) bool {
 		return hit.optedOut
 	}
 
-	out, err := c.optOut(ctx, userID)
+	out, err := c.optOut(ctx)
 	if err != nil {
 		c.logger.Warn("analytics_optout_failed", zap.String("user_id", userID.String()), zap.Error(err))
 
@@ -137,7 +141,9 @@ func (c *Client) CaptureError(ctx context.Context, err error, tags map[string]st
 	_ = c.ph.Enqueue(exc)
 }
 
-func (c *Client) FlagBool(_ context.Context, key string, userID uuid.UUID, def bool) bool {
+func (c *Client) FlagBool(ctx context.Context, key string, def bool) bool {
+	userID := types.UserID(ctx)
+
 	res := c.flag(key, userID)
 	if res == nil || res.Variant != nil {
 		return def
@@ -146,7 +152,9 @@ func (c *Client) FlagBool(_ context.Context, key string, userID uuid.UUID, def b
 	return res.Enabled
 }
 
-func (c *Client) FlagString(_ context.Context, key string, userID uuid.UUID, def string) string {
+func (c *Client) FlagString(ctx context.Context, key string, def string) string {
+	userID := types.UserID(ctx)
+
 	res := c.flag(key, userID)
 	if res == nil || res.Variant == nil {
 		return def

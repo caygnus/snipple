@@ -71,14 +71,14 @@ type Incoming struct {
 }
 
 type tracker interface {
-	Track(ctx context.Context, userID uuid.UUID, event string, props map[string]any)
+	Track(ctx context.Context, event string, props map[string]any)
 	CaptureError(ctx context.Context, err error, tags map[string]string)
 }
 
 type TelegramService interface {
 	ports.TelegramService
-	CreateLinkCode(ctx context.Context, userID uuid.UUID) (*LinkCode, error)
-	Unlink(ctx context.Context, userID uuid.UUID) error
+	CreateLinkCode(ctx context.Context) (*LinkCode, error)
+	Unlink(ctx context.Context) error
 	Start(ctx context.Context) error
 	Stop(ctx context.Context) error
 }
@@ -150,12 +150,14 @@ func (s *telegramService) route(ctx context.Context, in Incoming, progress func(
 		return s.linkText(), kindUnlinked, uuid.Nil
 	}
 
-	reply, kind = s.routeLinked(ctx, uid, in, progress)
+	reply, kind = s.routeLinked(types.WithUserID(ctx, uid), in, progress)
 
 	return reply, kind, uid
 }
 
-func (s *telegramService) routeLinked(ctx context.Context, uid uuid.UUID, in Incoming, progress func()) (reply, kind string) {
+func (s *telegramService) routeLinked(ctx context.Context, in Incoming, progress func()) (reply, kind string) {
+	uid := types.UserID(ctx)
+
 	defer func() {
 		if p := recover(); p != nil {
 			s.logger.Error("telegram_update_failed", zap.String("user_id", uid.String()), zap.Any("panic", p))
@@ -170,9 +172,9 @@ func (s *telegramService) routeLinked(ctx context.Context, uid uuid.UUID, in Inc
 
 	switch {
 	case isCmd && cmd == "/find":
-		return s.find(ctx, uid, arg), kindFind
+		return s.find(ctx, arg), kindFind
 	case isCmd && cmd == "/remind":
-		return s.remind(ctx, uid, arg), kindRemind
+		return s.remind(ctx, arg), kindRemind
 	case isCmd || text == "":
 		return helpText, kindHelp
 	}
@@ -180,19 +182,21 @@ func (s *telegramService) routeLinked(ctx context.Context, uid uuid.UUID, in Inc
 	if urls := extractURLs(text); len(urls) > 0 {
 		progress()
 
-		return s.saveLinks(ctx, uid, urls), kindSave
+		return s.saveLinks(ctx, urls), kindSave
 	}
 
-	return s.addNote(ctx, uid, text), kindNote
+	return s.addNote(ctx, text), kindNote
 }
 
-func (s *telegramService) saveLinks(ctx context.Context, uid uuid.UUID, urls []string) string {
+func (s *telegramService) saveLinks(ctx context.Context, urls []string) string {
+	uid := types.UserID(ctx)
+
 	return strings.Join(lo.Map(urls, func(u string, _ int) string {
 		if _, err := s.registry.Parse(u); err != nil {
 			return "Can't save that link: " + u
 		}
 
-		res, err := s.itemService.SaveURL(ctx, uid, ports.SaveRequest{Post: sources.SavedPost{URL: u}, Source: sourceTG})
+		res, err := s.itemService.SaveURL(ctx, ports.SaveRequest{Post: sources.SavedPost{URL: u}, Source: sourceTG})
 		if err != nil {
 			s.logger.Warn("telegram_save_failed", zap.String("user_id", uid.String()), zap.Error(err))
 
@@ -210,10 +214,12 @@ func (s *telegramService) saveLinks(ctx context.Context, uid uuid.UUID, urls []s
 	}), "\n\n")
 }
 
-func (s *telegramService) addNote(ctx context.Context, uid uuid.UUID, note string) string {
+func (s *telegramService) addNote(ctx context.Context, note string) string {
+	uid := types.UserID(ctx)
+
 	reply := noSavesText
 
-	err := db.WithUser(ctx, s.pool, uid, func(tx pgx.Tx) error {
+	err := db.WithUser(ctx, s.pool, func(tx pgx.Tx) error {
 		q := dbgen.New(tx)
 
 		last, err := q.LastItem(ctx)
@@ -286,12 +292,14 @@ func (s *telegramService) userForChat(ctx context.Context, chatID int64) (uuid.U
 	return uid, nil
 }
 
-func (s *telegramService) find(ctx context.Context, uid uuid.UUID, query string) string {
+func (s *telegramService) find(ctx context.Context, query string) string {
+	uid := types.UserID(ctx)
+
 	if query == "" {
 		return findUsageText
 	}
 
-	res, err := s.search.Search(ctx, uid, ports.SearchParams{Query: query, Mode: s.cfg.Search.DefaultMode, Limit: findLimit})
+	res, err := s.search.Search(ctx, ports.SearchParams{Query: query, Mode: s.cfg.Search.DefaultMode, Limit: findLimit})
 	if err != nil {
 		s.logger.Warn("telegram_find_failed", zap.String("user_id", uid.String()), zap.Error(err))
 
@@ -354,7 +362,9 @@ const (
 	remindDateFmt   = "Mon 2 Jan"
 )
 
-func (s *telegramService) remind(ctx context.Context, uid uuid.UUID, arg string) string {
+func (s *telegramService) remind(ctx context.Context, arg string) string {
+	uid := types.UserID(ctx)
+
 	days, err := strconv.Atoi(arg)
 	if err != nil || days < 1 || days > maxRemindDays {
 		return remindUsageText
@@ -363,7 +373,7 @@ func (s *telegramService) remind(ctx context.Context, uid uuid.UUID, arg string)
 	dueAt := s.now().Add(time.Duration(days) * 24 * time.Hour)
 	reply, set := noSavesText, false
 
-	err = db.WithUser(ctx, s.pool, uid, func(tx pgx.Tx) error {
+	err = db.WithUser(ctx, s.pool, func(tx pgx.Tx) error {
 		q := dbgen.New(tx)
 
 		last, err := q.LastItem(ctx)
@@ -375,7 +385,7 @@ func (s *telegramService) remind(ctx context.Context, uid uuid.UUID, arg string)
 			return fmt.Errorf("last item: %w", err)
 		}
 
-		if err := s.scheduleReminder(ctx, tx, uid, last.ID, dueAt); err != nil {
+		if err := s.scheduleReminder(ctx, tx, last.ID, dueAt); err != nil {
 			return err
 		}
 
@@ -392,13 +402,15 @@ func (s *telegramService) remind(ctx context.Context, uid uuid.UUID, arg string)
 	}
 
 	if set {
-		s.tracker.Track(ctx, uid, "reminder_set", map[string]any{"source": sourceTG})
+		s.tracker.Track(ctx, "reminder_set", map[string]any{"source": sourceTG})
 	}
 
 	return reply
 }
 
-func (s *telegramService) scheduleReminder(ctx context.Context, tx pgx.Tx, uid uuid.UUID, itemID string, dueAt time.Time) error {
+func (s *telegramService) scheduleReminder(ctx context.Context, tx pgx.Tx, itemID string, dueAt time.Time) error {
+	uid := types.UserID(ctx)
+
 	id := types.GenerateUIDWithPrefix(types.PrefixReminder)
 	if err := repo.InsertReminder(ctx, tx, id, itemID, dueAt); err != nil {
 		return fmt.Errorf("insert reminder: %w", err)
@@ -455,7 +467,9 @@ type LinkCode struct {
 	ExpiresAt time.Time
 }
 
-func (s *telegramService) CreateLinkCode(ctx context.Context, userID uuid.UUID) (*LinkCode, error) {
+func (s *telegramService) CreateLinkCode(ctx context.Context) (*LinkCode, error) {
+	userID := types.UserID(ctx)
+
 	if s.cfg.Telegram.BotUsername == "" {
 		return nil, ierr.New(ierr.CodeTelegramDisabled, "Telegram is not set up on this server")
 	}
@@ -467,7 +481,7 @@ func (s *telegramService) CreateLinkCode(ctx context.Context, userID uuid.UUID) 
 	)
 
 	for range codeAttempts {
-		code, expires, err = s.issue(ctx, userID)
+		code, expires, err = s.issue(ctx)
 		if !isUniqueViolation(err) {
 			break
 		}
@@ -482,7 +496,9 @@ func (s *telegramService) CreateLinkCode(ctx context.Context, userID uuid.UUID) 
 	return &LinkCode{Code: code, DeepLink: "https://t.me/" + s.cfg.Telegram.BotUsername + "?start=" + code, ExpiresAt: expires}, nil
 }
 
-func (s *telegramService) issue(ctx context.Context, userID uuid.UUID) (string, time.Time, error) {
+func (s *telegramService) issue(ctx context.Context) (string, time.Time, error) {
+	userID := types.UserID(ctx)
+
 	code, err := newCode()
 	if err != nil {
 		return "", time.Time{}, err
@@ -490,7 +506,7 @@ func (s *telegramService) issue(ctx context.Context, userID uuid.UUID) (string, 
 
 	expires := time.Now().Add(codeTTL)
 
-	err = db.WithUser(ctx, s.pool, userID, func(tx pgx.Tx) error {
+	err = db.WithUser(ctx, s.pool, func(tx pgx.Tx) error {
 		q := dbgen.New(tx)
 
 		if err := q.DeleteMyLinkCodes(ctx, userID); err != nil {
@@ -509,8 +525,10 @@ func (s *telegramService) issue(ctx context.Context, userID uuid.UUID) (string, 
 	return code, expires, err
 }
 
-func (s *telegramService) Unlink(ctx context.Context, userID uuid.UUID) error {
-	err := db.WithUser(ctx, s.pool, userID, func(tx pgx.Tx) error {
+func (s *telegramService) Unlink(ctx context.Context) error {
+	userID := types.UserID(ctx)
+
+	err := db.WithUser(ctx, s.pool, func(tx pgx.Tx) error {
 		return dbgen.New(tx).ClearChat(ctx, userID)
 	})
 	if err != nil {

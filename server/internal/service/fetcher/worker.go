@@ -7,7 +7,6 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/riverqueue/river"
@@ -22,6 +21,7 @@ import (
 	repo "github.com/omkar273/snipple/server/internal/repository/postgres/fetcher"
 	itemsrepo "github.com/omkar273/snipple/server/internal/repository/postgres/items"
 	"github.com/omkar273/snipple/server/internal/service"
+	"github.com/omkar273/snipple/server/internal/types"
 	"github.com/omkar273/snipple/server/pkg/fetch"
 	"github.com/omkar273/snipple/server/pkg/media"
 	"github.com/omkar273/snipple/server/pkg/sources"
@@ -107,20 +107,22 @@ func (w *FetchWorker) mapper(slug string) (sources.FetchMapper, bool) {
 	return m, ok
 }
 
-func writePost(ctx context.Context, tx pgx.Tx, userID uuid.UUID, itemID string, p sources.SavedPost, thumbnail string) error {
+func writePost(ctx context.Context, tx pgx.Tx, itemID string, p sources.SavedPost, thumbnail string) error {
 	c := items.ColumnsOf(p)
 	c.ThumbnailURL = thumbnail
 
-	_, err := itemsrepo.FillItem(ctx, tx, userID, itemID, c, false, false)
+	_, err := itemsrepo.FillItem(ctx, tx, itemID, c, false, false)
 
 	return err
 }
 
 func (w *FetchWorker) Work(ctx context.Context, job *river.Job[jobs.FetchItem]) error {
+	ctx = types.WithUserID(ctx, job.Args.UserID)
+
 	var loaded []domain.Item
 
-	err := db.WithUser(ctx, w.pool, job.Args.UserID, func(tx pgx.Tx) (err error) {
-		loaded, err = repo.LoadItems(ctx, tx, job.Args.UserID, job.Args.ItemIDs)
+	err := db.WithUser(ctx, w.pool, func(tx pgx.Tx) (err error) {
+		loaded, err = repo.LoadItems(ctx, tx, job.Args.ItemIDs)
 
 		return err
 	})
@@ -180,7 +182,7 @@ type run struct {
 }
 
 func (r *run) tx(ctx context.Context, fn func(tx pgx.Tx) error) error {
-	return db.WithUser(ctx, r.w.pool, r.job.Args.UserID, fn)
+	return db.WithUser(ctx, r.w.pool, fn)
 }
 
 func (w *FetchWorker) fetchOne(ctx context.Context, job *river.Job[jobs.FetchItem], item domain.Item) error {
@@ -204,7 +206,7 @@ func (w *FetchWorker) fetchOne(ctx context.Context, job *river.Job[jobs.FetchIte
 	started := false
 
 	err := r.tx(ctx, func(tx pgx.Tx) (err error) {
-		r.attempts, started, err = repo.StartAttempt(ctx, tx, job.Args.UserID, item.ID)
+		r.attempts, started, err = repo.StartAttempt(ctx, tx, item.ID)
 
 		return err
 	})
@@ -296,7 +298,7 @@ func (r *run) resolve(ctx context.Context) (result, error) {
 	}
 
 	err = r.tx(ctx, func(tx pgx.Tx) error {
-		return repo.SetResolved(ctx, tx, r.job.Args.UserID, r.item.ID, final.Canonical, final.ExternalID)
+		return repo.SetResolved(ctx, tx, r.item.ID, final.Canonical, final.ExternalID)
 	})
 	if repo.IsCanonicalTaken(err) {
 		return result{}, r.merge(ctx, final.Canonical)
@@ -311,7 +313,7 @@ func (r *run) merge(ctx context.Context, canonical string) error {
 	args := r.job.Args
 
 	err := r.tx(ctx, func(tx pgx.Tx) error {
-		intoID, requeued, err := repo.MergeDuplicate(ctx, tx, args.UserID, r.item.ID, canonical)
+		intoID, requeued, err := repo.MergeDuplicate(ctx, tx, r.item.ID, canonical)
 		if err != nil || !requeued {
 			return err
 		}
@@ -340,7 +342,7 @@ func (r *run) prepare(ctx context.Context) (result, error) {
 	seconds := min(resp.DurationSeconds, audioCapSecond)
 
 	return done(depthFull, func(ctx context.Context, tx pgx.Tx) error {
-		return repo.SaveFetched(ctx, tx, r.job.Args.UserID, r.item.ID, domain.Fetched{AudioSeconds: &seconds})
+		return repo.SaveFetched(ctx, tx, r.item.ID, domain.Fetched{AudioSeconds: &seconds})
 	}), nil
 }
 
@@ -384,11 +386,11 @@ func (r *run) fetch(ctx context.Context) (result, error) {
 	res.caption = r.caption(ctx, res.code, post, &f)
 
 	res.save = func(ctx context.Context, tx pgx.Tx) error {
-		if err := writePost(ctx, tx, r.job.Args.UserID, r.item.ID, post, f.ThumbnailURL); err != nil {
+		if err := writePost(ctx, tx, r.item.ID, post, f.ThumbnailURL); err != nil {
 			return err
 		}
 
-		return repo.SaveFetched(ctx, tx, r.job.Args.UserID, r.item.ID, f)
+		return repo.SaveFetched(ctx, tx, r.item.ID, f)
 	}
 
 	return res, nil
@@ -516,7 +518,7 @@ func (r *run) persist(ctx context.Context, tx pgx.Tx, res result, out domain.Out
 		}
 	}
 
-	if err := repo.SetOutcome(ctx, tx, args.UserID, r.item.ID, out); err != nil {
+	if err := repo.SetOutcome(ctx, tx, r.item.ID, out); err != nil {
 		return err
 	}
 

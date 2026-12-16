@@ -8,7 +8,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/samber/lo"
@@ -53,10 +52,12 @@ func NewSearchService(p service.Params, ai ports.AIService) ports.SearchService 
 	return &searchService{pool: p.Pool, ai: ai, cfg: p.Config, analytics: p.Analytics, logger: p.Logger}
 }
 
-func (s *searchService) Search(ctx context.Context, userID uuid.UUID, p ports.SearchParams) (*ports.SearchResult, error) {
+func (s *searchService) Search(ctx context.Context, p ports.SearchParams) (*ports.SearchResult, error) {
+	userID := types.UserID(ctx)
+
 	start := time.Now()
 	text := types.CleanText(p.Query)
-	requested := s.mode(ctx, userID, p.Mode)
+	requested := s.mode(ctx, p.Mode)
 	mode := resolve(requested)
 	limit := lo.Clamp(lo.Ternary(p.Limit > 0, p.Limit, defaultLimit), 1, maxLimit)
 
@@ -84,7 +85,7 @@ func (s *searchService) Search(ctx context.Context, userID uuid.UUID, p ports.Se
 		return nil, err
 	}
 
-	cards, scores, err := s.run(ctx, userID, sql, args)
+	cards, scores, err := s.run(ctx, sql, args)
 	if err != nil {
 		return nil, err
 	}
@@ -92,7 +93,7 @@ func (s *searchService) Search(ctx context.Context, userID uuid.UUID, p ports.Se
 	res.Items, res.Scores = cards, scores
 
 	if requested == modeRerank && res.ModeUsed == string(hybridsearch.ModeHybrid) && len(cards) > 0 {
-		res = s.rerank(ctx, userID, text, limit, res)
+		res = s.rerank(ctx, text, limit, res)
 	} else {
 		res = head(res, limit)
 	}
@@ -101,21 +102,23 @@ func (s *searchService) Search(ctx context.Context, userID uuid.UUID, p ports.Se
 
 	s.logger.Info("search_done", zap.String("mode_used", res.ModeUsed), zap.Bool("fell_back", res.FellBackToKeyword),
 		zap.Int("results", len(res.Items)), zap.Int64("duration_ms", elapsed.Milliseconds()))
-	s.analytics.Track(ctx, userID, "search", map[string]any{
+	s.analytics.Track(ctx, "search", map[string]any{
 		"mode": res.ModeUsed, "result_count": len(res.Items), "latency_ms": elapsed.Milliseconds(),
 	})
 
 	return &res, nil
 }
 
-func (s *searchService) Related(ctx context.Context, userID uuid.UUID, itemID string, n int) ([]items.Card, error) {
+func (s *searchService) Related(ctx context.Context, itemID string, n int) ([]items.Card, error) {
+	userID := types.UserID(ctx)
+
 	cards := []items.Card{}
 	if n <= 0 {
 		return cards, nil
 	}
 
-	err := db.WithUser(ctx, s.pool, userID, func(tx pgx.Tx) error {
-		target, found, err := repo.RelatedTarget(ctx, tx, userID, itemID)
+	err := db.WithUser(ctx, s.pool, func(tx pgx.Tx) error {
+		target, found, err := repo.RelatedTarget(ctx, tx, itemID)
 		if err != nil || !found {
 			return err
 		}
@@ -144,12 +147,12 @@ func (s *searchService) Related(ctx context.Context, userID uuid.UUID, itemID st
 	return cards, err
 }
 
-func (s *searchService) mode(ctx context.Context, userID uuid.UUID, requested string) string {
+func (s *searchService) mode(ctx context.Context, requested string) string {
 	if lo.Contains(modes, requested) {
 		return requested
 	}
 
-	flagged := s.analytics.FlagString(ctx, "search_default_mode", userID, s.cfg.Search.DefaultMode)
+	flagged := s.analytics.FlagString(ctx, "search_default_mode", s.cfg.Search.DefaultMode)
 
 	return lo.Ternary(lo.Contains(modes, flagged), flagged, s.cfg.Search.DefaultMode)
 }
@@ -190,13 +193,13 @@ func errorClass(err error) string {
 	}
 }
 
-func (s *searchService) run(ctx context.Context, userID uuid.UUID, sql string, args []any) ([]items.Card, []float64, error) {
+func (s *searchService) run(ctx context.Context, sql string, args []any) ([]items.Card, []float64, error) {
 	var (
 		cards  []items.Card
 		scores []float64
 	)
 
-	err := db.WithUser(ctx, s.pool, userID, func(tx pgx.Tx) error {
+	err := db.WithUser(ctx, s.pool, func(tx pgx.Tx) error {
 		hits, err := repo.Rank(ctx, tx, sql, args)
 		if err != nil {
 			return err
@@ -284,10 +287,10 @@ type rerankReply struct {
 	IDs []int `json:"ids"`
 }
 
-func (s *searchService) rerank(ctx context.Context, userID uuid.UUID, query string, limit int, res ports.SearchResult) ports.SearchResult {
+func (s *searchService) rerank(ctx context.Context, query string, limit int, res ports.SearchResult) ports.SearchResult {
 	cards := res.Items
 
-	order, err := s.rerankOrder(ctx, userID, query, cards[:min(rerankN, len(cards))])
+	order, err := s.rerankOrder(ctx, query, cards[:min(rerankN, len(cards))])
 	if err != nil {
 		s.logger.Warn("rerank_fell_back", zap.Error(err))
 
@@ -302,7 +305,7 @@ func (s *searchService) rerank(ctx context.Context, userID uuid.UUID, query stri
 	return res
 }
 
-func (s *searchService) rerankOrder(ctx context.Context, userID uuid.UUID, query string, candidates []items.Card) ([]int, error) {
+func (s *searchService) rerankOrder(ctx context.Context, query string, candidates []items.Card) ([]int, error) {
 	prompt, err := rerankPrompt(query, candidates)
 	if err != nil {
 		return nil, err
@@ -313,7 +316,7 @@ func (s *searchService) rerankOrder(ctx context.Context, userID uuid.UUID, query
 
 	resp, err := s.ai.Complete(aiCtx, ports.CompleteRequest{
 		Model: s.cfg.AI.Models.Rerank, System: rerankSystem, Prompt: prompt,
-		MaxTokens: rerankTokens, JSONSchema: rerankSchema, UserID: userID, Purpose: rerankPurpose,
+		MaxTokens: rerankTokens, JSONSchema: rerankSchema, Purpose: rerankPurpose,
 	})
 	if err != nil {
 		return nil, err

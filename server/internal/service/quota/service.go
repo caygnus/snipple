@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -32,7 +31,7 @@ var errBadUsage = errors.New("quota: unknown kind or negative amount")
 
 type QuotaService interface {
 	ports.QuotaService
-	ReserveTx(ctx context.Context, tx pgx.Tx, userID uuid.UUID, kind ports.QuotaKind, n int64) (bool, error)
+	ReserveTx(ctx context.Context, tx pgx.Tx, kind ports.QuotaKind, n int64) (bool, error)
 }
 
 type quotaService struct {
@@ -47,13 +46,13 @@ func NewQuotaService(p service.Params) QuotaService {
 	return &quotaService{cfg: p.Config, pool: p.Pool, analytics: p.Analytics, logger: p.Logger, now: time.Now}
 }
 
-func (s *quotaService) Reserve(ctx context.Context, userID uuid.UUID, kind ports.QuotaKind, n int64) (bool, error) {
+func (s *quotaService) Reserve(ctx context.Context, kind ports.QuotaKind, n int64) (bool, error) {
 	var ok bool
 
-	err := db.WithUser(ctx, s.pool, userID, func(tx pgx.Tx) error {
+	err := db.WithUser(ctx, s.pool, func(tx pgx.Tx) error {
 		var err error
 
-		ok, err = s.ReserveTx(ctx, tx, userID, kind, n)
+		ok, err = s.ReserveTx(ctx, tx, kind, n)
 
 		return err
 	})
@@ -61,19 +60,21 @@ func (s *quotaService) Reserve(ctx context.Context, userID uuid.UUID, kind ports
 	return ok, err
 }
 
-func (s *quotaService) Record(ctx context.Context, userID uuid.UUID, kind ports.QuotaKind, n int64) error {
-	return db.WithUser(ctx, s.pool, userID, func(tx pgx.Tx) error {
-		return s.recordTx(ctx, tx, userID, kind, n)
+func (s *quotaService) Record(ctx context.Context, kind ports.QuotaKind, n int64) error {
+	return db.WithUser(ctx, s.pool, func(tx pgx.Tx) error {
+		return s.recordTx(ctx, tx, kind, n)
 	})
 }
 
-func (s *quotaService) ReserveTx(ctx context.Context, tx pgx.Tx, userID uuid.UUID, kind ports.QuotaKind, n int64) (bool, error) {
+func (s *quotaService) ReserveTx(ctx context.Context, tx pgx.Tx, kind ports.QuotaKind, n int64) (bool, error) {
+	userID := types.UserID(ctx)
+
 	if n < 0 {
 		return false, errBadUsage
 	}
 
 	if kind == kindAITokens || !s.cfg.BillingEnabled() {
-		return true, s.recordTx(ctx, tx, userID, kind, n)
+		return true, s.recordTx(ctx, tx, kind, n)
 	}
 
 	q := dbgen.New(tx)
@@ -89,14 +90,14 @@ func (s *quotaService) ReserveTx(ctx context.Context, tx pgx.Tx, userID uuid.UUI
 	}
 
 	if over(n, monthLim) || over(n, dayLim) {
-		s.refused(ctx, userID, kind)
+		s.refused(ctx, kind)
 
 		return false, nil
 	}
 
-	ok, err := s.reserve(ctx, tx, userID, kind, n, monthLim, dayLim)
+	ok, err := s.reserve(ctx, tx, kind, n, monthLim, dayLim)
 	if err == nil && !ok {
-		s.refused(ctx, userID, kind)
+		s.refused(ctx, kind)
 	}
 
 	return ok, err
@@ -115,7 +116,9 @@ func (s *quotaService) limits(plan types.Plan, kind ports.QuotaKind) (monthly, d
 	return monthLim, dailyLimit(s.cfg.Limits.PaidDaily, kind), nil
 }
 
-func (s *quotaService) reserve(ctx context.Context, tx pgx.Tx, userID uuid.UUID, kind ports.QuotaKind, n, monthLim, dayLim int64) (bool, error) {
+func (s *quotaService) reserve(ctx context.Context, tx pgx.Tx, kind ports.QuotaKind, n, monthLim, dayLim int64) (bool, error) {
+	userID := types.UserID(ctx)
+
 	sp, err := tx.Begin(ctx)
 	if err != nil {
 		return false, fmt.Errorf("savepoint: %w", err)
@@ -146,7 +149,9 @@ func (s *quotaService) reserve(ctx context.Context, tx pgx.Tx, userID uuid.UUID,
 	return true, sp.Commit(ctx)
 }
 
-func (s *quotaService) recordTx(ctx context.Context, tx pgx.Tx, userID uuid.UUID, kind ports.QuotaKind, n int64) error {
+func (s *quotaService) recordTx(ctx context.Context, tx pgx.Tx, kind ports.QuotaKind, n int64) error {
+	userID := types.UserID(ctx)
+
 	if n < 0 || !validKind(kind) {
 		return errBadUsage
 	}
@@ -165,9 +170,11 @@ func (s *quotaService) recordTx(ctx context.Context, tx pgx.Tx, userID uuid.UUID
 	return nil
 }
 
-func (s *quotaService) refused(ctx context.Context, userID uuid.UUID, kind ports.QuotaKind) {
+func (s *quotaService) refused(ctx context.Context, kind ports.QuotaKind) {
+	userID := types.UserID(ctx)
+
 	s.logger.Warn("quota_refused", zap.String("user_id", userID.String()), zap.String("kind", string(kind)))
-	s.analytics.Track(ctx, userID, "quota_refused", map[string]any{"kind": string(kind)})
+	s.analytics.Track(ctx, "quota_refused", map[string]any{"kind": string(kind)})
 }
 
 func (s *quotaService) monthlyLimit(plan types.Plan, kind ports.QuotaKind) (int64, error) {
