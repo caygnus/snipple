@@ -1,0 +1,137 @@
+package items_test
+
+import (
+	"context"
+	"testing"
+	"time"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+	"github.com/samber/lo"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/omkar273/snipple/server/internal/db"
+	domain "github.com/omkar273/snipple/server/internal/domain/items"
+	repo "github.com/omkar273/snipple/server/internal/repository/postgres/items"
+	"github.com/omkar273/snipple/server/internal/testdb"
+	"github.com/omkar273/snipple/server/internal/types"
+)
+
+type library struct {
+	env    *testdb.Env
+	ctx    context.Context
+	names  map[string]string
+	folder string
+}
+
+func newLibrary(t *testing.T) library {
+	t.Helper()
+
+	env := testdb.New(t)
+	l := library{env: env, ctx: types.WithUserID(t.Context(), env.NewUser(t).ID), names: map[string]string{}, folder: types.GenerateUIDWithPrefix(types.PrefixFolder)}
+
+	l.insert(t, types.UserID(l.ctx), "reel", "instagram", "Asha", "{pasta}", "ready", "2026-01-01", "active")
+	l.insert(t, types.UserID(l.ctx), "video", "youtube", "Ravi", "{pasta,travel}", "failed", "2026-02-01", "active")
+	l.insert(t, types.UserID(l.ctx), "tied", "youtube", "Asha", "{}", "ready", "2026-02-01", "active")
+	l.insert(t, types.UserID(l.ctx), "archived", "youtube", "Asha", "{pasta}", "ready", "2026-02-01", "archived")
+	l.insert(t, env.NewUser(t).ID, "stranger", "youtube", "Asha", "{pasta}", "ready", "2026-02-01", "active")
+
+	l.exec(t, "insert into app.collections (id, user_id, name) values ($1, $2, 'f')", l.folder, types.UserID(l.ctx))
+	l.exec(t, "insert into app.collection_items (collection_id, item_id, user_id) values ($1, $2, $3)", l.folder, l.id("reel"), types.UserID(l.ctx))
+	l.exec(t, "insert into app.collection_items (collection_id, item_id, user_id, record_status) values ($1, $2, $3, 'archived')", l.folder, l.id("tied"), types.UserID(l.ctx))
+	l.exec(t, "update app.items set opened_at = now() where id = $1", l.id("video"))
+
+	return l
+}
+
+func (l library) exec(t *testing.T, sql string, args ...any) {
+	t.Helper()
+
+	_, err := l.env.Owner.Exec(t.Context(), sql, args...)
+	require.NoError(t, err)
+}
+
+func (l library) insert(t *testing.T, user uuid.UUID, name, platform, author, tags, status, savedAt, recordStatus string) {
+	t.Helper()
+
+	id := types.GenerateUIDWithPrefix(types.PrefixItem)
+	l.names[id] = name
+	l.exec(t, `insert into app.items (id, user_id, url, canonical_url, platform, source, author_name, author_handle, tags, status, saved_at, record_status)
+		values ($1, $2, 'https://x.test/a', $1, $3, 'app', $4, lower($4) || '.posts', $5::text[], $6, $7::timestamptz, $8)`,
+		id, user, platform, author, tags, status, savedAt, recordStatus)
+}
+
+func (l library) id(name string) string {
+	id, _ := lo.FindKey(l.names, name)
+
+	return id
+}
+
+func (l library) list(t *testing.T, f domain.ListFilter) []domain.Cursor {
+	t.Helper()
+
+	var keys []domain.Cursor
+
+	err := db.WithUser(l.ctx, l.env.Pool, func(tx pgx.Tx) (err error) {
+		keys, err = repo.ListItemIDs(l.ctx, tx, f)
+
+		return err
+	})
+	require.NoError(t, err)
+
+	return keys
+}
+
+func TestListItemIDsFilters(t *testing.T) {
+	l := newLibrary(t)
+	day := func(d int) *time.Time { return new(time.Date(2026, 1, d, 0, 0, 0, 0, time.UTC)) }
+
+	cases := map[string]struct {
+		filter domain.ListFilter
+		want   []string
+	}{
+		"none":           {domain.ListFilter{}, []string{"reel", "video", "tied"}},
+		"platform":       {domain.ListFilter{Platforms: []string{"instagram", "tiktok"}}, []string{"reel"}},
+		"author name":    {domain.ListFilter{Author: "asha"}, []string{"reel", "tied"}},
+		"author handle":  {domain.ListFilter{Author: "@Ravi.posts"}, []string{"video"}},
+		"tag":            {domain.ListFilter{Tag: "pasta"}, []string{"reel", "video"}},
+		"folder":         {domain.ListFilter{CollectionID: l.folder}, []string{"reel"}},
+		"from":           {domain.ListFilter{From: day(2)}, []string{"video", "tied"}},
+		"to":             {domain.ListFilter{To: day(2)}, []string{"reel"}},
+		"status":         {domain.ListFilter{Statuses: []string{"failed"}}, []string{"video"}},
+		"opened":         {domain.ListFilter{Opened: new(true)}, []string{"video"}},
+		"unopened":       {domain.ListFilter{Opened: new(false)}, []string{"reel", "tied"}},
+		"author and tag": {domain.ListFilter{Author: "asha", Tag: "pasta"}, []string{"reel"}},
+	}
+
+	for name, c := range cases {
+		t.Run(name, func(t *testing.T) {
+			c.filter.Limit = 10
+			got := lo.Map(l.list(t, c.filter), func(k domain.Cursor, _ int) string { return l.names[k.ID] })
+
+			assert.ElementsMatch(t, c.want, got)
+		})
+	}
+}
+
+func TestListItemIDsPagesWithoutGapsOrRepeats(t *testing.T) {
+	l := newLibrary(t)
+
+	for _, oldest := range []bool{false, true} {
+		f := domain.ListFilter{Oldest: oldest, Limit: 10}
+		all := l.list(t, f)
+		require.Len(t, all, 3)
+		assert.Equal(t, oldest, l.names[all[0].ID] == "reel")
+
+		var walked []domain.Cursor
+
+		f.Limit = 1
+		for page := l.list(t, f); len(page) > 0; page = l.list(t, f) {
+			walked = append(walked, page...)
+			f.After = &page[0]
+		}
+
+		assert.Equal(t, all, walked)
+	}
+}

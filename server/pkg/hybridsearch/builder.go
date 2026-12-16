@@ -92,14 +92,12 @@ func (s Schema) Build(q Query) (sql string, args []any, err error) {
 		args = append(args, vectorLiteral(q.Vector))
 		p.vecPos = len(args)
 	}
-	for _, c := range q.Where {
-		cond, condErr := numberCond(c, len(args))
-		if condErr != nil {
-			return "", nil, condErr
-		}
-		p.conds = append(p.conds, cond)
-		args = append(args, c.Args...)
+	conds, condArgs, err := numberConds(q.Where, len(args))
+	if err != nil {
+		return "", nil, err
 	}
+	p.conds = conds
+	args = append(args, condArgs...)
 
 	switch {
 	case q.Mode == ModeEmbedding:
@@ -138,6 +136,25 @@ func vectorLiteral(v []float32) string {
 	return "[" + strings.Join(parts, ",") + "]"
 }
 
+func Where(conds []Cond) (sql string, args []any, err error) {
+	numbered, args, err := numberConds(conds, 0)
+
+	return strings.Join(numbered, " and "), args, err
+}
+
+func numberConds(conds []Cond, base int) (numbered []string, args []any, err error) {
+	for _, c := range conds {
+		cond, err := numberCond(c, base+len(args))
+		if err != nil {
+			return nil, nil, err
+		}
+		numbered = append(numbered, "("+cond+")")
+		args = append(args, c.Args...)
+	}
+
+	return numbered, args, nil
+}
+
 func numberCond(c Cond, base int) (string, error) {
 	if strings.Count(c.SQL, "?") != len(c.Args) {
 		return "", fmt.Errorf("%w: %q", ErrCondParams, c.SQL)
@@ -171,7 +188,7 @@ func (s Schema) filters(conds []string) string {
 	if s.DocScope != "" {
 		where = append(where, "("+s.DocScope+")")
 	}
-	where = append(where, lo.Map(conds, func(c string, _ int) string { return "(" + c + ")" })...)
+	where = append(where, conds...)
 
 	return strings.Join(where, " and ")
 }

@@ -17,7 +17,7 @@ Identifiers come only from `Schema`, never from input. Keyword mode needs only t
 
 - `$1` is always `Query.Owner`, then the terms in order, then the vector, then each `Cond`'s args in `Where` order. `Limit`, `Pool` and `K` are integer literals.
 - Every query filters `d.<Owner> = $1`; the vector side also filters `v.<VecOwner> = $1` and joins the docs table, so `DocScope` and every `Cond` apply there too.
-- A `Cond` is SQL over alias `d` with `?` for each arg; `?` is renumbered to `$n`. A `?` count that differs from `len(Args)` is an error, and a literal `?` (a jsonb operator) must be avoided.
+- A `Cond` is SQL over alias `d` with `?` for each arg; `?` is renumbered to `$n`. `Where` numbers a list of conditions the same way for a query of your own. A `?` count that differs from `len(Args)` is an error, and a literal `?` (a jsonb operator) must be avoided.
 - `Terms` drops NUL bytes and invalid UTF-8, splits on whitespace and keeps at most 32 terms. Each term is its own bind parameter in `plainto_tsquery(cfg, $n) || ...`, so user text is never parsed as tsquery syntax. No terms means no keyword rows.
 
 ## Modes
