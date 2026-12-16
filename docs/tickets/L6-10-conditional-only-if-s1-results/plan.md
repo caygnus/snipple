@@ -16,10 +16,10 @@ On no-go, claude.ai and ChatGPT move to post-v1, and Claude Desktop and Claude C
 **Files:**
 - Create: `server/internal/db/migrations/00601_api_tokens.sql`, `server/internal/service/mcp/{tokens.go,tokens_test.go}`.
 - Modify: `server/internal/repository/postgres/mcp/queries.sql`, `server/internal/app/services.go`, `server/internal/service/resurface/migration_test.go` (the existing one).
-- Modify, with the integration owner's review (shared files, `docs/plans/README.md`): `server/internal/api/{ops_find.go,handlers.go,contract_test.go}`, `server/internal/db/isolation_test.go`; regenerate `api/openapi.yaml` and `packages/api-client/src/schema.d.ts` with `bun run gen`.
+- Modify, with the integration owner's review (shared files, `docs/plans/README.md`): `server/internal/api/{ops.go,handlers.go,contract_test.go}`, `server/internal/db/isolation_test.go`; regenerate `api/openapi.yaml` and `packages/api-client/src/schema.d.ts` with `bun run gen`.
 
 **Interfaces:**
-- Contract (in `ops_find.go`, the existing conventions; the routes pre-named):
+- Contract (in `ops.go`, the existing conventions; the routes pre-named):
   - `listTokens` GET `/v1/tokens` → 200 `ApiToken[]`; `createToken` POST `/v1/tokens` `{name: string (minLength 1, maxLength 100)}` → 201 `CreatedApiToken`; `revokeToken` DELETE `/v1/tokens/{id}` (a `tok_` id) → 204; all `Security: bearer`.
   - `ApiToken {id: string (a `tok_` id, decision 55), name, created_at: date-time, last_used_at?: date-time}`; `CreatedApiToken {id: string (a `tok_` id), name, token}` (snake_case JSON).
   - `api.Handlers` gains `ListTokens`, `CreateToken`, `RevokeToken`; `api.OperationIDs()` gains `listTokens`, `createToken`, `revokeToken`; the contract then has 44 operations.
