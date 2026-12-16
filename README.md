@@ -168,7 +168,7 @@ The hosted service runs the server on a VPS, and the web app and website are sta
 
 ## Where it stands
 
-Snipple v1 is being built from specs: every piece of work is a [ticket](docs/tickets/README.md) with a spec, a plan and a "done when" check. Two things run today: the [Telegram bot prototype](savebench/README.md) and the [search benchmark](bench/README.md). Nothing is deployed yet; the [roadmap](docs/roadmap.md) has the order.
+Snipple v1 is being built from specs: every piece of work is a [ticket](docs/tickets/README.md) with a spec, a plan and a "done when" check. One thing runs today: the [search benchmark](bench/README.md). Nothing is deployed yet; the [roadmap](docs/roadmap.md) has the order.
 
 ## Develop
 
@@ -182,7 +182,7 @@ bun run up                    # the self-host stack in Docker Compose
 
 ## Contribute
 
-Pick a ticket from [the board](docs/tickets/README.md), read [CONTRIBUTING.md](CONTRIBUTING.md), and open a pull request. Snipple grew from a [research prototype](savebench/README.md) and an open [search benchmark](bench/README.md); both still run.
+Pick a ticket from [the board](docs/tickets/README.md), read [CONTRIBUTING.md](CONTRIBUTING.md), and open a pull request. Snipple grew from a research prototype (a Python Telegram bot, removed from the tree but kept in git history) and an open [search benchmark](bench/README.md), which still runs.
 
 <br>
 
