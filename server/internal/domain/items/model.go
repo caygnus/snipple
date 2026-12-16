@@ -159,6 +159,7 @@ func ColumnsOf(p sources.SavedPost) PostColumns {
 
 type Repository interface {
 	List(ctx context.Context, f ListFilter) (*types.Page[Card], error)
+	Count(ctx context.Context, f ListFilter) (int, error)
 	Detail(ctx context.Context, id string) (*Detail, error)
 	HasEmbedding(ctx context.Context, id string) (bool, error)
 

@@ -12,8 +12,10 @@ import (
 	"github.com/samber/lo"
 
 	"github.com/omkar273/snipple/server/internal/db"
+	"github.com/omkar273/snipple/server/internal/domain/collections"
 	domain "github.com/omkar273/snipple/server/internal/domain/export"
 	"github.com/omkar273/snipple/server/internal/domain/items"
+	collectionspostgres "github.com/omkar273/snipple/server/internal/repository/postgres/collections"
 	"github.com/omkar273/snipple/server/internal/repository/postgres/export/dbgen"
 	itemspostgres "github.com/omkar273/snipple/server/internal/repository/postgres/items"
 	"github.com/omkar273/snipple/server/internal/types"
@@ -45,26 +47,22 @@ func (r *Repository) User(ctx context.Context) (*domain.User, error) {
 }
 
 func (r *Repository) Items(ctx context.Context, f types.BaseFilter) (*types.Page[items.Detail], error) {
-	userID := types.UserID(ctx)
-
 	var page *types.Page[items.Detail]
 
 	err := db.WithTx(ctx, r.pool, func(tx pgx.Tx) error {
 		q := dbgen.New(tx)
 
-		ids, err := itemspostgres.ListItemIDs(ctx, tx, items.ListFilter{BaseFilter: f})
+		ids, err := itemspostgres.IDs(ctx, tx, items.ListFilter{BaseFilter: f})
 		if err != nil {
 			return err
 		}
 
-		rows, err := q.ExportItems(ctx, dbgen.ExportItemsParams{Ids: ids.Items, UserID: userID})
+		rows, err := q.ExportItems(ctx, ids.Items)
 		if err != nil {
 			return err
 		}
 
-		folders, err := q.ExportItemFolders(ctx, dbgen.ExportItemFoldersParams{
-			ItemIds: ids.Items, UserID: userID,
-		})
+		folders, err := q.ExportItemFolders(ctx, ids.Items)
 		if err != nil {
 			return err
 		}
@@ -93,29 +91,24 @@ func (r *Repository) Items(ctx context.Context, f types.BaseFilter) (*types.Page
 }
 
 func (r *Repository) Collections(ctx context.Context) ([]domain.Collection, error) {
-	userID := types.UserID(ctx)
-
 	var out []domain.Collection
 
 	err := db.WithTx(ctx, r.pool, func(tx pgx.Tx) error {
-		q := dbgen.New(tx)
-
-		rows, err := q.ExportCollections(ctx, userID)
+		page, err := collectionspostgres.List(ctx, tx, collections.ListFilter{All: true, Oldest: true})
 		if err != nil {
 			return err
 		}
 
-		links, err := q.ExportCollectionLinks(ctx, userID)
+		links, err := dbgen.New(tx).ExportCollectionLinks(ctx)
 		if err != nil {
 			return err
 		}
 
 		byCollection := lo.GroupBy(links, func(l dbgen.ExportCollectionLinksRow) string { return l.CollectionID })
 
-		out = lo.Map(rows, func(c dbgen.ExportCollectionsRow, _ int) domain.Collection {
+		out = lo.Map(page.Items, func(c collections.Collection, _ int) domain.Collection {
 			return domain.Collection{
-				ID: c.ID, Name: c.Name, CreatedAt: c.CreatedAt.Time,
-				PublicSlug: lo.Ternary(c.PublicSlug.Valid, &c.PublicSlug.String, nil),
+				ID: c.ID, Name: c.Name, CreatedAt: c.CreatedAt, PublicSlug: lo.EmptyableToPtr(c.PublicSlug),
 				ItemIDs: lo.Map(byCollection[c.ID], func(l dbgen.ExportCollectionLinksRow, _ int) string {
 					return l.ItemID
 				}),
@@ -129,12 +122,10 @@ func (r *Repository) Collections(ctx context.Context) ([]domain.Collection, erro
 }
 
 func (r *Repository) Reminders(ctx context.Context) ([]domain.Reminder, error) {
-	userID := types.UserID(ctx)
-
 	var out []domain.Reminder
 
 	err := db.WithTx(ctx, r.pool, func(tx pgx.Tx) error {
-		rows, err := dbgen.New(tx).ExportReminders(ctx, userID)
+		rows, err := dbgen.New(tx).ExportReminders(ctx)
 		out = lo.Map(rows, func(m dbgen.ExportRemindersRow, _ int) domain.Reminder {
 			return domain.Reminder{ID: m.ID, ItemID: m.ItemID, DueAt: m.DueAt.Time, SentAt: optionalTime(m.SentAt)}
 		})

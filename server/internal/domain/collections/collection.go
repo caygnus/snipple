@@ -3,6 +3,8 @@ package collections
 import (
 	"context"
 	"time"
+
+	"github.com/omkar273/snipple/server/internal/types"
 )
 
 type Collection struct {
@@ -25,8 +27,17 @@ type OutcomeRow struct {
 	Places      []Place
 }
 
+type ListFilter struct {
+	types.BaseFilter
+
+	Names     []string
+	Origins   []string
+	WithItems bool
+}
+
 type Repository interface {
-	List(ctx context.Context) ([]Collection, error)
+	List(ctx context.Context, f ListFilter) (*types.Page[Collection], error)
+	Count(ctx context.Context, f ListFilter) (int, error)
 	Create(ctx context.Context, id, name string) (*Collection, error)
 	Rename(ctx context.Context, id, name string) (*Collection, error)
 	Archive(ctx context.Context, id string) error
