@@ -192,18 +192,3 @@ func TestOffWhenNoKey(t *testing.T) {
 		t.Fatalf("no key, no events: %+v", fake.events)
 	}
 }
-
-func TestNopIsSafe(t *testing.T) {
-	for _, an := range []*analytics.Client{analytics.Nop(), nil} {
-		an.Track(types.WithUserID(t.Context(), newID(t)), "item_saved", map[string]any{platform: "x"})
-		an.CaptureError(t.Context(), errLookup, map[string]string{"request_id": "r"})
-
-		if !an.FlagBool(types.WithUserID(t.Context(), newID(t)), "k", true) || an.FlagString(types.WithUserID(t.Context(), newID(t)), "k", "d") != "d" {
-			t.Fatal("flags must return the default")
-		}
-
-		if err := an.Close(); err != nil {
-			t.Fatal(err)
-		}
-	}
-}

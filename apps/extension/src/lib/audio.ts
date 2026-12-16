@@ -10,7 +10,7 @@ export const AUDIO_VERDICT = {
   reddit: "no",
   web: "no",
 } as const;
-export const MAX_SCRIPT_RESULT_CHARS = 35000000; // smaller of Chrome and Firefox, Step 3
+const MAX_SCRIPT_RESULT_CHARS = 35000000; // smaller of Chrome and Firefox, Step 3
 
 export const MAX_AUDIO_BYTES = Math.min(
   LIMITS.audioBytes,
