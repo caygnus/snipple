@@ -37,7 +37,7 @@ const (
 	queryArg  = "query"
 )
 
-var httpClient = &http.Client{Timeout: 10 * time.Second} //nolint:gochecknoglobals // one shared client for the test binary
+var httpClient = &http.Client{Timeout: 10 * time.Second}
 
 type rig struct {
 	env      *testdb.Env

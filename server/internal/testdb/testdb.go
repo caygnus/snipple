@@ -42,8 +42,8 @@ type status struct {
 }
 
 var (
-	statusOnce sync.Once //nolint:gochecknoglobals // supabase status runs once per test binary
-	cached     status    //nolint:gochecknoglobals // the cached answer
+	statusOnce sync.Once
+	cached     status
 )
 
 func readStatus() status {

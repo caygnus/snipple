@@ -69,7 +69,7 @@ func CoreModule() fx.Option {
 }
 
 func newPool(lc fx.Lifecycle, cfg *config.Configuration) (*pgxpool.Pool, error) {
-	pool, err := db.Open(context.Background(), cfg.Database.URL) //nolint:forbidigo // the pool is opened before the app's start context exists
+	pool, err := db.Open(context.Background(), cfg.Database.URL)
 	if err != nil {
 		return nil, err
 	}

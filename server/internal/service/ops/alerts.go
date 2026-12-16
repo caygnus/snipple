@@ -155,7 +155,7 @@ func (a *alerter) fire(ctx context.Context, m metrics, alerts []alert) {
 		a.logger.Warn("ops_alert", zap.String("kind", al.Kind), zap.String("text", al.Text),
 			zap.Int64("available", m.Available), zap.Int64("finished", m.Finished),
 			zap.Int64("discarded", m.Discarded), zap.Int64("spend_micros", m.SpendMicros))
-		a.tracker.CaptureError(ctx, fmt.Errorf("ops alert %s", al.Kind), map[string]string{"kind": al.Kind}) //nolint:err113 // the kind is the signal
+		a.tracker.CaptureError(ctx, fmt.Errorf("ops alert %s", al.Kind), map[string]string{"kind": al.Kind})
 
 		if a.chatID != 0 && a.notifier.Enabled() {
 			outcome, err := a.notifier.Send(ctx, notifications.Recipient{Channel: "telegram", Address: strconv.FormatInt(a.chatID, 10)}, notifications.Message{Body: al.Text})
@@ -166,7 +166,7 @@ func (a *alerter) fire(ctx context.Context, m metrics, alerts []alert) {
 			}
 
 			if outcome != notifications.OutcomeDelivered {
-				a.fail(ctx, fmt.Errorf("send %s: outcome %s", al.Kind, outcome)) //nolint:err113 // the outcome is the detail
+				a.fail(ctx, fmt.Errorf("send %s: outcome %s", al.Kind, outcome))
 
 				continue
 			}

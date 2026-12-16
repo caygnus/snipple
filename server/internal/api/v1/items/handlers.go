@@ -5,7 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
-	"reflect" //nolint:depguard // Huma's validator takes a reflect.Type
+	"reflect"
 
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/samber/lo"

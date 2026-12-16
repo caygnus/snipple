@@ -4,7 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"reflect" //nolint:depguard // Huma's registry takes a reflect.Type; this is the only use
+	"reflect"
 
 	"github.com/danielgtaylor/huma/v2"
 

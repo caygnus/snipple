@@ -287,7 +287,6 @@ type candidate = domain.DigestCandidate
 
 type weights struct{ Ka, Ko, Ks float64 }
 
-//nolint:gochecknoglobals // a read-only default
 var defaultWeights = weights{2, 1, 2}
 
 func parseWeights(s string) weights {

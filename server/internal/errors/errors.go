@@ -1,4 +1,4 @@
-package errors //nolint:revive // imported as ierr, as Flexprice does
+package errors
 
 import (
 	"errors"
@@ -16,7 +16,6 @@ func (c Code) String() string { return c.name }
 
 func (c Code) Status() int { return c.status }
 
-//nolint:gochecknoglobals // the closed registry of codes
 var (
 	CodeBadRequest         = Code{"bad_request", http.StatusBadRequest}
 	CodeUnauthorized       = Code{"unauthorized", http.StatusUnauthorized}
@@ -51,7 +50,7 @@ var (
 	CodeFileTooLarge       = Code{"file_too_large", http.StatusRequestEntityTooLarge}
 	CodeBadPlatform        = Code{"bad_platform", http.StatusUnprocessableEntity}
 	CodeBadTimezone        = Code{"bad_timezone", http.StatusUnprocessableEntity}
-	CodeUnrecognisedExport = Code{"unrecognised_export", http.StatusUnprocessableEntity} //nolint:misspell // the contract spells the code so
+	CodeUnrecognisedExport = Code{"unrecognised_export", http.StatusUnprocessableEntity}
 	CodeDaysOrDueAt        = Code{"days_or_due_at", http.StatusUnprocessableEntity}
 	CodeInvalidDueAt       = Code{"invalid_due_at", http.StatusUnprocessableEntity}
 	CodeRateLimited        = Code{"rate_limited", http.StatusTooManyRequests}

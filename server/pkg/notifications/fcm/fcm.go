@@ -62,12 +62,12 @@ func New(cfg Config) (*Sender, error) {
 
 	client := cfg.HTTPClient
 	if client == nil {
-		creds, err := google.CredentialsFromJSONWithType(context.Background(), cfg.ServiceAccountJSON, google.ServiceAccount, scope) //nolint:forbidigo // New takes no context; the token source fetches lazily
+		creds, err := google.CredentialsFromJSONWithType(context.Background(), cfg.ServiceAccountJSON, google.ServiceAccount, scope)
 		if err != nil {
 			return nil, fmt.Errorf("fcm: service account: %w", err)
 		}
 
-		client = oauth2.NewClient(context.Background(), creds.TokenSource) //nolint:forbidigo // the client outlives start-up
+		client = oauth2.NewClient(context.Background(), creds.TokenSource)
 		client.Timeout = timeout
 	}
 
@@ -183,7 +183,7 @@ func classify(code int, raw []byte) (notifications.Outcome, error) {
 		return notifications.OutcomeGone, nil
 	}
 
-	return notifications.OutcomeFailed, fmt.Errorf("fcm: http %d status %q", code, r.Error.Status) //nolint:err113 // carries the status, never the token
+	return notifications.OutcomeFailed, fmt.Errorf("fcm: http %d status %q", code, r.Error.Status)
 }
 
 func hasErrorCode(r response, code string) bool {

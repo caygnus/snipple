@@ -80,7 +80,6 @@ func inTx(ctx context.Context, pool *pgxpool.Pool, fn func(tx pgx.Tx) error) (er
 //go:embed migrations/*.sql
 var migrations embed.FS
 
-//nolint:gochecknoglobals // a read-only list the isolation tests compare against
 var PhaseATables = []string{
 	"users", "imports", "items", "item_embeddings", "collections", "collection_items", "usage", "usage_daily",
 	"ai_spend", "reminders", "digest_events", "devices", "telegram_link_codes", "payment_events", "goose_db_version",

@@ -69,7 +69,7 @@ func PaymentsConfig(c *config.Configuration) payments.Config {
 	}
 }
 
-var endedStatuses = []payments.Status{payments.StatusCancelled, payments.StatusExpired, payments.StatusFailed} //nolint:gochecknoglobals // read-only list
+var endedStatuses = []payments.Status{payments.StatusCancelled, payments.StatusExpired, payments.StatusFailed}
 
 func (s *billingService) CancelSubscription(ctx context.Context, userID uuid.UUID) error {
 	if !s.cfg.BillingEnabled() {

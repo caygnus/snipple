@@ -104,7 +104,7 @@ func report(w http.ResponseWriter, r *http.Request, an *analytics.Client, logger
 
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusInternalServerError)
-	_ = json.NewEncoder(w).Encode(ierr.Respond(nil)) //nolint:errchkjson // the generic body has no details
+	_ = json.NewEncoder(w).Encode(ierr.Respond(nil))
 }
 
 func CORS(webOrigin string, next http.Handler) http.Handler {

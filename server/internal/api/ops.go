@@ -269,7 +269,7 @@ func ListPlatformsOp() huma.Operation {
 func CreateImportOp() huma.Operation {
 	return op("createImport", http.MethodPost, "/v1/imports", "imports", "Upload an export",
 		status(http.StatusAccepted), maxBody(100*mib),
-		errs("413 `file_too_large`, 415 `unsupported_file`, 422 `unrecognised_export`, 429 `too_many_imports`", //nolint:misspell // the contract spells the code so
+		errs("413 `file_too_large`, 415 `unsupported_file`, 422 `unrecognised_export`, 429 `too_many_imports`",
 			http.StatusRequestEntityTooLarge, http.StatusUnsupportedMediaType, http.StatusTooManyRequests))
 }
 

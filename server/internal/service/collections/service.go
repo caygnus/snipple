@@ -108,9 +108,9 @@ const (
 
 var quantityPattern = regexp.MustCompile(`(?i)^\s*((?:[0-9]+(?:[./][0-9]+)?|[½¼¾⅓⅔])(?:\s*(?:g|kg|ml|l|cups?|tbsp|tsp|pinch))?)(?:\s+|$)`)
 
-var esSuffixes = []string{"oes", "ches", "shes", "sses", "xes"} //nolint:gochecknoglobals // the closed rule list for plural endings
+var esSuffixes = []string{"oes", "ches", "shes", "sses", "xes"}
 
-var keepSuffixes = []string{"ss", "us", "is"} //nolint:gochecknoglobals // endings whose final s is not a plural
+var keepSuffixes = []string{"ss", "us", "is"}
 
 type Outcome struct {
 	Kind     string

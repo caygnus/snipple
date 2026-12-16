@@ -57,7 +57,7 @@ var (
 	errNotFound     = errors.New("no save with that id")
 
 	platformSlug = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{0,39}$`)
-	dateFormats  = []string{time.RFC3339, time.DateOnly} //nolint:gochecknoglobals // the accepted date layouts
+	dateFormats  = []string{time.RFC3339, time.DateOnly}
 )
 
 type SearchSavesIn struct {

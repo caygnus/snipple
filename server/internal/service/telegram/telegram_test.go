@@ -457,7 +457,7 @@ func TestErrorsHandlerRedactsToken(t *testing.T) {
 	l := newLoop(t)
 	tok := l.h.cfg.Telegram.BotToken
 
-	l.h.onError(fmt.Errorf("x https://api.telegram.org/bot%s/getUpdates", tok)) //nolint:err113 // a throwaway error carrying the token
+	l.h.onError(fmt.Errorf("x https://api.telegram.org/bot%s/getUpdates", tok))
 
 	entries := l.logs.FilterMessage(logPollFailed).All()
 	require.Len(t, entries, 1)

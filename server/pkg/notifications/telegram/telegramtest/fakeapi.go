@@ -192,7 +192,7 @@ func (a *API) sendMessage(w http.ResponseWriter, r *http.Request) {
 
 func write[T any](w http.ResponseWriter, result T) {
 	w.Header().Set("Content-Type", "application/json")
-	_ = json.NewEncoder(w).Encode(struct { //nolint:errchkjson // generic result, test fake
+	_ = json.NewEncoder(w).Encode(struct {
 		OK     bool `json:"ok"`
 		Result T    `json:"result"`
 	}{true, result})

@@ -41,7 +41,7 @@ func JWTConfig(cfg *config.Configuration) authjwt.Config {
 }
 
 func NewVerifier(lc fx.Lifecycle, cfg *config.Configuration, users domain.Repository, logger *zap.Logger) (*Verifier, error) {
-	ctx, cancel := context.WithCancel(context.Background()) //nolint:forbidigo // the cache outlives start-up and stops with the app
+	ctx, cancel := context.WithCancel(context.Background())
 	lc.Append(fx.Hook{OnStop: func(context.Context) error {
 		cancel()
 

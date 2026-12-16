@@ -28,7 +28,6 @@ const (
 	deleted    = "[deleted]"
 )
 
-//nolint:gochecknoglobals // tests point these at httptest and set the pace to zero
 var (
 	baseURL  = "https://www.reddit.com"
 	pace     = time.Second

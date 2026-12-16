@@ -54,7 +54,7 @@ func HumaMiddleware(_ huma.API, v *Verifier) func(huma.Context, func(huma.Contex
 			resp := ierr.Respond(err)
 			ctx.SetHeader("Content-Type", "application/json")
 			ctx.SetStatus(resp.Status)
-			_ = json.NewEncoder(ctx.BodyWriter()).Encode(resp) //nolint:errchkjson // the response has plain fields
+			_ = json.NewEncoder(ctx.BodyWriter()).Encode(resp)
 
 			return
 		}
@@ -91,7 +91,7 @@ func (v *Verifier) HTTPMiddleware(kind Kind, next http.Handler) http.Handler {
 			}
 
 			w.WriteHeader(resp.Status)
-			_ = json.NewEncoder(w).Encode(resp) //nolint:errchkjson // the response has plain fields
+			_ = json.NewEncoder(w).Encode(resp)
 
 			return
 		}

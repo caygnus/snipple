@@ -122,7 +122,7 @@ const (
 	outcomeOK        jobOutcome = "ok"
 	outcomeSnoozed   jobOutcome = "snoozed"
 	outcomeError     jobOutcome = "error"
-	outcomeCancelled jobOutcome = "cancelled" //nolint:misspell // the logged outcome is spelled so
+	outcomeCancelled jobOutcome = "cancelled"
 )
 
 var errPanic = errors.New("job panicked")

@@ -22,7 +22,6 @@ const (
 	channelURL    = "https://www.youtube.com/channel/"
 )
 
-//nolint:gochecknoglobals // tests point it at httptest
 var apiBase = "https://www.googleapis.com/youtube/v3/videos"
 
 type video struct {

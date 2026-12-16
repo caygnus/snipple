@@ -157,7 +157,7 @@ func skipMissing(err error) error {
 }
 
 type ctxReader struct {
-	ctx context.Context //nolint:containedctx // a reader wrapper lives as long as one copy
+	ctx context.Context
 	r   io.Reader
 }
 
