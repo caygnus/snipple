@@ -68,10 +68,9 @@ If your file comes back empty, see
 
 ## Where Snipple fits
 
-Import is coming to Snipple for the exports Instagram, TikTok, YouTube and
-LinkedIn give you, not for these two. For anything new, you can share a link
-from any app, and Snipple never asks for your password. The [FAQ](/docs/faq) has
-more.
+Snipple imports the exports Instagram, TikTok, YouTube and LinkedIn give you,
+not for these two. For anything new, you can share a link from any app, and
+Snipple never asks for your password. The [FAQ](/docs/faq) has more.
 
 ## What this is based on
 

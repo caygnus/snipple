@@ -145,10 +145,9 @@ platforms are covered in the
 [export guide for every app](/blog/export-your-saved-posts), including
 [TikTok Favorites](/blog/export-tiktok-favorites).
 
-Importing this export into Snipple is coming, and it will not need your
-Instagram password. Snipple is also being built to keep the link, any caption
-from your export and your own note when Instagram hides a post. The
-[FAQ](/docs/faq) explains more.
+You can import this export into Snipple, and it never asks for your Instagram
+password. Snipple also keeps the link, any caption from your export and your own
+note when Instagram hides a post. The [FAQ](/docs/faq) explains more.
 
 ## What this is based on
 

@@ -5,7 +5,7 @@ import Analytics from "../components/Analytics.astro";
 import Header from "../components/Header.astro";
 import Live from "../components/Live.astro";
 import Motion from "../components/Motion.astro";
-import { links } from "../links";
+import { start } from "../links";
 
 interface Props {
   title?: string;
@@ -69,13 +69,9 @@ const fullTitle = title ? `${title} · Snipple` : "Snipple: find what you saved"
       <slot />
     </main>
     <Footer />
-    {
-      links.playStore && (
-        <div class="cta-bar">
-          <a class="btn solid" href={links.playStore}>Get the app</a>
-        </div>
-      )
-    }
+    <div class="cta-bar">
+      <a class="btn solid" href={start.href}>{start.label}</a>
+    </div>
     <script is:inline>
       {
         const root = document.documentElement;

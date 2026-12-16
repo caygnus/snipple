@@ -1,8 +1,8 @@
 ---
 title: Why we use your data export, not your password
 description:
-  Why Snipple is built to bring in old saves from each app's own data export
-  instead of logging in as you, and what that choice costs you.
+  Why Snipple brings in old saves from each app's own data export instead of
+  logging in as you, and what that choice costs you.
 date: 2026-12-14
 updated: 2026-12-14
 cluster: privacy
@@ -62,9 +62,9 @@ The export is safer, not better in every way. Here is what you give up:
   found nothing in new exports; one open-source project's bug report says it
   "fails on the new export format".
 
-So the file is a starting point, not the finished thing. Snipple is being built
-to fetch what it can afterwards, and for posts it can't reach, to keep the link,
-any caption from your export and your own note.
+So the file is a starting point, not the finished thing. Snipple fetches what it
+can afterwards, and for posts it can't reach, it keeps the link, any caption
+from your export and your own note.
 
 ## Where the other route is better
 

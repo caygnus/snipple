@@ -130,11 +130,11 @@ see
 
 ## Where Snipple fits
 
-Importing this same export is coming to Snipple, and it will never ask for your
+You can import this same export into Snipple, and it never asks for your
 Instagram password. When you share a reel to it, it listens and keeps what was
 said, so later you can type the line you remember. When Instagram hides a post,
-Snipple is being built to keep the link, any caption from your export and your
-own note; see [the FAQ](/docs/faq).
+Snipple keeps the link, any caption from your export and your own note; see
+[the FAQ](/docs/faq).
 
 ## What this is based on
 

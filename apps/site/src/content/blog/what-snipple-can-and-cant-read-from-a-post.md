@@ -14,7 +14,7 @@ infoGain:
 
 Snipple reads what a public post shows: it listens to the video and keeps what
 was said. When a post is deleted, private or behind a login, it can't read it.
-Snipple is being built to keep the link and anything you added in that case.
+It still keeps the link and anything you added.
 
 ## What Snipple gets when you share a post
 
@@ -28,13 +28,13 @@ can't.
 
 ## Case by case
 
-| The post                                            | What Snipple can read                                                             | What you keep                                                                    |
-| --------------------------------------------------- | --------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| A public video, shared from any app                 | It listens and keeps what was said                                                | The link, and the line that matches your search with when it was said            |
-| A post Instagram puts behind a login                | Nothing; it can't fetch the post                                                  | Planned: the link, any caption from your export and your note                    |
-| A private post, or one deleted before you shared it | Nothing                                                                           | Planned: the link and your note                                                  |
-| A post deleted after you saved it                   | Nothing new                                                                       | The text and transcript it kept when you saved                                   |
-| An old save brought in from a data export (coming)  | Planned: at first only what the export holds, then it fetches the post afterwards | Planned: if the fetch fails, the link, anything the export carried and your note |
+| The post                                            | What Snipple can read                                                     | What you keep                                                         |
+| --------------------------------------------------- | ------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| A public video, shared from any app                 | It listens and keeps what was said                                        | The link, and the line that matches your search with when it was said |
+| A post Instagram puts behind a login                | Nothing; it can't fetch the post                                          | The link, any caption from your export and your note                  |
+| A private post, or one deleted before you shared it | Nothing                                                                   | The link and your note                                                |
+| A post deleted after you saved it                   | Nothing new                                                               | The text and transcript it kept when you saved                        |
+| An old save brought in from a data export           | At first only what the export holds, then it looks the post up afterwards | If that fails, the link, anything the export carried and your note    |
 
 ### Posts behind a login
 
@@ -50,10 +50,10 @@ links. TikTok's holds a link and a date per favorite; YouTube's a video ID and
 when it was added; LinkedIn's the link and saved date. Instagram's holds the
 link, author and save time, and its newer layout can add a caption.
 
-Import is coming. The plan is that an imported save starts as a link and is
-filled in afterwards. Some of those fetches will fail, because the post was
-deleted, made private or put behind a login. The plan is that those saves stay
-in your list with what the export gave you, rather than being dropped.
+An imported save starts with what the export gave you and is filled in
+afterwards. What was said in a video is added when you open the save. Some
+lookups fail, because the post was deleted, made private or put behind a login.
+Those saves stay in your list with what the export gave you.
 
 ## What it never does
 

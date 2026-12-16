@@ -84,8 +84,8 @@ other apps, the [export guide for every platform](/blog/export-your-saved-posts)
 has a table, and [TikTok Favorites](/blog/export-tiktok-favorites) works in a
 similar way: links and dates only.
 
-Importing your YouTube saves from this export is coming to Snipple, and it will
-never ask for your Google password. The [FAQ](/docs/faq) lists the apps it works
+You can import your YouTube saves from this export into Snipple, and it never
+asks for your Google password. The [FAQ](/docs/faq) lists the apps it works
 with.
 
 ## What this is based on

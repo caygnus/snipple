@@ -1,5 +1,5 @@
 ---
-import { links } from "../links";
+import { links, start } from "../links";
 import Logo from "./Logo.astro";
 import ThemeToggle from "./ThemeToggle.astro";
 
@@ -24,7 +24,7 @@ const nav = [
     <div class="nav-right">
       <a class="nl nl-signin" href={links.appUrl}>Sign in</a>
       <span class="tt-desk"><ThemeToggle /></span>
-      {links.playStore && <a class="btn solid sm" href={links.playStore}>Get the app</a>}
+      <a class="btn solid sm" href={start.href}>{start.label}</a>
       <details class="menu">
         <summary aria-label="Menu">
           <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
