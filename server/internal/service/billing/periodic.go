@@ -63,13 +63,13 @@ func (s *billingService) MonthlyReset(ctx context.Context, rc *river.Client[pgx.
 
 	if s.cfg.BillingEnabled() {
 		errs = append(errs, s.eachUser(ctx, "billing_sync_failed", (*dbgen.Queries).UsersDueBillingSync, func(id uuid.UUID) error {
-			return s.syncUser(ctx, rc, id)
+			return s.syncUser(types.WithUserID(ctx, id), rc)
 		})...)
 	}
 
 	if s.now().UTC().Day() == 1 {
 		errs = append(errs, s.eachUser(ctx, "billing_requeue_failed", (*dbgen.Queries).UsersWithLiveOverQuota, func(id uuid.UUID) error {
-			return s.requeueUser(ctx, rc, id, true)
+			return s.requeueUser(types.WithUserID(ctx, id), rc, true)
 		})...)
 	}
 
@@ -100,13 +100,13 @@ func (s *billingService) eachUser(ctx context.Context, event string, list func(*
 	})
 }
 
-func (s *billingService) syncUser(ctx context.Context, rc *river.Client[pgx.Tx], userID uuid.UUID) error {
+func (s *billingService) syncUser(ctx context.Context, rc *river.Client[pgx.Tx]) error {
 	var change *[2]string
 
-	err := db.WithUser(ctx, s.pool, userID, func(tx pgx.Tx) error {
+	err := db.WithUser(ctx, s.pool, func(tx pgx.Tx) error {
 		var err error
 
-		change, err = s.syncLocked(ctx, tx, rc, userID)
+		change, err = s.syncLocked(ctx, tx, rc)
 
 		return err
 	})
@@ -115,13 +115,15 @@ func (s *billingService) syncUser(ctx context.Context, rc *river.Client[pgx.Tx],
 	}
 
 	if change != nil {
-		s.track(ctx, userID, "plan_changed", map[string]any{"from": change[0], "to": change[1]})
+		s.track(ctx, "plan_changed", map[string]any{"from": change[0], "to": change[1]})
 	}
 
 	return nil
 }
 
-func (s *billingService) syncLocked(ctx context.Context, tx pgx.Tx, rc *river.Client[pgx.Tx], userID uuid.UUID) (*[2]string, error) {
+func (s *billingService) syncLocked(ctx context.Context, tx pgx.Tx, rc *river.Client[pgx.Tx]) (*[2]string, error) {
+	userID := types.UserID(ctx)
+
 	q := dbgen.New(tx)
 
 	u, err := q.GetBillingUserForUpdate(ctx)
@@ -136,7 +138,7 @@ func (s *billingService) syncLocked(ctx context.Context, tx pgx.Tx, rc *river.Cl
 	if u.DodoSubscriptionID.Valid {
 		sub, err := s.paymentProvider.Subscription(ctx, u.DodoSubscriptionID.String)
 		if err == nil {
-			return s.applySubscription(ctx, tx, rc, userID, u, sub)
+			return s.applySubscription(ctx, tx, rc, u, sub)
 		}
 
 		if !errors.Is(err, payments.ErrNotFound) {
@@ -184,20 +186,22 @@ func RegisterRequeue(s BillingService) func(*river.Workers) {
 }
 
 func (w *requeueWorker) Work(ctx context.Context, job *river.Job[jobs.RequeueOverQuota]) error {
-	return w.service.Requeue(ctx, river.ClientFromContext[pgx.Tx](ctx), job.Args.UserID)
+	return w.service.Requeue(types.WithUserID(ctx, job.Args.UserID), river.ClientFromContext[pgx.Tx](ctx))
 }
 
-func (s *billingService) Requeue(ctx context.Context, rc *river.Client[pgx.Tx], userID uuid.UUID) error {
-	return s.requeueUser(ctx, rc, userID, false)
+func (s *billingService) Requeue(ctx context.Context, rc *river.Client[pgx.Tx]) error {
+	return s.requeueUser(ctx, rc, false)
 }
 
-func (s *billingService) requeueUser(ctx context.Context, rc *river.Client[pgx.Tx], userID uuid.UUID, liveOnly bool) error {
+func (s *billingService) requeueUser(ctx context.Context, rc *river.Client[pgx.Tx], liveOnly bool) error {
+	userID := types.UserID(ctx)
+
 	total := 0
 
 	for after := ""; ; {
 		var ids []string
 
-		err := db.WithUser(ctx, s.pool, userID, func(tx pgx.Tx) error {
+		err := db.WithUser(ctx, s.pool, func(tx pgx.Tx) error {
 			q := dbgen.New(tx)
 
 			var err error

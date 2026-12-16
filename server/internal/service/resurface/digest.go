@@ -107,8 +107,9 @@ func RegisterWeeklyDigest(w *WeeklyDigestWorker) func(*river.Workers) {
 
 func (w *WeeklyDigestWorker) Work(ctx context.Context, job *river.Job[jobs.WeeklyDigest]) error {
 	userID := job.Args.UserID
+	ctx = types.WithUserID(ctx, userID)
 
-	rec, items, err := w.prepare(ctx, userID, w.now())
+	rec, items, err := w.prepare(ctx, w.now())
 	if err != nil {
 		return fmt.Errorf("prepare digest: %w", err)
 	}
@@ -120,10 +121,10 @@ func (w *WeeklyDigestWorker) Work(ctx context.Context, job *river.Job[jobs.Weekl
 	}
 
 	hadChannel := len(rec.Channels) > 0
-	out := w.deliver(ctx, userID, *rec, items)
+	out := w.deliver(ctx, *rec, items)
 
 	if !hadChannel && len(out.channels) > 0 {
-		w.notifier.analytics.Track(ctx, userID, "digest_sent", map[string]any{"item_count": len(items), "channels": out.channels})
+		w.notifier.analytics.Track(ctx, "digest_sent", map[string]any{"item_count": len(items), "channels": out.channels})
 	}
 
 	if sendErr := out.err; sendErr != nil {
@@ -149,7 +150,7 @@ type digestOutcome struct {
 	err       error
 }
 
-func (w *WeeklyDigestWorker) deliver(ctx context.Context, userID uuid.UUID, rec domain.DigestRecord, items []domain.DigestItem) digestOutcome {
+func (w *WeeklyDigestWorker) deliver(ctx context.Context, rec domain.DigestRecord, items []domain.DigestItem) digestOutcome {
 	head, body := digestHead(len(items)), digestBody(items)
 	out := digestOutcome{channels: slices.Clone(rec.Channels)}
 
@@ -158,11 +159,11 @@ func (w *WeeklyDigestWorker) deliver(ctx context.Context, userID uuid.UUID, rec 
 	if !slices.Contains(out.channels, string(channelPush)) {
 		var pushErr error
 
-		out.delivered, pushErr = w.notifier.pushAll(ctx, userID, pushMessage("digest", rec.ID, head, body, "snipple://digest/"+rec.ID))
+		out.delivered, pushErr = w.notifier.pushAll(ctx, pushMessage("digest", rec.ID, head, body, "snipple://digest/"+rec.ID))
 		errs = append(errs, pushErr)
 
 		if out.delivered > 0 {
-			errs = append(errs, w.addChannel(ctx, userID, rec.ID, channelPush))
+			errs = append(errs, w.addChannel(ctx, rec.ID, channelPush))
 			out.channels = append(out.channels, string(channelPush))
 		}
 	}
@@ -170,11 +171,11 @@ func (w *WeeklyDigestWorker) deliver(ctx context.Context, userID uuid.UUID, rec 
 	if !slices.Contains(out.channels, string(channelTG)) {
 		var tgErr error
 
-		out.telegram, tgErr = w.notifier.telegram.SendToUser(ctx, userID, telegramText(head, items))
+		out.telegram, tgErr = w.notifier.telegram.SendToUser(ctx, telegramText(head, items))
 		errs = append(errs, tgErr)
 
 		if out.telegram {
-			errs = append(errs, w.addChannel(ctx, userID, rec.ID, channelTG))
+			errs = append(errs, w.addChannel(ctx, rec.ID, channelTG))
 			out.channels = append(out.channels, string(channelTG))
 		}
 	}
@@ -184,13 +185,15 @@ func (w *WeeklyDigestWorker) deliver(ctx context.Context, userID uuid.UUID, rec 
 	return out
 }
 
-func (w *WeeklyDigestWorker) prepare(ctx context.Context, userID uuid.UUID, now time.Time) (*domain.DigestRecord, []domain.DigestItem, error) {
+func (w *WeeklyDigestWorker) prepare(ctx context.Context, now time.Time) (*domain.DigestRecord, []domain.DigestItem, error) {
+	userID := types.UserID(ctx)
+
 	var (
 		rec   *domain.DigestRecord
 		items []domain.DigestItem
 	)
 
-	err := db.WithUser(ctx, w.pool, userID, func(tx pgx.Tx) error {
+	err := db.WithUser(ctx, w.pool, func(tx pgx.Tx) error {
 		var found bool
 
 		var err error
@@ -207,7 +210,7 @@ func (w *WeeklyDigestWorker) prepare(ctx context.Context, userID uuid.UUID, now 
 				return err
 			}
 
-			weights := parseWeights(w.notifier.analytics.FlagString(ctx, "digest_weights", userID, weightsFlagDefault))
+			weights := parseWeights(w.notifier.analytics.FlagString(ctx, "digest_weights", weightsFlagDefault))
 
 			picked := pick(cands, now, weights, seedFor(now, userID), digestSize)
 			if len(picked) == 0 {
@@ -239,8 +242,8 @@ func (w *WeeklyDigestWorker) prepare(ctx context.Context, userID uuid.UUID, now 
 	return rec, items, err
 }
 
-func (w *WeeklyDigestWorker) addChannel(ctx context.Context, userID uuid.UUID, digestID string, channel digestChannel) error {
-	err := db.WithUser(ctx, w.pool, userID, func(tx pgx.Tx) error {
+func (w *WeeklyDigestWorker) addChannel(ctx context.Context, digestID string, channel digestChannel) error {
+	err := db.WithUser(ctx, w.pool, func(tx pgx.Tx) error {
 		return repo.AddDigestChannel(ctx, tx, digestID, string(channel))
 	})
 	if err != nil {

@@ -93,6 +93,8 @@ func Register(p service.Params, ai ports.AIService, quotas quota.QuotaService, s
 func (*processWorker) Timeout(*river.Job[jobs.ProcessItem]) time.Duration { return workTimeout }
 
 func (w *processWorker) Work(ctx context.Context, job *river.Job[jobs.ProcessItem]) error {
+	ctx = types.WithUserID(ctx, job.Args.UserID)
+
 	r := &run{w: w, userID: job.Args.UserID, itemID: job.Args.ItemID, jobDepth: job.Args.Depth, depth: job.Args.Depth, start: time.Now()}
 
 	out, err := r.execute(ctx)
@@ -119,7 +121,7 @@ type run struct {
 }
 
 func (r *run) tx(ctx context.Context, fn func(tx pgx.Tx) error) error {
-	return db.WithUser(ctx, r.w.pool, r.userID, fn)
+	return db.WithUser(ctx, r.w.pool, fn)
 }
 
 func (r *run) key(name string) string { return "items/" + r.itemID + "/" + name }
@@ -157,14 +159,14 @@ func (r *run) ready() outcome {
 
 func (r *run) load(ctx context.Context) error {
 	err := r.tx(ctx, func(tx pgx.Tx) error {
-		item, err := repo.LoadItem(ctx, tx, r.userID, r.itemID)
+		item, err := repo.LoadItem(ctx, tx, r.itemID)
 		if err != nil {
 			return err
 		}
 
 		r.item = *item
 
-		return repo.SetProcessing(ctx, tx, r.userID, r.itemID)
+		return repo.SetProcessing(ctx, tx, r.itemID)
 	})
 	if errors.Is(err, repo.ErrItemNotFound) {
 		return river.JobCancel(err)
@@ -242,17 +244,17 @@ func (r *run) hasContent() bool {
 		(r.item.Transcript != nil && *r.item.Transcript != "")
 }
 
-func (r *run) reserve(ctx context.Context, kind ports.QuotaKind, n int64, mark func(context.Context, pgx.Tx, uuid.UUID, string) error) (bool, error) {
+func (r *run) reserve(ctx context.Context, kind ports.QuotaKind, n int64, mark func(context.Context, pgx.Tx, string) error) (bool, error) {
 	var ok bool
 
 	err := r.tx(ctx, func(tx pgx.Tx) error {
 		var err error
 
-		if ok, err = r.w.quota.ReserveTx(ctx, tx, r.userID, kind, n); err != nil || !ok {
+		if ok, err = r.w.quota.ReserveTx(ctx, tx, kind, n); err != nil || !ok {
 			return err
 		}
 
-		return mark(ctx, tx, r.userID, r.itemID)
+		return mark(ctx, tx, r.itemID)
 	})
 
 	return ok, err
@@ -294,13 +296,13 @@ func (r *run) transcribe(ctx context.Context) (*outcome, error) {
 		r.item.AudioCharged = true
 	}
 
-	t, err := r.w.ai.Transcribe(ctx, r.audio, r.userID)
+	t, err := r.w.ai.Transcribe(ctx, r.audio)
 	if err != nil {
 		return nil, err
 	}
 
 	err = r.tx(ctx, func(tx pgx.Tx) error {
-		return repo.SaveTranscript(ctx, tx, r.userID, r.itemID, domain.Transcript{Text: t.Text, Language: t.Language, Seconds: t.Seconds})
+		return repo.SaveTranscript(ctx, tx, r.itemID, domain.Transcript{Text: t.Text, Language: t.Language, Seconds: t.Seconds})
 	})
 	r.item.Transcript = &t.Text
 
@@ -330,7 +332,7 @@ func (r *run) understand(ctx context.Context) (*outcome, error) {
 
 	resp, err := r.w.ai.Complete(ctx, ports.CompleteRequest{
 		Model: r.w.cfg.AI.Models.Understand, Purpose: "understand", System: system, Prompt: user, Images: r.frames,
-		MaxTokens: understandTokens, JSONSchema: understandSchema, UserID: r.userID,
+		MaxTokens: understandTokens, JSONSchema: understandSchema,
 	})
 	if err != nil {
 		return nil, err
@@ -350,11 +352,11 @@ func (r *run) understand(ctx context.Context) (*outcome, error) {
 
 func (r *run) autoFileContext(ctx context.Context) (eligible bool, folders []string, err error) {
 	err = r.tx(ctx, func(tx pgx.Tx) error {
-		if eligible, err = repo.AutoFileEligible(ctx, tx, r.userID, r.itemID); err != nil || !eligible {
+		if eligible, err = repo.AutoFileEligible(ctx, tx, r.itemID); err != nil || !eligible {
 			return err
 		}
 
-		folders, err = repo.ActiveFolderNames(ctx, tx, r.userID)
+		folders, err = repo.ActiveFolderNames(ctx, tx)
 
 		return err
 	})
@@ -378,24 +380,24 @@ func (r *run) autoFile(ctx context.Context, tx pgx.Tx, name string) {
 }
 
 func (r *run) fileInto(ctx context.Context, tx pgx.Tx, name string) error {
-	if ok, err := repo.AutoFileEligible(ctx, tx, r.userID, r.itemID); err != nil || !ok {
+	if ok, err := repo.AutoFileEligible(ctx, tx, r.itemID); err != nil || !ok {
 		return err
 	}
 
-	if linked, err := repo.LinkAutoFolder(ctx, tx, r.userID, r.itemID, name); err != nil || linked {
+	if linked, err := repo.LinkAutoFolder(ctx, tx, r.itemID, name); err != nil || linked {
 		return err
 	}
 
-	n, err := repo.CountAutoFolders(ctx, tx, r.userID)
+	n, err := repo.CountAutoFolders(ctx, tx)
 	if err != nil || n >= maxAutoFolders {
 		return err
 	}
 
-	if err := repo.InsertAutoFolder(ctx, tx, r.userID, types.GenerateUIDWithPrefix(types.PrefixFolder), name); err != nil {
+	if err := repo.InsertAutoFolder(ctx, tx, types.GenerateUIDWithPrefix(types.PrefixFolder), name); err != nil {
 		return err
 	}
 
-	_, err = repo.LinkAutoFolder(ctx, tx, r.userID, r.itemID, name)
+	_, err = repo.LinkAutoFolder(ctx, tx, r.itemID, name)
 
 	return err
 }
@@ -415,7 +417,7 @@ func (r *run) saveUnderstood(ctx context.Context, u understood, autoFile bool) e
 	}
 
 	return r.tx(ctx, func(tx pgx.Tx) error {
-		saved, err := repo.SaveUnderstood(ctx, tx, r.userID, r.itemID, domain.Understood{
+		saved, err := repo.SaveUnderstood(ctx, tx, r.itemID, domain.Understood{
 			Title: u.Title, Summary: u.Summary, Language: u.Language, ContentType: u.ContentType, Depth: r.depth,
 			SummaryOriginal: u.SummaryOriginal, OCRText: u.OCRText, KeyPoints: keyPoints, Structured: structured, Tags: u.Tags,
 		})
@@ -455,12 +457,12 @@ func (r *run) embed(ctx context.Context) (outcome, error) {
 func (r *run) finish(ctx context.Context, out outcome) error {
 	err := r.tx(ctx, func(tx pgx.Tx) error {
 		if r.vec != nil {
-			if err := repo.UpsertEmbedding(ctx, tx, r.userID, r.itemID, r.w.cfg.AI.Models.Embed, r.vec); err != nil {
+			if err := repo.UpsertEmbedding(ctx, tx, r.itemID, r.w.cfg.AI.Models.Embed, r.vec); err != nil {
 				return err
 			}
 		}
 
-		if err := repo.Finalize(ctx, tx, r.userID, r.itemID, out.status, out.reason, r.depth); err != nil {
+		if err := repo.Finalize(ctx, tx, r.itemID, out.status, out.reason, r.depth); err != nil {
 			return err
 		}
 
@@ -482,7 +484,7 @@ func (r *run) finish(ctx context.Context, out outcome) error {
 
 	ms := time.Since(r.start).Milliseconds()
 	r.w.logger.Info("item_processed", zap.String("item_id", r.itemID), zap.String("status", out.status), zap.String("depth", r.depth), zap.Int64("duration_ms", ms))
-	r.w.analytics.Track(ctx, r.userID, "item_processed", map[string]any{"status": out.status, "depth": r.depth, "duration_ms": ms})
+	r.w.analytics.Track(ctx, "item_processed", map[string]any{"status": out.status, "depth": r.depth, "duration_ms": ms})
 
 	return nil
 }
@@ -512,7 +514,7 @@ func (r *run) settle(ctx context.Context, job *river.Job[jobs.ProcessItem], err 
 }
 
 func (r *run) snooze(ctx context.Context, d time.Duration) error {
-	if err := r.tx(ctx, func(tx pgx.Tx) error { return repo.RequeueProcessing(ctx, tx, r.userID, r.itemID) }); err != nil {
+	if err := r.tx(ctx, func(tx pgx.Tx) error { return repo.RequeueProcessing(ctx, tx, r.itemID) }); err != nil {
 		return err
 	}
 
@@ -539,12 +541,13 @@ func RegisterReembed(pool *pgxpool.Pool, ai ports.AIService, model string) func(
 
 func (w *reembedWorker) Work(ctx context.Context, job *river.Job[jobs.Reembed]) error {
 	a := job.Args
+	ctx = types.WithUserID(ctx, a.UserID)
 
 	for after := ""; ; {
 		var batch []domain.Item
 
-		err := db.WithUser(ctx, w.pool, a.UserID, func(tx pgx.Tx) (err error) {
-			batch, err = repo.ReembedItems(ctx, tx, a.UserID, a.ItemIDs, after, reembedBatch)
+		err := db.WithUser(ctx, w.pool, func(tx pgx.Tx) (err error) {
+			batch, err = repo.ReembedItems(ctx, tx, a.ItemIDs, after, reembedBatch)
 
 			return err
 		})
@@ -558,13 +561,13 @@ func (w *reembedWorker) Work(ctx context.Context, job *river.Job[jobs.Reembed]) 
 
 		after = batch[len(batch)-1].ID
 
-		if err := w.embed(ctx, a.UserID, batch); err != nil {
+		if err := w.embed(ctx, batch); err != nil {
 			return snooze(err)
 		}
 	}
 }
 
-func (w *reembedWorker) embed(ctx context.Context, userID uuid.UUID, all []domain.Item) error {
+func (w *reembedWorker) embed(ctx context.Context, all []domain.Item) error {
 	text := func(s domain.Item) string {
 		return EmbedText(EmbedFields{
 			Title: s.Title, Summary: s.Summary, SummaryOriginal: s.SummaryOriginal, Tags: s.Tags,
@@ -588,9 +591,9 @@ func (w *reembedWorker) embed(ctx context.Context, userID uuid.UUID, all []domai
 		return errEmbedCount
 	}
 
-	return db.WithUser(ctx, w.pool, userID, func(tx pgx.Tx) error {
+	return db.WithUser(ctx, w.pool, func(tx pgx.Tx) error {
 		for i := range batch {
-			if err := repo.UpsertEmbedding(ctx, tx, userID, batch[i].ID, w.model, vectors[i]); err != nil {
+			if err := repo.UpsertEmbedding(ctx, tx, batch[i].ID, w.model, vectors[i]); err != nil {
 				return err
 			}
 		}

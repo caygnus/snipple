@@ -3,8 +3,6 @@ package collections
 import (
 	"context"
 	"time"
-
-	"github.com/google/uuid"
 )
 
 type Collection struct {
@@ -28,13 +26,13 @@ type OutcomeRow struct {
 }
 
 type Repository interface {
-	List(ctx context.Context, userID uuid.UUID) ([]Collection, error)
-	Create(ctx context.Context, userID uuid.UUID, id, name string) (*Collection, error)
-	Rename(ctx context.Context, userID uuid.UUID, id, name string) (*Collection, error)
-	Archive(ctx context.Context, userID uuid.UUID, id string) error
-	AddItems(ctx context.Context, userID uuid.UUID, id string, itemIDs []string) error
-	RemoveItem(ctx context.Context, userID uuid.UUID, id, itemID string) error
-	Publish(ctx context.Context, userID uuid.UUID, id, slug string) (*Collection, error)
-	Unpublish(ctx context.Context, userID uuid.UUID, id string) (*Collection, error)
-	OutcomeRows(ctx context.Context, userID uuid.UUID, id string) ([]OutcomeRow, error)
+	List(ctx context.Context) ([]Collection, error)
+	Create(ctx context.Context, id, name string) (*Collection, error)
+	Rename(ctx context.Context, id, name string) (*Collection, error)
+	Archive(ctx context.Context, id string) error
+	AddItems(ctx context.Context, id string, itemIDs []string) error
+	RemoveItem(ctx context.Context, id, itemID string) error
+	Publish(ctx context.Context, id, slug string) (*Collection, error)
+	Unpublish(ctx context.Context, id string) (*Collection, error)
+	OutcomeRows(ctx context.Context, id string) ([]OutcomeRow, error)
 }

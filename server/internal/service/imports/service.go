@@ -12,7 +12,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/riverqueue/river"
@@ -42,9 +41,9 @@ const (
 var maxUpload int64 = 100 << 20
 
 type ImportService interface {
-	Create(ctx context.Context, userID uuid.UUID, file Upload, size int64, filename, platformHint string) (*domain.Import, error)
-	List(ctx context.Context, userID uuid.UUID) ([]domain.Import, error)
-	Get(ctx context.Context, userID uuid.UUID, id string) (*domain.Import, error)
+	Create(ctx context.Context, file Upload, size int64, filename, platformHint string) (*domain.Import, error)
+	List(ctx context.Context) ([]domain.Import, error)
+	Get(ctx context.Context, id string) (*domain.Import, error)
 	Platforms() []Platform
 	IconHandler() http.Handler
 }
@@ -76,7 +75,7 @@ func storedName(filename string) string {
 	return lo.Ternary(name == "." || name == "/" || name == "", defaultName, name)
 }
 
-func (s *importService) Create(ctx context.Context, userID uuid.UUID, file Upload, size int64, filename, platformHint string) (*domain.Import, error) {
+func (s *importService) Create(ctx context.Context, file Upload, size int64, filename, platformHint string) (*domain.Import, error) {
 	head, err := readHead(file, size, sniffBytes)
 	if err != nil {
 		return nil, err
@@ -95,7 +94,7 @@ func (s *importService) Create(ctx context.Context, userID uuid.UUID, file Uploa
 
 	format := formatOf(slug)
 
-	if err := s.checkActive(ctx, userID); err != nil {
+	if err := s.checkActive(ctx); err != nil {
 		return nil, err
 	}
 
@@ -112,15 +111,15 @@ func (s *importService) Create(ctx context.Context, userID uuid.UUID, file Uploa
 		return nil, err
 	}
 
-	if err := s.insert(ctx, userID, id, slug, format, name, key); err != nil {
+	if err := s.insert(ctx, id, slug, format, name, key); err != nil {
 		s.discard(dir)
 
 		return nil, err
 	}
 
-	s.analytics.Track(ctx, userID, "import_started", map[string]any{keyPlatform: slug, "format": format})
+	s.analytics.Track(ctx, "import_started", map[string]any{keyPlatform: slug, "format": format})
 
-	return s.Get(ctx, userID, id)
+	return s.Get(ctx, id)
 }
 
 func (s *importService) detectOrHint(file io.ReaderAt, size int64, name, hint string) (string, error) {
@@ -136,8 +135,8 @@ func (s *importService) detectOrHint(file io.ReaderAt, size int64, name, hint st
 	return "", ierr.Wrap(err, ierr.CodeUnrecognisedExport, "this file is not a supported export")
 }
 
-func (s *importService) checkActive(ctx context.Context, userID uuid.UUID) error {
-	return db.WithUser(ctx, s.pool, userID, func(tx pgx.Tx) error {
+func (s *importService) checkActive(ctx context.Context) error {
+	return db.WithUser(ctx, s.pool, func(tx pgx.Tx) error {
 		n, err := repo.CountActive(ctx, tx)
 		if err != nil {
 			return err
@@ -151,8 +150,10 @@ func (s *importService) checkActive(ctx context.Context, userID uuid.UUID) error
 	})
 }
 
-func (s *importService) insert(ctx context.Context, userID uuid.UUID, id, slug, format, name, key string) error {
-	return db.WithUser(ctx, s.pool, userID, func(tx pgx.Tx) error {
+func (s *importService) insert(ctx context.Context, id, slug, format, name, key string) error {
+	userID := types.UserID(ctx)
+
+	return db.WithUser(ctx, s.pool, func(tx pgx.Tx) error {
 		if err := repo.Insert(ctx, tx, id, slug, format, name, key); err != nil {
 			return err
 		}
@@ -169,10 +170,10 @@ func (s *importService) discard(dir string) {
 	}
 }
 
-func (s *importService) list(ctx context.Context, userID uuid.UUID, id string) ([]domain.Import, error) {
+func (s *importService) list(ctx context.Context, id string) ([]domain.Import, error) {
 	var out []domain.Import
 
-	err := db.WithUser(ctx, s.pool, userID, func(tx pgx.Tx) error {
+	err := db.WithUser(ctx, s.pool, func(tx pgx.Tx) error {
 		rows, err := repo.List(ctx, tx, id)
 		out = rows
 
@@ -182,12 +183,12 @@ func (s *importService) list(ctx context.Context, userID uuid.UUID, id string) (
 	return out, err
 }
 
-func (s *importService) List(ctx context.Context, userID uuid.UUID) ([]domain.Import, error) {
-	return s.list(ctx, userID, "")
+func (s *importService) List(ctx context.Context) ([]domain.Import, error) {
+	return s.list(ctx, "")
 }
 
-func (s *importService) Get(ctx context.Context, userID uuid.UUID, id string) (*domain.Import, error) {
-	rows, err := s.list(ctx, userID, id)
+func (s *importService) Get(ctx context.Context, id string) (*domain.Import, error) {
+	rows, err := s.list(ctx, id)
 	if err != nil {
 		return nil, err
 	}
@@ -401,7 +402,7 @@ func (w *ImportTickWorker) Work(ctx context.Context, _ *river.Job[jobs.ImportTic
 	}
 
 	for _, f := range finished {
-		w.service.analytics.Track(ctx, f.UserID, "import_finished", map[string]any{keyPlatform: f.Platform, "count": f.Count, "failed": f.Failed})
+		w.service.analytics.Track(types.WithUserID(ctx, f.UserID), "import_finished", map[string]any{keyPlatform: f.Platform, "count": f.Count, "failed": f.Failed})
 	}
 
 	w.service.logger.Info("import_tick", zap.Int("queued", queued), zap.Int("finished", len(finished)))

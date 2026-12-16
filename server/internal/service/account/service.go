@@ -9,7 +9,6 @@ import (
 	"time"
 	_ "time/tzdata"
 
-	"github.com/google/uuid"
 	"github.com/samber/lo"
 	"go.uber.org/zap"
 
@@ -26,9 +25,9 @@ import (
 const adminTimeout = 10 * time.Second
 
 type AccountService interface {
-	Me(ctx context.Context, userID uuid.UUID) (*domain.Account, error)
-	UpdateMe(ctx context.Context, userID uuid.UUID, in domain.Settings) (*domain.Account, error)
-	Delete(ctx context.Context, userID uuid.UUID) error
+	Me(ctx context.Context) (*domain.Account, error)
+	UpdateMe(ctx context.Context, in domain.Settings) (*domain.Account, error)
+	Delete(ctx context.Context) error
 }
 
 type accountService struct {
@@ -48,10 +47,10 @@ func NewAccountService(p service.Params, repository domain.Repository, billing p
 	}
 }
 
-func (s *accountService) Me(ctx context.Context, userID uuid.UUID) (*domain.Account, error) {
+func (s *accountService) Me(ctx context.Context) (*domain.Account, error) {
 	now := time.Now().UTC()
 
-	a, err := s.repo.Get(ctx, userID, time.Date(now.Year(), now.Month(), 1, 0, 0, 0, 0, time.UTC))
+	a, err := s.repo.Get(ctx, time.Date(now.Year(), now.Month(), 1, 0, 0, 0, 0, time.UTC))
 	if err != nil {
 		return nil, err
 	}
@@ -61,31 +60,33 @@ func (s *accountService) Me(ctx context.Context, userID uuid.UUID) (*domain.Acco
 	return a, nil
 }
 
-func (s *accountService) UpdateMe(ctx context.Context, userID uuid.UUID, in domain.Settings) (*domain.Account, error) {
+func (s *accountService) UpdateMe(ctx context.Context, in domain.Settings) (*domain.Account, error) {
 	if in.Timezone != nil {
 		if _, err := time.LoadLocation(*in.Timezone); err != nil || *in.Timezone == "" || *in.Timezone == "Local" {
 			return nil, ierr.New(ierr.CodeBadTimezone, "timezone must be an IANA zone such as Asia/Kolkata")
 		}
 	}
 
-	if err := s.repo.Update(ctx, userID, in); err != nil {
+	if err := s.repo.Update(ctx, in); err != nil {
 		return nil, err
 	}
 
-	return s.Me(ctx, userID)
+	return s.Me(ctx)
 }
 
-func (s *accountService) Delete(ctx context.Context, userID uuid.UUID) error {
-	owners, err := s.repo.MediaOwners(ctx, userID)
+func (s *accountService) Delete(ctx context.Context) error {
+	userID := types.UserID(ctx)
+
+	owners, err := s.repo.MediaOwners(ctx)
 	if err != nil {
 		return err
 	}
 
-	if err := s.billing.CancelSubscription(ctx, userID); err != nil {
+	if err := s.billing.CancelSubscription(ctx); err != nil {
 		return ierr.Wrap(err, ierr.CodeUpstreamFailed, "could not cancel the subscription, try again")
 	}
 
-	if err := s.deleteAuthUser(ctx, userID); err != nil {
+	if err := s.deleteAuthUser(ctx); err != nil {
 		return ierr.Wrap(err, ierr.CodeUpstreamFailed, "could not delete the sign-in account, try again")
 	}
 
@@ -106,7 +107,9 @@ func (s *accountService) Delete(ctx context.Context, userID uuid.UUID) error {
 	return nil
 }
 
-func (s *accountService) deleteAuthUser(ctx context.Context, userID uuid.UUID) error {
+func (s *accountService) deleteAuthUser(ctx context.Context) error {
+	userID := types.UserID(ctx)
+
 	url := strings.TrimRight(s.cfg.Supabase.URL, "/") + "/auth/v1/admin/users/" + userID.String()
 
 	req, err := http.NewRequestWithContext(ctx, http.MethodDelete, url, http.NoBody)

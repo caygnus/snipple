@@ -34,7 +34,7 @@ func (v *Verifier) authenticate(ctx context.Context, header string, kind Kind) (
 		info.UserID = userID.String()
 	}
 
-	ctx = WithUserID(ctx, userID)
+	ctx = types.WithUserID(ctx, userID)
 
 	return context.WithValue(ctx, clientKey{}, clientID), nil
 }

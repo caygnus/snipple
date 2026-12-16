@@ -6,7 +6,6 @@ import (
 
 	"github.com/omkar273/snipple/server/internal/api"
 	"github.com/omkar273/snipple/server/internal/api/dto"
-	"github.com/omkar273/snipple/server/internal/auth"
 	"github.com/omkar273/snipple/server/internal/config"
 	domain "github.com/omkar273/snipple/server/internal/domain/account"
 	svc "github.com/omkar273/snipple/server/internal/service/account"
@@ -45,7 +44,7 @@ func getConfig(cfg *config.Configuration) func(context.Context, *dto.GetConfigIn
 
 func getMe(s svc.AccountService) func(context.Context, *dto.GetMeInput) (*dto.GetMeOutput, error) {
 	return func(ctx context.Context, _ *dto.GetMeInput) (*dto.GetMeOutput, error) {
-		a, err := s.Me(ctx, auth.UserID(ctx))
+		a, err := s.Me(ctx)
 		if err != nil {
 			return nil, err
 		}
@@ -63,7 +62,7 @@ func updateMe(s svc.AccountService) func(context.Context, *dto.UpdateMeInput) (*
 			set.DigestEnabled, set.DigestDay, set.DigestHour = d.Enabled, d.Day, d.Hour
 		}
 
-		a, err := s.UpdateMe(ctx, auth.UserID(ctx), set)
+		a, err := s.UpdateMe(ctx, set)
 		if err != nil {
 			return nil, err
 		}
@@ -74,7 +73,7 @@ func updateMe(s svc.AccountService) func(context.Context, *dto.UpdateMeInput) (*
 
 func deleteMe(s svc.AccountService) func(context.Context, *dto.DeleteMeInput) (*dto.DeleteMeOutput, error) {
 	return func(ctx context.Context, _ *dto.DeleteMeInput) (*dto.DeleteMeOutput, error) {
-		if err := s.Delete(ctx, auth.UserID(ctx)); err != nil {
+		if err := s.Delete(ctx); err != nil {
 			return nil, err
 		}
 

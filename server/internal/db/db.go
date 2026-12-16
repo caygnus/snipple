@@ -17,6 +17,8 @@ import (
 	"github.com/riverqueue/river/riverdriver/riverpgxv5"
 	"github.com/riverqueue/river/rivermigrate"
 	"go.uber.org/zap"
+
+	"github.com/omkar273/snipple/server/internal/types"
 )
 
 func Open(ctx context.Context, url string) (*pgxpool.Pool, error) {
@@ -36,7 +38,14 @@ func Open(ctx context.Context, url string) (*pgxpool.Pool, error) {
 	return pool, nil
 }
 
-func WithUser(ctx context.Context, pool *pgxpool.Pool, userID uuid.UUID, fn func(tx pgx.Tx) error) error {
+var ErrNoUser = errors.New("db: no user in the context")
+
+func WithUser(ctx context.Context, pool *pgxpool.Pool, fn func(tx pgx.Tx) error) error {
+	userID := types.UserID(ctx)
+	if userID == uuid.Nil {
+		return ErrNoUser
+	}
+
 	return inTx(ctx, pool, func(tx pgx.Tx) error {
 		if _, err := tx.Exec(ctx, "select set_config('app.user_id', $1, true)", userID.String()); err != nil {
 			return fmt.Errorf("set app.user_id: %w", err)

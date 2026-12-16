@@ -8,7 +8,6 @@ import (
 	"github.com/omkar273/snipple/server/internal/api"
 	"github.com/omkar273/snipple/server/internal/api/dto"
 	v1 "github.com/omkar273/snipple/server/internal/api/v1"
-	"github.com/omkar273/snipple/server/internal/auth"
 	domain "github.com/omkar273/snipple/server/internal/domain/ask"
 	"github.com/omkar273/snipple/server/internal/domain/items"
 	"github.com/omkar273/snipple/server/internal/domain/ports"
@@ -23,7 +22,7 @@ func ask(s asksvc.AskService) func(context.Context, *dto.AskInput) (*dto.AskOutp
 	return func(ctx context.Context, in *dto.AskInput) (*dto.AskOutput, error) {
 		f := lo.FromPtr(in.Body.Filters)
 
-		res, err := s.Ask(ctx, auth.UserID(ctx), in.Body.Question, ports.SearchParams{
+		res, err := s.Ask(ctx, in.Body.Question, ports.SearchParams{
 			Platforms: f.Platforms, Author: f.Author, Tag: f.Tag, From: f.From, To: f.To,
 			CollectionID: lo.Ternary(f.CollectionID == "", nil, new(string(f.CollectionID))),
 		})

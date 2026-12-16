@@ -89,9 +89,9 @@ func (w *FetchWorker) fetchMeta(ctx context.Context, job *river.Job[jobs.FetchIt
 func (w *FetchWorker) startRuns(ctx context.Context, job *river.Job[jobs.FetchItem], group []domain.Item) ([]*run, error) {
 	var runs []*run
 
-	err := db.WithUser(ctx, w.pool, job.Args.UserID, func(tx pgx.Tx) error {
+	err := db.WithUser(ctx, w.pool, func(tx pgx.Tx) error {
 		for i := range group {
-			attempts, started, err := repo.StartAttempt(ctx, tx, job.Args.UserID, group[i].ID)
+			attempts, started, err := repo.StartAttempt(ctx, tx, group[i].ID)
 			if err != nil {
 				return err
 			}
@@ -118,7 +118,7 @@ func (r *run) metaResult(found map[string]sources.SavedPost, lookupErr error) re
 	}
 
 	return done(depthText, func(ctx context.Context, tx pgx.Tx) error {
-		return writePost(ctx, tx, r.job.Args.UserID, r.item.ID, post, thumbnail(post, nil))
+		return writePost(ctx, tx, r.item.ID, post, thumbnail(post, nil))
 	})
 }
 
@@ -130,8 +130,8 @@ func (w *FetchWorker) metaFallback(ctx context.Context, job *river.Job[jobs.Fetc
 	args := job.Args
 	inline := len(args.ItemIDs) == 1
 
-	err := db.WithUser(ctx, w.pool, args.UserID, func(tx pgx.Tx) error {
-		if err := repo.RequeueForFetcher(ctx, tx, args.UserID, lo.Map(runs, func(r *run, _ int) string { return r.item.ID })); err != nil {
+	err := db.WithUser(ctx, w.pool, func(tx pgx.Tx) error {
+		if err := repo.RequeueForFetcher(ctx, tx, lo.Map(runs, func(r *run, _ int) string { return r.item.ID })); err != nil {
 			return err
 		}
 

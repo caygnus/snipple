@@ -13,6 +13,7 @@ import (
 	domain "github.com/omkar273/snipple/server/internal/domain/auth"
 	ierr "github.com/omkar273/snipple/server/internal/errors"
 	"github.com/omkar273/snipple/server/internal/repository/postgres/auth/dbgen"
+	"github.com/omkar273/snipple/server/internal/types"
 )
 
 const foreignKeyViolation = "23503"
@@ -24,7 +25,7 @@ func New(pool *pgxpool.Pool) *Repository { return &Repository{pool: pool} }
 func (r *Repository) EnsureUser(ctx context.Context, user domain.User) (*domain.User, error) {
 	var stored domain.User
 
-	err := db.WithUser(ctx, r.pool, user.ID, func(tx pgx.Tx) error {
+	err := db.WithUser(types.WithUserID(ctx, user.ID), r.pool, func(tx pgx.Tx) error {
 		row, err := dbgen.New(tx).EnsureUser(ctx, dbgen.EnsureUserParams{
 			ID: user.ID, Email: pgtype.Text{String: user.Email, Valid: user.Email != ""},
 		})

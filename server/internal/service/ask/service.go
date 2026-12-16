@@ -9,7 +9,6 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/samber/lo"
@@ -37,7 +36,7 @@ const (
 )
 
 type AskService interface {
-	Ask(ctx context.Context, userID uuid.UUID, question string, filters ports.SearchParams) (*domain.Answer, error)
+	Ask(ctx context.Context, question string, filters ports.SearchParams) (*domain.Answer, error)
 }
 
 type askService struct {
@@ -62,10 +61,12 @@ func NewAskService(p service.Params, search ports.SearchService, ai ports.AIServ
 	}
 }
 
-func (s *askService) Ask(ctx context.Context, userID uuid.UUID, question string, filters ports.SearchParams) (*domain.Answer, error) {
+func (s *askService) Ask(ctx context.Context, question string, filters ports.SearchParams) (*domain.Answer, error) {
+	userID := types.UserID(ctx)
+
 	start := time.Now()
 
-	r, err := s.run(ctx, userID, question, filters)
+	r, err := s.run(ctx, question, filters)
 	if err != nil {
 		return nil, err
 	}
@@ -73,12 +74,12 @@ func (s *askService) Ask(ctx context.Context, userID uuid.UUID, question string,
 	s.logger.Info("ask_done", zap.String("user_id", userID.String()), zap.Int("results", r.results),
 		zap.Int("citations", len(r.answer.Citations)), zap.String("outcome", r.outcome),
 		zap.Int64("duration_ms", time.Since(start).Milliseconds()))
-	s.analytics.Track(ctx, userID, "ask", map[string]any{"result_count": r.results, "fell_back": r.answer.FellBack || r.answer.OverQuota})
+	s.analytics.Track(ctx, "ask", map[string]any{"result_count": r.results, "fell_back": r.answer.FellBack || r.answer.OverQuota})
 
 	return &r.answer, nil
 }
 
-func (s *askService) run(ctx context.Context, userID uuid.UUID, question string, filters ports.SearchParams) (result, error) {
+func (s *askService) run(ctx context.Context, question string, filters ports.SearchParams) (result, error) {
 	question = strings.TrimSpace(types.CleanText(question))
 	if question == "" {
 		return nothing(), nil
@@ -86,7 +87,7 @@ func (s *askService) run(ctx context.Context, userID uuid.UUID, question string,
 
 	filters.Query, filters.Mode, filters.Limit = question, "hybrid", searchLimit
 
-	found, err := s.search.Search(ctx, userID, filters)
+	found, err := s.search.Search(ctx, filters)
 	if err != nil {
 		return result{}, err
 	}
@@ -95,7 +96,7 @@ func (s *askService) run(ctx context.Context, userID uuid.UUID, question string,
 		return nothing(), nil
 	}
 
-	ok, err := s.quota.Reserve(ctx, userID, quotaAsks, 1)
+	ok, err := s.quota.Reserve(ctx, quotaAsks, 1)
 	if err != nil {
 		return result{}, err
 	}
@@ -104,7 +105,7 @@ func (s *askService) run(ctx context.Context, userID uuid.UUID, question string,
 		return result{answer: fallback(found.Items, true), outcome: outcomeQuota, results: len(found.Items)}, nil
 	}
 
-	cards, rows, err := s.load(ctx, userID, found.Items)
+	cards, rows, err := s.load(ctx, found.Items)
 	if err != nil {
 		return result{}, err
 	}
@@ -113,17 +114,17 @@ func (s *askService) run(ctx context.Context, userID uuid.UUID, question string,
 		return nothing(), nil
 	}
 
-	return s.complete(ctx, userID, question, cards, rows), nil
+	return s.complete(ctx, question, cards, rows), nil
 }
 
-func (s *askService) complete(ctx context.Context, userID uuid.UUID, question string, cards []items.Card, rows []askItem) result {
+func (s *askService) complete(ctx context.Context, question string, cards []items.Card, rows []askItem) result {
 	system, prompt := buildPrompt(question, rows)
 
 	aiCtx, cancel := context.WithTimeout(ctx, aiTimeout)
 	defer cancel()
 
 	resp, err := s.ai.Complete(aiCtx, ports.CompleteRequest{
-		Model: s.model, System: system, Prompt: prompt, MaxTokens: maxTokens, UserID: userID, Purpose: "ask",
+		Model: s.model, System: system, Prompt: prompt, MaxTokens: maxTokens, Purpose: "ask",
 	})
 
 	if err != nil || resp.Refused {
@@ -143,10 +144,10 @@ func (s *askService) complete(ctx context.Context, userID uuid.UUID, question st
 	}
 }
 
-func (s *askService) load(ctx context.Context, userID uuid.UUID, cards []items.Card) ([]items.Card, []askItem, error) {
+func (s *askService) load(ctx context.Context, cards []items.Card) ([]items.Card, []askItem, error) {
 	var rows []askItem
 
-	err := db.WithUser(ctx, s.pool, userID, func(tx pgx.Tx) error {
+	err := db.WithUser(ctx, s.pool, func(tx pgx.Tx) error {
 		var err error
 
 		rows, err = repo.Items(ctx, tx, lo.Map(cards, func(c items.Card, _ int) string { return c.ID }))

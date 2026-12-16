@@ -20,6 +20,7 @@ import (
 	"github.com/omkar273/snipple/server/internal/domain/ports"
 	"github.com/omkar273/snipple/server/internal/repository/postgres/ai/dbgen"
 	"github.com/omkar273/snipple/server/internal/service"
+	"github.com/omkar273/snipple/server/internal/types"
 	aigw "github.com/omkar273/snipple/server/pkg/ai"
 )
 
@@ -74,7 +75,7 @@ func (c *aiService) Complete(ctx context.Context, r ports.CompleteRequest) (*por
 		resp, err = c.gateway.Complete(ctx, req)
 	}
 
-	c.after(ctx, r.UserID, r.Purpose, r.Model, resp.Usage, resp.Refused, err, start)
+	c.after(ctx, r.Purpose, r.Model, resp.Usage, resp.Refused, err, start)
 
 	if err != nil {
 		return nil, c.mapErr(err)
@@ -88,12 +89,12 @@ func (c *aiService) Complete(ctx context.Context, r ports.CompleteRequest) (*por
 func (c *aiService) Embed(ctx context.Context, texts []string, kind ports.EmbedKind) ([][]float32, error) { //nolint:forbidigo // embedding vectors are floats
 	start := time.Now()
 	vectors, usage, err := c.gateway.Embed(ctx, c.cfg.AI.Models.Embed, texts, string(kind))
-	c.after(ctx, uuid.Nil, "embed", c.cfg.AI.Models.Embed, usage, false, err, start)
+	c.after(types.WithUserID(ctx, uuid.Nil), "embed", c.cfg.AI.Models.Embed, usage, false, err, start)
 
 	return vectors, c.mapErr(err)
 }
 
-func (c *aiService) Transcribe(ctx context.Context, audioPath string, userID uuid.UUID) (*ports.Transcript, error) {
+func (c *aiService) Transcribe(ctx context.Context, audioPath string) (*ports.Transcript, error) {
 	audio, err := os.ReadFile(audioPath) //nolint:gosec // the pipeline passes a path from media.Store
 	if err != nil {
 		return nil, fmt.Errorf("read audio: %w", err)
@@ -101,7 +102,7 @@ func (c *aiService) Transcribe(ctx context.Context, audioPath string, userID uui
 
 	start := time.Now()
 	t, err := c.gateway.Transcribe(ctx, c.cfg.AI.Models.Transcribe, audio, audioMediaType)
-	c.after(ctx, userID, "transcribe", c.cfg.AI.Models.Transcribe, t.Usage, false, err, start)
+	c.after(ctx, "transcribe", c.cfg.AI.Models.Transcribe, t.Usage, false, err, start)
 
 	if err != nil {
 		return nil, c.mapErr(err)
@@ -110,7 +111,9 @@ func (c *aiService) Transcribe(ctx context.Context, audioPath string, userID uui
 	return &ports.Transcript{Text: t.Text, Language: t.Language, Seconds: t.Usage.Seconds}, nil
 }
 
-func (c *aiService) after(ctx context.Context, user uuid.UUID, purpose, reqModel string, u aigw.Usage, refused bool, err error, start time.Time) {
+func (c *aiService) after(ctx context.Context, purpose, reqModel string, u aigw.Usage, refused bool, err error, start time.Time) {
+	user := types.UserID(ctx)
+
 	model, unpriced := strings.CutPrefix(u.Model, unpricedPrefix)
 	if unpriced {
 		c.logger.Error("ai_price_unknown", zap.String("model", model))
@@ -125,7 +128,7 @@ func (c *aiService) after(ctx context.Context, user uuid.UUID, purpose, reqModel
 		zap.String("outcome", outcome(err, refused)))
 
 	if tokens := u.InputTokens + u.OutputTokens; user != uuid.Nil && tokens > 0 {
-		if qerr := c.quota.Record(ctx, user, kindAITokens, tokens); qerr != nil {
+		if qerr := c.quota.Record(ctx, kindAITokens, tokens); qerr != nil {
 			c.logger.Error("ai_usage_record_failed", zap.String("user_id", user.String()), zap.Error(qerr))
 		}
 	}

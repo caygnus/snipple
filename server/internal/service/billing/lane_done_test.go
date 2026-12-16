@@ -120,7 +120,7 @@ func (l *laneStack) deliver(t *testing.T, typ string) {
 func (l *laneStack) checkout(t *testing.T) {
 	t.Helper()
 
-	url, err := l.s.Checkout(t.Context(), l.user.ID)
+	url, err := l.s.Checkout(types.WithUserID(t.Context(), l.user.ID))
 	require.NoError(t, err)
 	require.NotEmpty(t, url)
 	require.NoError(t, l.env.Owner.QueryRow(t.Context(), "select dodo_customer_id from app.users where id = $1", l.user.ID).Scan(&l.customer))

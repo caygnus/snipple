@@ -6,7 +6,6 @@ import (
 	"errors"
 	"time"
 
-	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -16,6 +15,7 @@ import (
 	domain "github.com/omkar273/snipple/server/internal/domain/export"
 	"github.com/omkar273/snipple/server/internal/domain/items"
 	"github.com/omkar273/snipple/server/internal/repository/postgres/export/dbgen"
+	"github.com/omkar273/snipple/server/internal/types"
 	"github.com/omkar273/snipple/server/pkg/sources"
 )
 
@@ -23,10 +23,12 @@ type Repository struct{ pool *pgxpool.Pool }
 
 func New(pool *pgxpool.Pool) *Repository { return &Repository{pool: pool} }
 
-func (r *Repository) User(ctx context.Context, userID uuid.UUID) (*domain.User, error) {
+func (r *Repository) User(ctx context.Context) (*domain.User, error) {
+	userID := types.UserID(ctx)
+
 	var out domain.User
 
-	err := db.WithUser(ctx, r.pool, userID, func(tx pgx.Tx) error {
+	err := db.WithUser(ctx, r.pool, func(tx pgx.Tx) error {
 		u, err := dbgen.New(tx).ExportUser(ctx, userID)
 		out = domain.User{
 			Timezone: u.Timezone, DigestEnabled: u.DigestEnabled, DigestDay: int(u.DigestDow), DigestHour: int(u.DigestHour), Plan: u.Plan,
@@ -41,10 +43,12 @@ func (r *Repository) User(ctx context.Context, userID uuid.UUID) (*domain.User, 
 	return &out, nil
 }
 
-func (r *Repository) Items(ctx context.Context, userID uuid.UUID, after *items.Cursor, limit int) ([]items.Detail, error) {
+func (r *Repository) Items(ctx context.Context, after *items.Cursor, limit int) ([]items.Detail, error) {
+	userID := types.UserID(ctx)
+
 	var out []items.Detail
 
-	err := db.WithUser(ctx, r.pool, userID, func(tx pgx.Tx) error {
+	err := db.WithUser(ctx, r.pool, func(tx pgx.Tx) error {
 		q := dbgen.New(tx)
 		p := dbgen.ExportItemsParams{UserID: userID, RowLimit: int32(limit)} //nolint:gosec // the caller passes a small page size
 
@@ -85,10 +89,12 @@ func (r *Repository) Items(ctx context.Context, userID uuid.UUID, after *items.C
 	return out, err
 }
 
-func (r *Repository) Collections(ctx context.Context, userID uuid.UUID) ([]domain.Collection, error) {
+func (r *Repository) Collections(ctx context.Context) ([]domain.Collection, error) {
+	userID := types.UserID(ctx)
+
 	var out []domain.Collection
 
-	err := db.WithUser(ctx, r.pool, userID, func(tx pgx.Tx) error {
+	err := db.WithUser(ctx, r.pool, func(tx pgx.Tx) error {
 		q := dbgen.New(tx)
 
 		rows, err := q.ExportCollections(ctx, userID)
@@ -119,10 +125,12 @@ func (r *Repository) Collections(ctx context.Context, userID uuid.UUID) ([]domai
 	return out, err
 }
 
-func (r *Repository) Reminders(ctx context.Context, userID uuid.UUID) ([]domain.Reminder, error) {
+func (r *Repository) Reminders(ctx context.Context) ([]domain.Reminder, error) {
+	userID := types.UserID(ctx)
+
 	var out []domain.Reminder
 
-	err := db.WithUser(ctx, r.pool, userID, func(tx pgx.Tx) error {
+	err := db.WithUser(ctx, r.pool, func(tx pgx.Tx) error {
 		rows, err := dbgen.New(tx).ExportReminders(ctx, userID)
 		out = lo.Map(rows, func(m dbgen.ExportRemindersRow, _ int) domain.Reminder {
 			return domain.Reminder{ID: m.ID, ItemID: m.ItemID, DueAt: m.DueAt.Time, SentAt: optionalTime(m.SentAt)}

@@ -15,6 +15,7 @@ import (
 
 	"github.com/omkar273/snipple/server/internal/analytics"
 	"github.com/omkar273/snipple/server/internal/config"
+	"github.com/omkar273/snipple/server/internal/types"
 )
 
 const (
@@ -97,10 +98,10 @@ func cfgFor(host string) *config.Configuration {
 func TestTrackDropsUnknownProps(t *testing.T) {
 	fake := newFake(t)
 	core, logs := observer.New(zap.InfoLevel)
-	an := analytics.New(cfgFor(fake.URL), func(context.Context, uuid.UUID) (bool, error) { return false, nil }, zap.New(core))
+	an := analytics.New(cfgFor(fake.URL), func(context.Context) (bool, error) { return false, nil }, zap.New(core))
 
-	an.Track(t.Context(), newID(t), "item_saved", map[string]any{platform: youtube, "source": "app", "caption": "secret words"})
-	an.Track(t.Context(), newID(t), "not_an_event", map[string]any{platform: youtube})
+	an.Track(types.WithUserID(t.Context(), newID(t)), "item_saved", map[string]any{platform: youtube, "source": "app", "caption": "secret words"})
+	an.Track(types.WithUserID(t.Context(), newID(t)), "not_an_event", map[string]any{platform: youtube})
 	_ = an.Close()
 
 	got := fake.named("item_saved")
@@ -126,7 +127,9 @@ func TestTrackRespectsOptOut(t *testing.T) {
 	a, b, c := newID(t), newID(t), newID(t)
 	calls := map[uuid.UUID]int{}
 
-	optOut := func(_ context.Context, id uuid.UUID) (bool, error) {
+	optOut := func(ctx context.Context) (bool, error) {
+		id := types.UserID(ctx)
+
 		calls[id]++
 
 		switch id {
@@ -141,7 +144,7 @@ func TestTrackRespectsOptOut(t *testing.T) {
 
 	an := analytics.New(cfgFor(fake.URL), optOut, zap.NewNop())
 	for _, id := range []uuid.UUID{a, a, b, c} {
-		an.Track(t.Context(), id, "quota_refused", map[string]any{"kind": "saves"})
+		an.Track(types.WithUserID(t.Context(), id), "quota_refused", map[string]any{"kind": "saves"})
 	}
 
 	_ = an.Close()
@@ -166,11 +169,11 @@ func TestFlagDefaultWhenUnreachable(t *testing.T) {
 
 	defer func() { _ = an.Close() }()
 
-	if !an.FlagBool(t.Context(), "x", newID(t), true) || an.FlagBool(t.Context(), "x", newID(t), false) {
+	if !an.FlagBool(types.WithUserID(t.Context(), newID(t)), "x", true) || an.FlagBool(types.WithUserID(t.Context(), newID(t)), "x", false) {
 		t.Fatal("flag must return the coded default")
 	}
 
-	if an.FlagString(t.Context(), "x", newID(t), "hybrid") != "hybrid" {
+	if an.FlagString(types.WithUserID(t.Context(), newID(t)), "x", "hybrid") != "hybrid" {
 		t.Fatal("string flag must return the coded default")
 	}
 }
@@ -181,7 +184,7 @@ func TestOffWhenNoKey(t *testing.T) {
 	cfg.PostHog.Key = ""
 
 	an := analytics.New(cfg, nil, zap.NewNop())
-	an.Track(t.Context(), newID(t), "item_saved", map[string]any{platform: youtube})
+	an.Track(types.WithUserID(t.Context(), newID(t)), "item_saved", map[string]any{platform: youtube})
 	an.CaptureError(t.Context(), errLookup, nil)
 	_ = an.Close()
 
@@ -192,10 +195,10 @@ func TestOffWhenNoKey(t *testing.T) {
 
 func TestNopIsSafe(t *testing.T) {
 	for _, an := range []*analytics.Client{analytics.Nop(), nil} {
-		an.Track(t.Context(), newID(t), "item_saved", map[string]any{platform: "x"})
+		an.Track(types.WithUserID(t.Context(), newID(t)), "item_saved", map[string]any{platform: "x"})
 		an.CaptureError(t.Context(), errLookup, map[string]string{"request_id": "r"})
 
-		if !an.FlagBool(t.Context(), "k", newID(t), true) || an.FlagString(t.Context(), "k", newID(t), "d") != "d" {
+		if !an.FlagBool(types.WithUserID(t.Context(), newID(t)), "k", true) || an.FlagString(types.WithUserID(t.Context(), newID(t)), "k", "d") != "d" {
 			t.Fatal("flags must return the default")
 		}
 

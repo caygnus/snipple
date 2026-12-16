@@ -14,6 +14,8 @@ import (
 
 const root = "internal/service"
 
+var userRoots = []string{"internal/analytics", "internal/domain", "internal/repository", "internal/service"}
+
 type declared struct {
 	structs      map[string]token.Position
 	methods      map[string][]string
@@ -54,6 +56,16 @@ func main() {
 		failures = append(failures, pkg.check(dir)...)
 	}
 
+	for _, dir := range userRoots {
+		found, err := userParams(fset, dir)
+		if err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(2)
+		}
+
+		failures = append(failures, found...)
+	}
+
 	if len(failures) == 0 {
 		return
 	}
@@ -62,6 +74,57 @@ func main() {
 	fmt.Fprintln(os.Stderr, strings.Join(failures, "\n"))
 	fmt.Fprintln(os.Stderr, "Each service package has one service: type ItemService interface, type itemService struct, func NewItemService(...) ItemService (decision 69).")
 	os.Exit(1)
+}
+
+func userParams(fset *token.FileSet, dir string) ([]string, error) {
+	var failures []string
+
+	err := filepath.WalkDir(dir, func(path string, d fs.DirEntry, err error) error {
+		if err != nil || d.IsDir() || !strings.HasSuffix(path, ".go") || strings.HasSuffix(path, "_test.go") || strings.Contains(filepath.ToSlash(path), "/dbgen/") {
+			return err
+		}
+
+		file, err := parser.ParseFile(fset, path, nil, parser.SkipObjectResolution)
+		if err != nil {
+			return fmt.Errorf("%s: %w", path, err)
+		}
+
+		ast.Inspect(file, func(n ast.Node) bool {
+			fn, ok := n.(*ast.FuncType)
+			if !ok || len(fn.Params.List) == 0 || selector(fn.Params.List[0].Type) != "context.Context" {
+				return true
+			}
+
+			for _, field := range fn.Params.List[1:] {
+				for _, name := range field.Names {
+					if selector(field.Type) == "uuid.UUID" && (name.Name == "userID" || name.Name == "uid" || name.Name == "user") {
+						pos := fset.Position(name.Pos())
+						failures = append(failures, fmt.Sprintf("%s:%d: %s is passed next to ctx: read types.UserID(ctx), and switch user with types.WithUserID (decision 71)", filepath.ToSlash(pos.Filename), pos.Line, name.Name))
+					}
+				}
+			}
+
+			return true
+		})
+
+		return nil
+	})
+
+	return failures, err
+}
+
+func selector(expr ast.Expr) string {
+	sel, ok := expr.(*ast.SelectorExpr)
+	if !ok {
+		return ""
+	}
+
+	pkg, ok := sel.X.(*ast.Ident)
+	if !ok {
+		return ""
+	}
+
+	return pkg.Name + "." + sel.Sel.Name
 }
 
 func (p *declared) read(fset *token.FileSet, file *ast.File) {

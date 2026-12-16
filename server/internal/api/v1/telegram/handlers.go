@@ -5,7 +5,6 @@ import (
 
 	"github.com/omkar273/snipple/server/internal/api"
 	"github.com/omkar273/snipple/server/internal/api/dto"
-	"github.com/omkar273/snipple/server/internal/auth"
 	svc "github.com/omkar273/snipple/server/internal/service/telegram"
 )
 
@@ -15,7 +14,7 @@ func Handlers(s svc.TelegramService) api.Handlers {
 
 func createLinkCode(s svc.TelegramService) func(context.Context, *dto.CreateTelegramLinkCodeInput) (*dto.CreateTelegramLinkCodeOutput, error) {
 	return func(ctx context.Context, _ *dto.CreateTelegramLinkCodeInput) (*dto.CreateTelegramLinkCodeOutput, error) {
-		c, err := s.CreateLinkCode(ctx, auth.UserID(ctx))
+		c, err := s.CreateLinkCode(ctx)
 		if err != nil {
 			return nil, err
 		}
@@ -26,6 +25,6 @@ func createLinkCode(s svc.TelegramService) func(context.Context, *dto.CreateTele
 
 func unlink(s svc.TelegramService) func(context.Context, *dto.UnlinkTelegramInput) (*dto.UnlinkTelegramOutput, error) {
 	return func(ctx context.Context, _ *dto.UnlinkTelegramInput) (*dto.UnlinkTelegramOutput, error) {
-		return &dto.UnlinkTelegramOutput{}, s.Unlink(ctx, auth.UserID(ctx))
+		return &dto.UnlinkTelegramOutput{}, s.Unlink(ctx)
 	}
 }

@@ -8,7 +8,6 @@ import (
 
 	"github.com/omkar273/snipple/server/internal/api"
 	"github.com/omkar273/snipple/server/internal/api/dto"
-	"github.com/omkar273/snipple/server/internal/auth"
 	domain "github.com/omkar273/snipple/server/internal/domain/export"
 	svc "github.com/omkar273/snipple/server/internal/service/export"
 )
@@ -17,7 +16,7 @@ func Handlers(s svc.ExportService) api.Handlers { return api.Handlers{ExportData
 
 func exportData(s svc.ExportService) func(context.Context, *dto.ExportDataInput) (*huma.StreamResponse, error) {
 	return func(ctx context.Context, in *dto.ExportDataInput) (*huma.StreamResponse, error) {
-		userID, now := auth.UserID(ctx), time.Now().UTC()
+		now := time.Now().UTC()
 
 		return &huma.StreamResponse{Body: func(hc huma.Context) {
 			var (
@@ -36,7 +35,7 @@ func exportData(s svc.ExportService) func(context.Context, *dto.ExportDataInput)
 			hc.SetHeader("Content-Disposition", `attachment; filename="snipple-export-`+now.Format(time.DateOnly)+"."+in.Format+`"`)
 			hc.SetHeader("Cache-Control", "no-store")
 
-			_ = s.Export(ctx, userID, sink)
+			_ = s.Export(ctx, sink)
 		}}, nil
 	}
 }

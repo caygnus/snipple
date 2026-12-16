@@ -19,6 +19,7 @@ import (
 	"github.com/omkar273/snipple/server/internal/service"
 	"github.com/omkar273/snipple/server/internal/service/ask"
 	"github.com/omkar273/snipple/server/internal/testdb"
+	"github.com/omkar273/snipple/server/internal/types"
 )
 
 const noodleTitle = "Garlic noodles"
@@ -66,7 +67,7 @@ func TestAskCitesItems(t *testing.T) {
 	r.found(noodles, pasta)
 	r.ai.Responses = []ports.CompleteResponse{{Text: "Try the noodles [1] or the pasta [2]. More at https://evil.test/x and www.evil.test [9]."}}
 
-	got, err := r.svc.Ask(t.Context(), r.user, "that garlic noodle video", ports.SearchParams{})
+	got, err := r.svc.Ask(types.WithUserID(t.Context(), r.user), "that garlic noodle video", ports.SearchParams{})
 
 	require.NoError(t, err)
 	assert.False(t, got.FellBack)
@@ -100,7 +101,7 @@ func TestAskFallsBack(t *testing.T) {
 			r.found(card)
 			r.ai.Responses = []ports.CompleteResponse{resp}
 
-			got, err := r.svc.Ask(t.Context(), r.user, "noodles", ports.SearchParams{})
+			got, err := r.svc.Ask(types.WithUserID(t.Context(), r.user), "noodles", ports.SearchParams{})
 
 			require.NoError(t, err)
 			assert.True(t, got.FellBack)
@@ -117,7 +118,7 @@ func TestAskFallsBack(t *testing.T) {
 		r.found(card)
 		r.ai.CompleteErr = &ports.AIUnavailableError{Reason: "gateway down"}
 
-		got, err := r.svc.Ask(t.Context(), r.user, "noodles", ports.SearchParams{})
+		got, err := r.svc.Ask(types.WithUserID(t.Context(), r.user), "noodles", ports.SearchParams{})
 
 		require.NoError(t, err)
 		assert.True(t, got.FellBack)
@@ -131,7 +132,7 @@ func TestAskOverQuota(t *testing.T) {
 	r.found(card)
 	r.quota.Refuse = map[ports.QuotaKind]bool{"asks": true}
 
-	got, err := r.svc.Ask(t.Context(), r.user, "noodles", ports.SearchParams{})
+	got, err := r.svc.Ask(types.WithUserID(t.Context(), r.user), "noodles", ports.SearchParams{})
 
 	require.NoError(t, err)
 	assert.True(t, got.OverQuota)
@@ -143,7 +144,7 @@ func TestAskOverQuota(t *testing.T) {
 func TestAskNoResultsSpendsNothing(t *testing.T) {
 	r := newRig(t)
 
-	got, err := r.svc.Ask(t.Context(), r.user, "nothing saved", ports.SearchParams{})
+	got, err := r.svc.Ask(types.WithUserID(t.Context(), r.user), "nothing saved", ports.SearchParams{})
 
 	require.NoError(t, err)
 	assert.Empty(t, got.Text)
@@ -158,7 +159,7 @@ func TestAskHostileInput(t *testing.T) {
 			r := newRig(t)
 			r.found(r.save(t, testdb.Item{Title: noodleTitle}))
 
-			got, err := r.svc.Ask(t.Context(), r.user, question, ports.SearchParams{})
+			got, err := r.svc.Ask(types.WithUserID(t.Context(), r.user), question, ports.SearchParams{})
 
 			require.NoError(t, err)
 			assert.Empty(t, got.Text)
@@ -174,7 +175,7 @@ func TestAskHostileInput(t *testing.T) {
 		r.found(r.save(t, testdb.Item{Title: noodleTitle}))
 		r.ai.Responses = []ports.CompleteResponse{{Text: "Found it [1]"}}
 
-		_, err := r.svc.Ask(t.Context(), r.user, "gar\x00lic", ports.SearchParams{})
+		_, err := r.svc.Ask(types.WithUserID(t.Context(), r.user), "gar\x00lic", ports.SearchParams{})
 
 		require.NoError(t, err)
 		require.Len(t, r.search.Calls, 1)
@@ -190,7 +191,7 @@ func TestAskItemTextCannotCloseBlock(t *testing.T) {
 	}))
 	r.ai.Responses = []ports.CompleteResponse{{Text: "ok [1]"}}
 
-	_, err := r.svc.Ask(t.Context(), r.user, "anything", ports.SearchParams{})
+	_, err := r.svc.Ask(types.WithUserID(t.Context(), r.user), "anything", ports.SearchParams{})
 
 	require.NoError(t, err)
 	require.Len(t, r.ai.CompleteCalls, 1)
@@ -204,7 +205,7 @@ func TestAskIsolation(t *testing.T) {
 	r.found(theirs)
 	r.ai.Responses = []ports.CompleteResponse{{Text: "leaked [1]"}}
 
-	got, err := r.svc.Ask(t.Context(), r.user, "anything", ports.SearchParams{})
+	got, err := r.svc.Ask(types.WithUserID(t.Context(), r.user), "anything", ports.SearchParams{})
 
 	require.NoError(t, err)
 	assert.Empty(t, got.Text)
@@ -220,7 +221,7 @@ func TestAskArchivedItemsAreDropped(t *testing.T) {
 	r.found(gone, kept)
 	r.ai.Responses = []ports.CompleteResponse{{Text: "only [1]"}}
 
-	got, err := r.svc.Ask(t.Context(), r.user, "anything", ports.SearchParams{})
+	got, err := r.svc.Ask(types.WithUserID(t.Context(), r.user), "anything", ports.SearchParams{})
 
 	require.NoError(t, err)
 	assert.Equal(t, []string{kept.ID}, lo.Map(got.Citations, func(c domain.Citation, _ int) string { return c.Card.ID }))

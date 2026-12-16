@@ -18,6 +18,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/omkar273/snipple/server/internal/db"
+	"github.com/omkar273/snipple/server/internal/types"
 )
 
 const AppRWURL = "postgresql://app_rw:app_rw_local@127.0.0.1:54322/postgres" //nolint:gosec // the fixed local password
@@ -136,7 +137,7 @@ func (e *Env) NewUser(t *testing.T) User {
 	created := post[createUser, userID](ctx, t, e, "/auth/v1/admin/users", e.ServiceKey, createUser{Email: email, Password: password, EmailConfirm: true})
 	session := post[signIn, tokens](ctx, t, e, "/auth/v1/token?grant_type=password", e.AnonKey, signIn{Email: email, Password: password})
 
-	err := db.WithUser(ctx, e.Pool, created.ID, func(tx pgx.Tx) error {
+	err := db.WithUser(types.WithUserID(ctx, created.ID), e.Pool, func(tx pgx.Tx) error {
 		_, err := tx.Exec(ctx, "insert into app.users (id, email) values ($1, $2)", created.ID, email)
 
 		return err

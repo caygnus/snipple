@@ -39,7 +39,9 @@ type FakeSaver struct {
 	Result  ports.SaveResult
 }
 
-func (f *FakeSaver) SaveURL(_ context.Context, userID uuid.UUID, r ports.SaveRequest) (*ports.SaveResult, error) {
+func (f *FakeSaver) SaveURL(ctx context.Context, r ports.SaveRequest) (*ports.SaveResult, error) {
+	userID := types.UserID(ctx)
+
 	f.mu.Lock()
 	defer f.mu.Unlock()
 
@@ -83,7 +85,9 @@ type FakeSearcher struct {
 	RelatedCards []items.Card
 }
 
-func (f *FakeSearcher) Search(_ context.Context, userID uuid.UUID, p ports.SearchParams) (*ports.SearchResult, error) {
+func (f *FakeSearcher) Search(ctx context.Context, p ports.SearchParams) (*ports.SearchResult, error) {
+	userID := types.UserID(ctx)
+
 	f.mu.Lock()
 	defer f.mu.Unlock()
 
@@ -99,7 +103,9 @@ func (f *FakeSearcher) Search(_ context.Context, userID uuid.UUID, p ports.Searc
 	return &result, nil
 }
 
-func (f *FakeSearcher) Related(_ context.Context, userID uuid.UUID, itemID string, n int) ([]items.Card, error) {
+func (f *FakeSearcher) Related(ctx context.Context, itemID string, n int) ([]items.Card, error) {
+	userID := types.UserID(ctx)
+
 	f.mu.Lock()
 	defer f.mu.Unlock()
 
@@ -169,7 +175,7 @@ func embedding(text string) []float32 {
 	return vec
 }
 
-func (f *FakeAI) Transcribe(_ context.Context, audioPath string, _ uuid.UUID) (*ports.Transcript, error) {
+func (f *FakeAI) Transcribe(_ context.Context, audioPath string) (*ports.Transcript, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 
@@ -198,7 +204,9 @@ type FakeQuota struct {
 	Err    error
 }
 
-func (f *FakeQuota) Reserve(_ context.Context, userID uuid.UUID, kind ports.QuotaKind, n int64) (bool, error) {
+func (f *FakeQuota) Reserve(ctx context.Context, kind ports.QuotaKind, n int64) (bool, error) {
+	userID := types.UserID(ctx)
+
 	f.mu.Lock()
 	defer f.mu.Unlock()
 
@@ -211,7 +219,9 @@ func (f *FakeQuota) Reserve(_ context.Context, userID uuid.UUID, kind ports.Quot
 	return !f.Refuse[kind], nil
 }
 
-func (f *FakeQuota) Record(_ context.Context, userID uuid.UUID, kind ports.QuotaKind, n int64) error {
+func (f *FakeQuota) Record(ctx context.Context, kind ports.QuotaKind, n int64) error {
+	userID := types.UserID(ctx)
+
 	f.mu.Lock()
 	defer f.mu.Unlock()
 
@@ -227,9 +237,11 @@ type FakeBilling struct {
 	Paid  bool
 }
 
-func (f *FakeBilling) IsPaid(context.Context, uuid.UUID) (bool, error) { return f.Paid, f.Err }
+func (f *FakeBilling) IsPaid(context.Context) (bool, error) { return f.Paid, f.Err }
 
-func (f *FakeBilling) CancelSubscription(_ context.Context, userID uuid.UUID) error {
+func (f *FakeBilling) CancelSubscription(ctx context.Context) error {
+	userID := types.UserID(ctx)
+
 	f.mu.Lock()
 	defer f.mu.Unlock()
 
@@ -250,7 +262,9 @@ type FakeTelegram struct {
 	Err       error
 }
 
-func (f *FakeTelegram) SendToUser(_ context.Context, userID uuid.UUID, text string) (bool, error) {
+func (f *FakeTelegram) SendToUser(ctx context.Context, text string) (bool, error) {
+	userID := types.UserID(ctx)
+
 	f.mu.Lock()
 	defer f.mu.Unlock()
 

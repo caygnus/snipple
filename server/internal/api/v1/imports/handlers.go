@@ -7,7 +7,6 @@ import (
 
 	"github.com/omkar273/snipple/server/internal/api"
 	"github.com/omkar273/snipple/server/internal/api/dto"
-	"github.com/omkar273/snipple/server/internal/auth"
 	domain "github.com/omkar273/snipple/server/internal/domain/imports"
 	svc "github.com/omkar273/snipple/server/internal/service/imports"
 )
@@ -24,7 +23,7 @@ func createImport(s svc.ImportService) func(context.Context, *dto.CreateImportIn
 
 		defer form.File.Close() //nolint:errcheck // a close failure on a read-only upload part changes nothing
 
-		im, err := s.Create(ctx, auth.UserID(ctx), form.File, form.File.Size, form.File.Filename, form.Platform)
+		im, err := s.Create(ctx, form.File, form.File.Size, form.File.Filename, form.Platform)
 		if err != nil {
 			return nil, err
 		}
@@ -35,7 +34,7 @@ func createImport(s svc.ImportService) func(context.Context, *dto.CreateImportIn
 
 func listImports(s svc.ImportService) func(context.Context, *dto.ListImportsInput) (*dto.ListImportsOutput, error) {
 	return func(ctx context.Context, _ *dto.ListImportsInput) (*dto.ListImportsOutput, error) {
-		rows, err := s.List(ctx, auth.UserID(ctx))
+		rows, err := s.List(ctx)
 		if err != nil {
 			return nil, err
 		}
@@ -46,7 +45,7 @@ func listImports(s svc.ImportService) func(context.Context, *dto.ListImportsInpu
 
 func getImport(s svc.ImportService) func(context.Context, *dto.GetImportInput) (*dto.GetImportOutput, error) {
 	return func(ctx context.Context, in *dto.GetImportInput) (*dto.GetImportOutput, error) {
-		im, err := s.Get(ctx, auth.UserID(ctx), string(in.ID))
+		im, err := s.Get(ctx, string(in.ID))
 		if err != nil {
 			return nil, err
 		}

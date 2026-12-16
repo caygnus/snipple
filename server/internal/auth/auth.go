@@ -102,23 +102,7 @@ func (v *Verifier) ensureUser(ctx context.Context, userID uuid.UUID, email strin
 
 func (v *Verifier) Forget(userID uuid.UUID) { v.seen.Delete(userID) }
 
-type (
-	userKey   struct{}
-	clientKey struct{}
-)
-
-func WithUserID(ctx context.Context, id uuid.UUID) context.Context {
-	return context.WithValue(ctx, userKey{}, id)
-}
-
-func UserID(ctx context.Context) uuid.UUID {
-	id, ok := ctx.Value(userKey{}).(uuid.UUID)
-	if !ok {
-		panic("auth.UserID called outside the auth middleware") //nolint:forbidigo // a wiring bug, as documented
-	}
-
-	return id
-}
+type clientKey struct{}
 
 func ClientID(ctx context.Context) string {
 	id, _ := ctx.Value(clientKey{}).(string)

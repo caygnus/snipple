@@ -4,11 +4,11 @@ import (
 	"context"
 	"errors"
 
-	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
 	domain "github.com/omkar273/snipple/server/internal/domain/search"
 	"github.com/omkar273/snipple/server/internal/repository/postgres/search/dbgen"
+	"github.com/omkar273/snipple/server/internal/types"
 )
 
 func Rank(ctx context.Context, tx pgx.Tx, sql string, args []any) ([]domain.Hit, error) {
@@ -32,7 +32,9 @@ func Rank(ctx context.Context, tx pgx.Tx, sql string, args []any) ([]domain.Hit,
 	return hits, rows.Err()
 }
 
-func RelatedTarget(ctx context.Context, tx pgx.Tx, userID uuid.UUID, itemID string) (*domain.Target, bool, error) {
+func RelatedTarget(ctx context.Context, tx pgx.Tx, itemID string) (*domain.Target, bool, error) {
+	userID := types.UserID(ctx)
+
 	row, err := dbgen.New(tx).RelatedTarget(ctx, dbgen.RelatedTargetParams{ItemID: itemID, UserID: userID})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, false, nil

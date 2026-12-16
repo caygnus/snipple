@@ -34,6 +34,7 @@ import (
 	"github.com/omkar273/snipple/server/internal/service/quota"
 	"github.com/omkar273/snipple/server/internal/service/search"
 	"github.com/omkar273/snipple/server/internal/testdb"
+	"github.com/omkar273/snipple/server/internal/types"
 	aigw "github.com/omkar273/snipple/server/pkg/ai"
 	"github.com/omkar273/snipple/server/pkg/media"
 	"github.com/omkar273/snipple/server/pkg/sources"
@@ -110,7 +111,7 @@ func (l *lane) upload(t *testing.T, audio, frame []byte) string {
 		Frames: []itemsvc.Part{{Body: bytes.NewReader(frame), Size: int64(len(frame))}},
 	}
 
-	card, _, err := l.itemService.Upload(t.Context(), l.user.ID, in)
+	card, _, err := l.itemService.Upload(types.WithUserID(t.Context(), l.user.ID), in)
 	require.NoError(t, err)
 
 	return card.ID
@@ -183,7 +184,7 @@ func (l *lane) assertMediaRemoved(t *testing.T, itemID string) {
 func (l *lane) find(t *testing.T, query, mode string, platforms ...string) []string {
 	t.Helper()
 
-	res, err := l.searcher.Search(t.Context(), l.user.ID, ports.SearchParams{Query: query, Mode: mode, Platforms: platforms})
+	res, err := l.searcher.Search(types.WithUserID(t.Context(), l.user.ID), ports.SearchParams{Query: query, Mode: mode, Platforms: platforms})
 	require.NoError(t, err)
 	require.Equal(t, mode, res.ModeUsed)
 	require.False(t, res.FellBackToKeyword, "the %s search fell back to keyword", mode)

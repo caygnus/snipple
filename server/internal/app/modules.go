@@ -5,7 +5,6 @@ import (
 	"errors"
 	"net/http"
 
-	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/riverqueue/river"
@@ -19,6 +18,7 @@ import (
 	"github.com/omkar273/snipple/server/internal/db"
 	domainauth "github.com/omkar273/snipple/server/internal/domain/auth"
 	postgresauth "github.com/omkar273/snipple/server/internal/repository/postgres/auth"
+	"github.com/omkar273/snipple/server/internal/types"
 	"github.com/omkar273/snipple/server/pkg/media"
 	"github.com/omkar273/snipple/server/pkg/sources"
 )
@@ -95,11 +95,11 @@ func newInsertClient(pool *pgxpool.Pool) (*river.Client[pgx.Tx], error) {
 }
 
 func NewUsageOptOut(pool *pgxpool.Pool) analytics.UsageOptOut {
-	return func(ctx context.Context, userID uuid.UUID) (bool, error) {
+	return func(ctx context.Context) (bool, error) {
 		var optedOut bool
 
-		err := db.WithUser(ctx, pool, userID, func(tx pgx.Tx) error {
-			err := tx.QueryRow(ctx, "select not share_usage_data from app.users where id = $1", userID).Scan(&optedOut)
+		err := db.WithUser(ctx, pool, func(tx pgx.Tx) error {
+			err := tx.QueryRow(ctx, "select not share_usage_data from app.users where id = $1", types.UserID(ctx)).Scan(&optedOut)
 			if errors.Is(err, pgx.ErrNoRows) {
 				return nil
 			}

@@ -5,7 +5,6 @@ import (
 	"errors"
 	"time"
 
-	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -14,6 +13,7 @@ import (
 	"github.com/omkar273/snipple/server/internal/db"
 	domain "github.com/omkar273/snipple/server/internal/domain/account"
 	"github.com/omkar273/snipple/server/internal/repository/postgres/account/dbgen"
+	"github.com/omkar273/snipple/server/internal/types"
 )
 
 const monthLayout = "2006-01"
@@ -22,10 +22,12 @@ type Repository struct{ pool *pgxpool.Pool }
 
 func New(pool *pgxpool.Pool) *Repository { return &Repository{pool: pool} }
 
-func (r *Repository) Get(ctx context.Context, userID uuid.UUID, month time.Time) (*domain.Account, error) {
+func (r *Repository) Get(ctx context.Context, month time.Time) (*domain.Account, error) {
+	userID := types.UserID(ctx)
+
 	var out domain.Account
 
-	err := db.WithUser(ctx, r.pool, userID, func(tx pgx.Tx) error {
+	err := db.WithUser(ctx, r.pool, func(tx pgx.Tx) error {
 		q := dbgen.New(tx)
 
 		u, err := q.GetAccount(ctx, userID)
@@ -59,8 +61,10 @@ func (r *Repository) Get(ctx context.Context, userID uuid.UUID, month time.Time)
 	return &out, nil
 }
 
-func (r *Repository) Update(ctx context.Context, userID uuid.UUID, s domain.Settings) error {
-	return db.WithUser(ctx, r.pool, userID, func(tx pgx.Tx) error {
+func (r *Repository) Update(ctx context.Context, s domain.Settings) error {
+	userID := types.UserID(ctx)
+
+	return db.WithUser(ctx, r.pool, func(tx pgx.Tx) error {
 		return dbgen.New(tx).UpdateSettings(ctx, dbgen.UpdateSettingsParams{
 			ID:             userID,
 			Timezone:       pgtype.Text{String: lo.FromPtr(s.Timezone), Valid: s.Timezone != nil},
@@ -73,10 +77,10 @@ func (r *Repository) Update(ctx context.Context, userID uuid.UUID, s domain.Sett
 	})
 }
 
-func (r *Repository) MediaOwners(ctx context.Context, userID uuid.UUID) (*domain.MediaOwners, error) {
+func (r *Repository) MediaOwners(ctx context.Context) (*domain.MediaOwners, error) {
 	var out domain.MediaOwners
 
-	err := db.WithUser(ctx, r.pool, userID, func(tx pgx.Tx) (err error) {
+	err := db.WithUser(ctx, r.pool, func(tx pgx.Tx) (err error) {
 		q := dbgen.New(tx)
 
 		if out.ItemIDs, err = q.ListItemIDs(ctx); err != nil {

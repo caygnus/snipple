@@ -8,7 +8,6 @@ import (
 
 	"github.com/omkar273/snipple/server/internal/api"
 	"github.com/omkar273/snipple/server/internal/api/dto"
-	"github.com/omkar273/snipple/server/internal/auth"
 	svc "github.com/omkar273/snipple/server/internal/service/billing"
 )
 
@@ -29,7 +28,7 @@ func dodoWebhook(s svc.BillingService, rc *river.Client[pgx.Tx]) func(context.Co
 
 func checkout(s svc.BillingService) func(context.Context, *dto.CreateCheckoutSessionInput) (*dto.CreateCheckoutSessionOutput, error) {
 	return func(ctx context.Context, _ *dto.CreateCheckoutSessionInput) (*dto.CreateCheckoutSessionOutput, error) {
-		url, err := s.Checkout(ctx, auth.UserID(ctx))
+		url, err := s.Checkout(ctx)
 		if err != nil {
 			return nil, err
 		}
@@ -40,7 +39,7 @@ func checkout(s svc.BillingService) func(context.Context, *dto.CreateCheckoutSes
 
 func portal(s svc.BillingService) func(context.Context, *dto.CreatePortalSessionInput) (*dto.CreatePortalSessionOutput, error) {
 	return func(ctx context.Context, _ *dto.CreatePortalSessionInput) (*dto.CreatePortalSessionOutput, error) {
-		url, err := s.Portal(ctx, auth.UserID(ctx))
+		url, err := s.Portal(ctx)
 		if err != nil {
 			return nil, err
 		}

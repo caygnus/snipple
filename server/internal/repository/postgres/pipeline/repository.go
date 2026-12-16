@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 
-	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 	pgvector "github.com/pgvector/pgvector-go"
@@ -12,6 +11,7 @@ import (
 
 	domain "github.com/omkar273/snipple/server/internal/domain/pipeline"
 	"github.com/omkar273/snipple/server/internal/repository/postgres/pipeline/dbgen"
+	"github.com/omkar273/snipple/server/internal/types"
 )
 
 var ErrItemNotFound = errors.New("pipeline: item missing or archived")
@@ -24,7 +24,9 @@ func text(s *string) pgtype.Text {
 	return pgtype.Text{String: *s, Valid: true}
 }
 
-func LoadItem(ctx context.Context, tx pgx.Tx, userID uuid.UUID, itemID string) (*domain.Item, error) {
+func LoadItem(ctx context.Context, tx pgx.Tx, itemID string) (*domain.Item, error) {
+	userID := types.UserID(ctx)
+
 	r, err := dbgen.New(tx).LoadItem(ctx, dbgen.LoadItemParams{ID: itemID, UserID: userID})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, ErrItemNotFound
@@ -47,30 +49,42 @@ func LoadItem(ctx context.Context, tx pgx.Tx, userID uuid.UUID, itemID string) (
 	}, nil
 }
 
-func SetProcessing(ctx context.Context, tx pgx.Tx, userID uuid.UUID, itemID string) error {
+func SetProcessing(ctx context.Context, tx pgx.Tx, itemID string) error {
+	userID := types.UserID(ctx)
+
 	return dbgen.New(tx).SetProcessing(ctx, dbgen.SetProcessingParams{ID: itemID, UserID: userID})
 }
 
-func RequeueProcessing(ctx context.Context, tx pgx.Tx, userID uuid.UUID, itemID string) error {
+func RequeueProcessing(ctx context.Context, tx pgx.Tx, itemID string) error {
+	userID := types.UserID(ctx)
+
 	return dbgen.New(tx).RequeueProcessing(ctx, dbgen.RequeueProcessingParams{ID: itemID, UserID: userID})
 }
 
-func MarkSavesCharged(ctx context.Context, tx pgx.Tx, userID uuid.UUID, itemID string) error {
+func MarkSavesCharged(ctx context.Context, tx pgx.Tx, itemID string) error {
+	userID := types.UserID(ctx)
+
 	return dbgen.New(tx).MarkSavesCharged(ctx, dbgen.MarkSavesChargedParams{ID: itemID, UserID: userID})
 }
 
-func MarkAudioCharged(ctx context.Context, tx pgx.Tx, userID uuid.UUID, itemID string) error {
+func MarkAudioCharged(ctx context.Context, tx pgx.Tx, itemID string) error {
+	userID := types.UserID(ctx)
+
 	return dbgen.New(tx).MarkAudioCharged(ctx, dbgen.MarkAudioChargedParams{ID: itemID, UserID: userID})
 }
 
-func SaveTranscript(ctx context.Context, tx pgx.Tx, userID uuid.UUID, itemID string, t domain.Transcript) error {
+func SaveTranscript(ctx context.Context, tx pgx.Tx, itemID string, t domain.Transcript) error {
+	userID := types.UserID(ctx)
+
 	return dbgen.New(tx).SaveTranscript(ctx, dbgen.SaveTranscriptParams{
 		ID: itemID, UserID: userID, Transcript: pgtype.Text{String: t.Text, Valid: true},
 		Language: t.Language, AudioSeconds: int32(t.Seconds), //nolint:gosec // the gateway reports seconds of a bounded clip
 	})
 }
 
-func SaveUnderstood(ctx context.Context, tx pgx.Tx, userID uuid.UUID, itemID string, u domain.Understood) (*domain.Saved, error) {
+func SaveUnderstood(ctx context.Context, tx pgx.Tx, itemID string, u domain.Understood) (*domain.Saved, error) {
+	userID := types.UserID(ctx)
+
 	r, err := dbgen.New(tx).SaveUnderstood(ctx, dbgen.SaveUnderstoodParams{
 		ID: itemID, UserID: userID, Title: u.Title, Summary: pgtype.Text{String: u.Summary, Valid: true},
 		SummaryOriginal: text(u.SummaryOriginal), KeyPoints: u.KeyPoints, Tags: u.Tags, Language: u.Language,
@@ -87,19 +101,24 @@ func SaveUnderstood(ctx context.Context, tx pgx.Tx, userID uuid.UUID, itemID str
 	}, nil
 }
 
-func UpsertEmbedding(ctx context.Context, tx pgx.Tx, userID uuid.UUID, itemID, model string, vec []float32) error { //nolint:forbidigo // embedding vectors are floats
+func UpsertEmbedding(ctx context.Context, tx pgx.Tx, itemID, model string, vec []float32) error { //nolint:forbidigo // embedding vectors are floats
+	userID := types.UserID(ctx)
 	return dbgen.New(tx).UpsertEmbedding(ctx, dbgen.UpsertEmbeddingParams{
 		ItemID: itemID, UserID: userID, Model: model, Embedding: pgvector.NewVector(vec),
 	})
 }
 
-func Finalize(ctx context.Context, tx pgx.Tx, userID uuid.UUID, itemID, status, reason, depth string) error {
+func Finalize(ctx context.Context, tx pgx.Tx, itemID, status, reason, depth string) error {
+	userID := types.UserID(ctx)
+
 	return dbgen.New(tx).FinaliseItem(ctx, dbgen.FinaliseItemParams{
 		ID: itemID, UserID: userID, Status: status, Error: pgtype.Text{String: reason, Valid: reason != ""}, Depth: depth,
 	})
 }
 
-func ReembedItems(ctx context.Context, tx pgx.Tx, userID uuid.UUID, ids []string, afterID string, batch int) ([]domain.Item, error) {
+func ReembedItems(ctx context.Context, tx pgx.Tx, ids []string, afterID string, batch int) ([]domain.Item, error) {
+	userID := types.UserID(ctx)
+
 	rows, err := dbgen.New(tx).ReembedItems(ctx, dbgen.ReembedItemsParams{
 		UserID: userID, Ids: lo.Ternary(ids == nil, []string{}, ids), AfterID: afterID, Batch: int32(batch), //nolint:gosec // batch is a small constant
 	})
@@ -116,7 +135,9 @@ func ReembedItems(ctx context.Context, tx pgx.Tx, userID uuid.UUID, ids []string
 	}), nil
 }
 
-func AutoFileEligible(ctx context.Context, tx pgx.Tx, userID uuid.UUID, itemID string) (bool, error) {
+func AutoFileEligible(ctx context.Context, tx pgx.Tx, itemID string) (bool, error) {
+	userID := types.UserID(ctx)
+
 	ok, err := dbgen.New(tx).AutoFileEligible(ctx, dbgen.AutoFileEligibleParams{UserID: userID, ItemID: itemID})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return false, nil
@@ -125,22 +146,30 @@ func AutoFileEligible(ctx context.Context, tx pgx.Tx, userID uuid.UUID, itemID s
 	return ok, err
 }
 
-func ActiveFolderNames(ctx context.Context, tx pgx.Tx, userID uuid.UUID) ([]string, error) {
+func ActiveFolderNames(ctx context.Context, tx pgx.Tx) ([]string, error) {
+	userID := types.UserID(ctx)
+
 	return dbgen.New(tx).ActiveFolderNames(ctx, userID)
 }
 
-func LinkAutoFolder(ctx context.Context, tx pgx.Tx, userID uuid.UUID, itemID, name string) (bool, error) {
+func LinkAutoFolder(ctx context.Context, tx pgx.Tx, itemID, name string) (bool, error) {
+	userID := types.UserID(ctx)
+
 	n, err := dbgen.New(tx).LinkAutoFolder(ctx, dbgen.LinkAutoFolderParams{UserID: userID, ItemID: itemID, Name: name})
 
 	return n > 0, err
 }
 
-func CountAutoFolders(ctx context.Context, tx pgx.Tx, userID uuid.UUID) (int, error) {
+func CountAutoFolders(ctx context.Context, tx pgx.Tx) (int, error) {
+	userID := types.UserID(ctx)
+
 	n, err := dbgen.New(tx).CountAutoFolders(ctx, userID)
 
 	return int(n), err
 }
 
-func InsertAutoFolder(ctx context.Context, tx pgx.Tx, userID uuid.UUID, id, name string) error {
+func InsertAutoFolder(ctx context.Context, tx pgx.Tx, id, name string) error {
+	userID := types.UserID(ctx)
+
 	return dbgen.New(tx).InsertAutoFolder(ctx, dbgen.InsertAutoFolderParams{ID: id, UserID: userID, Name: name})
 }

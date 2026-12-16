@@ -7,7 +7,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/riverqueue/river"
@@ -36,15 +35,15 @@ const (
 
 type ItemService interface {
 	ports.ItemService
-	Create(ctx context.Context, userID uuid.UUID, req CreateInput) (*domain.Card, *ports.SaveResult, error)
-	Upload(ctx context.Context, userID uuid.UUID, in UploadInput) (*domain.Card, *ports.SaveResult, error)
-	List(ctx context.Context, userID uuid.UUID, f domain.ListFilter, cursor string) (*Page, error)
-	Get(ctx context.Context, userID uuid.UUID, id string) (*domain.Detail, error)
-	UpdateNote(ctx context.Context, userID uuid.UUID, id, note string) (*domain.Card, error)
-	Delete(ctx context.Context, userID uuid.UUID, id string) error
-	Open(ctx context.Context, userID uuid.UUID, id string) (card *domain.Card, deepening bool, err error)
-	Transcribe(ctx context.Context, userID uuid.UUID, ids []string) (queued, skipped int, err error)
-	Bulk(ctx context.Context, userID uuid.UUID, in BulkInput) (*BulkResult, error)
+	Create(ctx context.Context, req CreateInput) (*domain.Card, *ports.SaveResult, error)
+	Upload(ctx context.Context, in UploadInput) (*domain.Card, *ports.SaveResult, error)
+	List(ctx context.Context, f domain.ListFilter, cursor string) (*Page, error)
+	Get(ctx context.Context, id string) (*domain.Detail, error)
+	UpdateNote(ctx context.Context, id, note string) (*domain.Card, error)
+	Delete(ctx context.Context, id string) error
+	Open(ctx context.Context, id string) (card *domain.Card, deepening bool, err error)
+	Transcribe(ctx context.Context, ids []string) (queued, skipped int, err error)
+	Bulk(ctx context.Context, in BulkInput) (*BulkResult, error)
 }
 
 type itemService struct {
@@ -70,7 +69,7 @@ type Page struct {
 	NextCursor string
 }
 
-func (s *itemService) List(ctx context.Context, userID uuid.UUID, f domain.ListFilter, cursor string) (*Page, error) {
+func (s *itemService) List(ctx context.Context, f domain.ListFilter, cursor string) (*Page, error) {
 	if cursor != "" {
 		after, err := decodeCursor(cursor)
 		if err != nil {
@@ -84,8 +83,8 @@ func (s *itemService) List(ctx context.Context, userID uuid.UUID, f domain.ListF
 	f.Limit = limit + 1
 	page := Page{Items: []domain.Card{}}
 
-	err := db.WithUser(ctx, s.pool, userID, func(tx pgx.Tx) error {
-		keys, err := repo.ListItemIDs(ctx, tx, userID, f)
+	err := db.WithUser(ctx, s.pool, func(tx pgx.Tx) error {
+		keys, err := repo.ListItemIDs(ctx, tx, f)
 		if err != nil {
 			return err
 		}
@@ -131,10 +130,10 @@ func decodeCursor(s string) (domain.Cursor, error) {
 	return domain.Cursor{SavedAt: savedAt, ID: id}, nil
 }
 
-func (s *itemService) Get(ctx context.Context, userID uuid.UUID, id string) (*domain.Detail, error) {
+func (s *itemService) Get(ctx context.Context, id string) (*domain.Detail, error) {
 	var d *domain.Detail
 
-	err := db.WithUser(ctx, s.pool, userID, func(tx pgx.Tx) error {
+	err := db.WithUser(ctx, s.pool, func(tx pgx.Tx) error {
 		card, err := oneCard(ctx, tx, id)
 		if err != nil {
 			return err
@@ -148,7 +147,7 @@ func (s *itemService) Get(ctx context.Context, userID uuid.UUID, id string) (*do
 		return nil, err
 	}
 
-	d.Related, err = s.search.Related(ctx, userID, id, relatedN)
+	d.Related, err = s.search.Related(ctx, id, relatedN)
 	if err != nil {
 		return nil, err
 	}
@@ -156,10 +155,12 @@ func (s *itemService) Get(ctx context.Context, userID uuid.UUID, id string) (*do
 	return d, nil
 }
 
-func (s *itemService) UpdateNote(ctx context.Context, userID uuid.UUID, id, note string) (*domain.Card, error) {
+func (s *itemService) UpdateNote(ctx context.Context, id, note string) (*domain.Card, error) {
+	userID := types.UserID(ctx)
+
 	var card *domain.Card
 
-	err := db.WithUser(ctx, s.pool, userID, func(tx pgx.Tx) error {
+	err := db.WithUser(ctx, s.pool, func(tx pgx.Tx) error {
 		hasEmbedding, err := repo.UpdateNote(ctx, tx, id, note)
 		if err != nil {
 			return notFound(err)
@@ -179,8 +180,8 @@ func (s *itemService) UpdateNote(ctx context.Context, userID uuid.UUID, id, note
 	return card, err
 }
 
-func (s *itemService) Delete(ctx context.Context, userID uuid.UUID, id string) error {
-	err := db.WithUser(ctx, s.pool, userID, func(tx pgx.Tx) error {
+func (s *itemService) Delete(ctx context.Context, id string) error {
+	err := db.WithUser(ctx, s.pool, func(tx pgx.Tx) error {
 		archived, err := repo.ArchiveItem(ctx, tx, id)
 		if err == nil && !archived {
 			err = errNotFound()
@@ -199,8 +200,10 @@ func (s *itemService) Delete(ctx context.Context, userID uuid.UUID, id string) e
 	return nil
 }
 
-func (s *itemService) Open(ctx context.Context, userID uuid.UUID, id string) (card *domain.Card, deepening bool, err error) {
-	err = db.WithUser(ctx, s.pool, userID, func(tx pgx.Tx) error {
+func (s *itemService) Open(ctx context.Context, id string) (card *domain.Card, deepening bool, err error) {
+	userID := types.UserID(ctx)
+
+	err = db.WithUser(ctx, s.pool, func(tx pgx.Tx) error {
 		target, err := repo.OpenItem(ctx, tx, id)
 		if err != nil {
 			return notFound(err)
@@ -220,11 +223,13 @@ func (s *itemService) Open(ctx context.Context, userID uuid.UUID, id string) (ca
 	return card, deepening, err
 }
 
-func (s *itemService) Transcribe(ctx context.Context, userID uuid.UUID, ids []string) (queued, skipped int, err error) {
+func (s *itemService) Transcribe(ctx context.Context, ids []string) (queued, skipped int, err error) {
+	userID := types.UserID(ctx)
+
 	ids = lo.Uniq(ids)
 
-	err = db.WithUser(ctx, s.pool, userID, func(tx pgx.Tx) error {
-		targets, err := repo.LockDeepenTargets(ctx, tx, userID, ids)
+	err = db.WithUser(ctx, s.pool, func(tx pgx.Tx) error {
+		targets, err := repo.LockDeepenTargets(ctx, tx, ids)
 		if err != nil {
 			return err
 		}
@@ -294,9 +299,10 @@ func RegisterDeepen(pool *pgxpool.Pool, reg *sources.Registry) func(*river.Worke
 
 func (w *deepenWorker) Work(ctx context.Context, job *river.Job[jobs.DeepenItem]) error {
 	a := job.Args
+	ctx = types.WithUserID(ctx, a.UserID)
 
-	return db.WithUser(ctx, w.pool, a.UserID, func(tx pgx.Tx) error {
-		targets, err := repo.LockDeepenTargets(ctx, tx, a.UserID, []string{a.ItemID})
+	return db.WithUser(ctx, w.pool, func(tx pgx.Tx) error {
+		targets, err := repo.LockDeepenTargets(ctx, tx, []string{a.ItemID})
 		if err != nil {
 			return err
 		}
@@ -334,14 +340,14 @@ type BulkResult struct {
 	ReminderIDs []string
 }
 
-func (s *itemService) Bulk(ctx context.Context, userID uuid.UUID, in BulkInput) (*BulkResult, error) {
+func (s *itemService) Bulk(ctx context.Context, in BulkInput) (*BulkResult, error) {
 	if (in.Action == domain.BulkRemind && in.Days < 1) || (in.Action == domain.BulkMove && in.CollectionID == "") {
 		return nil, ierr.New(ierr.CodeUnprocessable, "remind needs days and move needs collection_id")
 	}
 
 	res := BulkResult{ReminderIDs: []string{}}
 
-	err := db.WithUser(ctx, s.pool, userID, func(tx pgx.Tx) error { return s.applyBulk(ctx, tx, userID, in, &res) })
+	err := db.WithUser(ctx, s.pool, func(tx pgx.Tx) error { return s.applyBulk(ctx, tx, in, &res) })
 	if err != nil {
 		return nil, err
 	}
@@ -349,21 +355,21 @@ func (s *itemService) Bulk(ctx context.Context, userID uuid.UUID, in BulkInput) 
 	return &res, nil
 }
 
-func (s *itemService) applyBulk(ctx context.Context, tx pgx.Tx, userID uuid.UUID, in BulkInput, res *BulkResult) error {
+func (s *itemService) applyBulk(ctx context.Context, tx pgx.Tx, in BulkInput, res *BulkResult) error {
 	ids := lo.Uniq(in.IDs)
 
 	var err error
 
 	switch in.Action {
 	case domain.BulkArchive:
-		res.Done, err = repo.SetRecordStatus(ctx, tx, userID, ids, domain.RecordActive, domain.RecordArchived)
+		res.Done, err = repo.SetRecordStatus(ctx, tx, ids, domain.RecordActive, domain.RecordArchived)
 	case domain.BulkRestore:
-		res.Done, err = repo.SetRecordStatus(ctx, tx, userID, ids, domain.RecordArchived, domain.RecordActive)
+		res.Done, err = repo.SetRecordStatus(ctx, tx, ids, domain.RecordArchived, domain.RecordActive)
 	case domain.BulkRemind:
-		res.ReminderIDs, err = s.remind(ctx, tx, userID, ids, time.Now().Add(time.Duration(in.Days)*day))
+		res.ReminderIDs, err = s.remind(ctx, tx, ids, time.Now().Add(time.Duration(in.Days)*day))
 		res.Done = len(res.ReminderIDs)
 	case domain.BulkMove:
-		res.Done, err = moveToFolder(ctx, tx, userID, in.CollectionID, ids)
+		res.Done, err = moveToFolder(ctx, tx, in.CollectionID, ids)
 	default:
 		err = ierr.New(ierr.CodeUnprocessable, "unknown action")
 	}
@@ -371,10 +377,12 @@ func (s *itemService) applyBulk(ctx context.Context, tx pgx.Tx, userID uuid.UUID
 	return err
 }
 
-func (s *itemService) remind(ctx context.Context, tx pgx.Tx, userID uuid.UUID, ids []string, due time.Time) ([]string, error) {
+func (s *itemService) remind(ctx context.Context, tx pgx.Tx, ids []string, due time.Time) ([]string, error) {
+	userID := types.UserID(ctx)
+
 	fresh := lo.Map(ids, func(_ string, _ int) string { return types.GenerateUIDWithPrefix(types.PrefixReminder) })
 
-	byItem, err := repo.InsertReminders(ctx, tx, userID, ids, fresh, due)
+	byItem, err := repo.InsertReminders(ctx, tx, ids, fresh, due)
 	if err != nil {
 		return nil, err
 	}
@@ -398,10 +406,10 @@ func (s *itemService) remind(ctx context.Context, tx pgx.Tx, userID uuid.UUID, i
 	return reminderIDs, err
 }
 
-func moveToFolder(ctx context.Context, tx pgx.Tx, userID uuid.UUID, folderID string, ids []string) (int, error) {
-	if err := requireOwned(ctx, tx, userID, []string{folderID}); err != nil {
+func moveToFolder(ctx context.Context, tx pgx.Tx, folderID string, ids []string) (int, error) {
+	if err := requireOwned(ctx, tx, []string{folderID}); err != nil {
 		return 0, err
 	}
 
-	return repo.MoveToFolder(ctx, tx, userID, folderID, ids)
+	return repo.MoveToFolder(ctx, tx, folderID, ids)
 }

@@ -30,6 +30,7 @@ import (
 	repo "github.com/omkar273/snipple/server/internal/repository/postgres/resurface"
 	"github.com/omkar273/snipple/server/internal/service"
 	"github.com/omkar273/snipple/server/internal/testdb"
+	"github.com/omkar273/snipple/server/internal/types"
 	"github.com/omkar273/snipple/server/pkg/notifications/fcm"
 )
 
@@ -137,7 +138,7 @@ func (r rig) device(t *testing.T) string {
 	t.Helper()
 
 	token := "tok-" + uuid.NewString()
-	require.NoError(t, r.svc.RegisterDevice(t.Context(), r.user, token))
+	require.NoError(t, r.svc.RegisterDevice(types.WithUserID(t.Context(), r.user), token))
 
 	return token
 }
@@ -146,7 +147,7 @@ func (r rig) remind(t *testing.T, itemID string) string {
 	t.Helper()
 
 	days := 1
-	rem, err := r.svc.CreateReminder(t.Context(), r.user, itemID, &days, nil)
+	rem, err := r.svc.CreateReminder(types.WithUserID(t.Context(), r.user), itemID, &days, nil)
 	require.NoError(t, err)
 
 	return rem.ID
@@ -211,7 +212,7 @@ func TestSendReminderNoopWhenSentOrDeleted(t *testing.T) {
 
 	sent, deleted := r.remind(t, item), r.remind(t, item)
 	require.NoError(t, r.work(t.Context(), sent, 1))
-	require.NoError(t, r.svc.DeleteReminder(t.Context(), r.user, deleted))
+	require.NoError(t, r.svc.DeleteReminder(types.WithUserID(t.Context(), r.user), deleted))
 
 	before, calls := len(r.push.sent()), len(r.tg.Calls)
 
@@ -260,7 +261,7 @@ func TestCreateReminderIsolation(t *testing.T) {
 	theirs := r.env.NewItem(t, other, testdb.Item{Title: "not yours"})
 	days := 1
 
-	_, err := r.svc.CreateReminder(t.Context(), r.user, theirs, &days, nil)
+	_, err := r.svc.CreateReminder(types.WithUserID(t.Context(), r.user), theirs, &days, nil)
 
 	require.Error(t, err)
 	assert.True(t, ierr.Is(err, ierr.CodeNotFound))
@@ -270,27 +271,27 @@ func TestCreateReminderIsolation(t *testing.T) {
 	assert.Zero(t, count)
 
 	mine := r.remind(t, r.env.NewItem(t, r.user, testdb.Item{Title: itemTitle}))
-	list, err := r.svc.ListReminders(t.Context(), other)
+	list, err := r.svc.ListReminders(types.WithUserID(t.Context(), other))
 	require.NoError(t, err)
 	assert.NotContains(t, lo.Map(list, func(x domain.Reminder, _ int) string { return x.ID }), mine)
-	assert.True(t, ierr.Is(r.svc.DeleteReminder(t.Context(), other, mine), ierr.CodeNotFound))
+	assert.True(t, ierr.Is(r.svc.DeleteReminder(types.WithUserID(t.Context(), other), mine), ierr.CodeNotFound))
 }
 
 func TestArchivedRemindersAndDevicesAreSkipped(t *testing.T) {
 	r := newRig(t)
 	gone := r.device(t)
 	live := r.device(t)
-	require.NoError(t, r.svc.UnregisterDevice(t.Context(), r.user, gone))
+	require.NoError(t, r.svc.UnregisterDevice(types.WithUserID(t.Context(), r.user), gone))
 
 	kept := r.remind(t, r.env.NewItem(t, r.user, testdb.Item{Title: itemTitle}))
 	deleted := r.remind(t, r.env.NewItem(t, r.user, testdb.Item{Title: "deleted"}))
 	hiddenItem := r.env.NewItem(t, r.user, testdb.Item{Title: "archived item"})
 	onHidden := r.remind(t, hiddenItem)
-	require.NoError(t, r.svc.DeleteReminder(t.Context(), r.user, deleted))
+	require.NoError(t, r.svc.DeleteReminder(types.WithUserID(t.Context(), r.user), deleted))
 	_, err := r.env.Owner.Exec(t.Context(), `update app.items set record_status = 'archived' where id = $1`, hiddenItem)
 	require.NoError(t, err)
 
-	list, err := r.svc.ListReminders(t.Context(), r.user)
+	list, err := r.svc.ListReminders(types.WithUserID(t.Context(), r.user))
 	require.NoError(t, err)
 	assert.Equal(t, []string{kept}, lo.Map(list, func(x domain.Reminder, _ int) string { return x.ID }))
 
@@ -306,13 +307,13 @@ func TestRegisterDeviceMovesToNewOwner(t *testing.T) {
 	token := r.device(t)
 	other := r.env.NewUser(t).ID
 
-	require.NoError(t, r.svc.RegisterDevice(t.Context(), other, token))
+	require.NoError(t, r.svc.RegisterDevice(types.WithUserID(t.Context(), other), token))
 
-	_, err := r.n.pushAll(t.Context(), r.user, pushMessage(kindReminder, "x", "t", "b", "l"))
+	_, err := r.n.pushAll(types.WithUserID(t.Context(), r.user), pushMessage(kindReminder, "x", "t", "b", "l"))
 	require.NoError(t, err)
 	assert.Empty(t, r.push.sent())
 
-	delivered, err := r.n.pushAll(t.Context(), other, pushMessage(kindReminder, "x", "t", "b", "l"))
+	delivered, err := r.n.pushAll(types.WithUserID(t.Context(), other), pushMessage(kindReminder, "x", "t", "b", "l"))
 	require.NoError(t, err)
 	assert.Equal(t, 1, delivered)
 }
@@ -370,7 +371,7 @@ func TestDigestFiresEndToEnd(t *testing.T) {
 	assert.Equal(t, "4 things you saved and forgot", got[0].Title)
 	assert.Equal(t, "digest", got[0].Chan)
 
-	latest, err := r.svc.GetLatestDigest(t.Context(), r.user)
+	latest, err := r.svc.GetLatestDigest(types.WithUserID(t.Context(), r.user))
 	require.NoError(t, err)
 	assert.Equal(t, "snipple://digest/"+latest.ID, got[0].Link)
 	assert.ElementsMatch(t, saved, latest.ItemIDs)
@@ -385,8 +386,8 @@ func TestDigestFiresEndToEnd(t *testing.T) {
 
 	assert.NotContains(t, r.dueUsers(t, now), r.user)
 
-	require.NoError(t, r.svc.MarkDigestOpened(t.Context(), r.user, latest.ID))
-	require.NoError(t, r.svc.MarkDigestOpened(t.Context(), r.user, latest.ID))
+	require.NoError(t, r.svc.MarkDigestOpened(types.WithUserID(t.Context(), r.user), latest.ID))
+	require.NoError(t, r.svc.MarkDigestOpened(types.WithUserID(t.Context(), r.user), latest.ID))
 }
 
 func TestWeeklyDigestRetryNoSecondSend(t *testing.T) {
@@ -436,13 +437,13 @@ func TestDigestIgnoresArchivedItemsAndOtherUsers(t *testing.T) {
 	assert.NotContains(t, r.tg.Calls[0].Text, "OTHER-USER-ITEM")
 	assert.NotContains(t, r.tg.Calls[0].Text, "archived")
 
-	latest, err := r.svc.GetLatestDigest(t.Context(), r.user)
+	latest, err := r.svc.GetLatestDigest(types.WithUserID(t.Context(), r.user))
 	require.NoError(t, err)
 	assert.Equal(t, []string{live}, latest.ItemIDs)
 
-	_, err = r.svc.GetLatestDigest(t.Context(), other)
+	_, err = r.svc.GetLatestDigest(types.WithUserID(t.Context(), other))
 	assert.True(t, ierr.Is(err, ierr.CodeNotFound))
-	assert.True(t, ierr.Is(r.svc.MarkDigestOpened(t.Context(), other, latest.ID), ierr.CodeNotFound))
+	assert.True(t, ierr.Is(r.svc.MarkDigestOpened(types.WithUserID(t.Context(), other), latest.ID), ierr.CodeNotFound))
 }
 
 func TestUsersDueSkipsBadTimezone(t *testing.T) {
