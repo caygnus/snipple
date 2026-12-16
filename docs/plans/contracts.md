@@ -27,7 +27,7 @@ The rules every lane builds against: global constraints, package ownership, the 
 2. A table added later by a lane without RLS: the isolation tests' catalog check fails for any `app` table without RLS and a policy (allowlist: `ai_spend`, `payment_events`, `fetch_pacing`, `goose_db_version`).
 3. Supabase OAuth tokens (MCP) must not work on the REST API, and app session tokens must not work on `/mcp`: the auth tests cover both directions.
 4. SECURITY DEFINER functions are callable by PUBLIC by default: the migrations revoke that, and the isolation tests check that `anon` cannot call them through PostgREST.
-5. Two lanes supplying a handler for the same operation: `api.Merge` fails at start naming the operation. `TestModesResolve` does not catch it: it checks that every constructor has what it needs, without running any.
+5. One operation registered twice in `internal/api/router.go`: the server stops at start, naming it. `TestModesResolve` does not catch it, because it checks the wiring without building the router; generating `api/openapi.yaml` does.
 
 ---
 
