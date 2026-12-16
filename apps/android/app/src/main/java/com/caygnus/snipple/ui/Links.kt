@@ -44,7 +44,7 @@ object Links {
         }
     }
 
-    fun browse(context: Context, url: String): Boolean =
+    private fun browse(context: Context, url: String): Boolean =
         try {
             CustomTabsIntent.Builder().setShowTitle(true).build().launchUrl(context, url.toUri())
             true

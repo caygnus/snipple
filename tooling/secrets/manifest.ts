@@ -33,7 +33,6 @@ const DEV: Env[] = ["dev"];
 export const DEPLOY_FOLDERS = [
   "supabase",
   "ai",
-  "billing",
   "telegram",
   "push",
   "analytics",
@@ -52,16 +51,6 @@ export const KEYS: Key[] = [
     "SNIPPLE_SUPABASE_SECRET_KEY",
   ]),
   ...group("ai", ["SNIPPLE_AI_GATEWAY_API_KEY"]),
-  ...group(
-    "billing",
-    [
-      "SNIPPLE_DODO_PAYMENTS_API_KEY",
-      "SNIPPLE_DODO_PAYMENTS_WEBHOOK_KEY",
-      "SNIPPLE_DODO_PRODUCT_ID",
-    ],
-    { optional: true },
-  ),
-  ...group("billing", ["SNIPPLE_DODO_PAYMENTS_ENVIRONMENT"], { manual: true }),
   ...group(
     "telegram",
     ["SNIPPLE_TELEGRAM_BOT_TOKEN", "SNIPPLE_TELEGRAM_BOT_USERNAME"],

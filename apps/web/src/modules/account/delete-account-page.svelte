@@ -20,8 +20,7 @@
   </ol>
   <p>
     All your saves, notes, folders and imports, your Telegram link, apps you
-    connected through MCP, and your sign-in. A paid subscription is cancelled.
-    This can't be undone.
+    connected through MCP, and your sign-in. This can't be undone.
   </p>
   {#if rt}
     <DeleteFlow {rt} />

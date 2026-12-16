@@ -25,7 +25,7 @@ export const faq = [
   ],
   [
     "What happens when I hit the free limit?",
-    "Your save is still saved. Only the transcript waits until your plan resets, or you can move to Snipple Plus.",
+    "Your save is still saved. Only the transcript waits until next month.",
   ],
   [
     "What if the post gets deleted?",
@@ -63,7 +63,6 @@ export const planCtas: Record<
   { label: string; href: string | undefined }
 > = {
   Free: { label: "Get it on Google Play", href: links.playStore },
-  "Snipple Plus": { label: "Get Snipple Plus", href: links.appUrl },
   "Self-host": { label: "Read the self-host guide", href: "/docs/self-host" },
 };
 

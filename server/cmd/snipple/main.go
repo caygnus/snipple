@@ -39,7 +39,6 @@ import (
 	"github.com/omkar273/snipple/server/internal/service/admin"
 	"github.com/omkar273/snipple/server/internal/service/ai"
 	"github.com/omkar273/snipple/server/internal/service/ask"
-	"github.com/omkar273/snipple/server/internal/service/billing"
 	"github.com/omkar273/snipple/server/internal/service/collections"
 	"github.com/omkar273/snipple/server/internal/service/export"
 	"github.com/omkar273/snipple/server/internal/service/fetcher"
@@ -60,7 +59,6 @@ import (
 	"github.com/omkar273/snipple/server/pkg/media"
 	"github.com/omkar273/snipple/server/pkg/notifications/fcm"
 	tgnotify "github.com/omkar273/snipple/server/pkg/notifications/telegram"
-	"github.com/omkar273/snipple/server/pkg/payments"
 	"github.com/omkar273/snipple/server/pkg/sources"
 	"github.com/omkar273/snipple/server/pkg/sources/builtin"
 )
@@ -159,7 +157,6 @@ func providers() fx.Option { //nolint:funlen // the one list of everything the s
 		fx.Module("block configs", fx.Provide(
 			auth.JWTConfig,
 			ai.GatewayConfig,
-			billing.PaymentsConfig,
 			fetcher.FetchConfig,
 			fetcher.NewHTTPClient,
 			mcptools.GatewayConfig,
@@ -178,7 +175,6 @@ func providers() fx.Option { //nolint:funlen // the one list of everything the s
 		fetchclient.Module(),
 		mcpgw.Module(),
 		media.Module(),
-		payments.Module(),
 		tgnotify.Module(),
 
 		fx.Module("repositories", fx.Provide(
@@ -186,7 +182,6 @@ func providers() fx.Option { //nolint:funlen // the one list of everything the s
 			repository.NewAccountRepository,
 			repository.NewAskRepository,
 			repository.NewAuthRepository,
-			repository.NewBillingRepository,
 			repository.NewCollectionRepository,
 			repository.NewDeviceRepository,
 			repository.NewDigestRepository,
@@ -209,13 +204,12 @@ func providers() fx.Option { //nolint:funlen // the one list of everything the s
 			account.NewAccountService,
 			ai.NewAIService,
 			ask.NewAskService,
-			fx.Annotate(billing.NewBillingService, fx.As(fx.Self()), fx.As(new(ports.BillingService))),
 			collections.NewCollectionService,
 			export.NewExportService,
 			imports.NewImportService,
 			fx.Annotate(items.NewItemService, fx.As(fx.Self()), fx.As(new(ports.ItemService))),
 			mcptools.NewTools,
-			quota.NewQuotaService,
+			fx.Annotate(quota.NewQuotaService, fx.As(fx.Self()), fx.As(new(ports.QuotaService))),
 			resurface.NewResurfaceService,
 			search.NewSearchService,
 			fx.Annotate(telegram.NewTelegramService, fx.As(fx.Self()), fx.As(new(ports.TelegramService))),
@@ -244,7 +238,6 @@ func provideHandlers(
 	logger *zap.Logger,
 	accountService account.AccountService,
 	askService ask.AskService,
-	billingService billing.BillingService,
 	collectionService collections.CollectionService,
 	exportService export.ExportService,
 	importService imports.ImportService,
@@ -259,7 +252,6 @@ func provideHandlers(
 	return api.Handlers{
 		Account:        v1.NewAccountHandler(accountService, cfg),
 		Ask:            v1.NewAskHandler(askService),
-		Billing:        v1.NewBillingHandler(billingService),
 		Collections:    v1.NewCollectionHandler(collectionService),
 		Export:         v1.NewExportHandler(exportService),
 		Imports:        v1.NewImportHandler(importService),
@@ -306,8 +298,7 @@ func provideWorkers(
 	itemRepository domainitems.Repository,
 	pipelineRepository domainpipeline.Repository,
 	aiService ports.AIService,
-	billingService billing.BillingService,
-	quotaService ports.QuotaService,
+	quotaService quota.QuotaService,
 	searchService ports.SearchService,
 	telegramService telegram.TelegramService,
 	fetch *fetcher.FetchWorker,
@@ -317,8 +308,6 @@ func provideWorkers(
 	weeklyDigest *resurface.WeeklyDigestWorker,
 ) []app.WorkerReg {
 	return []app.WorkerReg{
-		billing.RegisterMonthlyReset(billingService),
-		billing.RegisterRequeue(billingService),
 		fetcher.RegisterFetch(fetch),
 		fetcher.RegisterSweep(sweep),
 		imports.Register(params, importRepository, collectionRepository, queue, registry, store),
@@ -326,6 +315,7 @@ func provideWorkers(
 		ops.Register(params, queue, spend, alerts),
 		pipeline.Register(params, pipelineRepository, itemRepository, collectionRepository, queue, aiService, quotaService, store, registry),
 		pipeline.RegisterReembed(pipelineRepository, itemRepository, aiService, params.Config.AI.Models.Embed),
+		quota.RegisterMonthlyReset(quotaService),
 		resurface.RegisterDigestTick(digestTick),
 		resurface.RegisterReminder(reminder),
 		resurface.RegisterWeeklyDigest(weeklyDigest),
@@ -335,10 +325,9 @@ func provideWorkers(
 
 func providePeriodic() []*river.PeriodicJob {
 	return slices.Concat(
-		billing.PeriodicJobs(),
 		fetcher.PeriodicJobs(),
 		imports.PeriodicJobs(),
-		[]*river.PeriodicJob{ops.PeriodicJob(), resurface.DigestPeriodicJob()},
+		[]*river.PeriodicJob{ops.PeriodicJob(), quota.PeriodicJob(), resurface.DigestPeriodicJob()},
 	)
 }
 

@@ -34,7 +34,6 @@ const (
 	KindWeeklyDigest      = "weekly_digest"
 	KindSendReminder      = "send_reminder"
 	KindMonthlyQuotaReset = "monthly_quota_reset"
-	KindRequeueOverQuota  = "requeue_over_quota"
 )
 
 const (
@@ -47,7 +46,6 @@ func AllKinds() []string {
 	return []string{
 		KindProcessItem, KindFetchItem, KindImportFile, KindImportTick, KindDeepenItem, KindReembed, KindMediaSweep,
 		KindTelegramItemReady, KindOpsAlerts, KindDigestTick, KindWeeklyDigest, KindSendReminder, KindMonthlyQuotaReset,
-		KindRequeueOverQuota,
 	}
 }
 
@@ -190,13 +188,3 @@ type MonthlyQuotaReset struct{}
 func (MonthlyQuotaReset) Kind() string { return KindMonthlyQuotaReset }
 
 func (MonthlyQuotaReset) InsertOpts() river.InsertOpts { return river.InsertOpts{Queue: QueuePeriodic} }
-
-type RequeueOverQuota struct {
-	UserID uuid.UUID `json:"user_id"`
-}
-
-func (RequeueOverQuota) Kind() string { return KindRequeueOverQuota }
-
-func (RequeueOverQuota) InsertOpts() river.InsertOpts {
-	return river.InsertOpts{Queue: QueueBulk, UniqueOpts: unique()}
-}

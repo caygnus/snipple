@@ -33,9 +33,7 @@ class ShareActivity : ComponentActivity() {
             SnippleTheme {
                 ShareSheet(
                     state = viewModel.state.collectAsStateWithLifecycle().value,
-                    billingEnabled = services.connection.config.collectAsStateWithLifecycle().value?.billingEnabled == true,
                     onOpen = { id -> openApp(LinkTarget.Item(id)) },
-                    onUpgrade = { openApp(LinkTarget.Plan) },
                     onRetry = viewModel::retry,
                     onSignIn = { openApp(LinkTarget.Home) },
                     onChip = { chip -> lifecycleScope.launch { viewModel.chip(chip); finish() } },

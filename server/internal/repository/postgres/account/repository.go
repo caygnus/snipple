@@ -85,7 +85,7 @@ func withUsage(ctx context.Context, q *dbgen.Queries, u dbgen.GetAccountRow, mon
 
 	return &domain.Account{
 		ID: u.ID, Email: u.Email.String, Timezone: u.Timezone, DigestEnabled: u.DigestEnabled,
-		DigestDay: int(u.DigestDow), DigestHour: int(u.DigestHour), Plan: u.Plan,
+		DigestDay: int(u.DigestDow), DigestHour: int(u.DigestHour),
 		TelegramLinked: u.TelegramLinked, ShareUsageData: u.ShareUsageData, AutoFile: u.AutoFile,
 		Month: month.Format(monthLayout),
 		Usage: domain.Usage{

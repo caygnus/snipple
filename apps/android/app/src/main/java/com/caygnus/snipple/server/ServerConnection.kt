@@ -66,8 +66,6 @@ class ServerConnection(
         supabaseUrl = BuildConfig.DEBUG_SUPABASE_URL,
         supabaseAnonKey = BuildConfig.DEBUG_SUPABASE_ANON_KEY,
         webAppUrl = "",
-        billingEnabled = false,
-        upgradeEnabled = false,
         pushEnabled = false,
         mcpUrl = "",
         version = "debug",

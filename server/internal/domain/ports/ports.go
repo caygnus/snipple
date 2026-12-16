@@ -87,11 +87,6 @@ type ItemService interface {
 	SaveURL(ctx context.Context, url, source string) (*SaveResult, error)
 }
 
-type BillingService interface {
-	CancelSubscription(ctx context.Context) error
-	IsPaid(ctx context.Context) (bool, error)
-}
-
 type TelegramService interface {
 	SendToUser(ctx context.Context, text string) (sent bool, err error)
 }

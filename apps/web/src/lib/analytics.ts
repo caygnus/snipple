@@ -11,8 +11,6 @@ export const TAP_TARGETS = [
   "import_upload",
   "telegram_link",
   "export_download",
-  "upgrade",
-  "manage_subscription",
   "delete_account",
   "consent_allow",
   "consent_deny",

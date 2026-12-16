@@ -67,7 +67,6 @@ fun DeleteAccountScreen(viewModel: AccountViewModel, me: MeApi, onBack: () -> Un
             listOf(R.string.delete_saves, R.string.delete_folders, R.string.delete_reminders, R.string.delete_telegram, R.string.delete_account).forEach {
                 Text(stringResource(it), style = SnippleTypography.label, color = colors.textPrimary, modifier = Modifier.padding(top = 8.dp))
             }
-            Text(stringResource(R.string.delete_plan), style = SnippleTypography.body, color = colors.textSecondary, modifier = Modifier.padding(top = 12.dp))
             ExportRow(stringResource(R.string.delete_export_first), ExportFormat.JSON, me, Modifier.padding(top = 16.dp))
         }
         Column(Modifier.padding(horizontal = 24.dp, vertical = 16.dp)) {

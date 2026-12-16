@@ -161,5 +161,4 @@ var Events = map[string][]string{
 	"digest_opened":   {},
 	"reminder_set":    {"source"},
 	"reminder_sent":   {"channel"},
-	"plan_changed":    {"from", "to"},
 }

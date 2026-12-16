@@ -4,3 +4,10 @@ PATCH /v1/collections/{id} added the required property `outcomes` to the respons
 POST /v1/collections/{id}/publish added the required property `outcomes` to the response with the `200` status
 DELETE /v1/collections/{id}/publish added the required property `outcomes` to the response with the `200` status
 POST /v1/waitlist/ios API path removed without deprecation
+POST /v1/billing/checkout API path removed without deprecation
+POST /v1/billing/portal API path removed without deprecation
+POST /v1/payments/webhook API path removed without deprecation
+GET /v1/config removed the required property `billing_enabled` from the response with the `200` status
+GET /v1/config removed the required property `upgrade_enabled` from the response with the `200` status
+GET /v1/me removed the required property `plan` from the response with the `200` status
+PATCH /v1/me removed the required property `plan` from the response with the `200` status

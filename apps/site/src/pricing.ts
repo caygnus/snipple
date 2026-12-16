@@ -11,19 +11,9 @@ export const plans: Plan[] = [
     price: "Nothing to pay",
     blurb: "A free plan you can actually use.",
     limits: [
-      "50 saves a month",
-      "30 minutes of listening a month",
-      "10 questions a month",
-    ],
-  },
-  {
-    name: "Snipple Plus",
-    price: "Priced in your local currency",
-    blurb: "More saves and more reminders, priced fairly for where you live.",
-    limits: [
-      "500 saves a month",
-      "10 hours of listening a month",
-      "200 questions a month",
+      "100 saves a month",
+      "1 hour of listening a month",
+      "30 questions a month",
     ],
   },
   {
@@ -38,24 +28,16 @@ export const plans: Plan[] = [
 export const pricingNote =
   "Your saves are never lost. Over the limit, only the transcript waits.";
 
-export const compare: { row: string; values: [string, string, string] }[] = [
+export const compare: { row: string; values: [string, string] }[] = [
   {
     row: "Price",
-    values: [
-      "Nothing to pay",
-      "Priced in your local currency",
-      "Free, on your server",
-    ],
+    values: ["Nothing to pay", "Free, on your server"],
   },
-  { row: "Saves a month", values: ["50", "500", "Unlimited"] },
-  { row: "Listening a month", values: ["30 minutes", "10 hours", "No quota"] },
-  { row: "Questions a month", values: ["10", "200", "No quota"] },
+  { row: "Saves a month", values: ["100", "Unlimited"] },
+  { row: "Listening a month", values: ["1 hour", "No quota"] },
+  { row: "Questions a month", values: ["30", "No quota"] },
   {
     row: "Over the limit",
-    values: [
-      "Only the transcript waits",
-      "Only the transcript waits",
-      "Only your daily spend cap applies",
-    ],
+    values: ["Only the transcript waits", "Only your daily spend cap applies"],
   },
 ];

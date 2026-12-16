@@ -6,7 +6,6 @@ import com.caygnus.snipple.api.ApiError
 import com.caygnus.snipple.item.Filters
 import com.caygnus.snipple.item.ItemCard
 import com.caygnus.snipple.log.Logger
-import com.caygnus.snipple.server.ServerConfig
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -14,24 +13,19 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
-data class OverQuota(val upgrade: Boolean)
-
 data class AskState(
     val loading: Boolean = false,
     val answer: String? = null,
     val citations: List<Citation> = emptyList(),
     val fallback: List<ItemCard> = emptyList(),
-    val overQuota: OverQuota? = null,
+    val overQuota: Boolean = false,
     val unavailable: Boolean = false,
     val failed: Boolean = false,
 ) {
     val showing: Boolean get() = this != AskState()
 }
 
-class AskViewModel(
-    private val ask: AskApi,
-    private val config: StateFlow<ServerConfig?>,
-) : ViewModel() {
+class AskViewModel(private val ask: AskApi) : ViewModel() {
     private val _state = MutableStateFlow(AskState())
     val state: StateFlow<AskState> = _state.asStateFlow()
 
@@ -46,7 +40,7 @@ class AskViewModel(
             try {
                 val response = ask.ask(AskRequest(q, AskFilters.of(filters)))
                 _state.value = when {
-                    response.overQuota -> AskState(overQuota = OverQuota(upgrade = config.value?.billingEnabled == true))
+                    response.overQuota -> AskState(overQuota = true)
                     response.fellBack -> AskState(fallback = response.fallbackResults)
                     else -> AskState(answer = response.answer, citations = response.citations)
                 }

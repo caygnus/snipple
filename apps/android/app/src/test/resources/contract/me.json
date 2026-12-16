@@ -3,7 +3,6 @@
   "email": "sam@example.com",
   "timezone": "Asia/Kolkata",
   "digest": { "enabled": true, "day": 3, "hour": 20 },
-  "plan": "paid",
   "usage": {
     "month": "2026-12",
     "saves": 12,

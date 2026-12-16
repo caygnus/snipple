@@ -27,7 +27,6 @@ type Account struct {
 	DigestEnabled  bool
 	DigestDay      int
 	DigestHour     int
-	Plan           string
 	TelegramLinked bool
 	ShareUsageData bool
 	AutoFile       bool

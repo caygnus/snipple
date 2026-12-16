@@ -67,11 +67,6 @@ linters:
           deny:
             - pkg: github.com/anthropics/anthropic-sdk-go
               desc: model calls go through pkg/ai
-        dodo-only-in-payments:
-          files: ["$all", "!**/pkg/payments/**"]
-          deny:
-            - pkg: github.com/dodopayments/dodopayments-go
-              desc: payments go through pkg/payments
         fcm-auth-only-in-notifications:
           files: ["$all", "!**/pkg/notifications/**"]
           deny:
@@ -143,8 +138,6 @@ linters:
               desc: blocks do not import each other (only mcpgw may import authjwt)
             - pkg: github.com/omkar273/snipple/server/pkg/notifications
               desc: blocks do not import each other (only mcpgw may import authjwt)
-            - pkg: github.com/omkar273/snipple/server/pkg/payments
-              desc: blocks do not import each other (only mcpgw may import authjwt)
             - pkg: github.com/omkar273/snipple/server/pkg/media
               desc: blocks do not import each other (only mcpgw may import authjwt)
         block-mcpgw:
@@ -159,8 +152,6 @@ linters:
             - pkg: github.com/omkar273/snipple/server/pkg/hybridsearch
               desc: blocks do not import each other (only mcpgw may import authjwt)
             - pkg: github.com/omkar273/snipple/server/pkg/notifications
-              desc: blocks do not import each other (only mcpgw may import authjwt)
-            - pkg: github.com/omkar273/snipple/server/pkg/payments
               desc: blocks do not import each other (only mcpgw may import authjwt)
             - pkg: github.com/omkar273/snipple/server/pkg/media
               desc: blocks do not import each other (only mcpgw may import authjwt)
@@ -179,8 +170,6 @@ linters:
               desc: blocks do not import each other (only mcpgw may import authjwt)
             - pkg: github.com/omkar273/snipple/server/pkg/notifications
               desc: blocks do not import each other (only mcpgw may import authjwt)
-            - pkg: github.com/omkar273/snipple/server/pkg/payments
-              desc: blocks do not import each other (only mcpgw may import authjwt)
             - pkg: github.com/omkar273/snipple/server/pkg/media
               desc: blocks do not import each other (only mcpgw may import authjwt)
         block-sources:
@@ -197,8 +186,6 @@ linters:
             - pkg: github.com/omkar273/snipple/server/pkg/hybridsearch
               desc: blocks do not import each other (only mcpgw may import authjwt)
             - pkg: github.com/omkar273/snipple/server/pkg/notifications
-              desc: blocks do not import each other (only mcpgw may import authjwt)
-            - pkg: github.com/omkar273/snipple/server/pkg/payments
               desc: blocks do not import each other (only mcpgw may import authjwt)
             - pkg: github.com/omkar273/snipple/server/pkg/media
               desc: blocks do not import each other (only mcpgw may import authjwt)
@@ -217,8 +204,6 @@ linters:
               desc: blocks do not import each other (only mcpgw may import authjwt)
             - pkg: github.com/omkar273/snipple/server/pkg/notifications
               desc: blocks do not import each other (only mcpgw may import authjwt)
-            - pkg: github.com/omkar273/snipple/server/pkg/payments
-              desc: blocks do not import each other (only mcpgw may import authjwt)
             - pkg: github.com/omkar273/snipple/server/pkg/media
               desc: blocks do not import each other (only mcpgw may import authjwt)
         block-hybridsearch:
@@ -236,8 +221,6 @@ linters:
               desc: blocks do not import each other (only mcpgw may import authjwt)
             - pkg: github.com/omkar273/snipple/server/pkg/notifications
               desc: blocks do not import each other (only mcpgw may import authjwt)
-            - pkg: github.com/omkar273/snipple/server/pkg/payments
-              desc: blocks do not import each other (only mcpgw may import authjwt)
             - pkg: github.com/omkar273/snipple/server/pkg/media
               desc: blocks do not import each other (only mcpgw may import authjwt)
         block-notifications:
@@ -254,27 +237,6 @@ linters:
             - pkg: github.com/omkar273/snipple/server/pkg/ai
               desc: blocks do not import each other (only mcpgw may import authjwt)
             - pkg: github.com/omkar273/snipple/server/pkg/hybridsearch
-              desc: blocks do not import each other (only mcpgw may import authjwt)
-            - pkg: github.com/omkar273/snipple/server/pkg/payments
-              desc: blocks do not import each other (only mcpgw may import authjwt)
-            - pkg: github.com/omkar273/snipple/server/pkg/media
-              desc: blocks do not import each other (only mcpgw may import authjwt)
-        block-payments:
-          files: ["**/pkg/payments/**"]
-          deny:
-            - pkg: github.com/omkar273/snipple/server/pkg/authjwt
-              desc: blocks do not import each other (only mcpgw may import authjwt)
-            - pkg: github.com/omkar273/snipple/server/pkg/mcpgw
-              desc: blocks do not import each other (only mcpgw may import authjwt)
-            - pkg: github.com/omkar273/snipple/server/pkg/fetch
-              desc: blocks do not import each other (only mcpgw may import authjwt)
-            - pkg: github.com/omkar273/snipple/server/pkg/sources
-              desc: blocks do not import each other (only mcpgw may import authjwt)
-            - pkg: github.com/omkar273/snipple/server/pkg/ai
-              desc: blocks do not import each other (only mcpgw may import authjwt)
-            - pkg: github.com/omkar273/snipple/server/pkg/hybridsearch
-              desc: blocks do not import each other (only mcpgw may import authjwt)
-            - pkg: github.com/omkar273/snipple/server/pkg/notifications
               desc: blocks do not import each other (only mcpgw may import authjwt)
             - pkg: github.com/omkar273/snipple/server/pkg/media
               desc: blocks do not import each other (only mcpgw may import authjwt)
@@ -294,8 +256,6 @@ linters:
             - pkg: github.com/omkar273/snipple/server/pkg/hybridsearch
               desc: blocks do not import each other (only mcpgw may import authjwt)
             - pkg: github.com/omkar273/snipple/server/pkg/notifications
-              desc: blocks do not import each other (only mcpgw may import authjwt)
-            - pkg: github.com/omkar273/snipple/server/pkg/payments
               desc: blocks do not import each other (only mcpgw may import authjwt)
     errcheck:
       check-type-assertions: true

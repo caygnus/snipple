@@ -3,7 +3,6 @@ package collections
 import (
 	"context"
 	"crypto/rand"
-	"fmt"
 	"net/url"
 	"regexp"
 	"strings"
@@ -13,8 +12,6 @@ import (
 	"github.com/omkar273/snipple/server/internal/api/dto"
 	"github.com/omkar273/snipple/server/internal/config"
 	domain "github.com/omkar273/snipple/server/internal/domain/collections"
-	"github.com/omkar273/snipple/server/internal/domain/ports"
-	ierr "github.com/omkar273/snipple/server/internal/errors"
 	"github.com/omkar273/snipple/server/internal/types"
 )
 
@@ -33,12 +30,11 @@ type CollectionService interface {
 
 type collectionService struct {
 	repo      domain.Repository
-	billing   ports.BillingService
 	publicURL string
 }
 
-func NewCollectionService(repo domain.Repository, billing ports.BillingService, cfg *config.Configuration) CollectionService {
-	return &collectionService{repo: repo, billing: billing, publicURL: cfg.Server.PublicURL}
+func NewCollectionService(repo domain.Repository, cfg *config.Configuration) CollectionService {
+	return &collectionService{repo: repo, publicURL: cfg.Server.PublicURL}
 }
 
 func (s *collectionService) PublicURL(slug string) string {
@@ -131,37 +127,11 @@ func (s *collectionService) Outcome(ctx context.Context, req dto.GetFolderOutcom
 	list := shoppingList(rows)
 	places := mapPlaces(rows)
 
-	paid, err := s.billing.IsPaid(ctx)
-	if err != nil {
-		return nil, fmt.Errorf("check paid plan: %w", err)
-	}
-
-	if !paid {
-		return nil, ierr.New(ierr.CodePaidFeature, "Folder outcomes are on the paid plan.").WithDetails(map[string]any{
-			"kinds":  outcomeKinds(list.recipes, len(places)),
-			"counts": map[string]int{"ingredients": len(list.items), "recipes": list.recipes, "places": len(places)},
-		})
-	}
-
 	if req.Kind == KindMap {
 		return &Outcome{Kind: req.Kind, Items: places, MapsURLs: mapsURLs(lo.Map(places, placeLabel))}, nil
 	}
 
 	return &Outcome{Kind: req.Kind, Items: list.items, MapsURLs: []string{}}, nil
-}
-
-func outcomeKinds(recipes, places int) []string {
-	kinds := []string{}
-
-	if recipes > 0 {
-		kinds = append(kinds, KindShoppingList)
-	}
-
-	if places > 0 {
-		kinds = append(kinds, KindMap)
-	}
-
-	return kinds
 }
 
 type shopping struct {

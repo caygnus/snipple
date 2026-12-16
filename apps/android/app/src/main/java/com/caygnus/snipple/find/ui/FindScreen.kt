@@ -73,7 +73,6 @@ fun FindScreen(
     ask: AskViewModel,
     platforms: List<PlatformInfo>,
     onOpen: (String) -> Unit,
-    onUpgrade: () -> Unit,
     cleanupOffer: Boolean,
     onCleanup: () -> Unit,
     onDismissCleanup: () -> Unit,
@@ -84,7 +83,7 @@ fun FindScreen(
     val askState by ask.state.collectAsStateWithLifecycle()
     LaunchedEffect(state.query, state.filters) { ask.clear() }
     FindContent(
-        state, askState, platforms, cleanupOffer, importWaiting, onOpen, onUpgrade,
+        state, askState, platforms, cleanupOffer, importWaiting, onOpen,
         viewModel::setQuery, viewModel::setMode, viewModel::setFilters, viewModel::retry,
         onAsk = { ask.ask(state.query, state.filters) },
         onCleanup = onCleanup,
@@ -101,7 +100,6 @@ private fun FindContent(
     cleanupOffer: Boolean,
     importWaiting: Boolean,
     onOpen: (String) -> Unit,
-    onUpgrade: () -> Unit,
     onQuery: (String) -> Unit,
     onMode: (SearchMode?) -> Unit,
     onFilters: (Filters) -> Unit,
@@ -135,7 +133,7 @@ private fun FindContent(
                 state.results.isEmpty() && state.loading -> LoadingDots(Modifier.align(Alignment.Center))
                 state.failed -> LoadFailed(stringResource(R.string.find_failed), onRetry, Modifier.align(Alignment.Center), retrying = state.loading)
                 state.noResults -> Message(R.string.find_no_results_title, R.string.find_no_results_body, Modifier.align(Alignment.Center))
-                else -> Results(state, askState, platforms, onOpen, onUpgrade, onAsk)
+                else -> Results(state, askState, platforms, onOpen, onAsk)
             }
         }
     }
@@ -299,11 +297,10 @@ private fun Results(
     askState: AskState,
     platforms: List<PlatformInfo>,
     onOpen: (String) -> Unit,
-    onUpgrade: () -> Unit,
     onAsk: () -> Unit,
 ) {
     var revealed by remember { mutableStateOf(emptySet<String>()) }
-    val offer = AskOffer.isQuestion(state.query) && askState.answer == null && askState.fallback.isEmpty() && askState.overQuota == null
+    val offer = AskOffer.isQuestion(state.query) && askState.answer == null && askState.fallback.isEmpty() && !askState.overQuota
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(horizontal = 14.dp)) {
         if (offer) {
             item(key = "ask-offer") {
@@ -317,7 +314,7 @@ private fun Results(
         }
         if (askState.showing && !askState.loading) {
             item(key = "ask-answer") {
-                AskAnswer(askState, platforms, revealed, onReveal = { revealed = revealed + it }, onOpen = onOpen, onUpgrade = onUpgrade)
+                AskAnswer(askState, platforms, revealed, onReveal = { revealed = revealed + it }, onOpen = onOpen)
             }
         }
         if (state.fellBack) {

@@ -37,8 +37,6 @@ import com.caygnus.snipple.settings.DigestDay
 import com.caygnus.snipple.settings.ExportFormat
 import com.caygnus.snipple.settings.Me
 import com.caygnus.snipple.settings.MeApi
-import com.caygnus.snipple.settings.PlanAction
-import com.caygnus.snipple.settings.Plan
 import com.caygnus.snipple.settings.SettingsState
 import com.caygnus.snipple.settings.TelegramState
 import com.caygnus.snipple.settings.UsageView
@@ -46,8 +44,6 @@ import com.caygnus.snipple.snackbar.SnackbarKind
 import com.caygnus.snipple.snackbar.Snackbars
 import com.caygnus.snipple.ui.LoadFailed
 import com.caygnus.snipple.ui.LoadingDots
-import com.caygnus.snipple.ui.PrimaryButton
-import com.caygnus.snipple.ui.SecondaryButton
 import com.caygnus.snipple.ui.theme.SnippleTheme
 import com.caygnus.snipple.ui.theme.SnippleTypography
 import java.time.DayOfWeek
@@ -74,9 +70,6 @@ class SettingsActions(
     val openAppearance: () -> Unit,
     val changeServer: () -> Unit,
     val signOut: () -> Unit,
-    val pageRefusedShown: () -> Unit,
-    val upgrade: () -> Unit,
-    val managePlan: () -> Unit,
     val linkTelegram: () -> Unit,
     val unlinkTelegram: () -> Unit,
     val deleteAccount: () -> Unit,
@@ -86,12 +79,6 @@ class SettingsActions(
 fun SettingsScreen(state: SettingsState, notificationsOn: Boolean, serverUrl: String, me: MeApi, actions: SettingsActions) {
     val user = state.me
     LaunchedEffect(state.failed) { if (state.failed && user != null) Snackbars.show(SnackbarKind.Error, R.string.library_failed) }
-    LaunchedEffect(state.pageRefused) {
-        if (state.pageRefused) {
-            Snackbars.show(SnackbarKind.Error, R.string.page_refused)
-            actions.pageRefusedShown()
-        }
-    }
     Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
         when {
             user != null -> Content(user, state, notificationsOn, serverUrl, me, actions)
@@ -106,12 +93,7 @@ private fun Content(me: Me, state: SettingsState, notificationsOn: Boolean, serv
     val colors = SnippleTheme.colors
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 16.dp)) {
         Text(me.email.orEmpty(), style = SnippleTypography.title, color = colors.textPrimary)
-        Text(
-            stringResource(if (me.plan == Plan.PAID) R.string.you_plan_plus else R.string.you_plan_free),
-            style = SnippleTypography.body,
-            color = colors.textSecondary,
-        )
-        state.usage?.let { Usage(it, state.plan, actions) }
+        state.usage?.let { Usage(it) }
         state.telegram?.let { Telegram(it, actions) }
         Group(R.string.you_notifications) {
             SwitchRow(R.string.you_digest_switch, me.digest.enabled, actions.setDigestEnabled)
@@ -158,17 +140,11 @@ private fun Content(me: Me, state: SettingsState, notificationsOn: Boolean, serv
 }
 
 @Composable
-private fun Usage(usage: UsageView, plan: PlanAction?, actions: SettingsActions) {
+private fun Usage(usage: UsageView) {
     Group(R.string.you_usage) {
         ValueRow(stringResource(R.string.you_usage_saves), usage.saves)
         ValueRow(stringResource(R.string.you_usage_audio), usage.audioMinutes)
         ValueRow(stringResource(R.string.you_usage_asks), usage.asks)
-        when (plan) {
-            PlanAction.Upgrade -> PrimaryButton(stringResource(R.string.you_plan_upgrade), actions.upgrade, Modifier.padding(top = 12.dp))
-            PlanAction.Manage -> SecondaryButton(stringResource(R.string.you_plan_manage), actions.managePlan, Modifier.padding(top = 12.dp))
-            PlanAction.ComingSoon -> PrimaryButton(stringResource(R.string.you_plan_soon), {}, Modifier.padding(top = 12.dp), enabled = false)
-            null -> Unit
-        }
     }
 }
 

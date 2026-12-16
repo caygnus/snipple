@@ -4,6 +4,8 @@ import (
 	"context"
 	"time"
 
+	"github.com/google/uuid"
+
 	"github.com/omkar273/snipple/server/internal/domain/ports"
 )
 
@@ -13,9 +15,8 @@ type Use struct {
 	At   time.Time
 }
 
-type Limits struct{ Month, Day int64 }
-
 type Repository interface {
-	Reserve(ctx context.Context, u Use, l Limits) (ok bool, err error)
+	Reserve(ctx context.Context, u Use, limit int64) (ok bool, err error)
 	Record(ctx context.Context, u Use) error
+	OverQuotaAllUsers(ctx context.Context) ([]uuid.UUID, error)
 }

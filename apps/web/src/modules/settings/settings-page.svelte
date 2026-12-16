@@ -11,7 +11,6 @@
   import { meQuery, updateMe, type Me } from "#lib/me.ts";
   import type { Runtime } from "#lib/runtime.ts";
   import ExportButtons from "#lib/components/export-buttons.svelte";
-  import BillingCard from "./components/billing-card.svelte";
   import DigestCard from "./components/digest-card.svelte";
   import TelegramCard from "./components/telegram-card.svelte";
   import {
@@ -136,8 +135,6 @@
         </label>
       {/if}
     </Card>
-
-    <BillingCard {rt} me={data} />
 
     <Card class="flex flex-col gap-3">
       <h2 class="text-heading">Your data</h2>

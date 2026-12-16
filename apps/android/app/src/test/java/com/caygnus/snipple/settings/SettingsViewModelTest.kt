@@ -1,6 +1,5 @@
 package com.caygnus.snipple.settings
 
-import com.caygnus.snipple.billing.BillingApi
 import com.caygnus.snipple.cleanup.TestServer
 import com.caygnus.snipple.cleanup.json
 import com.caygnus.snipple.server.ServerConfig
@@ -30,13 +29,13 @@ class SettingsViewModelTest {
     @AfterTest
     fun tearDown() = Dispatchers.resetMain()
 
-    private fun config(billing: Boolean = true, push: Boolean = true) = ServerConfig(
-        supabaseUrl = "https://s.example", supabaseAnonKey = "k", webAppUrl = "https://w.example", billingEnabled = billing,
-        upgradeEnabled = billing, pushEnabled = push, mcpUrl = "https://m.example", version = "1",
+    private fun config(push: Boolean = true) = ServerConfig(
+        supabaseUrl = "https://s.example", supabaseAnonKey = "k", webAppUrl = "https://w.example",
+        pushEnabled = push, mcpUrl = "https://m.example", version = "1",
     )
 
     private fun newViewModel(server: TestServer, config: ServerConfig = config(), device: String = "UTC") =
-        SettingsViewModel(MeApi(server.api), TelegramApi(server.api), BillingApi(server.api), MutableStateFlow(config), { device })
+        SettingsViewModel(MeApi(server.api), TelegramApi(server.api), MutableStateFlow(config), { device })
 
     private fun SettingsViewModel.loaded(): SettingsState = runBlocking { withTimeout(TIMEOUT_MS) { state.first { it.me != null } } }
 
@@ -67,8 +66,8 @@ class SettingsViewModelTest {
     }
 
     @Test
-    fun usageHiddenWhenBillingOff() = TestServer { meReply() }.use { server ->
-        val vm = newViewModel(server, config(billing = false)).apply { load() }
+    fun usageHiddenWhenUnlimited() = TestServer { json(meJson(limitSaves = -1, limitAudio = -1)) }.use { server ->
+        val vm = newViewModel(server).apply { load() }
         assertNull(vm.loaded().usage)
     }
 

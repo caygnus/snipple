@@ -21,46 +21,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/v1/billing/checkout": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Start a Dodo checkout
-         * @description Errors: 404 `billing_disabled`, 409 `upgrade_unavailable`.
-         */
-        post: operations["createCheckoutSession"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/billing/portal": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Open the Dodo customer portal
-         * @description Errors: 404 `billing_disabled`, 409 `no_customer`.
-         */
-        post: operations["createPortalSession"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/v1/collections": {
         parameters: {
             query?: never;
@@ -155,7 +115,7 @@ export interface paths {
         };
         /**
          * Get a folder's shopping list or map
-         * @description Errors: 402 `paid_feature`, 404.
+         * @description Errors: 404.
          */
         get: operations["getFolderOutcome"];
         put?: never;
@@ -484,26 +444,6 @@ export interface paths {
          * @description Errors: 502 `upstream_failed` (safe to retry).
          */
         post: operations["deleteMe"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/payments/webhook": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Receive a Dodo webhook
-         * @description Errors: 400 `invalid_signature`, 404 `not_found` when BILLING=off.
-         */
-        post: operations["dodoWebhook"];
         delete?: never;
         options?: never;
         head?: never;
@@ -945,8 +885,6 @@ export interface components {
             email?: string;
             /** Format: uuid */
             id: string;
-            /** @enum {string} */
-            plan: "free" | "paid";
             share_usage_data: boolean;
             telegram_linked: boolean;
             timezone: string;
@@ -1042,7 +980,6 @@ export interface components {
             score: number;
         };
         ServerConfig: {
-            billing_enabled: boolean;
             mcp_url: string;
             /** @description The Google Play listing (config key android.play_url); empty when unset. */
             play_url?: string;
@@ -1052,7 +989,6 @@ export interface components {
             supabase_anon_key: string;
             supabase_url: string;
             telegram_bot_username?: string;
-            upgrade_enabled: boolean;
             version: string;
             web_app_url: string;
         };
@@ -1099,9 +1035,6 @@ export interface components {
             share_usage_data?: boolean;
             /** @description An IANA zone. */
             timezone?: string;
-        };
-        UrlResponse: {
-            url: string;
         };
         Usage: {
             /** Format: int64 */
@@ -1157,100 +1090,6 @@ export interface operations {
             };
             /** @description Error */
             default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["APIError"];
-                };
-            };
-        };
-    };
-    createCheckoutSession: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["UrlResponse"];
-                };
-            };
-            /** @description Not Found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["APIError"];
-                };
-            };
-            /** @description Conflict */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["APIError"];
-                };
-            };
-            /** @description Internal Server Error */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["APIError"];
-                };
-            };
-        };
-    };
-    createPortalSession: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["UrlResponse"];
-                };
-            };
-            /** @description Not Found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["APIError"];
-                };
-            };
-            /** @description Conflict */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["APIError"];
-                };
-            };
-            /** @description Internal Server Error */
-            500: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -1568,15 +1407,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["FolderOutcome"];
-                };
-            };
-            /** @description Payment Required */
-            402: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["APIError"];
                 };
             };
             /** @description Not Found */
@@ -2643,68 +2473,6 @@ export interface operations {
             };
             /** @description Bad Gateway */
             502: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["APIError"];
-                };
-            };
-        };
-    };
-    dodoWebhook: {
-        parameters: {
-            query?: never;
-            header?: {
-                "webhook-id"?: string;
-                "webhook-timestamp"?: string;
-                "webhook-signature"?: string;
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/octet-stream": string;
-            };
-        };
-        responses: {
-            /** @description No Content */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Bad Request */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["APIError"];
-                };
-            };
-            /** @description Not Found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["APIError"];
-                };
-            };
-            /** @description Unprocessable Entity */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["APIError"];
-                };
-            };
-            /** @description Internal Server Error */
-            500: {
                 headers: {
                     [name: string]: unknown;
                 };

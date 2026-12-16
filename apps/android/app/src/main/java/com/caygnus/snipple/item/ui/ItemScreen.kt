@@ -81,7 +81,6 @@ class ItemActions(
     val onBack: () -> Unit = {},
     val onOpen: (String) -> Unit = {},
     val onMove: ((itemId: String, folderId: String) -> Unit)? = null,
-    val onUpgrade: (() -> Unit)? = null,
     val onSaveNote: (String) -> Unit = {},
     val onRemind: (Int) -> Unit = {},
     val onDelete: () -> Unit = {},
@@ -98,7 +97,6 @@ fun ItemScreen(
     platforms: List<PlatformInfo>,
     onBack: () -> Unit,
     onOpen: (String) -> Unit,
-    onUpgrade: (() -> Unit)? = null,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val folderState by folders.state.collectAsStateWithLifecycle()
@@ -117,12 +115,11 @@ fun ItemScreen(
         Snackbars.show(SnackbarKind.Success, R.string.item_deleted)
         onBack()
     }
-    val actions = remember(viewModel, folders, onBack, onOpen, onUpgrade) {
+    val actions = remember(viewModel, folders, onBack, onOpen) {
         ItemActions(
             onBack = onBack,
             onOpen = onOpen,
             onMove = { itemId, folderId -> folders.addItems(folderId, listOf(itemId), onDone = viewModel::refresh) },
-            onUpgrade = onUpgrade,
             onSaveNote = viewModel::saveNote,
             onRemind = viewModel::remind,
             onDelete = viewModel::delete,
@@ -166,7 +163,7 @@ private fun ItemBody(item: ItemDetail, state: ItemState, platforms: List<Platfor
         verticalArrangement = Arrangement.spacedBy(20.dp),
     ) {
         item(key = "header") { Header(item, platform) }
-        state.banner?.let { banner -> item(key = "banner") { Banner(banner, platforms, actions.onUpgrade) } }
+        state.banner?.let { banner -> item(key = "banner") { Banner(banner, platforms) } }
         if (state.deepening) {
             item(key = "deepening") { Text(stringResource(R.string.item_deepening), style = SnippleTypography.caption, color = colors.textSecondary) }
         }
@@ -287,12 +284,12 @@ private fun Header(item: ItemDetail, platform: PlatformInfo) {
 }
 
 @Composable
-private fun Banner(banner: ItemBanner, platforms: List<PlatformInfo>, onUpgrade: (() -> Unit)?) {
+private fun Banner(banner: ItemBanner, platforms: List<PlatformInfo>) {
     val colors = SnippleTheme.colors
     val shape = RoundedCornerShape(12.dp)
     val text = when (banner) {
         ItemBanner.Working -> stringResource(R.string.item_banner_working)
-        is ItemBanner.OverQuota -> stringResource(R.string.item_banner_over_quota)
+        ItemBanner.OverQuota -> stringResource(R.string.item_banner_over_quota)
         is ItemBanner.Blocked -> stringResource(R.string.item_banner_blocked, platforms.firstOrNull { it.slug == banner.platform }?.name ?: banner.platform)
         ItemBanner.Failed, ItemBanner.NeedsRetry -> stringResource(R.string.item_banner_failed)
     }
@@ -305,9 +302,6 @@ private fun Banner(banner: ItemBanner, platforms: List<PlatformInfo>, onUpgrade:
             Text(text, style = SnippleTypography.body, color = colors.textPrimary)
         }
         if (banner is ItemBanner.Blocked) banner.reason?.let { Text(it, style = SnippleTypography.caption, color = colors.textSecondary) }
-        if (banner is ItemBanner.OverQuota && banner.upgrade && onUpgrade != null) {
-            SecondaryButton(stringResource(R.string.item_upgrade), onClick = onUpgrade)
-        }
     }
 }
 
@@ -369,7 +363,7 @@ private fun previewItem(
     depth = Depth.FULL,
 )
 
-private fun previewState(item: ItemDetail, billing: Boolean = false) = ItemState(item = item, banner = ItemBanner.of(item, billing), loading = false)
+private fun previewState(item: ItemDetail) = ItemState(item = item, banner = ItemBanner.of(item), loading = false)
 
 @Preview(name = "Item, ready with recipe", showBackground = true, heightDp = 1400)
 @Composable
@@ -407,5 +401,5 @@ private fun ItemBlockedPreview() {
 @Preview(name = "Item, over quota", showBackground = true, heightDp = 700)
 @Composable
 private fun ItemOverQuotaPreview() {
-    SnippleTheme(dark = false) { ItemContent(previewState(previewItem(status = ItemStatus.OVER_QUOTA), billing = true), PreviewPlatforms, ItemActions(onUpgrade = {})) }
+    SnippleTheme(dark = false) { ItemContent(previewState(previewItem(status = ItemStatus.OVER_QUOTA)), PreviewPlatforms, ItemActions()) }
 }

@@ -90,16 +90,6 @@ func TestMigrateNeedsOwnerURL(t *testing.T) {
 	}
 }
 
-func TestBillingOnRequiresDodo(t *testing.T) {
-	apiEnv(t)
-	t.Setenv("SNIPPLE_BILLING", "on")
-
-	err := mustNew(t).Check("api")
-	if err == nil || !strings.Contains(err.Error(), "SNIPPLE_DODO_PAYMENTS_API_KEY") {
-		t.Fatalf("want Dodo key in error, got %v", err)
-	}
-}
-
 func TestAIEnabledRequiresGatewayKey(t *testing.T) {
 	apiEnv(t)
 	unsetEnv(t, "SNIPPLE_AI_GATEWAY_API_KEY")
@@ -117,15 +107,15 @@ func TestAIEnabledRequiresGatewayKey(t *testing.T) {
 
 func TestErrorsNeverContainValues(t *testing.T) {
 	clearEnv(t)
-	t.Setenv("SNIPPLE_DODO_PAYMENTS_ENVIRONMENT", "nonsense-secret-123")
-	t.Setenv("SNIPPLE_LIMIT_FREE_SAVES", "-7")
+	t.Setenv("SNIPPLE_LIMITS", "nonsense-secret-123")
+	t.Setenv("SNIPPLE_LIMIT_SAVES", "-7")
 
 	_, err := config.New()
 	if err == nil {
 		t.Fatal("want error")
 	}
 
-	for _, name := range []string{"SNIPPLE_DODO_PAYMENTS_ENVIRONMENT", "SNIPPLE_LIMIT_FREE_SAVES"} {
+	for _, name := range []string{"SNIPPLE_LIMITS", "SNIPPLE_LIMIT_SAVES"} {
 		if !strings.Contains(err.Error(), name) {
 			t.Fatalf("error should name %s: %v", name, err)
 		}
@@ -143,25 +133,19 @@ func TestErrorsNeverContainValues(t *testing.T) {
 	}
 }
 
-func TestPlanLimits(t *testing.T) {
+func TestMonthlyLimits(t *testing.T) {
 	clearEnv(t)
-	t.Setenv("SNIPPLE_LIMIT_FREE_SAVES", "7")
-	t.Setenv("SNIPPLE_LIMIT_FREE_AUDIO_SECONDS", "8")
-	t.Setenv("SNIPPLE_LIMIT_FREE_ASKS", "9")
-	t.Setenv("SNIPPLE_LIMIT_PAID_SAVES", "-1")
+	t.Setenv("SNIPPLE_LIMIT_SAVES", "7")
+	t.Setenv("SNIPPLE_LIMIT_AUDIO_SECONDS", "8")
+	t.Setenv("SNIPPLE_LIMIT_ASKS", "-1")
 
-	if s, a, k := mustNew(t).PlanLimits("free"); s != -1 || a != -1 || k != -1 {
-		t.Fatalf("billing off must be unlimited, got %d %d %d", s, a, k)
+	if s, a, k := mustNew(t).MonthlyLimits(); s != -1 || a != -1 || k != -1 {
+		t.Fatalf("limits off must be unlimited, got %d %d %d", s, a, k)
 	}
 
-	t.Setenv("SNIPPLE_BILLING", "on")
+	t.Setenv("SNIPPLE_LIMITS", "on")
 
-	cfg := mustNew(t)
-	if s, a, k := cfg.PlanLimits("free"); s != 7 || a != 8 || k != 9 {
-		t.Fatalf("free = %d %d %d", s, a, k)
-	}
-
-	if s, _, _ := cfg.PlanLimits("paid"); s != -1 {
-		t.Fatalf("paid saves = %d", s)
+	if s, a, k := mustNew(t).MonthlyLimits(); s != 7 || a != 8 || k != -1 {
+		t.Fatalf("limits = %d %d %d", s, a, k)
 	}
 }

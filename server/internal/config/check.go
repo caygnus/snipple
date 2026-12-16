@@ -3,8 +3,6 @@ package config
 import (
 	"errors"
 	"fmt"
-
-	"github.com/omkar273/snipple/server/internal/types"
 )
 
 const (
@@ -52,18 +50,12 @@ func (c *Configuration) conditional(worker bool) []string {
 		keys = append(keys, "ai.gateway_api_key")
 	}
 
-	if c.BillingEnabled() {
-		keys = append(keys, "billing.dodo.api_key", "billing.dodo.webhook_key", "billing.dodo.product_id")
-	}
-
 	if worker && c.PushEnabled() {
 		keys = append(keys, "push.firebase_project_id", "push.service_account_json")
 	}
 
 	return keys
 }
-
-func (c *Configuration) BillingEnabled() bool { return c.Billing.Mode == "on" }
 
 func (c *Configuration) PushEnabled() bool { return c.Push.Mode == "on" }
 
@@ -75,15 +67,10 @@ func (c *Configuration) WebAppURL() string {
 	return c.Server.PublicURL
 }
 
-func (c *Configuration) PlanLimits(plan types.Plan) (saves, audioSeconds, asks int64) {
-	if !c.BillingEnabled() {
+func (c *Configuration) MonthlyLimits() (saves, audioSeconds, asks int64) {
+	if c.Limits.Mode != "on" {
 		return -1, -1, -1
 	}
 
-	limit := c.Limits.Free
-	if plan == types.PlanPaid {
-		limit = c.Limits.Paid
-	}
-
-	return limit.Saves, limit.AudioSeconds, limit.Asks
+	return c.Limits.Saves, c.Limits.AudioSeconds, c.Limits.Asks
 }
