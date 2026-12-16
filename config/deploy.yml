@@ -9,7 +9,9 @@ servers:
   api:
     hosts:
       - <%= ENV.fetch("DEPLOY_HOST") %>
-    cmd: api
+    env:
+      clear:
+        SNIPPLE_DEPLOYMENT_MODE: api
     proxy:
       host: <%= ENV.fetch("SITE_DOMAIN") %>
       ssl: true
@@ -19,7 +21,9 @@ servers:
   worker:
     hosts:
       - <%= ENV.fetch("DEPLOY_HOST") %>
-    cmd: worker
+    env:
+      clear:
+        SNIPPLE_DEPLOYMENT_MODE: worker
     proxy: false
     options:
       stop-timeout: 120
@@ -65,7 +69,6 @@ accessories:
   fetcher:
     image: ghcr.io/omkar273/snipple-fetcher
     host: <%= ENV.fetch("DEPLOY_HOST") %>
-    cmd: fetcher
     options:
       network: fetchnet
     volumes:

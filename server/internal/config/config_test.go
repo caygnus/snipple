@@ -53,7 +53,7 @@ func TestWebAppURLFallsBackToPublicURL(t *testing.T) {
 	apiEnv(t)
 
 	cfg := mustNew(t)
-	if err := cfg.Check("api"); err != nil || cfg.WebAppURL() != "https://snipple.example.com" {
+	if err := cfg.Check(); err != nil || cfg.WebAppURL() != "https://snipple.example.com" {
 		t.Fatalf("Check = %v, WebAppURL = %q", err, cfg.WebAppURL())
 	}
 
@@ -64,21 +64,15 @@ func TestWebAppURLFallsBackToPublicURL(t *testing.T) {
 	}
 }
 
-func TestOpenAPINeedsNoEnv(t *testing.T) {
+func TestNewNeedsNoEnv(t *testing.T) {
 	clearEnv(t)
-
-	cfg := mustNew(t)
-	for _, mode := range []string{"openapi", "fetcher"} {
-		if err := cfg.Check(mode); err != nil {
-			t.Fatalf("Check(%s): %v", mode, err)
-		}
-	}
+	mustNew(t)
 }
 
 func TestMigrateNeedsOwnerURL(t *testing.T) {
 	clearEnv(t)
 
-	err := mustNew(t).Check("migrate")
+	err := mustNew(t).CheckMigrate()
 	if err == nil {
 		t.Fatal("want error")
 	}
@@ -94,14 +88,14 @@ func TestAIEnabledRequiresGatewayKey(t *testing.T) {
 	apiEnv(t)
 	unsetEnv(t, "SNIPPLE_AI_GATEWAY_API_KEY")
 
-	if err := mustNew(t).Check("worker"); err == nil || !strings.Contains(err.Error(), "SNIPPLE_AI_GATEWAY_API_KEY") {
+	if err := mustNew(t).Check(); err == nil || !strings.Contains(err.Error(), "SNIPPLE_AI_GATEWAY_API_KEY") {
 		t.Fatalf("want gateway key in error, got %v", err)
 	}
 
 	t.Setenv("SNIPPLE_AI_ENABLED", "false")
 
-	if err := mustNew(t).Check("worker"); err != nil {
-		t.Fatalf("Check(worker) with AI off: %v", err)
+	if err := mustNew(t).Check(); err != nil {
+		t.Fatalf("Check with AI off: %v", err)
 	}
 }
 

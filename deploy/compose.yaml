@@ -7,45 +7,45 @@ x-logging: &logging
     max-file: "5"
 
 x-app-env: &app-env
-  - SNIPPLE_PUBLIC_URL
-  - SNIPPLE_DATABASE_URL
-  - SNIPPLE_SUPABASE_URL
-  - SNIPPLE_SUPABASE_ANON_KEY
-  - SNIPPLE_SUPABASE_SECRET_KEY
-  - SNIPPLE_AI_GATEWAY_API_KEY
-  - SNIPPLE_LOG_ENABLED
-  - SNIPPLE_LOG_LEVEL
-  - SNIPPLE_HTTP_PORT
-  - SNIPPLE_WEB_APP_URL
-  - SNIPPLE_RATE_LIMIT_ITEMS_PER_MINUTE
-  - SNIPPLE_FETCHER_URL
-  - SNIPPLE_EGRESS_PROXY_URL
-  - SNIPPLE_AI_ENABLED
-  - SNIPPLE_AI_GATEWAY_BASE_URL
-  - SNIPPLE_AI_DAILY_BUDGET_USD
-  - SNIPPLE_MODEL_UNDERSTAND
-  - SNIPPLE_MODEL_ASK
-  - SNIPPLE_MODEL_RERANK
-  - SNIPPLE_MODEL_EMBED
-  - SNIPPLE_MODEL_TRANSCRIBE
-  - SNIPPLE_DEFAULT_SEARCH_MODE
-  - SNIPPLE_LIMITS
-  - SNIPPLE_TELEGRAM_BOT_TOKEN
-  - SNIPPLE_TELEGRAM_BOT_USERNAME
-  - SNIPPLE_OPERATOR_TELEGRAM_CHAT_ID
-  - SNIPPLE_YOUTUBE_API_KEY
-  - SNIPPLE_PUSH
-  - SNIPPLE_FIREBASE_PROJECT_ID
-  - SNIPPLE_FIREBASE_SERVICE_ACCOUNT_JSON
-  - SNIPPLE_ADMIN_PASSWORD
-  - SNIPPLE_POSTHOG_ENABLED
-  - SNIPPLE_POSTHOG_KEY
-  - SNIPPLE_POSTHOG_HOST
-  - SNIPPLE_POSTHOG_ENVIRONMENT
-  - SNIPPLE_ANDROID_PACKAGE_NAME
-  - SNIPPLE_ANDROID_PLAY_URL
-  - SNIPPLE_MEDIA_DIR
-  - TMPDIR=/media/tmp
+  SNIPPLE_PUBLIC_URL:
+  SNIPPLE_DATABASE_URL:
+  SNIPPLE_SUPABASE_URL:
+  SNIPPLE_SUPABASE_ANON_KEY:
+  SNIPPLE_SUPABASE_SECRET_KEY:
+  SNIPPLE_AI_GATEWAY_API_KEY:
+  SNIPPLE_LOG_ENABLED:
+  SNIPPLE_LOG_LEVEL:
+  SNIPPLE_HTTP_PORT:
+  SNIPPLE_WEB_APP_URL:
+  SNIPPLE_RATE_LIMIT_ITEMS_PER_MINUTE:
+  SNIPPLE_FETCHER_URL:
+  SNIPPLE_EGRESS_PROXY_URL:
+  SNIPPLE_AI_ENABLED:
+  SNIPPLE_AI_GATEWAY_BASE_URL:
+  SNIPPLE_AI_DAILY_BUDGET_USD:
+  SNIPPLE_MODEL_UNDERSTAND:
+  SNIPPLE_MODEL_ASK:
+  SNIPPLE_MODEL_RERANK:
+  SNIPPLE_MODEL_EMBED:
+  SNIPPLE_MODEL_TRANSCRIBE:
+  SNIPPLE_DEFAULT_SEARCH_MODE:
+  SNIPPLE_LIMITS:
+  SNIPPLE_TELEGRAM_BOT_TOKEN:
+  SNIPPLE_TELEGRAM_BOT_USERNAME:
+  SNIPPLE_OPERATOR_TELEGRAM_CHAT_ID:
+  SNIPPLE_YOUTUBE_API_KEY:
+  SNIPPLE_PUSH:
+  SNIPPLE_FIREBASE_PROJECT_ID:
+  SNIPPLE_FIREBASE_SERVICE_ACCOUNT_JSON:
+  SNIPPLE_ADMIN_PASSWORD:
+  SNIPPLE_POSTHOG_ENABLED:
+  SNIPPLE_POSTHOG_KEY:
+  SNIPPLE_POSTHOG_HOST:
+  SNIPPLE_POSTHOG_ENVIRONMENT:
+  SNIPPLE_ANDROID_PACKAGE_NAME:
+  SNIPPLE_ANDROID_PLAY_URL:
+  SNIPPLE_MEDIA_DIR:
+  TMPDIR: /media/tmp
 
 x-server: &server
   image: ghcr.io/omkar273/snipple-server
@@ -59,7 +59,7 @@ x-server: &server
 services:
   migrate:
     <<: *server
-    command: [migrate]
+    entrypoint: [/migrate]
     profiles: [tools]
     restart: "no"
     networks: [egress]
@@ -71,11 +71,12 @@ services:
 
   api:
     <<: *server
-    command: [api]
     networks: [internal, egress]
     volumes:
       - media:/media
-    environment: *app-env
+    environment:
+      <<: *app-env
+      SNIPPLE_DEPLOYMENT_MODE: api
     extra_hosts:
       - host.docker.internal:host-gateway
     deploy:
@@ -84,11 +85,12 @@ services:
 
   worker:
     <<: *server
-    command: [worker]
     networks: [internal, egress]
     volumes:
       - media:/media
-    environment: *app-env
+    environment:
+      <<: *app-env
+      SNIPPLE_DEPLOYMENT_MODE: worker
     extra_hosts:
       - host.docker.internal:host-gateway
     deploy:
@@ -102,7 +104,6 @@ services:
       context: ..
       dockerfile: deploy/fetcher.Dockerfile
       target: final
-    command: [fetcher]
     restart: unless-stopped
     logging: *logging
     read_only: true

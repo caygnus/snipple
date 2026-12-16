@@ -11,10 +11,8 @@ import (
 	"go.uber.org/fx"
 	"go.uber.org/zap"
 
-	"github.com/omkar273/snipple/server/internal/analytics"
-	"github.com/omkar273/snipple/server/internal/api"
-	"github.com/omkar273/snipple/server/internal/auth"
 	"github.com/omkar273/snipple/server/internal/config"
+	"github.com/omkar273/snipple/server/pkg/authjwt"
 )
 
 const (
@@ -23,19 +21,13 @@ const (
 	writeTimeout      = 60 * time.Second
 	idleTimeout       = 60 * time.Second
 	drainTimeout      = 7 * time.Second
+	jwksTimeout       = 10 * time.Second
 )
 
-func StartAPIServer(
-	lc fx.Lifecycle,
-	cfg *config.Configuration,
-	logger *zap.Logger,
-	analyticsClient *analytics.Client,
-	verifier *auth.Verifier,
-	handlers api.Handlers,
-) {
+func StartAPIServer(lc fx.Lifecycle, handler http.Handler, verifier *authjwt.Verifier, cfg *config.Configuration, logger *zap.Logger) {
 	server := &http.Server{
 		Addr:              ":" + strconv.Itoa(cfg.Server.Port),
-		Handler:           api.NewRouter(cfg, logger, analyticsClient, verifier, handlers),
+		Handler:           handler,
 		ReadHeaderTimeout: readHeaderTimeout,
 		ReadTimeout:       readTimeout,
 		WriteTimeout:      writeTimeout,
@@ -44,6 +36,13 @@ func StartAPIServer(
 
 	lc.Append(fx.Hook{
 		OnStart: func(ctx context.Context) error {
+			readyCtx, cancel := context.WithTimeout(ctx, jwksTimeout)
+			defer cancel()
+
+			if err := verifier.Ready(readyCtx); err != nil {
+				return err
+			}
+
 			listener, err := (&net.ListenConfig{}).Listen(ctx, "tcp", server.Addr)
 			if err != nil {
 				return err

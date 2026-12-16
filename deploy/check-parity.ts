@@ -14,7 +14,7 @@ interface Deploy {
 }
 interface Service {
   image?: string;
-  environment?: string[];
+  environment?: string[] | Record<string, string | null>;
 }
 
 const root = new URL("..", import.meta.url).pathname;
@@ -41,6 +41,12 @@ const names = (list: string[] = []) =>
   list
     .map((e) => e.split("=", 1)[0] ?? "")
     .filter((n) => n.startsWith("SNIPPLE_"));
+const passedThrough = (env: Service["environment"] = []) =>
+  names(
+    Array.isArray(env)
+      ? env
+      : Object.keys(env).filter((name) => env[name] === null),
+  );
 const kamalEnvs = [
   kamal.env,
   ...Object.values(kamal.accessories).map((a) => a.env),
@@ -49,9 +55,11 @@ const kamalNames = kamalEnvs.flatMap((e) =>
   names([...Object.keys(e?.clear ?? {}), ...(e?.secret ?? [])]),
 );
 const composeNames = Object.values(compose.services).flatMap((s) =>
-  names(s.environment),
+  passedThrough(s.environment),
 );
-const migrateOnly = new Set(names(compose.services.migrate?.environment));
+const migrateOnly = new Set(
+  passedThrough(compose.services.migrate?.environment),
+);
 
 const errors: string[] = [];
 const check = (ok: boolean, msg: string) => ok || errors.push(msg);
@@ -109,7 +117,10 @@ for (const n of migrateOnly)
 
 const fetcher = compose.services.fetcher;
 const egress = compose.services["egress-proxy"];
-for (const n of [...names(fetcher?.environment), ...names(egress?.environment)])
+for (const n of [
+  ...passedThrough(fetcher?.environment),
+  ...passedThrough(egress?.environment),
+])
   check(
     !exampleSecrets.has(n),
     `${n} is a secret given to fetcher or egress-proxy`,

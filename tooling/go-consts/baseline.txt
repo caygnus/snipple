@@ -1,4 +1,3 @@
-internal/config/check.go:ModeAPI
 internal/domain/jobs/jobs.go:KindProcessItem
 internal/domain/jobs/jobs.go:QueueLive
 internal/service/ai/service.go:purposeUnderstand
