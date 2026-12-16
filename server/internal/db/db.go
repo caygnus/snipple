@@ -38,12 +38,37 @@ func Open(ctx context.Context, url string) (*pgxpool.Pool, error) {
 	return pool, nil
 }
 
-var ErrNoUser = errors.New("db: no user in the context")
+var (
+	ErrNoUser    = errors.New("db: no user in the context")
+	ErrOtherUser = errors.New("db: the open transaction belongs to another user")
+	ErrInUserTx  = errors.New("db: system work inside a user's transaction")
+)
+
+type openTxKey struct{}
+
+type openTx struct {
+	tx     pgx.Tx
+	userID uuid.UUID
+}
+
+func WithTx(ctx context.Context, pool *pgxpool.Pool, fn func(ctx context.Context) error) error {
+	return WithUser(ctx, pool, func(tx pgx.Tx) error {
+		return fn(context.WithValue(ctx, openTxKey{}, openTx{tx: tx, userID: types.UserID(ctx)}))
+	})
+}
 
 func WithUser(ctx context.Context, pool *pgxpool.Pool, fn func(tx pgx.Tx) error) error {
 	userID := types.UserID(ctx)
 	if userID == uuid.Nil {
 		return ErrNoUser
+	}
+
+	if open, ok := ctx.Value(openTxKey{}).(openTx); ok {
+		if open.userID != userID {
+			return ErrOtherUser
+		}
+
+		return fn(open.tx)
 	}
 
 	return inTx(ctx, pool, func(tx pgx.Tx) error {
@@ -56,6 +81,10 @@ func WithUser(ctx context.Context, pool *pgxpool.Pool, fn func(tx pgx.Tx) error)
 }
 
 func WithSystem(ctx context.Context, pool *pgxpool.Pool, fn func(tx pgx.Tx) error) error {
+	if _, ok := ctx.Value(openTxKey{}).(openTx); ok {
+		return ErrInUserTx
+	}
+
 	return inTx(ctx, pool, fn)
 }
 

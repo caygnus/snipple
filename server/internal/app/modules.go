@@ -16,8 +16,7 @@ import (
 	"github.com/omkar273/snipple/server/internal/auth"
 	"github.com/omkar273/snipple/server/internal/config"
 	"github.com/omkar273/snipple/server/internal/db"
-	domainauth "github.com/omkar273/snipple/server/internal/domain/auth"
-	postgresauth "github.com/omkar273/snipple/server/internal/repository/postgres/auth"
+	"github.com/omkar273/snipple/server/internal/repository"
 	"github.com/omkar273/snipple/server/internal/types"
 	"github.com/omkar273/snipple/server/pkg/media"
 	"github.com/omkar273/snipple/server/pkg/sources"
@@ -63,7 +62,8 @@ func CoreModule() fx.Option {
 		fx.Provide(NewUsageOptOut),
 		fx.Provide(newAnalytics),
 		fx.Provide(auth.JWTConfig),
-		fx.Provide(fx.Annotate(postgresauth.New, fx.As(new(domainauth.Repository)))),
+		fx.Provide(repository.NewParams),
+		fx.Provide(repository.NewAuthRepository),
 		fx.Provide(auth.NewVerifier),
 	)
 }
