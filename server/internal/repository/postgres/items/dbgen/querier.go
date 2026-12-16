@@ -12,7 +12,8 @@ type Querier interface {
 	ArchiveItem(ctx context.Context, id string) (int64, error)
 	CardsByIDs(ctx context.Context, ids []string) ([]CardsByIDsRow, error)
 	FillItem(ctx context.Context, arg FillItemParams) (FillItemRow, error)
-	FolderIDsByName(ctx context.Context, arg FolderIDsByNameParams) ([]string, error)
+	FolderExists(ctx context.Context, id string) (bool, error)
+	FolderIDsByName(ctx context.Context, names []string) ([]string, error)
 	HasEmbedding(ctx context.Context, itemID string) (bool, error)
 	InsertFolders(ctx context.Context, arg InsertFoldersParams) error
 	InsertItem(ctx context.Context, arg InsertItemParams) (InsertItemRow, error)
@@ -20,13 +21,12 @@ type Querier interface {
 	ItemDetail(ctx context.Context, id string) (ItemDetailRow, error)
 	ItemFolders(ctx context.Context, itemID string) ([]ItemFoldersRow, error)
 	LinkFolders(ctx context.Context, arg LinkFoldersParams) error
-	LockDeepenTargets(ctx context.Context, arg LockDeepenTargetsParams) ([]LockDeepenTargetsRow, error)
+	LockDeepenTargets(ctx context.Context, ids []string) ([]LockDeepenTargetsRow, error)
 	// reads-archived: saving an archived URL again reactivates the row
-	LockItemByCanonicalURL(ctx context.Context, arg LockItemByCanonicalURLParams) (LockItemByCanonicalURLRow, error)
+	LockItemByCanonicalURL(ctx context.Context, canonicalUrl string) (LockItemByCanonicalURLRow, error)
 	MarkDeepenQueued(ctx context.Context, id string) error
 	MoveToFolder(ctx context.Context, arg MoveToFolderParams) (int64, error)
 	OpenItem(ctx context.Context, id string) (OpenItemRow, error)
-	OwnedFolderExists(ctx context.Context, arg OwnedFolderExistsParams) (bool, error)
 	SetRecordStatus(ctx context.Context, arg SetRecordStatusParams) (int64, error)
 	UpdateNote(ctx context.Context, arg UpdateNoteParams) (UpdateNoteRow, error)
 }

@@ -12,7 +12,7 @@ insert into app.items (
   published_at, edited_at, saved_at, sensitive, note, transcript, thumbnail_url,
   media_hints, caption_hints, relations, extra
 )
-select @id, @user_id, @url, @canonical_url, @platform, @source, 'queued',
+select @id, app.current_user_id(), @url, @canonical_url, @platform, @source, 'queued',
   c.external_id, c.kind, c.subtype, c.title, c.caption, coalesce(c.text_partial, false), c.source_summary, c.language, coalesce(c.source_tags, '{}'),
   c.author_name, c.author_handle, c.author_url, c.author_ext_id, c.author_avatar_url, c.community, c.site_name,
   c.published_at, c.edited_at, coalesce(c.saved_at, now()), coalesce(c.sensitive, false), c.note, c.transcript, c.thumbnail_url,
@@ -27,7 +27,7 @@ returning id, url, platform, kind, author_name, author_handle, author_url, autho
 select id, status, record_status, title,
   (coalesce(caption, '') <> '' or coalesce(source_summary, '') <> '' or coalesce(transcript, '') <> '')::boolean as has_text
 from app.items
-where user_id = @user_id and canonical_url = @canonical_url
+where canonical_url = @canonical_url
 for update;
 
 -- name: FillItem :one
@@ -67,26 +67,26 @@ update app.items i set
   error = case when @requeue::boolean then null else i.error end,
   updated_at = now()
 from jsonb_to_record(@columns::jsonb) as c(external_id text, kind text, subtype text, title text, caption text, text_partial boolean, source_summary text, language text, source_tags text[], author_name text, author_handle text, author_url text, author_ext_id text, author_avatar_url text, community text, site_name text, published_at timestamptz, edited_at timestamptz, saved_at timestamptz, sensitive boolean, note text, transcript text, thumbnail_url text, media_hints jsonb, caption_hints jsonb, relations jsonb, extra jsonb)
-where i.id = @id and i.user_id = @user_id
+where i.id = @id
 returning i.id, i.url, i.platform, i.kind, i.author_name, i.author_handle, i.author_url, i.author_ext_id, i.author_avatar_url,
   i.saved_at, i.opened_at, i.title, i.summary, i.tags, i.thumbnail_url, i.sensitive, i.status, i.depth, i.note, i.source_gone_at;
 
--- name: OwnedFolderExists :one
-select exists (select 1 from app.collections where id = @id and user_id = @user_id and record_status = 'active')::boolean;
+-- name: FolderExists :one
+select exists (select 1 from app.collections where id = @id and record_status = 'active')::boolean;
 
 -- name: InsertFolders :exec
 insert into app.collections (id, user_id, name)
-select unnest(@ids::text[]), @user_id, unnest(@names::text[])
+select unnest(@ids::text[]), app.current_user_id(), unnest(@names::text[])
 on conflict (user_id, lower(name)) where record_status = 'active' do nothing;
 
 -- name: FolderIDsByName :many
 select id
 from app.collections
-where user_id = @user_id and record_status = 'active' and lower(name) in (select lower(n) from unnest(@names::text[]) as n);
+where record_status = 'active' and lower(name) in (select lower(n) from unnest(@names::text[]) as n);
 
 -- name: LinkFolders :exec
 insert into app.collection_items (collection_id, item_id, user_id)
-select unnest(@folder_ids::text[]), @item_id, @user_id
+select unnest(@folder_ids::text[]), @item_id, app.current_user_id()
 on conflict (collection_id, item_id) do update set record_status = 'active';
 
 -- name: ItemDetail :one
@@ -125,7 +125,7 @@ returning id, url, platform, kind, author_name, author_handle, author_url, autho
 -- name: LockDeepenTargets :many
 select id, platform, depth, status
 from app.items
-where id = any(@ids::text[]) and user_id = @user_id and record_status = 'active'
+where id = any(@ids::text[]) and record_status = 'active'
 order by id
 for update;
 
@@ -135,14 +135,14 @@ where id = @id and record_status = 'active';
 
 -- name: SetRecordStatus :execrows
 update app.items set record_status = @to_status::text, updated_at = now()
-where user_id = @user_id and id = any(@ids::text[]) and record_status = @from_status::text;
+where id = any(@ids::text[]) and record_status = @from_status::text;
 
 -- name: InsertReminders :many
 insert into app.reminders (id, user_id, item_id, due_at)
-select r.id, @user_id, i.id, @due_at::timestamptz
+select r.id, app.current_user_id(), i.id, @due_at::timestamptz
 from unnest(@reminder_ids::text[]) with ordinality as r(id, n)
 join unnest(@item_ids::text[]) with ordinality as t(item_id, n) on t.n = r.n
-join app.items i on i.id = t.item_id and i.user_id = @user_id
+join app.items i on i.id = t.item_id
 where i.record_status = 'active'
 returning id, item_id;
 
@@ -150,5 +150,5 @@ returning id, item_id;
 insert into app.collection_items (collection_id, item_id, user_id, added_by)
 select @collection_id::text, i.id, i.user_id, 'user'
 from app.items i
-where i.user_id = @user_id and i.id = any(@ids::text[]) and i.record_status = 'active'
+where i.id = any(@ids::text[]) and i.record_status = 'active'
 on conflict (collection_id, item_id) do update set record_status = 'active';

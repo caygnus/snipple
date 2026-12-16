@@ -6,6 +6,8 @@ import (
 	"errors"
 	"time"
 
+	"github.com/riverqueue/river"
+
 	"github.com/omkar273/snipple/server/internal/domain/items"
 )
 
@@ -93,4 +95,9 @@ type BillingService interface {
 
 type TelegramService interface {
 	SendToUser(ctx context.Context, text string) (sent bool, err error)
+}
+
+type JobQueue interface {
+	Insert(ctx context.Context, job river.JobArgs, opts *river.InsertOpts) error
+	InsertMany(ctx context.Context, jobs []river.InsertManyParams) (queued int, err error)
 }

@@ -14,7 +14,6 @@ import (
 
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5"
 	"github.com/riverqueue/river"
 	"github.com/samber/lo"
 	"go.uber.org/zap"
@@ -26,7 +25,6 @@ import (
 	"github.com/omkar273/snipple/server/internal/domain/jobs"
 	"github.com/omkar273/snipple/server/internal/domain/ports"
 	ierr "github.com/omkar273/snipple/server/internal/errors"
-	repo "github.com/omkar273/snipple/server/internal/repository/postgres/items"
 	"github.com/omkar273/snipple/server/internal/types"
 	"github.com/omkar273/snipple/server/pkg/media"
 	"github.com/omkar273/snipple/server/pkg/sources"
@@ -104,13 +102,13 @@ func (s *itemService) Upload(ctx context.Context, form *dto.UploadItemForm) (*do
 }
 
 func (s *itemService) save(ctx context.Context, req dto.CreateItemRequest, up *upload) (card *domain.Card, res *ports.SaveResult, err error) {
-	p, err := s.prepare(types.UserID(ctx), req, up)
+	p, err := s.prepare(req, up)
 	if err != nil {
 		return nil, nil, err
 	}
 
-	err = db.WithTx(ctx, s.pool, func(tx pgx.Tx) (err error) {
-		card, res, err = s.saveIn(ctx, tx, p)
+	err = db.WithGroupTx(ctx, s.pool, func(ctx context.Context) (err error) {
+		card, res, err = s.saveIn(ctx, p)
 
 		return err
 	})
@@ -135,7 +133,7 @@ func (s *itemService) save(ctx context.Context, req dto.CreateItemRequest, up *u
 	return card, res, nil
 }
 
-func (s *itemService) prepare(userID uuid.UUID, req dto.CreateItemRequest, up *upload) (*pending, error) {
+func (s *itemService) prepare(req dto.CreateItemRequest, up *upload) (*pending, error) {
 	post, ref, err := sources.Normalize(req.SavedPost, s.registry)
 	switch {
 	case errors.Is(err, sources.ErrInvalidPlatform):
@@ -157,7 +155,7 @@ func (s *itemService) prepare(userID uuid.UUID, req dto.CreateItemRequest, up *u
 		upload: up,
 		item: domain.NewItem{
 			ID: types.GenerateUIDWithPrefix(types.PrefixItem), URL: ref.Original, CanonicalURL: ref.Canonical,
-			Platform: post.Platform, Source: req.Source, UserID: userID, Columns: cols,
+			Platform: post.Platform, Source: req.Source, Columns: cols,
 		},
 		names:   folderNames(post.Collections),
 		info:    info,
@@ -165,14 +163,16 @@ func (s *itemService) prepare(userID uuid.UUID, req dto.CreateItemRequest, up *u
 	}, nil
 }
 
-func (s *itemService) saveIn(ctx context.Context, tx pgx.Tx, p *pending) (*domain.Card, *ports.SaveResult, error) {
+func (s *itemService) saveIn(ctx context.Context, p *pending) (*domain.Card, *ports.SaveResult, error) {
 	folderIDs := lo.Compact([]string{string(p.req.CollectionID)})
 
-	if err := requireOwned(ctx, tx, folderIDs); err != nil {
-		return nil, nil, err
+	for _, id := range folderIDs {
+		if err := s.repo.RequireFolder(ctx, id); err != nil {
+			return nil, nil, err
+		}
 	}
 
-	card, duplicate, err := repo.InsertItem(ctx, tx, p.item)
+	card, duplicate, err := s.repo.Insert(ctx, p.item)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -180,19 +180,17 @@ func (s *itemService) saveIn(ctx context.Context, tx pgx.Tx, p *pending) (*domai
 	res := &ports.SaveResult{ItemID: p.item.ID, Status: statusQueued, Title: p.req.Title}
 
 	if duplicate {
-		if card, res, err = refill(ctx, tx, p); err != nil {
+		if card, res, err = s.refill(ctx, p); err != nil {
 			return nil, nil, err
 		}
 	}
 
-	err = repo.LinkFolders(ctx, tx, res.ItemID, folderIDs, p.names,
-		func() string { return types.GenerateUIDWithPrefix(types.PrefixFolder) })
-	if err != nil {
+	if err := s.repo.LinkFolders(ctx, res.ItemID, folderIDs, p.names); err != nil {
 		return nil, nil, err
 	}
 
 	if !duplicate || res.Requeued {
-		if err := s.enqueue(ctx, tx, p); err != nil {
+		if err := s.enqueue(ctx, p); err != nil {
 			return nil, nil, err
 		}
 	}
@@ -200,30 +198,15 @@ func (s *itemService) saveIn(ctx context.Context, tx pgx.Tx, p *pending) (*domai
 	return card, res, nil
 }
 
-func requireOwned(ctx context.Context, tx pgx.Tx, folderIDs []string) error {
-	for _, id := range folderIDs {
-		owned, err := repo.OwnedFolderExists(ctx, tx, id)
-		if err != nil {
-			return err
-		}
-
-		if !owned {
-			return ierr.New(ierr.CodeCollectionNotFound, "collection not found")
-		}
-	}
-
-	return nil
-}
-
-func refill(ctx context.Context, tx pgx.Tx, p *pending) (*domain.Card, *ports.SaveResult, error) {
-	ex, err := repo.LockItemByCanonicalURL(ctx, tx, p.item.CanonicalURL)
+func (s *itemService) refill(ctx context.Context, p *pending) (*domain.Card, *ports.SaveResult, error) {
+	ex, err := s.repo.LockByCanonicalURL(ctx, p.item.CanonicalURL)
 	if err != nil {
 		return nil, nil, err
 	}
 
 	requeue, restore := lo.Contains(retryable, ex.Status), ex.RecordStatus == domain.RecordArchived
 
-	card, err := repo.FillItem(ctx, tx, ex.ID, p.item.Columns, restore, requeue)
+	card, err := s.repo.Fill(ctx, ex.ID, p.item.Columns, restore, requeue)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -236,7 +219,7 @@ func refill(ctx context.Context, tx pgx.Tx, p *pending) (*domain.Card, *ports.Sa
 	}, nil
 }
 
-func (s *itemService) enqueue(ctx context.Context, tx pgx.Tx, p *pending) error {
+func (s *itemService) enqueue(ctx context.Context, p *pending) error {
 	hasAudio, hasFrames := false, false
 
 	if p.upload != nil {
@@ -248,9 +231,7 @@ func (s *itemService) enqueue(ctx context.Context, tx pgx.Tx, p *pending) error 
 		}
 	}
 
-	_, err := s.riverClient.InsertTx(ctx, tx, firstJob(p, hasAudio, hasFrames), nil)
-
-	return err
+	return s.queue.Insert(ctx, firstJob(types.UserID(ctx), p, hasAudio, hasFrames), nil)
 }
 
 func folderNames(names []string) []string {
@@ -259,8 +240,8 @@ func folderNames(names []string) []string {
 	return lo.Slice(lo.UniqBy(names, strings.ToLower), 0, maxFolderNames)
 }
 
-func firstJob(p *pending, hasAudio, hasFrames bool) river.JobArgs { //nolint:ireturn // River takes any job args
-	userID, itemID := p.item.UserID, p.item.ID
+func firstJob(userID uuid.UUID, p *pending, hasAudio, hasFrames bool) river.JobArgs { //nolint:ireturn // River takes any job args
+	itemID := p.item.ID
 
 	switch {
 	case hasAudio:

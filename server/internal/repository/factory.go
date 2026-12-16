@@ -1,17 +1,23 @@
 package repository
 
 import (
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/riverqueue/river"
 
 	"github.com/omkar273/snipple/server/internal/domain/account"
 	"github.com/omkar273/snipple/server/internal/domain/auth"
 	"github.com/omkar273/snipple/server/internal/domain/collections"
 	"github.com/omkar273/snipple/server/internal/domain/export"
+	"github.com/omkar273/snipple/server/internal/domain/items"
+	"github.com/omkar273/snipple/server/internal/domain/ports"
 	"github.com/omkar273/snipple/server/internal/domain/public"
 	accountpostgres "github.com/omkar273/snipple/server/internal/repository/postgres/account"
 	authpostgres "github.com/omkar273/snipple/server/internal/repository/postgres/auth"
 	collectionspostgres "github.com/omkar273/snipple/server/internal/repository/postgres/collections"
 	exportpostgres "github.com/omkar273/snipple/server/internal/repository/postgres/export"
+	itemspostgres "github.com/omkar273/snipple/server/internal/repository/postgres/items"
+	"github.com/omkar273/snipple/server/internal/repository/postgres/jobqueue"
 	publicpostgres "github.com/omkar273/snipple/server/internal/repository/postgres/public"
 )
 
@@ -29,4 +35,10 @@ func NewCollectionRepository(p Params) collections.Repository { return collectio
 
 func NewExportRepository(p Params) export.Repository { return exportpostgres.New(p.Pool) }
 
+func NewItemRepository(p Params) items.Repository { return itemspostgres.New(p.Pool) }
+
 func NewPublicRepository(p Params) public.Repository { return publicpostgres.New(p.Pool) }
+
+func NewJobQueue(p Params, riverClient *river.Client[pgx.Tx]) ports.JobQueue {
+	return jobqueue.New(p.Pool, riverClient)
+}

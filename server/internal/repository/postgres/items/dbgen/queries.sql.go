@@ -8,7 +8,6 @@ package dbgen
 import (
 	"context"
 
-	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
@@ -132,18 +131,17 @@ update app.items i set
   status = case when $2::boolean then 'queued' else i.status end,
   error = case when $2::boolean then null else i.error end,
   updated_at = now()
-from jsonb_to_record($5::jsonb) as c(external_id text, kind text, subtype text, title text, caption text, text_partial boolean, source_summary text, language text, source_tags text[], author_name text, author_handle text, author_url text, author_ext_id text, author_avatar_url text, community text, site_name text, published_at timestamptz, edited_at timestamptz, saved_at timestamptz, sensitive boolean, note text, transcript text, thumbnail_url text, media_hints jsonb, caption_hints jsonb, relations jsonb, extra jsonb)
-where i.id = $3 and i.user_id = $4
+from jsonb_to_record($4::jsonb) as c(external_id text, kind text, subtype text, title text, caption text, text_partial boolean, source_summary text, language text, source_tags text[], author_name text, author_handle text, author_url text, author_ext_id text, author_avatar_url text, community text, site_name text, published_at timestamptz, edited_at timestamptz, saved_at timestamptz, sensitive boolean, note text, transcript text, thumbnail_url text, media_hints jsonb, caption_hints jsonb, relations jsonb, extra jsonb)
+where i.id = $3
 returning i.id, i.url, i.platform, i.kind, i.author_name, i.author_handle, i.author_url, i.author_ext_id, i.author_avatar_url,
   i.saved_at, i.opened_at, i.title, i.summary, i.tags, i.thumbnail_url, i.sensitive, i.status, i.depth, i.note, i.source_gone_at
 `
 
 type FillItemParams struct {
-	Restore bool      `json:"restore"`
-	Requeue bool      `json:"requeue"`
-	ID      string    `json:"id"`
-	UserID  uuid.UUID `json:"user_id"`
-	Columns []byte    `json:"columns"`
+	Restore bool   `json:"restore"`
+	Requeue bool   `json:"requeue"`
+	ID      string `json:"id"`
+	Columns []byte `json:"columns"`
 }
 
 type FillItemRow struct {
@@ -174,7 +172,6 @@ func (q *Queries) FillItem(ctx context.Context, arg FillItemParams) (FillItemRow
 		arg.Restore,
 		arg.Requeue,
 		arg.ID,
-		arg.UserID,
 		arg.Columns,
 	)
 	var i FillItemRow
@@ -203,19 +200,25 @@ func (q *Queries) FillItem(ctx context.Context, arg FillItemParams) (FillItemRow
 	return i, err
 }
 
+const folderExists = `-- name: FolderExists :one
+select exists (select 1 from app.collections where id = $1 and record_status = 'active')::boolean
+`
+
+func (q *Queries) FolderExists(ctx context.Context, id string) (bool, error) {
+	row := q.db.QueryRow(ctx, folderExists, id)
+	var column_1 bool
+	err := row.Scan(&column_1)
+	return column_1, err
+}
+
 const folderIDsByName = `-- name: FolderIDsByName :many
 select id
 from app.collections
-where user_id = $1 and record_status = 'active' and lower(name) in (select lower(n) from unnest($2::text[]) as n)
+where record_status = 'active' and lower(name) in (select lower(n) from unnest($1::text[]) as n)
 `
 
-type FolderIDsByNameParams struct {
-	UserID uuid.UUID `json:"user_id"`
-	Names  []string  `json:"names"`
-}
-
-func (q *Queries) FolderIDsByName(ctx context.Context, arg FolderIDsByNameParams) ([]string, error) {
-	rows, err := q.db.Query(ctx, folderIDsByName, arg.UserID, arg.Names)
+func (q *Queries) FolderIDsByName(ctx context.Context, names []string) ([]string, error) {
+	rows, err := q.db.Query(ctx, folderIDsByName, names)
 	if err != nil {
 		return nil, err
 	}
@@ -247,18 +250,17 @@ func (q *Queries) HasEmbedding(ctx context.Context, itemID string) (bool, error)
 
 const insertFolders = `-- name: InsertFolders :exec
 insert into app.collections (id, user_id, name)
-select unnest($1::text[]), $2, unnest($3::text[])
+select unnest($1::text[]), app.current_user_id(), unnest($2::text[])
 on conflict (user_id, lower(name)) where record_status = 'active' do nothing
 `
 
 type InsertFoldersParams struct {
-	Ids    []string  `json:"ids"`
-	UserID uuid.UUID `json:"user_id"`
-	Names  []string  `json:"names"`
+	Ids   []string `json:"ids"`
+	Names []string `json:"names"`
 }
 
 func (q *Queries) InsertFolders(ctx context.Context, arg InsertFoldersParams) error {
-	_, err := q.db.Exec(ctx, insertFolders, arg.Ids, arg.UserID, arg.Names)
+	_, err := q.db.Exec(ctx, insertFolders, arg.Ids, arg.Names)
 	return err
 }
 
@@ -270,25 +272,24 @@ insert into app.items (
   published_at, edited_at, saved_at, sensitive, note, transcript, thumbnail_url,
   media_hints, caption_hints, relations, extra
 )
-select $1, $2, $3, $4, $5, $6, 'queued',
+select $1, app.current_user_id(), $2, $3, $4, $5, 'queued',
   c.external_id, c.kind, c.subtype, c.title, c.caption, coalesce(c.text_partial, false), c.source_summary, c.language, coalesce(c.source_tags, '{}'),
   c.author_name, c.author_handle, c.author_url, c.author_ext_id, c.author_avatar_url, c.community, c.site_name,
   c.published_at, c.edited_at, coalesce(c.saved_at, now()), coalesce(c.sensitive, false), c.note, c.transcript, c.thumbnail_url,
   c.media_hints, c.caption_hints, c.relations, c.extra
-from jsonb_to_record($7::jsonb) as c(external_id text, kind text, subtype text, title text, caption text, text_partial boolean, source_summary text, language text, source_tags text[], author_name text, author_handle text, author_url text, author_ext_id text, author_avatar_url text, community text, site_name text, published_at timestamptz, edited_at timestamptz, saved_at timestamptz, sensitive boolean, note text, transcript text, thumbnail_url text, media_hints jsonb, caption_hints jsonb, relations jsonb, extra jsonb)
+from jsonb_to_record($6::jsonb) as c(external_id text, kind text, subtype text, title text, caption text, text_partial boolean, source_summary text, language text, source_tags text[], author_name text, author_handle text, author_url text, author_ext_id text, author_avatar_url text, community text, site_name text, published_at timestamptz, edited_at timestamptz, saved_at timestamptz, sensitive boolean, note text, transcript text, thumbnail_url text, media_hints jsonb, caption_hints jsonb, relations jsonb, extra jsonb)
 on conflict (user_id, canonical_url) do nothing
 returning id, url, platform, kind, author_name, author_handle, author_url, author_ext_id, author_avatar_url,
   saved_at, opened_at, title, summary, tags, thumbnail_url, sensitive, status, depth, note, source_gone_at
 `
 
 type InsertItemParams struct {
-	ID           string    `json:"id"`
-	UserID       uuid.UUID `json:"user_id"`
-	Url          string    `json:"url"`
-	CanonicalUrl string    `json:"canonical_url"`
-	Platform     string    `json:"platform"`
-	Source       string    `json:"source"`
-	Columns      []byte    `json:"columns"`
+	ID           string `json:"id"`
+	Url          string `json:"url"`
+	CanonicalUrl string `json:"canonical_url"`
+	Platform     string `json:"platform"`
+	Source       string `json:"source"`
+	Columns      []byte `json:"columns"`
 }
 
 type InsertItemRow struct {
@@ -317,7 +318,6 @@ type InsertItemRow struct {
 func (q *Queries) InsertItem(ctx context.Context, arg InsertItemParams) (InsertItemRow, error) {
 	row := q.db.QueryRow(ctx, insertItem,
 		arg.ID,
-		arg.UserID,
 		arg.Url,
 		arg.CanonicalUrl,
 		arg.Platform,
@@ -352,16 +352,15 @@ func (q *Queries) InsertItem(ctx context.Context, arg InsertItemParams) (InsertI
 
 const insertReminders = `-- name: InsertReminders :many
 insert into app.reminders (id, user_id, item_id, due_at)
-select r.id, $1, i.id, $2::timestamptz
-from unnest($3::text[]) with ordinality as r(id, n)
-join unnest($4::text[]) with ordinality as t(item_id, n) on t.n = r.n
-join app.items i on i.id = t.item_id and i.user_id = $1
+select r.id, app.current_user_id(), i.id, $1::timestamptz
+from unnest($2::text[]) with ordinality as r(id, n)
+join unnest($3::text[]) with ordinality as t(item_id, n) on t.n = r.n
+join app.items i on i.id = t.item_id
 where i.record_status = 'active'
 returning id, item_id
 `
 
 type InsertRemindersParams struct {
-	UserID      uuid.UUID          `json:"user_id"`
 	DueAt       pgtype.Timestamptz `json:"due_at"`
 	ReminderIds []string           `json:"reminder_ids"`
 	ItemIds     []string           `json:"item_ids"`
@@ -373,12 +372,7 @@ type InsertRemindersRow struct {
 }
 
 func (q *Queries) InsertReminders(ctx context.Context, arg InsertRemindersParams) ([]InsertRemindersRow, error) {
-	rows, err := q.db.Query(ctx, insertReminders,
-		arg.UserID,
-		arg.DueAt,
-		arg.ReminderIds,
-		arg.ItemIds,
-	)
+	rows, err := q.db.Query(ctx, insertReminders, arg.DueAt, arg.ReminderIds, arg.ItemIds)
 	if err != nil {
 		return nil, err
 	}
@@ -500,33 +494,27 @@ func (q *Queries) ItemFolders(ctx context.Context, itemID string) ([]ItemFolders
 
 const linkFolders = `-- name: LinkFolders :exec
 insert into app.collection_items (collection_id, item_id, user_id)
-select unnest($1::text[]), $2, $3
+select unnest($1::text[]), $2, app.current_user_id()
 on conflict (collection_id, item_id) do update set record_status = 'active'
 `
 
 type LinkFoldersParams struct {
-	FolderIds []string  `json:"folder_ids"`
-	ItemID    string    `json:"item_id"`
-	UserID    uuid.UUID `json:"user_id"`
+	FolderIds []string `json:"folder_ids"`
+	ItemID    string   `json:"item_id"`
 }
 
 func (q *Queries) LinkFolders(ctx context.Context, arg LinkFoldersParams) error {
-	_, err := q.db.Exec(ctx, linkFolders, arg.FolderIds, arg.ItemID, arg.UserID)
+	_, err := q.db.Exec(ctx, linkFolders, arg.FolderIds, arg.ItemID)
 	return err
 }
 
 const lockDeepenTargets = `-- name: LockDeepenTargets :many
 select id, platform, depth, status
 from app.items
-where id = any($1::text[]) and user_id = $2 and record_status = 'active'
+where id = any($1::text[]) and record_status = 'active'
 order by id
 for update
 `
-
-type LockDeepenTargetsParams struct {
-	Ids    []string  `json:"ids"`
-	UserID uuid.UUID `json:"user_id"`
-}
 
 type LockDeepenTargetsRow struct {
 	ID       string `json:"id"`
@@ -535,8 +523,8 @@ type LockDeepenTargetsRow struct {
 	Status   string `json:"status"`
 }
 
-func (q *Queries) LockDeepenTargets(ctx context.Context, arg LockDeepenTargetsParams) ([]LockDeepenTargetsRow, error) {
-	rows, err := q.db.Query(ctx, lockDeepenTargets, arg.Ids, arg.UserID)
+func (q *Queries) LockDeepenTargets(ctx context.Context, ids []string) ([]LockDeepenTargetsRow, error) {
+	rows, err := q.db.Query(ctx, lockDeepenTargets, ids)
 	if err != nil {
 		return nil, err
 	}
@@ -564,14 +552,9 @@ const lockItemByCanonicalURL = `-- name: LockItemByCanonicalURL :one
 select id, status, record_status, title,
   (coalesce(caption, '') <> '' or coalesce(source_summary, '') <> '' or coalesce(transcript, '') <> '')::boolean as has_text
 from app.items
-where user_id = $1 and canonical_url = $2
+where canonical_url = $1
 for update
 `
-
-type LockItemByCanonicalURLParams struct {
-	UserID       uuid.UUID `json:"user_id"`
-	CanonicalUrl string    `json:"canonical_url"`
-}
 
 type LockItemByCanonicalURLRow struct {
 	ID           string      `json:"id"`
@@ -582,8 +565,8 @@ type LockItemByCanonicalURLRow struct {
 }
 
 // reads-archived: saving an archived URL again reactivates the row
-func (q *Queries) LockItemByCanonicalURL(ctx context.Context, arg LockItemByCanonicalURLParams) (LockItemByCanonicalURLRow, error) {
-	row := q.db.QueryRow(ctx, lockItemByCanonicalURL, arg.UserID, arg.CanonicalUrl)
+func (q *Queries) LockItemByCanonicalURL(ctx context.Context, canonicalUrl string) (LockItemByCanonicalURLRow, error) {
+	row := q.db.QueryRow(ctx, lockItemByCanonicalURL, canonicalUrl)
 	var i LockItemByCanonicalURLRow
 	err := row.Scan(
 		&i.ID,
@@ -609,18 +592,17 @@ const moveToFolder = `-- name: MoveToFolder :execrows
 insert into app.collection_items (collection_id, item_id, user_id, added_by)
 select $1::text, i.id, i.user_id, 'user'
 from app.items i
-where i.user_id = $2 and i.id = any($3::text[]) and i.record_status = 'active'
+where i.id = any($2::text[]) and i.record_status = 'active'
 on conflict (collection_id, item_id) do update set record_status = 'active'
 `
 
 type MoveToFolderParams struct {
-	CollectionID string    `json:"collection_id"`
-	UserID       uuid.UUID `json:"user_id"`
-	Ids          []string  `json:"ids"`
+	CollectionID string   `json:"collection_id"`
+	Ids          []string `json:"ids"`
 }
 
 func (q *Queries) MoveToFolder(ctx context.Context, arg MoveToFolderParams) (int64, error) {
-	result, err := q.db.Exec(ctx, moveToFolder, arg.CollectionID, arg.UserID, arg.Ids)
+	result, err := q.db.Exec(ctx, moveToFolder, arg.CollectionID, arg.Ids)
 	if err != nil {
 		return 0, err
 	}
@@ -685,41 +667,19 @@ func (q *Queries) OpenItem(ctx context.Context, id string) (OpenItemRow, error) 
 	return i, err
 }
 
-const ownedFolderExists = `-- name: OwnedFolderExists :one
-select exists (select 1 from app.collections where id = $1 and user_id = $2 and record_status = 'active')::boolean
-`
-
-type OwnedFolderExistsParams struct {
-	ID     string    `json:"id"`
-	UserID uuid.UUID `json:"user_id"`
-}
-
-func (q *Queries) OwnedFolderExists(ctx context.Context, arg OwnedFolderExistsParams) (bool, error) {
-	row := q.db.QueryRow(ctx, ownedFolderExists, arg.ID, arg.UserID)
-	var column_1 bool
-	err := row.Scan(&column_1)
-	return column_1, err
-}
-
 const setRecordStatus = `-- name: SetRecordStatus :execrows
 update app.items set record_status = $1::text, updated_at = now()
-where user_id = $2 and id = any($3::text[]) and record_status = $4::text
+where id = any($2::text[]) and record_status = $3::text
 `
 
 type SetRecordStatusParams struct {
-	ToStatus   string    `json:"to_status"`
-	UserID     uuid.UUID `json:"user_id"`
-	Ids        []string  `json:"ids"`
-	FromStatus string    `json:"from_status"`
+	ToStatus   string   `json:"to_status"`
+	Ids        []string `json:"ids"`
+	FromStatus string   `json:"from_status"`
 }
 
 func (q *Queries) SetRecordStatus(ctx context.Context, arg SetRecordStatusParams) (int64, error) {
-	result, err := q.db.Exec(ctx, setRecordStatus,
-		arg.ToStatus,
-		arg.UserID,
-		arg.Ids,
-		arg.FromStatus,
-	)
+	result, err := q.db.Exec(ctx, setRecordStatus, arg.ToStatus, arg.Ids, arg.FromStatus)
 	if err != nil {
 		return 0, err
 	}

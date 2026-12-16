@@ -1,10 +1,9 @@
 package items
 
 import (
+	"context"
 	"encoding/json"
 	"time"
-
-	"github.com/google/uuid"
 
 	"github.com/omkar273/snipple/server/internal/types"
 	"github.com/omkar273/snipple/server/pkg/sources"
@@ -83,7 +82,6 @@ type Relations struct {
 
 type NewItem struct {
 	ID, URL, CanonicalURL, Platform, Source string
-	UserID                                  uuid.UUID
 	Columns                                 PostColumns
 }
 
@@ -157,4 +155,26 @@ func ColumnsOf(p sources.SavedPost) PostColumns {
 	}
 
 	return c
+}
+
+type Repository interface {
+	List(ctx context.Context, f ListFilter) (*types.Page[Card], error)
+	Detail(ctx context.Context, id string) (*Detail, error)
+	HasEmbedding(ctx context.Context, id string) (bool, error)
+
+	Insert(ctx context.Context, n NewItem) (inserted *Card, duplicate bool, err error)
+	LockByCanonicalURL(ctx context.Context, canonicalURL string) (*Existing, error)
+	Fill(ctx context.Context, id string, c PostColumns, restore, requeue bool) (*Card, error)
+	RequireFolder(ctx context.Context, id string) error
+	LinkFolders(ctx context.Context, itemID string, folderIDs, names []string) error
+
+	UpdateNote(ctx context.Context, id, note string) (*Card, error)
+	Open(ctx context.Context, id string) (*Card, error)
+	Archive(ctx context.Context, id string) error
+	SetRecordStatus(ctx context.Context, ids []string, from, to RecordStatus) (int, error)
+	MoveToFolder(ctx context.Context, folderID string, ids []string) (int, error)
+	AddReminders(ctx context.Context, itemIDs []string, dueAt time.Time) (reminderIDs []string, err error)
+
+	LockDeepenTargets(ctx context.Context, ids []string) ([]DeepenTarget, error)
+	MarkDeepenQueued(ctx context.Context, id string) error
 }
