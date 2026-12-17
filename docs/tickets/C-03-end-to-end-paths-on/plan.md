@@ -38,7 +38,7 @@ Each path from README "Cross-lane end-to-end paths" is run by hand on the deploy
 - [ ] **Path 6, resurfacing and sharing** (the Path 1 phone, with Telegram linked):
   - Set the digest to the current local hour → within the hour an FCM push arrives in the `digest` channel, and a Telegram message arrives.
   - With the `digest` channel muted in Android settings, a reminder still comes through in `reminders`.
-  - Opening the digest logs `digest_events.opened_at`: `psql "$MIGRATE_DATABASE_URL" -tAc "select opened_at from app.digest_events order by sent_at desc limit 1"` is not null.
+  - Opening the digest logs `digest_events.opened_at`: `psql "$SNIPPLE_DATABASE_MIGRATE_URL" -tAc "select opened_at from app.digest_events order by sent_at desc limit 1"` is not null.
   - Publish a folder → `/c/<slug>` in a private window shows title, summary, note and link only.
 - [ ] **Path 7, keep and leave:**
   - Export JSON and CSV.

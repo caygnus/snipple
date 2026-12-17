@@ -21,7 +21,7 @@ A live instance must tell the operator when it is down or overspending, let them
 
 - PostHog (EU project, decision 35): session replay is off in the project settings. Turning "Share usage data" off for a test user stops their events. The `item_saved` and error-tracking checks need real traffic and are C-03's.
 - UptimeRobot HTTP monitor on `https://<api-host>/healthz` every 5 min, alerting the operator's email.
-- `OPERATOR_TELEGRAM_CHAT_ID` set. Confirm Lane 3's `ops_alerts` fires: set `AI_DAILY_BUDGET_USD=0.000001` in Infisical `prod`, redeploy, wait for the alert, then restore the value and redeploy.
+- `SNIPPLE_TELEGRAM_OPERATOR_CHAT_ID` set. Confirm Lane 3's `ops_alerts` fires: set `AI_DAILY_BUDGET_USD=0.000001` in Infisical `prod`, redeploy, wait for the alert, then restore the value and redeploy.
 - River dashboard on an admin route, served by the api through a Phase C-owned `server/internal/app/services.go`:
   - `admin.Module`, an `app.Route` wrapping `riverqueue.com/riverui` v0.23.0, added to the api mode list in `cmd/snipple/modes.go`;
   - in-app basic auth: user `admin`, password `ADMIN_PASSWORD`, both compared with `crypto/subtle.ConstantTimeCompare`;

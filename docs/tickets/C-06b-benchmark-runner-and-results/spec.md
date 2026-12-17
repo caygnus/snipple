@@ -43,7 +43,7 @@ Snipple publishes fresh retrieval results for the new stack, labelled with model
 - `bench/export.py` reads the bench account's items via `items()` and appends to `posts.csv`, keeping existing ids. It uses the same env and account as `run.py`; `--db` goes away.
 - With fewer than ~200 posts / 50 queries, run `bench/seed/` as a smoke test and publish nothing.
 - Archive old results in `bench/archive/python-era/`; move bench tests to `bench/tests/`.
-- Set `DEFAULT_SEARCH_MODE` in Infisical `prod` to the best MRR@10 (rerank only if it wins); redeploy.
+- Set `SNIPPLE_SEARCH_DEFAULT_MODE` in Infisical `prod` to the best MRR@10 (rerank only if it wins); redeploy.
 
 ## Gives
 
@@ -56,7 +56,7 @@ Snipple publishes fresh retrieval results for the new stack, labelled with model
   - `usage() -> dict`, `items() -> list[dict]`, `config() -> dict`.
 - Env: `SNIPPLE_URL`, `SNIPPLE_EMAIL`, `SNIPPLE_PASSWORD`, read from Infisical `prod` folder `/bench`.
 - `bench/pyproject.toml` (with `[tool.pytest.ini_options] pythonpath = [".."]`, `testpaths = ["tests"]`), `bench/tests/`, `bench/results.md`, updated `bench/PROTOCOL.md`.
-- The hosted `DEFAULT_SEARCH_MODE` value.
+- The hosted `SNIPPLE_SEARCH_DEFAULT_MODE` value.
 
 ## Uses
 

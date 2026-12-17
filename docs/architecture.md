@@ -29,7 +29,7 @@ The product is **Snipple** (`docs/product.md` section 7). The repository is `git
 | Container images, Kamal service | `ghcr.io/omkar273/snipple-server` (api and worker modes) and `ghcr.io/omkar273/snipple-fetcher`; Kamal service `snipple` |
 | JS packages, PostHog project | `@snipple/*` (`@snipple/api-client`, `@snipple/ui`); PostHog project `snipple` |
 | Environment variables | `SNIPPLE_` prefix for the app's own settings (names elsewhere in this doc are written without it) |
-| Domain | Hosted, two hosts (decisions 58, 63): `<web-host>` (`www` redirects to it) is one Cloudflare Worker: the marketing site at `/`, the web app under `/app`, public folder pages at `/c/<slug>` (forwarded to the API) and the App Links host; `<api-host>` is the API, `/mcp`, OAuth metadata and webhooks on the VPS. Staging has its own pair of hosts, kept out of this repo. Self-host keeps one host for the API. Hosts are config values (`SNIPPLE_PUBLIC_URL` is the API, `SNIPPLE_WEB_APP_URL` the web app's base URL, `https://<web-host>/app`), never hard-coded |
+| Domain | Hosted, two hosts (decisions 58, 63): `<web-host>` (`www` redirects to it) is one Cloudflare Worker: the marketing site at `/`, the web app under `/app`, public folder pages at `/c/<slug>` (forwarded to the API) and the App Links host; `<api-host>` is the API, `/mcp`, OAuth metadata and webhooks on the VPS. Staging has its own pair of hosts, kept out of this repo. Self-host keeps one host for the API. Hosts are config values (`SNIPPLE_API_URL` is the API, `SNIPPLE_WEB_APP_URL` the web app's base URL, `https://<web-host>/app`), never hard-coded |
 
 **Still called savebench:** the public benchmark in `bench/` (its name stays). The legacy Python package `savebench/` and `data/savebench.db` keep their names until the Go bot reaches parity and they're deleted.
 
@@ -179,7 +179,7 @@ It's defined once as a Go type in `pkg/sources`, appears in the OpenAPI spec, an
 - Uploads: multipart audio (≤25 MB; only the first 10 minutes are transcribed, the fetcher's prepare step cuts the rest, decision 52) and up to 3 images (≤5 MB each), content sniffed, written to the `media` volume; per-user rate limit on `POST /items`. The API never runs ffmpeg.
 - Public folder pages: server-rendered Go templates at `/c/<slug>`, no JS. Title, our summary, the owner's note and the link out; never transcripts, captions, OCR text or thumbnails of other people's posts.
 - MCP endpoint (`/mcp`, streamable HTTP, official Go MCP SDK), read-only tools `search_saves` and `get_save`. Protected-resource metadata points to the Supabase project's authorization server (`/.well-known/oauth-authorization-server/auth/v1`). Dynamic client registration is turned on in Supabase; we build only the consent page, in the web app. Works for claude.ai, ChatGPT, Claude Desktop and Claude Code, on hosted and self-host (each self-hoster's own Supabase project). Supabase's OAuth server is a beta: S1 tests it end to end with claude.ai and ChatGPT; if it fails, fall back to per-user API tokens for Claude Desktop/Code and move claude.ai/ChatGPT to post-v1.
-- CORS is sent only for `chrome-extension://` and `moz-extension://` origins and, when `SNIPPLE_WEB_APP_URL` has a different origin from `SNIPPLE_PUBLIC_URL` (hosted, decisions 58 and 63: `https://<web-host>` against `https://<api-host>`), that one web origin, so the extension needs no host permissions.
+- CORS is sent only for `chrome-extension://` and `moz-extension://` origins and, when `SNIPPLE_WEB_APP_URL` has a different origin from `SNIPPLE_API_URL` (hosted, decisions 58 and 63: `https://<web-host>` against `https://<api-host>`), that one web origin, so the extension needs no host permissions.
 - `GET /v1/config` (no auth) returns the server's Supabase URL and anon key (both public), so a client pointed at a self-hosted server needs only the server URL.
 - Error bodies are `{status, code, message, errors}` (Huma's error hook); clients branch on `code` (`rate_limited`, `collection_not_found`, `not_implemented`).
 - Saved content is untrusted (any creator writes captions and transcripts). MCP results label item text as untrusted data and cap text per item; links in Ask and MCP answers are built from item ids in the DB, never from model output. No write tools over MCP in v1.
@@ -287,7 +287,7 @@ Same approach as Runable v3 (`packages/notifications/src/channels/fcm.ts`, `apps
 - Android channels, created by the app at first start: `digest` (weekly digest) and `reminders` (`/remind` and the app button). People can mute one in system settings and keep the other.
 - Outcomes like Runable's: `delivered`; `gone` (FCM says the token is unregistered or invalid: archive the `devices` row, decision 37); `failed` (retried by River, then logged). Delivery is idempotent per notification id.
 - Tokens: the app's `FirebaseMessagingService` (`onNewToken`) and a token fetch after sign-in register the FCM token through `POST /devices`; the channels are created at app start, as Runable's `PushTray` after sign-in and when the token changes; sign-out deletes it.
-- Self-host: only the operator of the published app's Firebase project can push to it, so self-hosted servers deliver digests and reminders on Telegram instead (`PUSH=off`).
+- Self-host: only the operator of the published app's Firebase project can push to it, so self-hosted servers deliver digests and reminders on Telegram instead (`SNIPPLE_PUSH_ENABLED=false`).
 
 ### Account deletion
 In the app and on the web (Google Play requires both). Deletes the user's rows (cascade), OAuth grants and the Supabase auth user. Export is offered first.
@@ -478,11 +478,11 @@ Photo-only Instagram posts stay caption-only (no gallery-dl).
 ### AI (all through the Vercel AI Gateway, one key)
 | Job | Model | Price (list) | Setting |
 |---|---|---|---|
-| Understand + OCR (one call) | Claude Haiku 5.5 (`claude-haiku-5-5`) | $0.10 / $0.50 per M tokens | `MODEL_UNDERSTAND`; switch to Sonnet 5.5 if S1 finds Haiku weak on Hindi/Marathi or on-screen text |
-| Ask | Claude Haiku 5.5 | as above | `MODEL_ASK`; switch to Sonnet 5.5 (`claude-sonnet-5-5`, $2 / $10 per M tokens) if answers are too weak |
-| Rerank | Claude Haiku 5.5 | as above | `MODEL_RERANK` |
-| Embeddings | Voyage 4 (`voyage/voyage-4`), 1024 dims | $0.06 per M tokens; 32k-token input | `MODEL_EMBED`. All Voyage 4 models share one vector space, so `voyage-4-lite` for queries later needs no re-embed. The Voyage API key is added in the Gateway's settings |
-| Transcription | GPT Transcribe (`openai/gpt-transcribe`) | $0.27 per audio hour | `MODEL_TRANSCRIBE`; S1 compares Hindi/Marathi against MAI-Transcribe and Gemini Transcribe |
+| Understand + OCR (one call) | Claude Haiku 5.5 (`claude-haiku-5-5`) | $0.10 / $0.50 per M tokens | `SNIPPLE_AI_MODEL_UNDERSTAND`; switch to Sonnet 5.5 if S1 finds Haiku weak on Hindi/Marathi or on-screen text |
+| Ask | Claude Haiku 5.5 | as above | `SNIPPLE_AI_MODEL_ASK`; switch to Sonnet 5.5 (`claude-sonnet-5-5`, $2 / $10 per M tokens) if answers are too weak |
+| Rerank | Claude Haiku 5.5 | as above | `SNIPPLE_AI_MODEL_RERANK` |
+| Embeddings | Voyage 4 (`voyage/voyage-4`), 1024 dims | $0.06 per M tokens; 32k-token input | `SNIPPLE_AI_MODEL_EMBED`. All Voyage 4 models share one vector space, so `voyage-4-lite` for queries later needs no re-embed. The Voyage API key is added in the Gateway's settings |
+| Transcription | GPT Transcribe (`openai/gpt-transcribe`) | $0.27 per audio hour | `SNIPPLE_AI_MODEL_TRANSCRIBE`; S1 compares Hindi/Marathi against MAI-Transcribe and Gemini Transcribe |
 
 ### Android app (`apps/android`, versions as Runable v3's `gradle/libs.versions.toml`)
 | Job | Library | Version | Used for |

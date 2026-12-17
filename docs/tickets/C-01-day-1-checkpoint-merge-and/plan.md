@@ -36,15 +36,15 @@ The checkpoint exists so the app and extension meet real endpoints on day 2 morn
   1. VPS: Ubuntu 24.04, one dedicated host sized from the load test (`deploy/README.md` "VPS size"; RAM covers the container limits plus kamal-proxy; whether the fetcher runs at launch is an open owner choice), in the same region as the Supabase project, with a `deploy` user and Docker installed (`deploy/README.md` "First deploy checklist"). SSH key access only; inbound limited to SSH, HTTP and HTTPS. Provider, region, address and the exact setup commands are written in the owner's private notes (`.scratch/`, never committed), not in the repo.
   2. DNS: A record (and AAAA if the VPS has IPv6) `<api-host>` → the VPS (decision 63; the names are not written in the repo). Leave it DNS-only (not proxied). The web host is the edge Worker's. kamal-proxy gets the Let's Encrypt certificate on first deploy.
   3. Infisical `prod`: every variable in `deploy/.env.example`, with these hosted values:
-     - `PUBLIC_URL=https://<api-host>`; `WEB_APP_URL=https://<web-host>/app`; Supabase URL, anon key and JWT settings from the hosted project.
+     - `SNIPPLE_API_URL=https://<api-host>`; `WEB_APP_URL=https://<web-host>/app`; Supabase URL, anon key and JWT settings from the hosted project.
      - `DATABASE_URL` = session pooler (port 5432) as `app_rw.<project-ref>`, never the transaction pooler, with an explicit `pool_max_conns` (about 10 for the api, 6 for the worker).
-     - `MIGRATE_DATABASE_URL` = the owner on the session pooler; `APP_RW_PASSWORD` from `openssl rand -hex 24`.
+     - `SNIPPLE_DATABASE_MIGRATE_URL` = the owner on the session pooler; `SNIPPLE_DATABASE_APP_RW_PASSWORD` from `openssl rand -hex 24`.
      - `AI_GATEWAY_API_KEY`.
      - `TELEGRAM_BOT_TOKEN` and `TELEGRAM_BOT_USERNAME` of a **test bot** the integration owner creates with @BotFather. The production token is never put in Infisical before C-07, which replaces these two values.
-     - `PUSH=on`, `FIREBASE_PROJECT_ID` and `FIREBASE_SERVICE_ACCOUNT_JSON`: a key with the Firebase Cloud Messaging API role, from the Firebase project the user made before hour 0.
+     - `SNIPPLE_PUSH_ENABLED=true`, `FIREBASE_PROJECT_ID` and `SNIPPLE_FIREBASE_SERVICE_ACCOUNT_BASE64`: a key with the Firebase Cloud Messaging API role, from the Firebase project the user made before hour 0.
      - `POSTHOG_KEY` and `POSTHOG_HOST`, with `POSTHOG_ENVIRONMENT=staging` until go-live (C-04a switches it to `production`).
      - `KAMAL_REGISTRY_PASSWORD`: a GitHub token with `read:packages`, for the VPS to pull from GHCR.
-     - Everything else stays at its `.env.example` default. `ADMIN_PASSWORD` stays empty (C-04c), and so does `OPERATOR_TELEGRAM_CHAT_ID` (C-04c).
+     - Everything else stays at its `.env.example` default. `ADMIN_PASSWORD` stays empty (C-04c), and so does `SNIPPLE_TELEGRAM_OPERATOR_CHAT_ID` (C-04c).
   4. Images: `SHA=$(git rev-parse HEAD)`. Log in with `echo $GHCR_TOKEN | docker login ghcr.io -u <github user> --password-stdin`, using a token with `write:packages`. Then build and push both images:
      - `docker buildx build --platform linux/amd64 -f deploy/server.Dockerfile -t ghcr.io/omkar273/snipple-server:$SHA --push .`
      - `docker buildx build --platform linux/amd64 -f deploy/fetcher.Dockerfile --target final -t ghcr.io/omkar273/snipple-fetcher:$SHA --push .`

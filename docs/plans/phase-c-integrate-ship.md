@@ -16,7 +16,7 @@
 
 ## Global Constraints
 
-- `<domain>` in this plan is the hosted web host, `<web-host>` (architecture decisions 43, 58, 63: one Cloudflare Worker with the marketing site at `/` and the web app at `/app`); the API, `/mcp` and OAuth redirects are on `<api-host>`. Hostnames are config, not written in the repo: code and config read the API host from `SNIPPLE_PUBLIC_URL` and the web app's from `SNIPPLE_WEB_APP_URL`; nothing hard-codes them.
+- `<domain>` in this plan is the hosted web host, `<web-host>` (architecture decisions 43, 58, 63: one Cloudflare Worker with the marketing site at `/` and the web app at `/app`); the API, `/mcp` and OAuth redirects are on `<api-host>`. Hostnames are config, not written in the repo: code and config read the API host from `SNIPPLE_API_URL` and the web app's from `SNIPPLE_WEB_APP_URL`; nothing hard-codes them.
 - **Deploy is blocked until the gate tests pass** (roadmap): isolation, SSRF, quota concurrency, payment webhook, MCP/REST token separation, public page fields. No manual override.
 - Database connection: Supabase session pooler or direct; never the transaction pooler.
 - Migrations run as a deploy step, never at app start (D4): Kamal's pre-deploy hook on hosted, `docker compose --profile tools run --rm migrate` on self-host.

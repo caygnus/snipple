@@ -46,15 +46,15 @@ Split from C-04 · Depends on: C-04a · Blocks: C-05, C-09 · Size: 1.25 h · Ow
   The `item_saved` check and the first server error in Error tracking are C-03 Step 8.
 - [ ] **Step 4: Uptime and operator alerts.**
   - UptimeRobot: an HTTP(s) monitor on `https://<api-host>/healthz`, interval 5 min, alert contact = the operator's email.
-  - Set `OPERATOR_TELEGRAM_CHAT_ID` in Infisical `prod` (the operator's chat id with the bot) and redeploy ("Change an env value and redeploy", `deploy/README.md`).
+  - Set `SNIPPLE_TELEGRAM_OPERATOR_CHAT_ID` in Infisical `prod` (the operator's chat id with the bot) and redeploy ("Change an env value and redeploy", `deploy/README.md`).
   - Note the current `AI_DAILY_BUDGET_USD`, set it to `0.000001`, and redeploy. Lane 3's `ops_alerts` runs on start and every 5 min. Within 10 min the operator's chat gets the spend alert (today's `app.ai_spend` already exceeds that budget after any save; if it is 0, save one URL first).
   - Restore the noted value and redeploy.
 - [ ] **Step 5: Backups, one-time setup.** Create a private bucket in off-site object storage and a token limited to that bucket. On the VPS, configure the copy tool's remote with that token, install the Infisical CLI, and give the host a machine identity with read access to `prod`, its credentials in a root-only file. Put `deploy/backup.sh` on the host, root-only. Names, paths and commands are in the owner's private notes (`.scratch/`, never committed); the repo does not hold them. Check the tool can list the bucket.
-- [ ] **Step 6: `deploy/backup.sh`** (`set -euo pipefail`; reads `MIGRATE_DATABASE_URL` from env):
-  - `PG=postgres:$(docker run --rm postgres:17 psql "$MIGRATE_DATABASE_URL" -tAc 'show server_version_num' | cut -c1-2)`. The client major matches the hosted server.
+- [ ] **Step 6: `deploy/backup.sh`** (`set -euo pipefail`; reads `SNIPPLE_DATABASE_MIGRATE_URL` from env):
+  - `PG=postgres:$(docker run --rm postgres:17 psql "$SNIPPLE_DATABASE_MIGRATE_URL" -tAc 'show server_version_num' | cut -c1-2)`. The client major matches the hosted server.
   - `D=$(date -u +%F)`.
-  - `docker run --rm $PG pg_dump "$MIGRATE_DATABASE_URL" -Fc -n app -T app.goose_db_version | <copy tool> rcat <bucket>/app-$D.dump`
-  - `docker run --rm $PG pg_dump "$MIGRATE_DATABASE_URL" -Fc --data-only -t auth.users | <copy tool> rcat <bucket>/auth-users-$D.dump`
+  - `docker run --rm $PG pg_dump "$SNIPPLE_DATABASE_MIGRATE_URL" -Fc -n app -T app.goose_db_version | <copy tool> rcat <bucket>/app-$D.dump`
+  - `docker run --rm $PG pg_dump "$SNIPPLE_DATABASE_MIGRATE_URL" -Fc --data-only -t auth.users | <copy tool> rcat <bucket>/auth-users-$D.dump`
     D33 asked for `auth.users` because without it a restore fails the `app.users` foreign key. It is a separate dump because `pg_dump` ignores `-n` whenever `-t` is given. `goose_db_version` is left out because restores run `migrate` first.
   - `<copy tool> delete --min-age 30d <bucket>`
   - A nightly scheduled job on the host (early morning UTC) that logs in to Infisical with the host's identity and runs the script; the exact line is in the owner's private notes (`.scratch/`, never committed).
@@ -64,7 +64,7 @@ Split from C-04 · Depends on: C-04a · Blocks: C-05, C-09 · Size: 1.25 h · Ow
   2. `supabase db reset && bun run --cwd server migrate:local`. This gives a fresh local Supabase with the same schema.
   3. `L=postgresql://supabase_admin:postgres@127.0.0.1:54322/postgres` (the local superuser; `--disable-triggers` needs it).
   4. `pg_restore --data-only --disable-triggers --no-owner -d $L auth-users.dump`, then `pg_restore --data-only --disable-triggers --no-owner -d $L app.dump`. `auth.users` goes first; disabling triggers stops `auth.users` triggers from creating `app.users` rows twice.
-  5. Run `select (select count(*) from auth.users), (select count(*) from app.users), (select count(*) from app.items), (select count(*) from app.collections)` locally and on hosted with `psql "$MIGRATE_DATABASE_URL"`. The numbers are equal (pre-launch, nothing changes in between).
+  5. Run `select (select count(*) from auth.users), (select count(*) from app.users), (select count(*) from app.items), (select count(*) from app.collections)` locally and on hosted with `psql "$SNIPPLE_DATABASE_MIGRATE_URL"`. The numbers are equal (pre-launch, nothing changes in between).
   River jobs are not restored; `migrate` recreates the `river` schema empty.
   Write steps 1–5 into `deploy/README.md` "Restore".
 
