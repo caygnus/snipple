@@ -67,7 +67,7 @@ const check = (ok: boolean, msg: string) => ok || errors.push(msg);
 const kamalImages = new Set([
   `${kamal.registry.server}/${kamal.image}`,
 
-  ...Object.values(kamal.accessories).map((a) => a.image),
+  ...Object.values(kamal.accessories).map((a) => a.image.replace(/:.*/, "")),
 ]);
 const composeImages = new Set(
   Object.values(compose.services).flatMap((s) =>
@@ -104,10 +104,13 @@ for (const n of exampleSecrets) {
       `${n} is a secret in deploy/.env.example but not in config/deploy.yml`,
     );
 }
-for (const n of hostedSecrets)
+const required = read("deploy/.env.example").matchAll(
+  /^(SNIPPLE_[A-Z0-9_]+)=/gm,
+);
+for (const [, n = ""] of required)
   check(
-    exampleSecrets.has(n),
-    `${n} is a secret in config/deploy.yml but not marked #secret in deploy/.env.example`,
+    migrateOnly.has(n) || kamalNames.includes(n),
+    `${n} is required in deploy/.env.example but not in config/deploy.yml`,
   );
 for (const n of migrateOnly)
   check(

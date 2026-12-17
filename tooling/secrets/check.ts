@@ -177,12 +177,21 @@ for (const [, name] of deployYml.matchAll(/^\s+- ([A-Z][A-Z0-9_]*)\s*$/gmu)) {
   }
 }
 
-const kamalFolders = /for folder in ([a-z ]+);/u.exec(
-  await Bun.file(".kamal/secrets").text(),
-)?.[1];
-if (kamalFolders?.trim() !== DEPLOY_FOLDERS.join(" ")) {
+const kamalSecrets = await Bun.file(".kamal/secrets").text();
+for (const [, name] of deployYml.matchAll(/^\s+- ([A-Z][A-Z0-9_]*)\s*$/gmu)) {
+  if (name && !kamalSecrets.includes(`\n${name}=$${name}\n`)) {
+    failures.push(`.kamal/secrets: ${name} of config/deploy.yml is missing`);
+  }
+}
+
+const kamalScript =
+  /"kamal": "(.+)"/u.exec(await Bun.file("package.json").text())?.[1] ?? "";
+const kamalFolders = [...kamalScript.matchAll(/--path=\/(\w+)/gu)].map(
+  ([, folder]) => folder,
+);
+if (kamalFolders.join(" ") !== DEPLOY_FOLDERS.join(" ")) {
   failures.push(
-    ".kamal/secrets: the folder loop differs from DEPLOY_FOLDERS in tooling/secrets/manifest.ts",
+    "package.json: the kamal script's folders differ from DEPLOY_FOLDERS in tooling/secrets/manifest.ts",
   );
 }
 
