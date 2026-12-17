@@ -2,9 +2,9 @@
 import { getCollection, render } from "astro:content";
 import { readingMinutes } from "../../lib/format";
 import Base from "../../layouts/Base.astro";
-import Icon from "../../components/Icon.astro";
-import { docGroups } from "../../docs-nav";
-import { links } from "../../links";
+import Icon from "../../components/ui/Icon.astro";
+import { docGroups } from "../../data/docs-nav";
+import { links } from "../../data/links";
 
 export const getStaticPaths = async () => (await getCollection("docs")).map((entry) => ({ params: { slug: entry.id }, props: { entry } }));
 

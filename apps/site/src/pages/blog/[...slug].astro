@@ -3,7 +3,7 @@ import { getCollection, render } from "astro:content";
 import { formatDay, readingMinutes } from "../../lib/format";
 import { getPosts } from "../../lib/posts";
 import Base from "../../layouts/Base.astro";
-import SignOff from "../../components/SignOff.astro";
+import SignOff from "../../components/ui/SignOff.astro";
 
 export const getStaticPaths = async () => (await getCollection("blog")).map((entry) => ({ params: { slug: entry.id }, props: { entry } }));
 

@@ -1,9 +1,9 @@
 ---
 import { getCollection } from "astro:content";
 import Base from "../../layouts/Base.astro";
-import Icon from "../../components/Icon.astro";
-import { docGroups } from "../../docs-nav";
-import { links } from "../../links";
+import Icon from "../../components/ui/Icon.astro";
+import { docGroups } from "../../data/docs-nav";
+import { links } from "../../data/links";
 
 const docs = new Map((await getCollection("docs")).map((d) => [d.id, d]));
 const live = (slug?: string) => (slug && docs.has(slug) ? slug : undefined);

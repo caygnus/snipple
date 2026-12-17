@@ -2,7 +2,7 @@
 import { formatDay, readingMinutes } from "../../lib/format";
 import { getPosts } from "../../lib/posts";
 import Base from "../../layouts/Base.astro";
-import Icon from "../../components/Icon.astro";
+import Icon from "../../components/ui/Icon.astro";
 
 const [latest, ...rest] = await getPosts();
 ---

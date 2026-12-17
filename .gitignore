@@ -1,5 +1,6 @@
 .superpowers/
 data/
+!apps/site/src/data/
 .env
 __pycache__/
 .venv/
