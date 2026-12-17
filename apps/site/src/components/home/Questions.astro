@@ -1,0 +1,27 @@
+---
+import { faq } from "../../data/copy";
+import { links } from "../../data/links";
+---
+
+<section class="sec">
+  <div class="in narrow">
+    <div class="qa">
+      <div class="qa-side">
+        <h2 class="h2">Questions</h2>
+        <p class="lead">The short answers. The docs have the long ones.</p>
+        <div class="qa-links">
+          <a class="tl" href="/docs/faq">Read every question</a>
+          <a class="tl" href={links.github}>Ask on GitHub</a>
+        </div>
+      </div>
+      <div class="acc">
+        {faq.map(([q, a], i) => (
+          <details class="acc-i rise" open={i === 0}>
+            <summary><span>{q}</span><span class="acc-x" aria-hidden="true"></span></summary>
+            <p>{a}</p>
+          </details>
+        ))}
+      </div>
+    </div>
+  </div>
+</section>

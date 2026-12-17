@@ -1,0 +1,21 @@
+---
+import { proof } from "../../data/copy";
+import { benchProtocol } from "../../data/links";
+---
+
+<section class="sec">
+  <div class="in">
+    <div class="proof rise">
+      <div class="col16">
+        <h2>{proof.title}</h2>
+        <p class="lead">{proof.body}</p>
+        <a class="tl" href={benchProtocol}>Read how we test search</a>
+      </div>
+      <dl class="proof-pts">
+        {proof.points.map(([t, b]) => (
+          <div><dt class="h3">{t}</dt><dd>{b}</dd></div>
+        ))}
+      </dl>
+    </div>
+  </div>
+</section>

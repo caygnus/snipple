@@ -1,0 +1,23 @@
+---
+import SectionHead from "../ui/SectionHead.astro";
+import { trust, trustNote } from "../../data/copy";
+import { links } from "../../data/links";
+---
+
+<section class="sec">
+  <div class="in">
+    <SectionHead title="We never ask for your password, and we can't lock you in." />
+    <div class="g3">
+      {trust.map(([t, b]) => (
+        <div class="card rise"><h3>{t}</h3><p>{b}</p></div>
+      ))}
+    </div>
+    <div class="trust-foot">
+      <p>{trustNote}</p>
+      <div class="tls">
+        <a class="tl" href={links.github}>Read the source code</a>
+        <a class="tl" href="/docs/self-host">Run it on your own server</a>
+      </div>
+    </div>
+  </div>
+</section>

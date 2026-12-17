@@ -1,0 +1,69 @@
+---
+import Found from "./Found.astro";
+import Play from "../ui/Play.astro";
+import { headline, second } from "../../data/copy";
+import { links } from "../../data/links";
+
+const headWords = headline.split(" ");
+
+const heroSaves = [
+  { pos: "a", tone: "t1", title: "Garlic oil noodles", app: "TikTok", dur: "0:42" },
+  { pos: "b", tone: "t7", title: "A 12-minute stretch for desk days", app: "YouTube", dur: "12:04" },
+  { pos: "c", tone: "t4", title: "Five pasta places worth the queue", app: "Instagram", dur: "0:58" },
+];
+---
+
+<section class="hero">
+  <div class="hero-grid">
+    <div class="hero-copy">
+      <h1 class="d hero-h">
+        {headWords.map((w, i) => (
+          <>
+            <span class="w" style={`--i:${i}`}>
+              {w.startsWith("said") ? <><span class="mk hl">said</span>{w.slice(4)}</> : w}
+            </span>{" "}
+          </>
+        ))}
+      </h1>
+      <p class="lead in1">{second}</p>
+      <div class="hero-ctas in2">
+        <Play />
+        {links.playStore && <a class="btn" href={links.appUrl}>Open on the web</a>}
+      </div>
+      <p class="hero-note in3">Free · Open source{!links.playStore && " · Android app coming soon"}</p>
+    </div>
+    <div class="hero-demo">
+      {heroSaves.map((t) => (
+        <div class={`save-card sc-${t.pos}`} aria-hidden="true">
+          <div class={`thumb-lg ${t.tone}`}><span class="dur">{t.dur}</span></div>
+          <div class="ft">{t.title}</div>
+          <div class="cap">{t.app}</div>
+        </div>
+      ))}
+      <div class="demo" role="img" aria-label="Animated example: a half-remembered phrase typed into Snipple returns the saved video at the line where it was said, with the matched words highlighted.">
+        <div class="phone" aria-hidden="true">
+          <span class="ph-btn ph-btn-l1"></span><span class="ph-btn ph-btn-l2"></span><span class="ph-btn ph-btn-l3"></span><span class="ph-btn ph-btn-r"></span>
+          <div class="ph-screen">
+            <div class="ph-bar">
+              <span>9:41</span>
+              <span class="ph-island"></span>
+              <svg width="44" height="12" viewBox="0 0 44 12" fill="currentColor">
+                <rect x="0" y="7" width="3" height="5" rx="1" /><rect x="5" y="5" width="3" height="7" rx="1" /><rect x="10" y="2.5" width="3" height="9.5" rx="1" /><rect x="15" y="0" width="3" height="12" rx="1" />
+                <rect x="23.5" y="0.5" width="19" height="11" rx="3" fill="none" stroke="currentColor" opacity="0.45" /><rect x="25.5" y="2.5" width="13" height="7" rx="1.6" />
+              </svg>
+            </div>
+            <div class="ph-app">
+              <div class="ph-head">Search</div>
+              <div class="loop" style="--d:15s">
+                <div class="lay l1"><Found k="funds" big pad="lg" phone /></div>
+                <div class="lay l2"><Found k="pasta" big pad="lg" phone /></div>
+                <div class="lay l3"><Found k="garlic" big pad="lg" phone /></div>
+              </div>
+            </div>
+            <span class="ph-home"></span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
