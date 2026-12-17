@@ -1,5 +1,6 @@
 import { $, Glob } from "bun";
 import { cp, mkdir, rm } from "node:fs/promises";
+import { siteUrl } from "../site/src/data/site.ts";
 import {
   androidCert,
   androidPackage,
@@ -71,6 +72,15 @@ const csp = [
   "object-src 'none'",
 ].join("; ");
 
+const docsMarkdown = [...new Glob("docs/*.md").scanSync("dist")]
+  .map((file) => file.slice("docs/".length, -".md".length))
+  .toSorted()
+  .map(
+    (slug) => `/docs/${slug}.md
+  Link: <${siteUrl}/docs/${slug}>; rel="canonical"`,
+  )
+  .join("\n\n");
+
 await Bun.write(
   "dist/_headers",
   `/*
@@ -80,5 +90,11 @@ await Bun.write(
 
 /app/*
   Content-Security-Policy: ${csp}
+
+/docs/*.md
+  Content-Type: text/markdown; charset=utf-8
+  X-Robots-Tag: noindex
+
+${docsMarkdown}
 `,
 );

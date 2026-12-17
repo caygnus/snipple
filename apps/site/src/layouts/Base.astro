@@ -15,6 +15,7 @@ interface Props {
   published?: Date;
   updated?: Date;
   jsonLd?: object;
+  markdown?: string;
 }
 
 const {
@@ -25,6 +26,7 @@ const {
   published,
   updated,
   jsonLd,
+  markdown,
 } = Astro.props;
 const canonical = new URL(Astro.url.pathname.replace(/(\/index)?\.html$/, ""), Astro.site);
 const image = new URL("/og.png", Astro.site);
@@ -40,6 +42,7 @@ const fullTitle = title ? `${title} · Snipple` : "Snipple: find what you saved"
     <meta name="description" content={description} />
     <link rel="canonical" href={canonical} />
     <link rel="alternate" type="application/rss+xml" title="Snipple blog" href="/blog/rss.xml" />
+    {markdown && <link rel="alternate" type="text/markdown" href={markdown} />}
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <meta name="theme-color" content="#faf9f6" />
