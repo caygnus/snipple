@@ -74,6 +74,7 @@ export const KEYS: Key[] = [
     "SNIPPLE_WEB_APP_URL",
     "SNIPPLE_ADMIN_PASSWORD",
   ]),
+  ...group("app", ["SNIPPLE_SEARCH_DEFAULT_MODE"], { manual: true }),
   ...group("app", ["SNIPPLE_ANDROID_PLAY_URL"], { manual: true, envs: LIVE }),
   ...group("app", ["SNIPPLE_ANDROID_CERT_SHA256"], {
     manual: true,
