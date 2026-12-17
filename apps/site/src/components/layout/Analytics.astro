@@ -1,11 +1,11 @@
 ---
-import { links } from "../links";
+import { links } from "../../data/links";
 
 const enabled = Boolean(import.meta.env.PUBLIC_POSTHOG_KEY?.trim());
 ---
 
 <script>
-  import { decorateAppLinks, initConsent } from "../lib/analytics";
+  import { decorateAppLinks, initConsent } from "../../lib/analytics";
   decorateAppLinks();
   initConsent();
 </script>

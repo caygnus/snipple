@@ -1,7 +1,7 @@
 ---
 import { getCollection } from "astro:content";
 import Base from "../../layouts/Base.astro";
-import Icon from "../../components/Icon.astro";
+import Icon from "../../components/ui/Icon.astro";
 
 const posts = (await getCollection("blog")).sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf());
 const [latest, ...rest] = posts;

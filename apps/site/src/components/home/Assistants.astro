@@ -1,8 +1,8 @@
 ---
 import { siClaude, siModelcontextprotocol } from "simple-icons";
-import { assistant } from "../copy";
-import { connectorGuide } from "../links";
-import Icon from "./Icon.astro";
+import { assistant } from "../../data/copy";
+import { connectorGuide } from "../../data/links";
+import Icon from "../ui/Icon.astro";
 
 const apiUrl = import.meta.env.PUBLIC_API_URL as string | undefined;
 const connectorUrl = apiUrl ? `${apiUrl.replace(/\/$/, "")}/mcp` : "https://…/mcp";

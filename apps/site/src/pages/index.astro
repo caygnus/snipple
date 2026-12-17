@@ -1,20 +1,20 @@
 ---
 import Base from "../layouts/Base.astro";
 import { siInstagram, siMedium, siReddit, siTiktok, siX, siYoutube } from "simple-icons";
-import Assistants from "../components/Assistants.astro";
-import Play from "../components/Play.astro";
-import Found from "../components/Found.astro";
-import Icon from "../components/Icon.astro";
-import Plans from "../components/Plans.astro";
-import Quote from "../components/Quote.astro";
-import Search from "../components/Search.astro";
-import Thumbs from "../components/Thumbs.astro";
-import SectionHead from "../components/SectionHead.astro";
-import SignOff from "../components/SignOff.astro";
-import Trow from "../components/Trow.astro";
-import { apps, faq, headline, proof, second, trust, trustNote, vsRows, vsTitle } from "../copy";
-import { benchProtocol, links } from "../links";
-import { pricingNote } from "../pricing";
+import Assistants from "../components/home/Assistants.astro";
+import Play from "../components/ui/Play.astro";
+import Found from "../components/home/Found.astro";
+import Icon from "../components/ui/Icon.astro";
+import Plans from "../components/ui/Plans.astro";
+import Quote from "../components/home/Quote.astro";
+import Search from "../components/home/Search.astro";
+import Thumbs from "../components/home/Thumbs.astro";
+import SectionHead from "../components/ui/SectionHead.astro";
+import SignOff from "../components/ui/SignOff.astro";
+import Trow from "../components/home/Trow.astro";
+import { apps, faq, headline, proof, second, trust, trustNote, vsRows, vsTitle } from "../data/copy";
+import { benchProtocol, links } from "../data/links";
+import { pricingNote } from "../data/pricing";
 
 const origin = new URL("/", Astro.site).href;
 const jsonLd = {
