@@ -82,17 +82,18 @@ The owner does these once, in this order, from their own machine. The secret nam
 2. **Docker.** Install Docker Engine on the VPS and add `deploy` to the `docker` group. (`kamal setup` can install it itself only when the user may `sudo`; installing it first is the sure path.)
 3. **DNS.** An A record (and AAAA if the VPS has IPv6) for `<api-host>` to the VPS, DNS-only, not proxied. The web host is the Worker's, not the VPS's.
 4. **Supabase project.** One project, `snipple`, in the VPS's region. Note the session pooler connection (port 5432, never the transaction pooler), the owner database login, the URL and the keys.
-5. **Infisical folders.** In Infisical `prod`, every folder and key `docs/secrets.md` lists for the server and for `/deploy`, with the hosted values from `deploy/.env.example`. Until go-live: the test Telegram bot's token and username. Set `pool_max_conns` on `DATABASE_URL` (see "Database pool").
-6. **Your shell.** `DEPLOY_HOST`, `DEPLOY_USER` (`deploy`), `INFISICAL_PROJECT_ID`, and `SITE_DOMAIN` (the API host, which Kamal reads until C-04a moves it into the destination file). `KAMAL_REGISTRY_PASSWORD` is read from Infisical `/deploy`, not your shell; `.kamal/secrets` exports each folder of `docs/secrets.md`. Log in with `infisical login`.
-7. **Images.** Until C-04d publishes them: `SHA=$(git rev-parse HEAD)`, log in to GHCR with a token that has `write:packages`, then build and push the server and fetcher images tagged `$SHA` (`docker buildx build --platform linux/amd64 -f deploy/server.Dockerfile -t ghcr.io/omkar273/snipple-server:$SHA --push .`, and the same with `deploy/fetcher.Dockerfile --target final` for `snipple-fetcher`). After the first push, set each of the three packages to public once (profile → Packages → package → Change visibility); the Dockerfiles carry the repo and licence labels GHCR uses to link a package.
-8. **`kamal setup`.** `kamal accessory boot egress-proxy`, `kamal accessory boot fetcher` (skip the fetcher if the owner keeps it off at launch), then `kamal setup --skip-push --version=$SHA`. The pre-deploy hook runs the migration and fails with a hint while the proxy is missing.
+5. **Infisical folders.** In Infisical `prod`, every folder and key `docs/secrets.md` lists for the server and for `/deploy`, with the hosted values from `deploy/.env.example`. Until go-live: the test Telegram bot's token and username. Set `pool_max_conns` on `DATABASE_URL` (see "Database pool"). `bun run secrets:check --env=prod` lists what is missing.
+6. **Your machine.** Docker running, and Kamal: `gem install kamal -v 2.12.0` on Ruby 3.2 or newer (macOS ships 2.6, which is too old). Run `infisical login` and set `INFISICAL_PROJECT_ID` in your shell. Run Kamal only as `bun run kamal <command>`: it reads everything else from Infisical `prod`, including `DEPLOY_HOST`, `DEPLOY_USER`, `SITE_DOMAIN` and `KAMAL_REGISTRY_PASSWORD` in `/deploy`.
+7. **Images.** Every green push to `main` publishes all three, tagged with the commit SHA. Check out a clean `main` commit whose `deploy` workflow run is green; Kamal uses the images of the commit you are on. `VERSION=<sha>` in front of a command picks another one.
+8. **`kamal setup`.** `bun run kamal accessory boot egress-proxy`, then `bun run kamal setup --skip-push`. The pre-deploy hook creates the fetcher's network, runs the migration, and fails with a hint while the proxy is missing. `setup` starts the fetcher too; to keep it off at launch, run `bun run kamal accessory stop fetcher` afterwards.
 9. **Health check.** `curl -s https://<api-host>/healthz` prints `{"ok":true}`, and `curl -s https://<api-host>/v1/config` names the hosted Supabase URL. Then sign in once from a client and save one link.
 
 ## Deploying
 
 - **Normally you do nothing, once the pipeline is built _(C-04a)_.** Merge to `main`; when CI is green the pipeline builds and, after your approval (next section), deploys production.
-- **By hand** (the first deploys, or when the pipeline is down): `kamal deploy --skip-push --version=$SHA` after pushing images as in step 7 above (once C-04a splits the destination files, add `-d production`). The pre-deploy hook runs the migration first, as in the pipeline.
-- **Change an env value:** edit it in Infisical `prod`, then redeploy. Kamal re-reads `.kamal/secrets` on every deploy.
+- **By hand** (the first deploys, or when the pipeline is down): `bun run kamal deploy --skip-push` on the commit to deploy, as in step 7 above (once C-04a splits the destination files, add `-d production`). The pre-deploy hook runs the migration first, as in the pipeline.
+- **Change an env value:** edit it in Infisical `prod`, then redeploy; every `bun run kamal` reads Infisical again. Only the names in `config/deploy.yml` reach the server.
+- **The fetcher and the egress proxy** are accessories, so a deploy leaves them as they are. To update one: `bun run kamal accessory reboot <name>`. After the proxy, deploy again: the pre-deploy hook is what connects it to the fetcher's network.
 - **Zero downtime:** kamal-proxy starts the new `api`, waits for `/healthz`, drains the old one, then switches. The `worker` gets a grace period (`stop-timeout`) to finish running jobs on SIGTERM; River's stuck-job rescue picks up anything cut off. C-04b proves a deploy under load drops nothing.
 
 ## VPS size
@@ -131,7 +132,7 @@ GitHub → Actions → the run → "Review deployments" → select `production` 
 
 ## Rollback
 
-Run the `rollback.yml` workflow (Actions → Run workflow) with an `environment` and a `version` (a full commit SHA whose images exist) _(C-04a)_. It redeploys that version without building or migrating, and a production rollback needs the same approval. By hand: `kamal rollback <sha>` (add `-d production` once C-04a has split the destination files).
+Run the `rollback.yml` workflow (Actions → Run workflow) with an `environment` and a `version` (a full commit SHA whose images exist) _(C-04a)_. It redeploys that version without building or migrating, and a production rollback needs the same approval. By hand: `bun run kamal rollback <sha>` (add `-d production` once C-04a has split the destination files).
 
 Migrations are additive, so an older version runs on the newer schema (C-02). Roll back code, not the database.
 
@@ -141,7 +142,7 @@ Each environment's pipeline runs `/migrate` from the new server image as its own
 
 ## Logs
 
-`kamal app logs --roles=api` (or `worker`); `kamal accessory logs fetcher`; `kamal app details` shows what is running (add `-d production` once C-04a has split the destination files). Monitoring is below.
+`bun run kamal app logs --roles=api` (or `worker`); `bun run kamal accessory logs fetcher`; `bun run kamal app details` shows what is running (add `-d production` once C-04a has split the destination files). Monitoring is below.
 
 ## Secrets
 
@@ -149,7 +150,7 @@ The map of every secret, its Infisical environment and folder, who reads it and 
 
 Secrets live in Infisical, one environment per destination (`prod` only at first), and never in git. **The repository is public**: a secret committed once is public even after it is deleted. `bun tooling/secrets/check.ts` (part of `bun run lint`) catches the common formats, and GitHub secret scanning with push protection is on. If one leaks, rotate it first, then clean up.
 
-- **Kamal** reads them through `.kamal/secrets`, which holds only `infisical export` references, never values.
+- **Kamal** gets them from `bun run kamal`, which runs it under `infisical run`; `.kamal/secrets` holds only names, never values.
 - **CI** logs in to Infisical with GitHub OIDC, a separate machine identity per environment, each allowed only its own environment. With staging on, a staging job cannot read production secrets. No Infisical client secret is stored _(C-04a)_.
 - **The web deploy** (`web.yml`, `apps/edge/README.md`) keeps nothing secret in GitHub: its Cloudflare credentials, hosts and URLs live in Infisical under the `/web` folder of each environment, and the job reads them through the same OIDC login. GitHub holds the switches `WEB_DEPLOY` and `WEB_STAGING` and, on each GitHub environment, two non-secret pointers, `INFISICAL_PROJECT_ID` and `INFISICAL_IDENTITY_ID` (decision 65).
 - **Actions secrets:** none. The SSH deploy key is `DEPLOY_SSH_PRIVATE_KEY` in Infisical `/deploy`, read through the same OIDC login (decision 66, _C-04a_).
@@ -174,11 +175,11 @@ gh attestation verify oci://ghcr.io/omkar273/snipple-server@<digest> -R omkar273
 docker buildx imagetools inspect ghcr.io/omkar273/snipple-server:<sha>
 ```
 
-The first run creates the three packages as private: set each to public once (see First setup). The `:buildcache` tag in each package is the layer cache, not an image to deploy.
+The three packages are public. The `:buildcache` tag in each package is the layer cache, not an image to deploy.
 
 ## The fetcher is isolated
 
-The fetcher downloads from arbitrary URLs, so it runs on its own Docker network (`fetchnet`, internal) whose only exit is the smokescreen egress proxy. The proxy refuses private addresses, so a hostile link cannot reach the database, the other containers or cloud metadata (decision 7). The pre-deploy hook creates the network and connects the proxy to it.
+The fetcher downloads from arbitrary URLs, so it runs on its own Docker network (`fetchnet`, internal) whose only exit is the smokescreen egress proxy. The proxy refuses private addresses, so a hostile link cannot reach the database, the other containers or cloud metadata (decision 7). The pre-deploy hook creates the network and connects the proxy to it. The `worker`, which calls the fetcher, joins it as a second network; that needs Docker 25 or newer on the VPS.
 
 ## Monitoring
 

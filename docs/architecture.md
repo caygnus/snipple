@@ -362,7 +362,7 @@ apps/extension/    browser extension (WXT)
 packages/api-client/  generated TypeScript client shared by the web app and extension
 packages/ui/       Svelte components shared by the web app and extension (Tailwind, as kip's packages/ui)
 bench/             benchmark protocol + runner (calls the API)
-config/deploy.yml  Kamal config for hosted; .kamal/hooks/pre-deploy runs migrate; .kamal/secrets reads from Infisical
+config/deploy.yml  Kamal config for hosted; .kamal/hooks/pre-deploy runs migrate; .kamal/secrets names what `bun run kamal` reads from Infisical
 deploy/            Dockerfiles, self-host compose file and Caddyfile, egress proxy config
 docs/
 legacy/python/     the current Python bot, until the Go server reaches parity; then deleted
@@ -548,7 +548,7 @@ Left out on purpose (Runable has them, v1 doesn't need them): Room offline cache
 | Self-host | Docker Compose + Caddy 2 for TLS |
 | API/worker image | `gcr.io/distroless/static-debian12`, non-root |
 | CI/CD | GitHub Actions: `turbo run check-types test --affected`, Go tests against `supabase start`, generated-code checks (`sqlc`, `openapi.yaml`, TS client), oxlint/oxfmt on every push (no Android build on push; the APK/AAB build runs only on an `android-v*` release); images pushed to GitHub Container Registry; deploy = `kamal deploy` from CI with those images (pre-deploy hook runs migrate) |
-| Secrets | Infisical is the single source of truth (decisions 65 and 66, `docs/secrets.md`): CI logs in with GitHub OIDC, Kamal's `.kamal/secrets` reads them with `infisical export`, developers use `infisical run --env=dev`; `.env.example` documents every variable; self-hosters use `deploy/.env` |
+| Secrets | Infisical is the single source of truth (decisions 65 and 66, `docs/secrets.md`): CI logs in with GitHub OIDC, Kamal runs under `infisical run` (`bun run kamal`), developers use `infisical run --env=dev`; `.env.example` documents every variable; self-hosters use `deploy/.env` |
 | Backups | Nightly `pg_dump` of schema `app` plus `auth.users` (Postgres client image) uploaded with `rclone` to Cloudflare R2 |
 | Errors, product events | PostHog Cloud, EU region (free tier: 1M events, 100k exceptions a month) |
 | Uptime | UptimeRobot on `/healthz` |
