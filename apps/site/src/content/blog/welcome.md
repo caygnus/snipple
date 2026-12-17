@@ -16,8 +16,7 @@ A few things we care about:
 
 - **No passwords to your apps, ever.** Old saves come from the data export each
   app gives you.
-- **Nothing is lost.** Over the free limit, only the transcript waits. Your
-  saves stay.
+- **Your saves stay yours.** Export everything, or delete it, whenever you like.
 - **Open source.** Read how it works, or run it on your own server. The
   [self-host guide](/docs/self-host) has the steps.
 

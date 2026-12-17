@@ -73,9 +73,9 @@ similar way: a file of links you open one by one.
 
 ## Where Snipple fits
 
-Importing your old saves from the LinkedIn data export is coming to Snipple, and
-it will never ask for your LinkedIn password. You can share a LinkedIn post to
-Snipple like any other link. The [FAQ](/docs/faq) has the details.
+You can import your old saves from the LinkedIn data export into Snipple, and it
+never asks for your LinkedIn password. You can share a LinkedIn post to Snipple
+like any other link. The [FAQ](/docs/faq) has the details.
 
 ## What this is based on
 

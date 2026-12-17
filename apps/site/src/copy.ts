@@ -1,4 +1,4 @@
-import { links } from "./links";
+import { links, start } from "./links";
 
 export const headline = "Remember what they said? That's enough to find it.";
 export const signoff = "Saving is easy. Finding is Snipple.";
@@ -24,8 +24,8 @@ export const faq = [
     "No. We never ask for a password. Old saves come from the data export each app gives you.",
   ],
   [
-    "What happens when I hit the free limit?",
-    "Your save is still saved. Only the transcript waits until next month.",
+    "What does it cost?",
+    "Nothing. Snipple is free while we're in early access, with no card and no monthly limit. Running it on your own server is free too.",
   ],
   [
     "What if the post gets deleted?",
@@ -62,7 +62,7 @@ export const planCtas: Record<
   string,
   { label: string; href: string | undefined }
 > = {
-  Free: { label: "Get it on Google Play", href: links.playStore },
+  Free: start,
   "Self-host": { label: "Read the self-host guide", href: "/docs/self-host" },
 };
 
@@ -157,8 +157,8 @@ export const assistant = {
 } as const;
 
 export const proof = {
-  title: "Tested the way you search.",
-  body: "We test search with things people typed from memory, not with the title in front of them. The method and the queries are open, so you can check our work or run it on your own saves.",
+  title: "We test it the way you search.",
+  body: "We test search with things people typed from memory, not with the title in front of them. The method and the code are open, so you can run it on your own saves. We'll publish the results once the first full test is done.",
   points: [
     [
       "From memory",
@@ -168,6 +168,9 @@ export const proof = {
       "Two days later",
       "Searches are written at least two days after saving, when the details have faded.",
     ],
-    ["In the open", "The protocol, the queries and the code are on GitHub."],
+    [
+      "In the open",
+      "The method and the code are on GitHub. The queries and results follow.",
+    ],
   ],
 } as const;

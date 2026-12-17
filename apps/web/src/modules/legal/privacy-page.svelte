@@ -36,7 +36,6 @@
     </li>
     <li>Your account email.</li>
     <li>Your Telegram chat id, if you link Telegram, and a push token for each phone you sign in on.</li>
-    <li>How much you've used this month, so we can apply the monthly limits.</li>
   </ul>
   <p>
     We don't keep videos, audio or images. Audio and frames sit on our server
@@ -66,9 +65,14 @@
   <p>
     We use PostHog, in its EU region, for product analytics and error reports.
     It sees a random user id, page views, taps and errors, never what you saved,
-    what you search for or your email. It sets no cookies. Turn it off in
+    what you search for or your email. In the apps it sets no cookies. Turn it off in
     Settings, under “Share usage data”. Error reports from our server stay on
     after that, without anything you saved.
+  </p>
+  <p>
+    On our marketing site, PostHog sets cookies only if you accept them in the
+    banner. It then counts page views, clicks, pointer movement and scrolling. Change
+    your mind any time with “Cookie settings” at the bottom of the page.
   </p>
 
   <h2 class="text-heading">How long we keep it</h2>

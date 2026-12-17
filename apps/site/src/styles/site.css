@@ -239,10 +239,6 @@ a:hover {
   padding: 32px;
 }
 
-.g3.wide {
-  gap: 48px;
-}
-
 .g3.faq3 {
   gap: 40px 48px;
 }
@@ -1535,6 +1531,13 @@ a.drow:hover .dt {
   margin: 16px 0;
 }
 
+@media (max-width: 899px) {
+  .prose table {
+    display: block;
+    overflow-x: auto;
+  }
+}
+
 .prose th,
 .prose td {
   text-align: left;
@@ -1552,6 +1555,7 @@ a.drow:hover .dt {
 
 .prose code {
   font-size: 14px;
+  overflow-wrap: break-word;
 }
 
 .prose .caption {
@@ -1596,10 +1600,6 @@ a.drow:hover .dt {
   .feat-head,
   .foot-top {
     grid-template-columns: minmax(0, 1fr);
-  }
-
-  .g3.wide {
-    gap: 24px;
   }
 
   .g3.faq3 {
@@ -3829,10 +3829,6 @@ html[data-js] .motion-toggle {
 
 .chk-i svg {
   margin: 0;
-}
-
-.num-card {
-  padding: 28px;
 }
 
 .num-i {

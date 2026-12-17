@@ -119,12 +119,11 @@ reports from users, not statements from Instagram.
 
 ## Where Snipple sits
 
-Snipple is built around route 3. Importing old saves from the data exports
-Instagram, TikTok, YouTube and LinkedIn give you is coming, and Snipple never
-asks for your password or logs in to your apps. You get the same trade-off as
-any export, a list of links to start with; and when Instagram hides a post,
-Snipple is being built to keep the link, any caption from your export and your
-own note. Why we chose this is in
+Snipple is built around route 3. It imports old saves from the data exports
+Instagram, TikTok, YouTube and LinkedIn give you, and it never asks for your
+password or logs in to your apps. You get the same trade-off as any export, a
+list of links to start with; and when Instagram hides a post, Snipple keeps the
+link, any caption from your export and your own note. Why we chose this is in
 [why we use your data export, not your password](/blog/why-we-use-your-export-not-your-password).
 
 ## More on keeping your saves

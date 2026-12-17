@@ -12,8 +12,8 @@ bun run --cwd apps/site check-types  # astro check
 
 | Path | What |
 |---|---|
-| `src/links.ts` | Every outside link (web app at `/app`, Play Store, extension stores, GitHub). A store link left `undefined` hides its button. |
-| `src/pricing.ts` | Plan names and limits. The numbers are placeholders until `docs/product.md` sets them (plans README P7). |
+| `src/links.ts` | Every outside link (web app at `/app`, Play Store, extension stores, GitHub). A store link left `undefined` hides its button; while `playStore` is `undefined`, the main button opens the web app (`start`). |
+| `src/pricing.ts` | Plan names and what each includes. |
 | `src/content/docs/` | Docs pages, one Markdown file each, ordered by `order`. Seeded from `docs/self-host.md` and `docs/faq.md`; the site now owns its copy. |
 | `src/content/blog/` | Posts, one Markdown file each, with a `date`. |
 | `public/` | `og.png` (1200 by 630 share image), `apple-touch-icon.png` and `favicon.svg`. `robots.txt` and the sitemap are built by `src/pages/robots.txt.ts` and `src/pages/sitemap.xml.ts`. |

@@ -15,24 +15,19 @@ const every = [
   "The weekly roundup",
   "Export and delete, any time",
 ];
-const nums = [
-  ["imp", "A save", "Anything you share to Snipple: a reel, a video, a thread, a post or a page."],
-  ["listen", "Listening", "The minutes of video Snipple listens to, so it can find what was said."],
-  ["ask", "A question", "Each time you ask your saves something and get an answer back."],
-] as const;
 const qs = [
   faq[2],
   faq[1],
-  ["Is self-hosting really free?", "Yes. The code is open source under AGPL-3.0. You bring your own server and your own AI key, and there are no quotas."],
+  ["Is self-hosting really free?", "Yes. The code is open source under AGPL-3.0. You bring your own server and your own AI key, and there are no limits but the daily spend cap you set."],
   faq[5],
   faq[3],
 ];
 ---
 
-<Base title="Pricing" description="Snipple is free to start, with a monthly limit. Run it on your own server and there is no limit." active="Pricing">
+<Base title="Pricing" description="Snipple is free while we're in early access, with no card and no monthly limit. You can also run it on your own server." active="Pricing">
   <section class="page-hero">
     <span class="eyebrow"><Icon name="ccard" tile={false} />Pricing</span>
-    <h1 class="d">Free to start.</h1>
+    <h1 class="d">Free while we're in early access.</h1>
     <p class="lead">{pricingNote}</p>
     <ul class="hero-pills">
       <li>Your saves are never lost</li>
@@ -75,18 +70,6 @@ const qs = [
       </div>
     </div>
   </section>
-  <section class="sec"><div class="in">
-    <SectionHead title="What the numbers mean" />
-    <div class="g3 wide">
-      {nums.map(([icon, t, b]) => (
-        <div class="card num-card rise">
-          <span class="num-i" aria-hidden="true"><Icon name={icon} tile={false} /></span>
-          <h3>{t}</h3>
-          <p>{b}</p>
-        </div>
-      ))}
-    </div>
-  </div></section>
   <section class="sec"><div class="in narrow">
     <SectionHead title="Questions" />
     <div class="acc">

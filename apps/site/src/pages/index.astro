@@ -27,7 +27,7 @@ const jsonLd = {
       url: origin,
       logo: new URL("/apple-touch-icon.png", Astro.site).href,
       description: "Snipple saves the reels, videos and posts you share to it, then finds them again from what you remember.",
-      sameAs: [links.github, links.playStore],
+      sameAs: [links.github, links.playStore].filter(Boolean),
     },
     { "@type": "WebSite", "@id": `${origin}#website`, name: "Snipple", url: origin, publisher: { "@id": `${origin}#org` } },
   ],
@@ -50,11 +50,11 @@ const features = [
 
 const wave = [10, 18, 12, 24, 16, 28, 14, 20, 26, 12, 22, 30, 16, 24, 10, 20, 28, 14, 18, 26, 12, 22, 16, 24, 10, 18, 28, 14];
 const clients = [
-  ["Android app", "Share to Snipple from any app."],
-  ["Chrome and Firefox", "Save the page you're on."],
-  ["Web app", "Find on a big screen, and upload export files."],
-  ["Telegram", "Forward a link to the bot."],
-  ["Claude and ChatGPT", "Search your saves from a chat."],
+  "Web app",
+  "Telegram",
+  "Claude and ChatGPT",
+  links.playStore ? "Android app" : "Android, soon",
+  links.chromeExtension ? "Chrome and Firefox" : "Chrome and Firefox, soon",
 ];
 const folders = [
   ["Recipes", "Auto", "48 saves"],
@@ -100,9 +100,9 @@ const heroSaves = [
         <p class="lead in1">{second}</p>
         <div class="hero-ctas in2">
           <Play />
-          <a class="btn" href={links.appUrl}>Open on the web</a>
+          {links.playStore && <a class="btn" href={links.appUrl}>Open on the web</a>}
         </div>
-        <p class="hero-note in3">Free to start · Open source</p>
+        <p class="hero-note in3">Free · Open source{!links.playStore && " · Android app coming soon"}</p>
       </div>
       <div class="hero-demo">
         {heroSaves.map((t) => (
@@ -341,7 +341,7 @@ const heroSaves = [
                     </div>
                   </div>
                   <div class="chips">
-                    {clients.map(([a]) => <span class="chip">{a}</span>)}
+                    {clients.map((a) => <span class="chip">{a}</span>)}
                   </div>
                 </div>
               )}
@@ -391,7 +391,7 @@ const heroSaves = [
 
   <section class="sec">
     <div class="in">
-      <SectionHead title="Free to start." sub={pricingNote} />
+      <SectionHead title="Free while we're in early access." sub={pricingNote} />
       <Plans />
       <div class="center plans-link"><a class="tl" href="/pricing">See what each plan includes</a></div>
     </div>
