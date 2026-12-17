@@ -17,7 +17,7 @@
 - MCP tools: `search_saves` and `get_save` only, both `ReadOnlyHint: true`. No write tools (decision 13).
 - Links shown to users (Ask citations, MCP results, digest and reminder messages, public page) come from `items.url` rows, never from model output.
 - Ask: hybrid search, top 8, model `cfg.AI.Models.Ask` (`claude-haiku-5-5`), `Purpose: "ask"`, reserve 1 `asks` before the AI call. Never log the question.
-- Push: `POST https://fcm.googleapis.com/v1/projects/<FIREBASE_PROJECT_ID>/messages:send`, scope `https://www.googleapis.com/auth/firebase.messaging`, one message per device, 10 s timeout, channels `digest` and `reminders`, `android.priority` `high`. With `PUSH=off`, Telegram only.
+- Push: `POST https://fcm.googleapis.com/v1/projects/<FIREBASE_PROJECT_ID>/messages:send`, scope `https://www.googleapis.com/auth/firebase.messaging`, one message per device, 10 s timeout, channels `digest` and `reminders`, `android.priority` `high`. With `SNIPPLE_PUSH_ENABLED=false`, Telegram only.
 - Public slug: `strings.ToLower(rand.Text())` from `crypto/rand`, which gives 26 characters of `[a-z2-7]` (128 bits). The page is `html/template` with no JS and reads only from `app.public_collection_items`.
 - Entity ids are `<prefix>_<ulid>` strings (README D11, decision 55): new tables have a `text` id with no default, and Go code that mints an id uses `types.GenerateUIDWithPrefix(types.Prefix<Kind>)`, never `uuid.New*`. Secrets stay fully random from `crypto/rand`: public slugs and API tokens are never ids. ULIDs carry their creation time and are partly guessable, so every id-based lookup still relies on RLS (Review Focus 1).
 - Never log: Ask questions, MCP queries, FCM tokens, API tokens, public slugs, item titles, URLs or text. Log `user_id`, `item_id`, `digest_id`, `reminder_id`, `device_id`, counts and outcomes.
@@ -60,7 +60,7 @@
 | `ports.Searcher.Search` (hybrid mode, filters) | Lane 1 `search` | `portstest.FakeSearcher` returning fixture items inserted with `Env.Owner` |
 | `ports.AI.Complete` (refusal → `Refused`, `ErrAIDisabled`, `AIUnavailableError`) | Lane 1 `ai` | `portstest.FakeAI` |
 | `ports.Quota.Reserve(…, "asks", 1)` | Lane 1 `quota` | `portstest.FakeQuota` |
-| `items.processed_at`, `title`, `summary` written by the pipeline; `users.timezone` / `digest_*` written by `updateMe`; `ServerConfig.mcp_url = PUBLIC_URL + "/mcp"` | Lanes 1 and 7 | fixtures written as owner |
+| `items.processed_at`, `title`, `summary` written by the pipeline; `users.timezone` / `digest_*` written by `updateMe`; `ServerConfig.mcp_url = SNIPPLE_API_URL + "/mcp"` | Lanes 1 and 7 | fixtures written as owner |
 | `ports.TelegramSender.SendToUser`; `/remind` inserts the `reminders` row and enqueues `jobs.SendReminder{ScheduledAt: due_at}` | Lane 3 | `portstest.FakeTelegram`; tests insert reminder rows directly |
 | Android: registers the FCM token (`registerDevice`) and unregisters it on sign-out; creates channels `digest` and `reminders`; handles deep links `snipple://item/<id>` and `snipple://digest/<id>`; calls `markDigestOpened`. Web: MCP consent page, plus a tokens page on the no-go branch | Lane 4 | `httptest` FCM server; C-03 on a real phone |
 | S1 go/no-go and the client-id claim name (feeds `authjwt.Claims.ClientID`) | S1 results (`docs/research/s1-results.md`, not yet written) | tokens signed in tests with `client_id` |

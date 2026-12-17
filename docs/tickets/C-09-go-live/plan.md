@@ -16,7 +16,7 @@ Depends on: C-03, C-04b, C-04c, C-05, C-06b, C-07 · Size: 30 min
 
 - [ ] **Step 1: Test accounts.** Delete the checkpoint and e2e test accounts and the `loadcheck` user from the hosted Supabase project (Authentication → Users → delete; app rows cascade). Keep the bench account (Infisical `/bench`).
   - Dashboard deletion skips the app's account-deletion flow (Telegram unlink). That is accepted for test accounts.
-  - Check: `psql "$MIGRATE_DATABASE_URL" -tAc "select email from auth.users"` lists only the bench account and real sign-ups.
+  - Check: `psql "$SNIPPLE_DATABASE_MIGRATE_URL" -tAc "select email from auth.users"` lists only the bench account and real sign-ups.
 - [ ] **Step 2: Launch settings.**
   - `curl -s https://<api-host>/v1/config | jq .telegram_bot_username` → the production bot's username.
   - In Infisical `prod`, check these values. If one differs, fix it and redeploy ("Change an env value and redeploy", `deploy/README.md`):
@@ -27,8 +27,8 @@ Depends on: C-03, C-04b, C-04c, C-05, C-06b, C-07 · Size: 30 min
 - [ ] **Step 3: Health.**
   - `kamal app details`: one `worker`, one `fetcher`, `api` healthy.
   - PostHog (EU project) → Error tracking, filter "last 1 hour": no new issue.
-  - Stuck jobs: `psql "$MIGRATE_DATABASE_URL" -tAc "select count(*) from river.river_job where state = 'available' and scheduled_at < now() - interval '10 minutes'"` → 0 (also visible at `/admin/river/`).
-  - AI spend: `psql "$MIGRATE_DATABASE_URL" -tAc "select coalesce((select usd_micros from app.ai_spend where day = (now() at time zone 'utc')::date), 0) / 1e6"` is below 0.2 × `AI_DAILY_BUDGET_USD`.
+  - Stuck jobs: `psql "$SNIPPLE_DATABASE_MIGRATE_URL" -tAc "select count(*) from river.river_job where state = 'available' and scheduled_at < now() - interval '10 minutes'"` → 0 (also visible at `/admin/river/`).
+  - AI spend: `psql "$SNIPPLE_DATABASE_MIGRATE_URL" -tAc "select coalesce((select usd_micros from app.ai_spend where day = (now() at time zone 'utc')::date), 0) / 1e6"` is below 0.2 × `AI_DAILY_BUDGET_USD`.
 - [ ] **Step 4:** Root `README.md` points to the hosted instance (`https://snipple.caygnus.com`), `docs/self-host.md` and `bench/results.md`.
 - [ ] **Step 5 (D1, after the user's review of these plans):** GitHub issues for every ticket were created at the start. Close the ones done, and file the post-v1 list: residential proxy (D6), phone-side metadata (D7), fully local self-host, WhatsApp, iOS.
 

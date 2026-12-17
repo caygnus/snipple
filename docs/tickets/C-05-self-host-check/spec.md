@@ -20,15 +20,15 @@ Self-hosting is part of the product promise. This ticket writes the guide and ha
 - Write `docs/self-host.md`. `<your-domain>` stands for the self-hoster's domain throughout. It covers:
   - prerequisites: a machine with Docker, a domain, a free Supabase project, and a Vercel AI Gateway key with transcription enabled; optionally a Telegram bot token and a YouTube Data API key;
   - the Supabase settings list in the plan, Step 1, each marked required or optional;
-  - `deploy/.env`, with `LIMITS` unset. `DATABASE_URL` is the `app_rw.<ref>` session pooler (port 5432); `MIGRATE_DATABASE_URL` is the owner on the session pooler; `APP_RW_PASSWORD` comes from `openssl rand -hex 24`. Never use the transaction pooler.
+  - `deploy/.env`, with `LIMITS` unset. `DATABASE_URL` is the `app_rw.<ref>` session pooler (port 5432); `SNIPPLE_DATABASE_MIGRATE_URL` is the owner on the session pooler; `SNIPPLE_DATABASE_APP_RW_PASSWORD` comes from `openssl rand -hex 24`. Never use the transaction pooler.
   - commands run from the repo root, where `-f deploy/compose.yaml` loads `deploy/.env` by itself:
     - `docker compose -f deploy/compose.yaml --profile tools run --rm migrate`;
-    - `docker compose -f deploy/compose.yaml up -d`, with Caddy for TLS (`SITE_DOMAIN=<your-domain>`);
+    - `docker compose -f deploy/compose.yaml up -d`, with Caddy for TLS (`API_HOST=<your-domain>`);
     - or `bun run up`, which does both.
   - connecting the Android app, web app or extension by entering only the server URL (P6);
   - Google sign-in on Android needs the published app's Google client id in the self-hoster's Supabase Google provider (D25); magic links work without it;
   - magic links on a free Supabase project use the built-in mailer, which sends only a few emails an hour. Set custom SMTP (Auth → SMTP settings) before inviting anyone.
-  - `PUSH=off`: only the published app's Firebase project can push, so digests and reminders go to Telegram;
+  - `SNIPPLE_PUSH_ENABLED=false`: only the published app's Firebase project can push, so digests and reminders go to Telegram;
   - backups: run `deploy/backup.sh` (`deploy/README.md` "Backups" and "Restore") or use export.
 - Update root `README.md`: new product description and a "Self-host" section linking `docs/self-host.md`.
 - A team member who did not build the server follows the doc on a fresh machine or VM with a new Supabase project, without help.

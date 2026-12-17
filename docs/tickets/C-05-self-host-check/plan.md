@@ -30,10 +30,10 @@ Depends on: C-04a, C-04c · Blocks: C-09 · Size: 1.5 h · Owner: Lane 2 owner a
       - the published extensions' redirect URLs `https://<chrome-id>.chromiumapp.org/**` and `https://<hash>.extensions.allizom.org/**`, where `<chrome-id>` is the id in the extension's Chrome Web Store URL and the Firefox value is the one recorded in `docs/plans/checkpoint-day1.md`;
       - if the hosted instance has the OAuth server (S1 go): OAuth 2.1 server on, dynamic client registration on, authorization URL `https://<your-domain>/oauth/consent`, for claude.ai and ChatGPT connectors. Without it, Claude Desktop uses an API token.
   - **`deploy/.env`:** copy `deploy/.env.example` and set:
-    - `PUSH=off`, `SITE_DOMAIN=<your-domain>`, `PUBLIC_URL=https://<your-domain>`;
+    - `SNIPPLE_PUSH_ENABLED=false`, `API_HOST=<your-domain>`, `SNIPPLE_API_URL=https://<your-domain>`;
     - `DATABASE_URL` = session pooler (port 5432) as `app_rw.<ref>`, never the transaction pooler;
-    - `MIGRATE_DATABASE_URL` = the owner (`postgres.<ref>`) on the session pooler;
-    - `APP_RW_PASSWORD` from `openssl rand -hex 24`;
+    - `SNIPPLE_DATABASE_MIGRATE_URL` = the owner (`postgres.<ref>`) on the session pooler;
+    - `SNIPPLE_DATABASE_APP_RW_PASSWORD` from `openssl rand -hex 24`;
     - the Supabase URL and anon key; `AI_GATEWAY_API_KEY`.
   - **Run** from the repo root (Compose loads `deploy/.env` because `deploy/` is the project directory):
     - `docker compose -f deploy/compose.yaml --profile tools run --rm migrate`;
@@ -41,7 +41,7 @@ Depends on: C-04a, C-04c · Blocks: C-09 · Size: 1.5 h · Owner: Lane 2 owner a
     - or `bun run up` for both.
     The hosted instance uses Kamal, and CI's parity check keeps both on the same images and variable names.
   - **Clients:** connect the Android app, web app or extension by entering only the server URL (P6).
-  - **Push:** `PUSH=off`. Only the published app's Firebase project can push to it, so digests and reminders go to Telegram (architecture "Push notifications").
+  - **Push:** `SNIPPLE_PUSH_ENABLED=false`. Only the published app's Firebase project can push to it, so digests and reminders go to Telegram (architecture "Push notifications").
   - **Backups:** run `deploy/backup.sh` from cron as in `deploy/README.md` "Backups", restore as in "Restore", or use export.
   Then rewrite the root `README.md`: the new product description and a "Self-host" section linking `docs/self-host.md`.
 - [ ] **Step 2:** A team member who did not build the server follows the doc on a fresh machine (or a fresh VM) with a **new** Supabase project, without help.

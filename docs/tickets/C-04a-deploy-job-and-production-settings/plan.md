@@ -20,7 +20,7 @@ Split from C-04 · Depends on: C-02, C-04d · Blocks: C-03, C-04b, C-04c, C-05, 
 - [ ] **Step 2: Pipeline jobs.** In `.github/workflows/deploy.yml`, after C-04d's `digests`:
   - `migrate-staging` (`environment: staging`, `needs: digests`, `if: vars.API_STAGING == 'on'`) → `deploy-staging` → `smoke-staging`;
   - `migrate-production` (`environment: production`, `needs: smoke-staging` when `API_STAGING=on`, else `needs: digests`) → `deploy-production` → `smoke-production`.
-  - Each `migrate-*`: Infisical OIDC login for that environment, then `docker run --rm -e SNIPPLE_MIGRATE_DATABASE_URL -e SNIPPLE_APP_RW_PASSWORD <server digest> migrate`.
+  - Each `migrate-*`: Infisical OIDC login for that environment, then `docker run --rm -e SNIPPLE_DATABASE_MIGRATE_URL -e SNIPPLE_DATABASE_APP_RW_PASSWORD <server digest> migrate`.
   - Each `deploy-*`: `ruby/setup-ruby`, `gem install kamal -v 2.12.0`, Infisical CLI, `webfactory/ssh-agent` with `DEPLOY_SSH_PRIVATE_KEY` read from Infisical `/deploy`, `ssh-keyscan`, then `kamal deploy -d <env> --skip-push --version=$SHA`; `kamal accessory reboot fetcher -d <env>` / `egress-proxy` only when that digest differs from the running one.
   - Each `smoke-*`: the Step 4 checks against that environment's host; a failure fails the run and is visible on the commit.
   - `permissions: {contents: read, id-token: write}` per job; `concurrency: {group: deploy-<env>, cancel-in-progress: false}`.

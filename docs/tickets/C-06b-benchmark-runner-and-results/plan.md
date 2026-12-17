@@ -67,7 +67,7 @@ The runner keeps `bench/metrics.py` and the protocol; it stops importing the Pyt
   2. Run.
   3. Restore `LIMIT_SAVES=100` and `LIMIT_AUDIO_SECONDS=3600` and redeploy.
   If fewer than ~200 posts / 50 queries exist yet, run `bench/seed/` as a smoke test (the cap change isn't needed) and record "not published: dataset incomplete".
-- [ ] **Step 6:** Set `DEFAULT_SEARCH_MODE` in Infisical `prod` to the mode with the best MRR@10 (rerank only if it wins, architecture decision 14) and redeploy. Check: `GET /v1/search?q=test` without `mode` → `mode_used` is that mode.
+- [ ] **Step 6:** Set `SNIPPLE_SEARCH_DEFAULT_MODE` in Infisical `prod` to the mode with the best MRR@10 (rerank only if it wins, architecture decision 14) and redeploy. Check: `GET /v1/search?q=test` without `mode` → `mode_used` is that mode.
 
 **Done when:**
 - `cd bench && uv run pytest` passes.

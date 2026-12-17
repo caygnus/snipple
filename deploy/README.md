@@ -83,7 +83,7 @@ The owner does these once, in this order, from their own machine. The secret nam
 3. **DNS.** An A record (and AAAA if the VPS has IPv6) for `<api-host>` to the VPS, DNS-only, not proxied. The web host is the Worker's, not the VPS's.
 4. **Supabase project.** One project, `snipple`, in the VPS's region. Note the session pooler connection (port 5432, never the transaction pooler), the owner database login, the URL and the keys.
 5. **Infisical folders.** In Infisical `prod`, every folder and key `docs/secrets.md` lists for the server and for `/deploy`, with the hosted values from `deploy/.env.example`. Until go-live: the test Telegram bot's token and username. Set `pool_max_conns` on `DATABASE_URL` (see "Database pool").
-6. **Your machine.** Docker running, and Kamal: `gem install kamal -v 2.12.0` on Ruby 3.2 or newer (macOS ships 2.6, which is too old). Run `infisical login` and set `INFISICAL_PROJECT_ID` in your shell. Run Kamal only as `bun run kamal <command>`: it reads everything else from Infisical `prod`, including `DEPLOY_HOST`, `DEPLOY_USER`, `SITE_DOMAIN` and `KAMAL_REGISTRY_PASSWORD` in `/deploy`. `bun run secrets:check --env=prod` lists what is still missing.
+6. **Your machine.** Docker running, and Kamal: `gem install kamal -v 2.12.0` on Ruby 3.2 or newer (macOS ships 2.6, which is too old). Run `infisical login` and set `INFISICAL_PROJECT_ID` in your shell. Run Kamal only as `bun run kamal <command>`: it reads everything else from Infisical `prod`, including `DEPLOY_HOST`, `DEPLOY_USER`, `API_HOST` and `KAMAL_REGISTRY_PASSWORD` in `/deploy`. `bun run secrets:check --env=prod` lists what is still missing.
 7. **Images.** Every green push to `main` publishes all three, tagged with the commit SHA. Check out a clean `main` commit whose `deploy` workflow run is green; Kamal uses the images of the commit you are on. `VERSION=<sha>` in front of a command picks another one.
 8. **`kamal setup`.** `bun run kamal accessory boot egress-proxy`, then `bun run kamal setup --skip-push`. The pre-deploy hook creates the fetcher's network, runs the migration, and fails with a hint while the proxy is missing. `setup` starts the fetcher too; to keep it off at launch, run `bun run kamal accessory stop fetcher` afterwards.
 9. **Health check.** `curl -s https://<api-host>/healthz` prints `{"ok":true}`, and `curl -s https://<api-host>/v1/config` names the hosted Supabase URL. Then sign in once from a client and save one link.
@@ -186,7 +186,7 @@ The fetcher downloads from arbitrary URLs, so it runs on its own Docker network 
 Hosts, monitor names and the operator's contacts stay in private notes. What to set up, once, per live environment _(C-04c, owner steps)_:
 
 - **Uptime:** an HTTP(s) monitor in UptimeRobot on `https://<api-host>/healthz`, every 5 minutes, alerting the operator's email.
-- **Operator alerts:** set `SNIPPLE_OPERATOR_TELEGRAM_CHAT_ID` in Infisical and redeploy. To prove the `ops_alerts` job fires: note `SNIPPLE_AI_DAILY_BUDGET_USD`, set it to `0.000001`, redeploy, wait up to 10 minutes for the spend alert in the operator's chat (save one URL first if today's spend is 0), then put the noted value back and redeploy.
+- **Operator alerts:** set `SNIPPLE_TELEGRAM_OPERATOR_CHAT_ID` in Infisical and redeploy. To prove the `ops_alerts` job fires: note `SNIPPLE_AI_DAILY_BUDGET_USD`, set it to `0.000001`, redeploy, wait up to 10 minutes for the spend alert in the operator's chat (save one URL first if today's spend is 0), then put the noted value back and redeploy.
 - **PostHog:** session replay off in the project settings. Turning "Share usage data" off in the web Settings stops that user's events.
 
 ## River dashboard
@@ -205,7 +205,7 @@ The page lists queues and job kinds, and lets you retry or cancel a stuck job.
 - **Postgres** is the only thing backed up: a nightly dump to off-site object storage with a retention window (decision 61). Supabase's free tier has no backups of its own.
 - **The `media` volume is a cache.** It is not backed up; files are deleted within 24 hours of processing, and everything useful is in Postgres. Losing the volume loses no user data.
 
-`deploy/backup.sh <rclone-remote:bucket>` writes two dumps, `app-<date>.dump` (schema `app`, without `goose_db_version`, since a restore runs `migrate` first) and `auth-users-<date>.dump` (the `auth.users` data, which `app.users` references). They are two dumps because `pg_dump` ignores `-n` when `-t` is given. It needs Docker, `rclone` and `SNIPPLE_MIGRATE_DATABASE_URL`; the `pg_dump` client major version follows the hosted server. It then deletes dumps older than `BACKUP_RETENTION` (default `30d`).
+`deploy/backup.sh <rclone-remote:bucket>` writes two dumps, `app-<date>.dump` (schema `app`, without `goose_db_version`, since a restore runs `migrate` first) and `auth-users-<date>.dump` (the `auth.users` data, which `app.users` references). They are two dumps because `pg_dump` ignores `-n` when `-t` is given. It needs Docker, `rclone` and `SNIPPLE_DATABASE_MIGRATE_URL`; the `pg_dump` client major version follows the hosted server. It then deletes dumps older than `BACKUP_RETENTION` (default `30d`).
 
 One-time setup on the VPS _(owner step)_: a private bucket and a token limited to it, an `rclone` remote that uses the token, the Infisical CLI, and a machine identity with read access to `prod`, its credentials in a root-only file, plus `backup.sh` kept root-only. Names and credentials stay in private notes. The nightly job (early morning UTC) logs in to Infisical with that identity and runs the script, in this shape:
 
@@ -223,7 +223,7 @@ From a laptop with this repo at the SHA `kamal app version` prints, and `supabas
 2. `supabase db reset && bun run --cwd server migrate:local` gives a fresh local Supabase with the same schema.
 3. `L=postgresql://supabase_admin:postgres@127.0.0.1:54322/postgres`, the local superuser that `--disable-triggers` needs.
 4. `pg_restore --data-only --disable-triggers --no-owner -d $L auth-users.dump`, then the same with `app.dump`. `auth.users` goes first, and disabling triggers stops the `auth.users` triggers from creating `app.users` rows a second time.
-5. Compare counts locally and on hosted (`psql "$SNIPPLE_MIGRATE_DATABASE_URL"`); they match when nothing changed in between:
+5. Compare counts locally and on hosted (`psql "$SNIPPLE_DATABASE_MIGRATE_URL"`); they match when nothing changed in between:
 
    ```sql
    select (select count(*) from auth.users), (select count(*) from app.users),
@@ -241,7 +241,7 @@ cp deploy/.env.example deploy/.env   # fill in the values; lines marked #secret 
 bun run up                           # migrate, then build and start everything
 ```
 
-Caddy gets the HTTPS certificate for `SITE_DOMAIN` and forwards to the API. Compose restarts a container on update, so there are a few seconds of downtime. The `api` serves no web UI (decision 60): self-hosters use the Android app or extension, or build `apps/web` themselves with `PUBLIC_API_URL`. The full guide is [`docs/self-host.md`](../docs/self-host.md) _(C-05 tests it on a fresh machine)_.
+Caddy gets the HTTPS certificate for `API_HOST` and forwards to the API. Compose restarts a container on update, so there are a few seconds of downtime. The `api` serves no web UI (decision 60): self-hosters use the Android app or extension, or build `apps/web` themselves with `PUBLIC_API_URL`. The full guide is [`docs/self-host.md`](../docs/self-host.md) _(C-05 tests it on a fresh machine)_.
 
 ## Load check
 
@@ -263,8 +263,8 @@ Pass when all of these hold:
 - loadcheck exits 0;
 - the 3 items reach a final status (`ready`, `failed`, `needs_retry` or `blocked`) via `GET /v1/items/<id>`;
 - 10 min after the deploy both print 0:
-  - `psql "$MIGRATE_DATABASE_URL" -tAc "select count(*) from app.items where status in ('fetching','processing')"`
-  - `psql "$MIGRATE_DATABASE_URL" -tAc "select count(*) from river.river_job where state = 'running' and attempted_at < now() - interval '10 minutes'"`
+  - `psql "$SNIPPLE_DATABASE_MIGRATE_URL" -tAc "select count(*) from app.items where status in ('fetching','processing')"`
+  - `psql "$SNIPPLE_DATABASE_MIGRATE_URL" -tAc "select count(*) from river.river_job where state = 'running' and attempted_at < now() - interval '10 minutes'"`
 - exactly one Telegram poller: `kamal app details --roles=worker -d production` lists one container, and `/start` to the bot from an unlinked chat gets exactly one reply within 30 s.
 
 Then repeat with a fresh token and `kamal rollback -d production <the SHA before the deploy>` in place of the deploy (`kamal app containers -d production` lists it).

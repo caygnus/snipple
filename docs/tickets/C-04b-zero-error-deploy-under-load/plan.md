@@ -38,8 +38,8 @@ Split from C-04 · Depends on: C-04a · Blocks: C-09 · Size: 0.75 h · Owner: i
      - loadcheck exits 0 (no non-2xx, no connection errors);
      - the 3 items reach a final status (`ready`, `failed`, `needs_retry` or `blocked`) via `GET /v1/items/<id>`. A job cut at SIGTERM finished within `stop_wait_time: 120` or was rescued by River.
      - 10 min after the deploy, both of these print 0:
-       - `psql "$MIGRATE_DATABASE_URL" -tAc "select count(*) from app.items where status in ('fetching','processing')"`;
-       - `psql "$MIGRATE_DATABASE_URL" -tAc "select count(*) from river.river_job where state = 'running' and attempted_at < now() - interval '10 minutes'"`.
+       - `psql "$SNIPPLE_DATABASE_MIGRATE_URL" -tAc "select count(*) from app.items where status in ('fetching','processing')"`;
+       - `psql "$SNIPPLE_DATABASE_MIGRATE_URL" -tAc "select count(*) from river.river_job where state = 'running' and attempted_at < now() - interval '10 minutes'"`.
      - exactly one Telegram poller: `kamal app details --roles=worker` lists one container, and `/start` to the bot (C-01's test bot until C-07) from an unlinked chat gets exactly one reply within 30 s.
 - [ ] **Step 5: Rollback under load.** Mint a fresh token, start loadcheck again, and within 10 s run `kamal rollback <the SHA before the Step 4 deploy>`. The same pass conditions apply: exit 0, and one poller. If Step 4 redeployed `$PREV`, roll back to the SHA before `$PREV` (`kamal app containers` lists it).
 - [ ] **Step 6:** Paste both loadcheck summaries (`requests=… errors=0`) into `deploy/README.md` "Load check", with the commands above.
