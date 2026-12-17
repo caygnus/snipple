@@ -2,7 +2,7 @@
 import { getCollection, render } from "astro:content";
 import { formatDay, readingMinutes } from "../../lib/format";
 import { breadcrumbs, graph } from "../../lib/jsonld";
-import { getPosts } from "../../lib/posts";
+import { getRelatedPosts } from "../../lib/posts";
 import Base from "../../layouts/Base.astro";
 import SignOff from "../../components/ui/SignOff.astro";
 
@@ -10,7 +10,7 @@ export const getStaticPaths = async () => (await getCollection("blog")).map((ent
 
 const { entry } = Astro.props;
 const { Content } = await render(entry);
-const others = (await getPosts()).filter((p) => p.id !== entry.id).slice(0, 2);
+const others = await getRelatedPosts(entry, 2);
 const minutes = readingMinutes(entry.body);
 const origin = new URL("/", Astro.site).href;
 const url = new URL(`blog/${entry.id}`, Astro.site).href;
