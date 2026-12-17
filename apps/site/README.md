@@ -12,11 +12,12 @@ bun run --cwd apps/site check-types  # astro check
 
 | Path | What |
 |---|---|
-| `src/pages/` | One file per URL, and the only folder Astro reserves. `robots.txt`, the sitemap, the RSS feed and the docs' Markdown copies are built by `.ts` files here. |
+| `src/pages/` | One file per URL, and the only folder Astro reserves. `robots.txt`, the sitemap, the RSS feed, `llms.txt` and the docs' Markdown copies (`/docs/<name>.md`) are built by `.ts` files here. |
 | `src/layouts/Base.astro` | The page shell every page uses: head tags, header, footer, scripts. |
 | `src/components/home/` | Home page sections and the demo parts only they use. |
 | `src/components/layout/` | What `Base.astro` puts on every page. |
 | `src/components/ui/` | Parts used by more than one kind of page. |
+| `src/data/site.ts` | The site's public origin, read by `astro.config.mjs` and by `apps/edge/build.ts`. |
 | `src/data/links.ts` | Every outside link (web app at `/app`, Play Store, extension stores, GitHub). A store link left `undefined` hides its button; while `playStore` is `undefined`, the main button opens the web app (`start`). |
 | `src/data/pricing.ts` | Plan names and what each includes. |
 | `src/data/copy.ts` | Words used in more than one place. Words used once live in their component. |
