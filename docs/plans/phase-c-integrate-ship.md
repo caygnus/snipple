@@ -20,7 +20,7 @@
 - **Deploy is blocked until the gate tests pass** (roadmap): isolation, SSRF, quota concurrency, payment webhook, MCP/REST token separation, public page fields. No manual override.
 - Database connection: Supabase session pooler or direct; never the transaction pooler.
 - Migrations run as a deploy step, never at app start (D4): Kamal's pre-deploy hook on hosted, `docker compose --profile tools run --rm migrate` on self-host.
-- Secrets: Infisical on hosted (`.kamal/secrets` reads them with `infisical export` through a machine identity in CI); `deploy/.env` only for self-host; never committed.
+- Secrets: Infisical on hosted (`bun run kamal` reads them with `infisical run`, through a machine identity in CI); `deploy/.env` only for self-host; never committed.
 - There are no lane branches (D57); each ticket merges from its own `ticket/<id>` branch. A branch is green when its latest `ci.yml` run concluded `success` (`gh run list --branch <branch> --workflow ci.yml --limit 1 --json conclusion --jq '.[0].conclusion'`).
 - Hosted ops commands are Kamal 2 (`kamal deploy`, `kamal app exec`, `kamal app stop --roles=…`); Compose and `infisical run` are self-host or local only. Changing a hosted env value always means: edit it in Infisical `prod`, then `kamal deploy --skip-push --version=<the sha kamal app version prints>` (`deploy/README.md` "Change an env value and redeploy", C-01). Every temporary change is restored by the same ticket, and C-09 checks the defaults.
 - Infisical `prod` carries C-01's **test** Telegram bot until C-07 replaces it with the production token.
