@@ -1,12 +1,10 @@
 ---
-import { getCollection } from "astro:content";
+import { formatDay, readingMinutes } from "../../lib/format";
+import { getPosts } from "../../lib/posts";
 import Base from "../../layouts/Base.astro";
 import Icon from "../../components/ui/Icon.astro";
 
-const posts = (await getCollection("blog")).sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf());
-const [latest, ...rest] = posts;
-const day = (d: Date) => d.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
-const mins = (body?: string) => Math.max(1, Math.round((body ?? "").split(/\s+/).length / 220));
+const [latest, ...rest] = await getPosts();
 ---
 
 <Base title="Blog" active="Blog">
@@ -28,7 +26,7 @@ const mins = (body?: string) => Math.max(1, Math.round((body ?? "").split(/\s+/)
           <span class="post-tag">Latest</span>
           <h2>{latest.data.title}</h2>
           <p class="lead">{latest.data.description}</p>
-          <p class="cap">{day(latest.data.date)} · {mins(latest.body)} min read</p>
+          <p class="cap">{formatDay(latest.data.date)} · {readingMinutes(latest.body)} min read</p>
           <span class="tl">Read the post</span>
         </div>
       </a>
@@ -37,7 +35,7 @@ const mins = (body?: string) => Math.max(1, Math.round((body ?? "").split(/\s+/)
       <div class="g3 post-grid">
         {rest.map((p) => (
           <a class="card rise post-card" href={`/blog/${p.id}`}>
-            <span class="cap">{day(p.data.date)} · {mins(p.body)} min read</span>
+            <span class="cap">{formatDay(p.data.date)} · {readingMinutes(p.body)} min read</span>
             <span class="bt">{p.data.title}</span>
             <span class="bd">{p.data.description}</span>
           </a>

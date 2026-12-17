@@ -5,7 +5,7 @@
   "scripts": {
     "gen": "turbo run gen",
     "gen:check": "bun run gen && git diff --exit-code",
-    "lint:static": "bun tooling/secrets/check.ts && oxlint --format default --type-aware --config .oxlintrc.json --max-warnings 0 --report-unused-disable-directives-severity error .",
+    "lint:static": "bun run --cwd apps/site gen && bun tooling/secrets/check.ts && oxlint --format default --type-aware --config .oxlintrc.json --max-warnings 0 --report-unused-disable-directives-severity error .",
     "check-types:ts": "turbo run check-types --filter='!android' --filter='!server'",
     "check-types:go": "turbo run check-types --filter=server",
     "lint": "bun run lint:static && bun run check-types:ts && bun run check-types:go",

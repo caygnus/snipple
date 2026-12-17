@@ -2,6 +2,11 @@
 title: Saved isn't the same as found
 description: Why we built Snipple, and what it does.
 date: 2026-12-14
+cluster: find
+intent: opinion
+infoGain:
+  Why Snipple exists, told through one half-remembered recipe, by the people
+  building it.
 ---
 
 You saved a recipe in March. It's December. You remember the cook saying

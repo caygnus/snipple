@@ -1,5 +1,7 @@
 ---
 import { getCollection, render } from "astro:content";
+import { formatDay, readingMinutes } from "../../lib/format";
+import { getPosts } from "../../lib/posts";
 import Base from "../../layouts/Base.astro";
 import SignOff from "../../components/ui/SignOff.astro";
 
@@ -7,10 +9,8 @@ export const getStaticPaths = async () => (await getCollection("blog")).map((ent
 
 const { entry } = Astro.props;
 const { Content } = await render(entry);
-const posts = (await getCollection("blog")).sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf());
-const others = posts.filter((p) => p.id !== entry.id).slice(0, 2);
-const day = (d: Date) => d.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
-const minutes = Math.max(1, Math.round((entry.body ?? "").split(/\s+/).length / 220));
+const others = (await getPosts()).filter((p) => p.id !== entry.id).slice(0, 2);
+const minutes = readingMinutes(entry.body);
 const origin = new URL("/", Astro.site).href;
 const url = new URL(`blog/${entry.id}`, Astro.site).href;
 const jsonLd = {
@@ -58,7 +58,7 @@ const jsonLd = {
       <p class="lead">{entry.data.description}</p>
       <div class="post-by">
         <span class="post-av" aria-hidden="true">S</span>
-        <span><b>The Snipple team</b><span class="cap">{day(entry.data.date)} · {minutes} min read</span></span>
+        <span><b>The Snipple team</b><span class="cap">{formatDay(entry.data.date)} · {minutes} min read</span></span>
         <button class="btn post-share" type="button" data-copy-link>Copy link</button>
       </div>
     </header>
@@ -71,7 +71,7 @@ const jsonLd = {
         <div class="g2 post-more">
           {others.map((p) => (
             <a class="card post-card" href={`/blog/${p.id}`}>
-              <span class="cap">{day(p.data.date)}</span>
+              <span class="cap">{formatDay(p.data.date)}</span>
               <span class="bt">{p.data.title}</span>
               <span class="bd">{p.data.description}</span>
             </a>
