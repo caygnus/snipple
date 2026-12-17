@@ -51,6 +51,7 @@ export const KEYS: Key[] = [
     "SNIPPLE_SUPABASE_SECRET_KEY",
   ]),
   ...group("ai", ["SNIPPLE_AI_GATEWAY_API_KEY"]),
+  ...group("ai", ["SNIPPLE_AI_DAILY_BUDGET_USD"], { manual: true }),
   ...group(
     "telegram",
     ["SNIPPLE_TELEGRAM_BOT_TOKEN", "SNIPPLE_TELEGRAM_BOT_USERNAME"],
@@ -62,10 +63,19 @@ export const KEYS: Key[] = [
     ["SNIPPLE_FIREBASE_PROJECT_ID", "SNIPPLE_FIREBASE_SERVICE_ACCOUNT_JSON"],
     { optional: true },
   ),
+  ...group("push", ["SNIPPLE_PUSH"], { manual: true }),
   ...group("analytics", ["SNIPPLE_POSTHOG_KEY"], { envs: LIVE }),
+  ...group("analytics", ["SNIPPLE_POSTHOG_ENVIRONMENT"], {
+    manual: true,
+    envs: LIVE,
+  }),
   ...group("youtube", ["SNIPPLE_YOUTUBE_API_KEY"], { optional: true }),
-  ...group("app", ["SNIPPLE_PUBLIC_URL", "SNIPPLE_ADMIN_PASSWORD"]),
-  ...group("app", ["SNIPPLE_WEB_APP_URL"], { manual: true }),
+  ...group("app", [
+    "SNIPPLE_PUBLIC_URL",
+    "SNIPPLE_WEB_APP_URL",
+    "SNIPPLE_ADMIN_PASSWORD",
+  ]),
+  ...group("app", ["SNIPPLE_ANDROID_PLAY_URL"], { manual: true, envs: LIVE }),
   ...group("app", ["SNIPPLE_ANDROID_CERT_SHA256"], {
     manual: true,
     envs: PROD,

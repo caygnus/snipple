@@ -35,9 +35,9 @@ bun run secrets:check --env=prod              # required keys missing or still `
 ```
 
 - `--env` is `dev`, `staging`, `prod` or `all` (default `prod`; `import` needs one).
-- `secrets:check --scope=deploy` reads only the folders Kamal exports; `.kamal/hooks/pre-deploy` runs it for `prod`.
-- Optional keys are listed but never fail the check. Keys set by hand are not created, because a placeholder would fail the server's parsing or switch a feature on.
-- `check.ts` fails when the manifest, `docs/secrets.md`, `deploy/.env.example`, `config/deploy.yml` or the folder loop in `.kamal/secrets` disagree.
+- `secrets:check --scope=deploy` reads only the folders `bun run kamal` reads; `.kamal/hooks/pre-deploy` runs it for `prod`.
+- Optional keys are listed but never fail the check. Keys set by hand have a default, so they are not created.
+- `check.ts` fails when the manifest, `docs/secrets.md`, `deploy/.env.example`, `config/deploy.yml`, `.kamal/secrets` or the folders of the `kamal` script in `package.json` disagree.
 
 ## Decisions
 

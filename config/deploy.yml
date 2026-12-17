@@ -1,5 +1,6 @@
 # Hosted deploy (Kamal 2). The operator guide is deploy/README.md; decisions 39 and 62 in docs/architecture.md.
 # Staging and production destinations arrive with C-04a; this file holds what they share.
+# Run it as `bun run kamal <command>`, which reads the values from Infisical.
 service: snipple
 # Kamal prefixes registry.server, so this is ghcr.io/omkar273/snipple-server
 image: omkar273/snipple-server
@@ -27,6 +28,8 @@ servers:
     proxy: false
     options:
       stop-timeout: 120
+      # A second network next to Kamal's own, to reach the fetcher.
+      network: fetchnet
 
 ssh:
   user: <%= ENV.fetch("DEPLOY_USER") %>
@@ -50,26 +53,37 @@ env:
     SNIPPLE_FETCHER_URL: http://snipple-fetcher:8081
     SNIPPLE_EGRESS_PROXY_URL: http://snipple-egress-proxy:4750
     TMPDIR: /media/tmp
+  # Everything that comes from Infisical, secret or not. An empty value falls back to the server's default.
   secret:
+    - SNIPPLE_PUBLIC_URL
+    - SNIPPLE_WEB_APP_URL
     - SNIPPLE_DATABASE_URL
+    - SNIPPLE_SUPABASE_URL
     - SNIPPLE_SUPABASE_ANON_KEY
     - SNIPPLE_SUPABASE_SECRET_KEY
     - SNIPPLE_AI_GATEWAY_API_KEY
+    - SNIPPLE_AI_DAILY_BUDGET_USD
     - SNIPPLE_TELEGRAM_BOT_TOKEN
+    - SNIPPLE_TELEGRAM_BOT_USERNAME
+    - SNIPPLE_OPERATOR_TELEGRAM_CHAT_ID
     - SNIPPLE_YOUTUBE_API_KEY
+    - SNIPPLE_PUSH
+    - SNIPPLE_FIREBASE_PROJECT_ID
     - SNIPPLE_FIREBASE_SERVICE_ACCOUNT_JSON
     - SNIPPLE_ADMIN_PASSWORD
     - SNIPPLE_POSTHOG_KEY
+    - SNIPPLE_POSTHOG_ENVIRONMENT
+    - SNIPPLE_ANDROID_PLAY_URL
 
 accessories:
   egress-proxy:
-    image: ghcr.io/omkar273/snipple-egress-proxy
+    image: ghcr.io/omkar273/snipple-egress-proxy:<%= ENV.fetch("VERSION") { `git rev-parse HEAD`.chomp } %>
     host: <%= ENV.fetch("DEPLOY_HOST") %>
   fetcher:
-    image: ghcr.io/omkar273/snipple-fetcher
+    image: ghcr.io/omkar273/snipple-fetcher:<%= ENV.fetch("VERSION") { `git rev-parse HEAD`.chomp } %>
     host: <%= ENV.fetch("DEPLOY_HOST") %>
-    options:
-      network: fetchnet
+    # Replaces Kamal's own network, so the proxy is the only way out.
+    network: fetchnet
     volumes:
       - media:/media
     env:
