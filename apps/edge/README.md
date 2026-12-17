@@ -7,14 +7,14 @@ The Cloudflare Worker that serves hosted Snipple on one host, the web host (deci
 ```bash
 bun run --cwd apps/edge build      # builds apps/site and apps/web (base /app), writes apps/edge/dist
 bun run --cwd apps/edge dev        # wrangler dev on http://localhost:8787, forwards to http://localhost:8080
-bunx wrangler dev --cwd apps/edge --var API_ORIGIN:http://localhost:9000   # another API
+bunx wrangler dev --cwd apps/edge --var API_URL:http://localhost:9000   # another API
 ```
 
 ## How it routes
 
 | Path | Served by |
 |---|---|
-| `/c/*`, `/platform-icons/*` | the Worker forwards the request to `API_ORIGIN` and returns the answer unchanged |
+| `/c/*`, `/platform-icons/*` | the Worker forwards the request to `API_URL` and returns the answer unchanged |
 | `/app/*` | the asset; a path with no file and no extension gets `/app/index.html` with 200 (the SPA fallback) |
 | anything else | the asset straight from the CDN, without the Worker; an unknown path gets the site's `404.html` |
 
@@ -42,7 +42,7 @@ bunx wrangler dev --cwd apps/edge --var API_ORIGIN:http://localhost:9000   # ano
 - with the repository variable `WEB_STAGING=on`, decision 62's chain is back: a push to `main` deploys Worker `snipple-staging` (`--env staging`) automatically, then production after approval, and a pull request from this repository uploads a preview version of the staging Worker (`wrangler versions upload`, alias `pr-<n>`); live traffic does not change.
   A preview shows the site and the app's pages, but its API calls and sign-in do not work: the API allows CORS only for the one web origin (decision 58) and Supabase redirects only to the configured URLs, and a preview has its own `workers.dev` origin. Test sign-in on staging.
 
-Hostnames, the API origin and the Cloudflare credentials are not in this repo, and not in GitHub either: they live in Infisical (decision 65). Each deploy job logs in to Infisical with GitHub OIDC, reads them into the job's environment (masked), and passes them to the build and to `wrangler` (`--domain`, `--var API_ORIGIN:…`). The web build is made per environment because the API origin is baked into it. GitHub keeps only the switches `WEB_DEPLOY` and `WEB_STAGING` and, on each environment, two pointers: `INFISICAL_PROJECT_ID` and `INFISICAL_IDENTITY_ID`. `check` never talks to Infisical, so pull requests validate without secrets.
+Hostnames, the API origin and the Cloudflare credentials are not in this repo, and not in GitHub either: they live in Infisical (decision 65). Each deploy job logs in to Infisical with GitHub OIDC, reads them into the job's environment (masked), and passes them to the build and to `wrangler` (`--domain`, `--var API_URL:…`). The web build is made per environment because the API origin is baked into it. GitHub keeps only the switches `WEB_DEPLOY` and `WEB_STAGING` and, on each environment, two pointers: `INFISICAL_PROJECT_ID` and `INFISICAL_IDENTITY_ID`. `check` never talks to Infisical, so pull requests validate without secrets.
 
 ### Turning it on
 
@@ -58,7 +58,7 @@ Infisical is the single source of truth (decision 65). A job gets its values lik
    | `CLOUDFLARE_API_TOKEN` | the token from step 1 |
    | `CLOUDFLARE_ACCOUNT_ID` | the account id from step 1 |
    | `WEB_HOST` | the bare web host, `<web-host>` |
-   | `API_ORIGIN` | `https://<api-host>`; it may name a host that does not answer yet |
+   | `API_URL` | `https://<api-host>`; it may name a host that does not answer yet |
    | `SUPABASE_URL` | the Supabase project URL |
    | `POSTHOG_HOST` | optional: the PostHog ingest host |
    | `SITE_POSTHOG_KEY` | optional: the marketing site's public PostHog project key |
@@ -75,9 +75,9 @@ Infisical is the single source of truth (decision 65). A job gets its values lik
 5. **GitHub.** Open the `production` environment (it exists) and set **Required reviewers** to the owner. Add two environment variables, not secrets: `INFISICAL_PROJECT_ID` (the project id from step 2) and `INFISICAL_IDENTITY_ID` (the identity's id from step 3). Set the repository variable `WEB_DEPLOY=on`.
 6. **First run.** The next push to `main` that touches the paths above builds, then waits for approval on `production`; approve it in the run's **Review deployments** box. The first deploy creates Worker `snipple` and the custom domain. Check three things:
    - the OIDC subject: if the login step fails with 403, the subject or audience in step 3 does not match the token. Read the real claims with `github/actions-oidc-debugger` in a throwaway workflow on the `production` environment, or from the failing step's output, and correct the identity. Check the subject once even when the login works.
-   - the values are masked: the log shows `***` where `WEB_HOST`, `API_ORIGIN` and the token would print, and no step echoes them.
+   - the values are masked: the log shows `***` where `WEB_HOST`, `API_URL` and the token would print, and no step echoes them.
    - the approval gate holds: the job waits before the Infisical step starts, and rejecting the deployment ends the run without a Cloudflare call.
-7. **Clean up.** Once a deploy has worked, delete the old GitHub `production` secrets (`CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`) and variables (`WEB_HOST`, `API_ORIGIN`, `SUPABASE_URL`, `POSTHOG_HOST`, `SITE_POSTHOG_KEY`, `ANDROID_CERT_SHA256`). The workflow no longer reads them.
+7. **Clean up.** Once a deploy has worked, delete the old GitHub `production` secrets (`CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`) and variables (`WEB_HOST`, `API_URL`, `SUPABASE_URL`, `POSTHOG_HOST`, `SITE_POSTHOG_KEY`, `ANDROID_CERT_SHA256`). The workflow no longer reads them.
 8. In Cloudflare, add a redirect rule from `www.<web-host>` to `https://<web-host>` (keep path and query), with a proxied `www` DNS record.
 
 Infisical Cloud in the EU, a dedicated instance or a self-hosted one needs the workflow's `domain` input set to its URL; the default is `https://app.infisical.com`.

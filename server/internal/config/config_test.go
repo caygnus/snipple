@@ -30,7 +30,7 @@ func clearEnv(t *testing.T) {
 func apiEnv(t *testing.T) {
 	t.Helper()
 	clearEnv(t)
-	t.Setenv("SNIPPLE_PUBLIC_URL", "https://snipple.example.com")
+	t.Setenv("SNIPPLE_API_URL", "https://snipple.example.com")
 	t.Setenv("SNIPPLE_DATABASE_URL", "postgres://app_rw@db/snipple")
 	t.Setenv("SNIPPLE_SUPABASE_URL", "https://x.supabase.co")
 	t.Setenv("SNIPPLE_SUPABASE_ANON_KEY", "anon")
@@ -78,7 +78,7 @@ func TestMigrateNeedsOwnerURL(t *testing.T) {
 	}
 
 	msg := err.Error()
-	if !strings.Contains(msg, "SNIPPLE_MIGRATE_DATABASE_URL") || !strings.Contains(msg, "SNIPPLE_APP_RW_PASSWORD") ||
+	if !strings.Contains(msg, "SNIPPLE_DATABASE_MIGRATE_URL") || !strings.Contains(msg, "SNIPPLE_DATABASE_APP_RW_PASSWORD") ||
 		strings.Contains(msg, "SNIPPLE_DATABASE_URL") {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -119,10 +119,10 @@ func TestErrorsNeverContainValues(t *testing.T) {
 		t.Fatalf("error leaks a value: %v", err)
 	}
 
-	t.Setenv("SNIPPLE_HTTP_PORT", "port-secret-456")
+	t.Setenv("SNIPPLE_API_PORT", "port-secret-456")
 
 	_, err = config.New()
-	if err == nil || !strings.Contains(err.Error(), "SNIPPLE_HTTP_PORT") || strings.Contains(err.Error(), "secret-456") {
+	if err == nil || !strings.Contains(err.Error(), "SNIPPLE_API_PORT") || strings.Contains(err.Error(), "secret-456") {
 		t.Fatalf("type error: %v", err)
 	}
 }

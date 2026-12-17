@@ -56,16 +56,16 @@ type Logging struct {
 }
 
 type Server struct {
-	Port                    int    `env:"SNIPPLE_HTTP_PORT" mapstructure:"port" validate:"min=1,max=65535"`
-	PublicURL               string `env:"SNIPPLE_PUBLIC_URL" mapstructure:"public_url" validate:"omitempty,url,endsnotwith=/"`
+	Port                    int    `env:"SNIPPLE_API_PORT" mapstructure:"port" validate:"min=1,max=65535"`
+	APIURL                  string `env:"SNIPPLE_API_URL" mapstructure:"api_url" validate:"omitempty,url,endsnotwith=/"`
 	WebAppURL               string `env:"SNIPPLE_WEB_APP_URL" mapstructure:"web_app_url" validate:"omitempty,url,endsnotwith=/"`
 	RateLimitItemsPerMinute int    `env:"SNIPPLE_RATE_LIMIT_ITEMS_PER_MINUTE" mapstructure:"rate_limit_items_per_minute" validate:"min=1"`
 }
 
 type Database struct {
 	URL           string `env:"SNIPPLE_DATABASE_URL" mapstructure:"url"`
-	MigrateURL    string `env:"SNIPPLE_MIGRATE_DATABASE_URL" mapstructure:"migrate_url"`
-	AppRWPassword string `env:"SNIPPLE_APP_RW_PASSWORD" mapstructure:"app_rw_password"`
+	MigrateURL    string `env:"SNIPPLE_DATABASE_MIGRATE_URL" mapstructure:"migrate_url"`
+	AppRWPassword string `env:"SNIPPLE_DATABASE_APP_RW_PASSWORD" mapstructure:"app_rw_password"`
 }
 
 type Supabase struct {
@@ -86,28 +86,28 @@ type Fetcher struct {
 
 type AI struct {
 	Enabled        bool            `env:"SNIPPLE_AI_ENABLED" mapstructure:"enabled"`
-	GatewayBaseURL string          `env:"SNIPPLE_AI_GATEWAY_BASE_URL" mapstructure:"gateway_base_url"`
+	GatewayURL     string          `env:"SNIPPLE_AI_GATEWAY_URL" mapstructure:"gateway_url"`
 	GatewayAPIKey  string          `env:"SNIPPLE_AI_GATEWAY_API_KEY" mapstructure:"gateway_api_key"`
 	DailyBudgetUSD decimal.Decimal `env:"SNIPPLE_AI_DAILY_BUDGET_USD" mapstructure:"daily_budget_usd" validate:"gt=0"`
 	Models         Models          `mapstructure:"models"`
 }
 
 type Models struct {
-	Understand string `env:"SNIPPLE_MODEL_UNDERSTAND" mapstructure:"understand"`
-	Ask        string `env:"SNIPPLE_MODEL_ASK" mapstructure:"ask"`
-	Rerank     string `env:"SNIPPLE_MODEL_RERANK" mapstructure:"rerank"`
-	Embed      string `env:"SNIPPLE_MODEL_EMBED" mapstructure:"embed"`
-	Transcribe string `env:"SNIPPLE_MODEL_TRANSCRIBE" mapstructure:"transcribe"`
+	Understand string `env:"SNIPPLE_AI_MODEL_UNDERSTAND" mapstructure:"understand"`
+	Ask        string `env:"SNIPPLE_AI_MODEL_ASK" mapstructure:"ask"`
+	Rerank     string `env:"SNIPPLE_AI_MODEL_RERANK" mapstructure:"rerank"`
+	Embed      string `env:"SNIPPLE_AI_MODEL_EMBED" mapstructure:"embed"`
+	Transcribe string `env:"SNIPPLE_AI_MODEL_TRANSCRIBE" mapstructure:"transcribe"`
 }
 
 type Search struct {
-	DefaultMode string `env:"SNIPPLE_DEFAULT_SEARCH_MODE" mapstructure:"default_mode" validate:"oneof=keyword embedding hybrid rerank"`
+	DefaultMode string `env:"SNIPPLE_SEARCH_DEFAULT_MODE" mapstructure:"default_mode" validate:"oneof=keyword embedding hybrid rerank"`
 }
 
 type Telegram struct {
 	BotToken       string `env:"SNIPPLE_TELEGRAM_BOT_TOKEN" mapstructure:"bot_token"`
 	BotUsername    string `env:"SNIPPLE_TELEGRAM_BOT_USERNAME" mapstructure:"bot_username"`
-	OperatorChatID int64  `env:"SNIPPLE_OPERATOR_TELEGRAM_CHAT_ID" mapstructure:"operator_chat_id"`
+	OperatorChatID int64  `env:"SNIPPLE_TELEGRAM_OPERATOR_CHAT_ID" mapstructure:"operator_chat_id"`
 }
 
 type YouTube struct {
@@ -115,9 +115,9 @@ type YouTube struct {
 }
 
 type Push struct {
-	Mode               string `env:"SNIPPLE_PUSH" mapstructure:"mode" validate:"oneof=on off"`
-	FirebaseProjectID  string `env:"SNIPPLE_FIREBASE_PROJECT_ID" mapstructure:"firebase_project_id"`
-	ServiceAccountJSON string `env:"SNIPPLE_FIREBASE_SERVICE_ACCOUNT_JSON" mapstructure:"service_account_json"`
+	Enabled              bool   `env:"SNIPPLE_PUSH_ENABLED" mapstructure:"enabled"`
+	FirebaseProjectID    string `env:"SNIPPLE_FIREBASE_PROJECT_ID" mapstructure:"firebase_project_id"`
+	ServiceAccountBase64 string `env:"SNIPPLE_FIREBASE_SERVICE_ACCOUNT_BASE64" mapstructure:"service_account_base64" validate:"omitempty,base64"`
 }
 
 type Admin struct {

@@ -68,7 +68,7 @@ type lane struct {
 func newLane(t *testing.T, gatewayURL, gatewayKey string) *lane {
 	t.Helper()
 
-	t.Setenv("SNIPPLE_AI_GATEWAY_BASE_URL", gatewayURL)
+	t.Setenv("SNIPPLE_AI_GATEWAY_URL", gatewayURL)
 	t.Setenv("SNIPPLE_AI_GATEWAY_API_KEY", gatewayKey)
 
 	cfg, err := config.New()

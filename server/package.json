@@ -6,6 +6,6 @@
     "check-types": "go mod tidy -diff && golangci-lint run && bun ../tooling/go-comments/check.ts && go run ../tooling/go-tests/check.go && go run ../tooling/go-consts/check.go && go run ../tooling/go-services/check.go",
     "test": "go test ./...",
     "gen": "go tool sqlc generate && go run ./cmd/openapi",
-    "migrate:local": "SNIPPLE_MIGRATE_DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:54322/postgres SNIPPLE_APP_RW_PASSWORD=app_rw_local go run ./cmd/migrate"
+    "migrate:local": "SNIPPLE_DATABASE_MIGRATE_URL=postgresql://postgres:postgres@127.0.0.1:54322/postgres SNIPPLE_DATABASE_APP_RW_PASSWORD=app_rw_local go run ./cmd/migrate"
   }
 }

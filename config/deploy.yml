@@ -14,7 +14,7 @@ servers:
       clear:
         SNIPPLE_DEPLOYMENT_MODE: api
     proxy:
-      host: <%= ENV.fetch("SITE_DOMAIN") %>
+      host: <%= ENV.fetch("API_HOST") %>
       ssl: true
       app_port: 8080
       healthcheck:
@@ -55,7 +55,7 @@ env:
     TMPDIR: /media/tmp
   # Everything that comes from Infisical, secret or not. An empty value falls back to the server's default.
   secret:
-    - SNIPPLE_PUBLIC_URL
+    - SNIPPLE_API_URL
     - SNIPPLE_WEB_APP_URL
     - SNIPPLE_DATABASE_URL
     - SNIPPLE_SUPABASE_URL
@@ -63,13 +63,14 @@ env:
     - SNIPPLE_SUPABASE_SECRET_KEY
     - SNIPPLE_AI_GATEWAY_API_KEY
     - SNIPPLE_AI_DAILY_BUDGET_USD
+    - SNIPPLE_SEARCH_DEFAULT_MODE
     - SNIPPLE_TELEGRAM_BOT_TOKEN
     - SNIPPLE_TELEGRAM_BOT_USERNAME
-    - SNIPPLE_OPERATOR_TELEGRAM_CHAT_ID
+    - SNIPPLE_TELEGRAM_OPERATOR_CHAT_ID
     - SNIPPLE_YOUTUBE_API_KEY
-    - SNIPPLE_PUSH
+    - SNIPPLE_PUSH_ENABLED
     - SNIPPLE_FIREBASE_PROJECT_ID
-    - SNIPPLE_FIREBASE_SERVICE_ACCOUNT_JSON
+    - SNIPPLE_FIREBASE_SERVICE_ACCOUNT_BASE64
     - SNIPPLE_ADMIN_PASSWORD
     - SNIPPLE_POSTHOG_KEY
     - SNIPPLE_POSTHOG_ENVIRONMENT

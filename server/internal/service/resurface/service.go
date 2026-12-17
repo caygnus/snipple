@@ -3,6 +3,7 @@ package resurface
 import (
 	"cmp"
 	"context"
+	"encoding/base64"
 	"errors"
 	"fmt"
 	"time"
@@ -159,12 +160,17 @@ const (
 	channelDigest   = "digest"
 )
 
-func FCMConfig(cfg *config.Configuration) fcm.Config {
-	if !cfg.PushEnabled() || cfg.Push.ServiceAccountJSON == "" {
-		return fcm.Config{}
+func FCMConfig(cfg *config.Configuration) (fcm.Config, error) {
+	if !cfg.Push.Enabled {
+		return fcm.Config{}, nil
 	}
 
-	return fcm.Config{ProjectID: cfg.Push.FirebaseProjectID, ServiceAccountJSON: []byte(cfg.Push.ServiceAccountJSON)}
+	account, err := base64.StdEncoding.DecodeString(cfg.Push.ServiceAccountBase64)
+	if err != nil {
+		return fcm.Config{}, fmt.Errorf("decode the firebase service account: %w", err)
+	}
+
+	return fcm.Config{ProjectID: cfg.Push.FirebaseProjectID, ServiceAccountJSON: account}, nil
 }
 
 type notifier struct {

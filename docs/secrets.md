@@ -14,7 +14,7 @@ One Infisical project (its id is the non-secret `INFISICAL_PROJECT_ID`), three e
 | `staging` | The staging Supabase project, the test bot | the staging deploy; empty until staging is switched on (decision 67) |
 | `prod` | Live values | the production deploy, releases and store submissions |
 
-Folders group keys by provider or consumer, as in kip: every environment has the same folders, and a key sits in exactly one. A consumer reads only the folders it needs (`infisical run --path=/supabase --path=/ai`, repeatable), or all of them with `--recursive` on a developer machine. Names are the existing `SNIPPLE_*` names, never renamed per environment.
+Folders group keys by provider or consumer, as in kip: every environment has the same folders, and a key sits in exactly one. A consumer reads only the folders it needs (`infisical run --path=/supabase --path=/ai`, repeatable), or all of them with `--recursive` on a developer machine. A name is the same in every environment. A server setting is `SNIPPLE_<part>_<what>`, so the settings of one part sort together, and one value has one name: the API's address is `API_URL` behind every prefix a tool needs (`SNIPPLE_`, `PUBLIC_`).
 
 | Folder | Holds | Read by |
 |---|---|---|
@@ -30,7 +30,6 @@ Folders group keys by provider or consumer, as in kip: every environment has the
 | `/android` | Release signing and `google-services.json` | Android release job |
 | `/stores` | Chrome Web Store, Firefox Add-ons and Play Console credentials | store submissions |
 | `/ops` | The benchmark account and operator-only values | the owner |
-| `/prototype` | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_ALLOWED_USER_ID`, `ANTHROPIC_API_KEY` for the Python prototype | `dev` only |
 
 What reaches a container is decided by `env.secret` in `config/deploy.yml`, not by the folder: Kamal sees every key of the server folders and passes only the listed names.
 
@@ -41,18 +40,18 @@ Read by the `api` and `worker` containers. Delivered by Kamal: `bun run kamal` r
 | Key | Folder | Notes |
 |---|---|---|
 | `SNIPPLE_DATABASE_URL` | `/supabase` | `app_rw` connection string |
-| `SNIPPLE_MIGRATE_DATABASE_URL` | `/supabase` | Owner connection string. Only the migrate step reads it: the `pre-deploy` hook and the CI migrate job, never a container |
-| `SNIPPLE_APP_RW_PASSWORD` | `/supabase` | Same: migrate step only |
+| `SNIPPLE_DATABASE_MIGRATE_URL` | `/supabase` | Owner connection string. Only the migrate step reads it: the `pre-deploy` hook and the CI migrate job, never a container |
+| `SNIPPLE_DATABASE_APP_RW_PASSWORD` | `/supabase` | Same: migrate step only |
 | `SNIPPLE_SUPABASE_ANON_KEY` | `/supabase` | |
 | `SNIPPLE_SUPABASE_SECRET_KEY` | `/supabase` | |
 | `SNIPPLE_AI_GATEWAY_API_KEY` | `/ai` | Vercel AI Gateway |
 | `SNIPPLE_TELEGRAM_BOT_TOKEN` | `/telegram` | |
 | `SNIPPLE_YOUTUBE_API_KEY` | `/youtube` | |
-| `SNIPPLE_FIREBASE_SERVICE_ACCOUNT_JSON` | `/push` | FCM sender |
+| `SNIPPLE_FIREBASE_SERVICE_ACCOUNT_BASE64` | `/push` | FCM sender: the service account file as one line, `base64 < key.json \| tr -d '\n'`. Kamal doubles the backslashes in raw JSON |
 | `SNIPPLE_ADMIN_PASSWORD` | `/app` | River dashboard |
 | `SNIPPLE_POSTHOG_KEY` | `/analytics` | |
 
-Config values that are not secret sit in the same folder as the key they belong with: `SNIPPLE_SUPABASE_URL` in `/supabase`, `SNIPPLE_AI_DAILY_BUDGET_USD` in `/ai`, `SNIPPLE_TELEGRAM_BOT_USERNAME` and `SNIPPLE_OPERATOR_TELEGRAM_CHAT_ID` in `/telegram`, `SNIPPLE_PUSH` and `SNIPPLE_FIREBASE_PROJECT_ID` in `/push`, `SNIPPLE_POSTHOG_ENVIRONMENT` in `/analytics`, `SNIPPLE_PUBLIC_URL`, `SNIPPLE_WEB_APP_URL`, `SNIPPLE_ANDROID_PLAY_URL` and `SNIPPLE_ANDROID_CERT_SHA256` (prod: the upload and Play signing fingerprints) in `/app`. Any other name in `deploy/.env.example` keeps the server's default on hosted until `config/deploy.yml` lists it. Real hostnames live here, not in git.
+Config values that are not secret sit in the same folder as the key they belong with: `SNIPPLE_SUPABASE_URL` in `/supabase`, `SNIPPLE_AI_DAILY_BUDGET_USD` in `/ai`, `SNIPPLE_TELEGRAM_BOT_USERNAME` and `SNIPPLE_TELEGRAM_OPERATOR_CHAT_ID` in `/telegram`, `SNIPPLE_PUSH_ENABLED` and `SNIPPLE_FIREBASE_PROJECT_ID` in `/push`, `SNIPPLE_POSTHOG_ENVIRONMENT` in `/analytics`, `SNIPPLE_API_URL`, `SNIPPLE_WEB_APP_URL`, `SNIPPLE_SEARCH_DEFAULT_MODE`, `SNIPPLE_ANDROID_PLAY_URL` and `SNIPPLE_ANDROID_CERT_SHA256` (prod: the upload and Play signing fingerprints) in `/app`. Any other name in `deploy/.env.example` keeps the server's default on hosted until `config/deploy.yml` lists it. Real hostnames live here, not in git.
 
 ## Deploy and CI (`staging` and `prod`)
 
@@ -60,7 +59,7 @@ Config values that are not secret sit in the same folder as the key they belong 
 |---|---|---|---|
 | `KAMAL_REGISTRY_PASSWORD` | `/deploy` | Kamal (`.kamal/secrets`) | GHCR token for pulling images on the VPS; never passed to a container. In CI the job's `GITHUB_TOKEN` replaces it once C-04d pushes images |
 | `DEPLOY_SSH_PRIVATE_KEY` | `/deploy` | The deploy and rollback jobs (C-04a) | OIDC login, then `infisical secrets get --path=/deploy` into an ssh-agent; one key per environment. A developer deploying by hand uses their own key in their ssh-agent |
-| `DEPLOY_HOST`, `DEPLOY_USER`, `SITE_DOMAIN` | `/deploy` | Kamal, the deploy jobs | Config, not secret |
+| `DEPLOY_HOST`, `DEPLOY_USER`, `API_HOST` | `/deploy` | Kamal, the deploy jobs | Config, not secret |
 | `CLOUDFLARE_API_TOKEN` | `/web` | The web deploy job (`web.yml`) | `Infisical/secrets-action` over OIDC |
 | `CLOUDFLARE_ACCOUNT_ID` | `/web` | The web deploy job | Same |
 
@@ -76,7 +75,7 @@ Read by `.github/workflows/android-release.yml` on a published `android-v*` rele
 | `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD` | Its credentials |
 | `ANDROID_GOOGLE_SERVICES_JSON` | Firebase client config |
 | `ANDROID_GOOGLE_WEB_CLIENT_ID` | Google OAuth web client id (not secret; kept here so the build reads one place) |
-| `ANDROID_DEFAULT_SERVER_URL` | The API origin baked in as `DEFAULT_SERVER_URL`: `https://<api-host>`, the value of `SNIPPLE_PUBLIC_URL` (decision 63; not secret) |
+| `ANDROID_DEFAULT_SERVER_URL` | The API origin baked in as `DEFAULT_SERVER_URL`: `https://<api-host>`, the value of `SNIPPLE_API_URL` (decision 63; not secret) |
 | `ANDROID_APP_LINK_HOST` | The bare web host, no scheme or path, baked in as the App Links host: `<web-host>` (decision 63; not secret) |
 
 The last two are config values, not secrets. They live here because the hosts are never written in git (decision 66), so a release build has nowhere else to read them. The release job fails when either is missing, empty or still a placeholder (`localhost`, `example`, `<api-host>`, `<web-host>`), so a build with the committed defaults can never ship. Debug builds keep the defaults, or `snipple.defaultServerUrl` and `snipple.appLinkHost` in `local.properties`.
@@ -97,7 +96,7 @@ The reviewer test account in the Chrome and AMO forms is entered by the owner an
 
 ## Public build-time values
 
-`PUBLIC_POSTHOG_KEY`, `PUBLIC_POSTHOG_HOST`, `PUBLIC_API_URL`, `PUBLIC_BASE_PATH`, `WXT_DEFAULT_SERVER_URL` and the Supabase URL and anon key baked into clients end up in public bundles, so they are not secret. They still come from Infisical so there is one place to change them: the web build reads `WEB_HOST`, `API_ORIGIN`, `SUPABASE_URL`, `POSTHOG_HOST`, `SITE_POSTHOG_KEY` and `ANDROID_CERT_SHA256` from `/web` in the same OIDC step as the Cloudflare token (decision 65); a developer build takes them from `dev`.
+`PUBLIC_POSTHOG_KEY`, `PUBLIC_POSTHOG_HOST`, `PUBLIC_API_URL`, `PUBLIC_BASE_PATH`, `WXT_DEFAULT_SERVER_URL` and the Supabase URL and anon key baked into clients end up in public bundles, so they are not secret. They still come from Infisical so there is one place to change them: the web build reads `WEB_HOST`, `API_URL`, `SUPABASE_URL`, `POSTHOG_HOST`, `SITE_POSTHOG_KEY` and `ANDROID_CERT_SHA256` from `/web` in the same OIDC step as the Cloudflare token (decision 65); a developer build takes them from `dev`.
 
 ## Exceptions: not in Infisical
 
@@ -140,7 +139,6 @@ No plaintext file of live values on a laptop. Commands that need secrets run und
 infisical login
 bun run up                                    # Compose stack, runs under infisical --recursive
 bun run --cwd server dev                      # API, same
-infisical run --env=dev --path=/prototype -- uv run python -m savebench.bot
 ```
 
 Set `INFISICAL_PROJECT_ID` in your shell, or run `infisical init` once (it writes a git-ignored `.infisical.json`). `.env.example` files stay as placeholder documentation. `deploy/.env` stays for people who self-host without Infisical.
@@ -150,9 +148,9 @@ Set `INFISICAL_PROJECT_ID` in your shell, or run `infisical init` once (it write
 Every key in the tables above is either required or optional, per environment, in one manifest (`tooling/secrets/manifest.ts`).
 
 - **Required:** the server, a deploy or a release cannot work without a real value. `SNIPPLE_ADMIN_PASSWORD` is required even though the server boots without it: a placeholder there would be a password everyone can guess.
-- **Optional:** a feature that is off until you switch it on. A placeholder is acceptable and never fails a check. These are push (`SNIPPLE_FIREBASE_*`), analytics (`SNIPPLE_POSTHOG_*`), `SNIPPLE_YOUTUBE_API_KEY`, the Telegram bot token and username, `DEPLOY_SSH_PRIVATE_KEY` (a developer deploying by hand uses their own agent key), the store keys, the benchmark account and the prototype keys.
-- **Set by hand:** a value with a default, or one the code parses (a URL, a number, a fingerprint). `secrets:init` does not create these: `SNIPPLE_AI_DAILY_BUDGET_USD`, `SNIPPLE_OPERATOR_TELEGRAM_CHAT_ID`, `SNIPPLE_PUSH`, `SNIPPLE_POSTHOG_ENVIRONMENT`, `SNIPPLE_ANDROID_PLAY_URL`, `SNIPPLE_ANDROID_CERT_SHA256`, and in `/web` `POSTHOG_HOST`, `SITE_POSTHOG_KEY` and `ANDROID_CERT_SHA256`. `secrets:check` lists the ones not set, as optional. `secrets:import` still files them by name.
-- **Per environment:** live values exist only in `prod`; `dev` and `staging` hold test-mode and sandbox values. `/deploy` and the Cloudflare keys in `/web` exist in `staging` and `prod`; `/android` signing, `/stores` and `/ops` exist in `prod` only (plus the two `/android` values a debug build reads in `dev`); `/prototype` exists in `dev` only.
+- **Optional:** a feature that is off until you switch it on. A placeholder is acceptable and never fails a check. These are push (`SNIPPLE_FIREBASE_*`), analytics (`SNIPPLE_POSTHOG_*`), `SNIPPLE_YOUTUBE_API_KEY`, the Telegram bot token and username, `DEPLOY_SSH_PRIVATE_KEY` (a developer deploying by hand uses their own agent key), the store keys and the benchmark account.
+- **Set by hand:** a value with a default, or one the code parses (a URL, a number, a fingerprint). `secrets:init` does not create these: `SNIPPLE_AI_DAILY_BUDGET_USD`, `SNIPPLE_TELEGRAM_OPERATOR_CHAT_ID`, `SNIPPLE_PUSH_ENABLED`, `SNIPPLE_POSTHOG_ENVIRONMENT`, `SNIPPLE_SEARCH_DEFAULT_MODE`, `SNIPPLE_ANDROID_PLAY_URL`, `SNIPPLE_ANDROID_CERT_SHA256`, and in `/web` `POSTHOG_HOST`, `SITE_POSTHOG_KEY` and `ANDROID_CERT_SHA256`. `secrets:check` lists the ones not set, as optional. `secrets:import` still files them by name.
+- **Per environment:** live values exist only in `prod`; `dev` and `staging` hold test-mode and sandbox values. `/deploy` and the Cloudflare keys in `/web` exist in `staging` and `prod`; `/android` signing, `/stores` and `/ops` exist in `prod` only (plus the two `/android` values a debug build reads in `dev`).
 
 The placeholder is `__FILL_ME__`. It is not a real value of any kind, passes the secret scanner, and `secrets:check` treats it as unset. A key that `config/deploy.yml` lists reaches the container with whatever value it holds. The server treats an empty value and the placeholder as unset, so an optional key can stay missing or unfilled.
 
@@ -166,13 +164,12 @@ Run these once, in order. Nothing prints a value.
    `bun run secrets:init --env=prod --dry-run`
 4. Create it: `bun run secrets:init --env=prod` (then `--env=dev` and `--env=staging`, or `--env=all`). Every folder from the Layout table and every key listed for it is created as `__FILL_ME__`. It never overwrites a value, so running it again is safe.
 5. Move values you already have out of a local file without printing them:
-   `bun run secrets:import --env=dev --from .env --default-folder=/prototype`
-   (the prototype keys in the repo root `.env` go to `/prototype`; a `SNIPPLE_*` key goes to its own folder; any name the manifest does not know is only reported unless `--default-folder` is given). Fill the rest in the Infisical dashboard, or one at a time: `infisical secrets set --env=prod --path=/telegram SNIPPLE_TELEGRAM_BOT_TOKEN=...`.
+   `bun run secrets:import --env=dev --from .env`
+   (each key goes to its own folder; a name the manifest does not know is only reported unless `--default-folder` is given). Fill the rest in the Infisical dashboard, or one at a time: `infisical secrets set --env=prod --path=/telegram SNIPPLE_TELEGRAM_BOT_TOKEN=...`.
 6. Check what is still empty: `bun run secrets:check --env=prod`. It lists, per folder, the required keys that are missing or still `__FILL_ME__`, and exits non-zero while any remain; optional keys are listed separately and never fail it. Repeat 5 and 6 until it passes.
-7. Check the prototype works: `infisical run --env=dev --path=/prototype -- uv run python -m savebench.bot` starts the bot with no `.env` present.
-8. Delete the plaintext: `rm .env deploy/.env`, and empty your shell history of any `export KEY=...` lines. Check `git status` shows no env file.
-9. Rotate every credential that was ever pasted into a chat, an issue, a commit or a shared doc, or shown on a screen share, starting with the Telegram bot token (BotFather `/revokesecret`) and `ANTHROPIC_API_KEY`. Put the new values straight into Infisical. Treat anything that sat in a plaintext file on a synced or backed-up disk as shared.
-10. Move `KAMAL_REGISTRY_PASSWORD` from your shell profile into `prod` `/deploy` (and `staging`), then remove it from the profile.
+7. Delete the plaintext: `rm .env deploy/.env`, and empty your shell history of any `export KEY=...` lines. Check `git status` shows no env file.
+8. Rotate every credential that was ever pasted into a chat, an issue, a commit or a shared doc, or shown on a screen share, starting with the Telegram bot token (BotFather `/revokesecret`). Put the new values straight into Infisical. Treat anything that sat in a plaintext file on a synced or backed-up disk as shared.
+9. Move `KAMAL_REGISTRY_PASSWORD` from your shell profile into `prod` `/deploy` (and `staging`), then remove it from the profile.
 
 The `pre-deploy` hook runs `secrets:check` for the deploy folders and stops a deploy while a required key there is missing or still the placeholder.
 

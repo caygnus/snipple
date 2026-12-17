@@ -1,4 +1,4 @@
-{$SITE_DOMAIN} {
+{$API_HOST} {
 	encode zstd gzip
 	header {
 		Strict-Transport-Security "max-age=31536000; includeSubDomains"

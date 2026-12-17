@@ -34,7 +34,7 @@ type collectionService struct {
 }
 
 func NewCollectionService(repo domain.Repository, cfg *config.Configuration) CollectionService {
-	return &collectionService{repo: repo, publicURL: cfg.Server.PublicURL}
+	return &collectionService{repo: repo, publicURL: cfg.Server.APIURL}
 }
 
 func (s *collectionService) PublicURL(slug string) string {

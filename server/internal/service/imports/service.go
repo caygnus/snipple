@@ -188,7 +188,7 @@ type Platform struct {
 
 func (s *importService) Platforms() []Platform {
 	out := lo.Map(s.registry.All(), func(i sources.Info, _ int) Platform {
-		return Platform{Slug: i.Slug, Name: i.Name, IconURL: s.cfg.Server.PublicURL + iconPath + i.Slug + ".svg"}
+		return Platform{Slug: i.Slug, Name: i.Name, IconURL: s.cfg.Server.APIURL + iconPath + i.Slug + ".svg"}
 	})
 
 	slices.SortFunc(out, func(a, b Platform) int { return strings.Compare(strings.ToLower(a.Name), strings.ToLower(b.Name)) })

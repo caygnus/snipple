@@ -14,7 +14,7 @@ const (
 )
 
 func (c *Configuration) Check() error {
-	keys := []string{"server.public_url", "database.url", "supabase.url", "supabase.anon_key", "supabase.secret_key"}
+	keys := []string{"server.api_url", "database.url", "supabase.url", "supabase.anon_key", "supabase.secret_key"}
 
 	if c.AI.Enabled {
 		keys = append(keys, "ai.gateway_api_key")
@@ -24,8 +24,8 @@ func (c *Configuration) Check() error {
 		keys = append(keys, "posthog.key")
 	}
 
-	if c.PushEnabled() {
-		keys = append(keys, "push.firebase_project_id", "push.service_account_json")
+	if c.Push.Enabled {
+		keys = append(keys, "push.firebase_project_id", "push.service_account_base64")
 	}
 
 	return c.require(keys...)
@@ -47,12 +47,10 @@ func (c *Configuration) require(keys ...string) error {
 	return errors.Join(errs...)
 }
 
-func (c *Configuration) PushEnabled() bool { return c.Push.Mode == "on" }
-
 func (c *Configuration) WebAppURL() string {
 	if c.Server.WebAppURL != "" {
 		return c.Server.WebAppURL
 	}
 
-	return c.Server.PublicURL
+	return c.Server.APIURL
 }

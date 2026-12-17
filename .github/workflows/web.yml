@@ -66,9 +66,9 @@ jobs:
           include-imports: "false"
       - name: Build
         run: |
-          : "${API_ORIGIN:?set API_ORIGIN in Infisical /web (staging)}"
+          : "${API_URL:?set API_URL in Infisical /web (staging)}"
           : "${SUPABASE_URL:?set SUPABASE_URL in Infisical /web (staging)}"
-          export PUBLIC_API_URL="$API_ORIGIN" SNIPPLE_SUPABASE_URL="$SUPABASE_URL"
+          export PUBLIC_API_URL="$API_URL" SNIPPLE_SUPABASE_URL="$SUPABASE_URL"
           export SNIPPLE_POSTHOG_HOST="$POSTHOG_HOST" SNIPPLE_ANDROID_CERT_SHA256="$ANDROID_CERT_SHA256"
           bun run --cwd apps/edge build
       - name: Upload a preview version of the staging Worker
@@ -78,7 +78,7 @@ jobs:
         run: |
           : "${CLOUDFLARE_API_TOKEN:?set CLOUDFLARE_API_TOKEN in Infisical /web (staging)}"
           : "${CLOUDFLARE_ACCOUNT_ID:?set CLOUDFLARE_ACCOUNT_ID in Infisical /web (staging)}"
-          bunx wrangler versions upload --env staging --var "API_ORIGIN:${API_ORIGIN}" --preview-alias "pr-${PR}"
+          bunx wrangler versions upload --env staging --var "API_URL:${API_URL}" --preview-alias "pr-${PR}"
 
   staging:
     if: github.event_name == 'push' && vars.WEB_DEPLOY == 'on' && vars.WEB_STAGING == 'on'
@@ -111,9 +111,9 @@ jobs:
           include-imports: "false"
       - name: Build
         run: |
-          : "${API_ORIGIN:?set API_ORIGIN in Infisical /web for this environment}"
+          : "${API_URL:?set API_URL in Infisical /web for this environment}"
           : "${SUPABASE_URL:?set SUPABASE_URL in Infisical /web for this environment}"
-          export PUBLIC_API_URL="$API_ORIGIN" SNIPPLE_SUPABASE_URL="$SUPABASE_URL"
+          export PUBLIC_API_URL="$API_URL" SNIPPLE_SUPABASE_URL="$SUPABASE_URL"
           export SNIPPLE_POSTHOG_HOST="$POSTHOG_HOST" PUBLIC_POSTHOG_HOST="$POSTHOG_HOST"
           export SNIPPLE_ANDROID_CERT_SHA256="$ANDROID_CERT_SHA256"
           export PUBLIC_POSTHOG_KEY="$SITE_POSTHOG_KEY"
@@ -124,7 +124,7 @@ jobs:
           : "${CLOUDFLARE_API_TOKEN:?set CLOUDFLARE_API_TOKEN in Infisical /web for this environment}"
           : "${CLOUDFLARE_ACCOUNT_ID:?set CLOUDFLARE_ACCOUNT_ID in Infisical /web for this environment}"
           : "${WEB_HOST:?set WEB_HOST in Infisical /web for this environment}"
-          bunx wrangler deploy --env "$ENVIRONMENT" --domain "$WEB_HOST" --var "API_ORIGIN:${API_ORIGIN}"
+          bunx wrangler deploy --env "$ENVIRONMENT" --domain "$WEB_HOST" --var "API_URL:${API_URL}"
 
   production:
     if: >-

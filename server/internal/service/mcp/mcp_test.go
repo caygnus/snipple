@@ -53,7 +53,7 @@ func newRig(t *testing.T) rig {
 	t.Helper()
 
 	cfg := &config.Configuration{}
-	cfg.Server.PublicURL, cfg.Supabase.URL, cfg.Search.DefaultMode = publicURL, authURL, "hybrid"
+	cfg.Server.APIURL, cfg.Supabase.URL, cfg.Search.DefaultMode = publicURL, authURL, "hybrid"
 
 	env := testdb.New(t)
 	signer := authjwttest.NewSigner(t, authURL+"/auth/v1")
