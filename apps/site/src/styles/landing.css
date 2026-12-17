@@ -1,0 +1,1061 @@
+/* landing: Saved tabs vs Snipple */
+.card.vs {
+  padding: 8px 32px 16px;
+}
+
+.vs table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.vs th,
+.vs td {
+  padding: 16px 12px;
+  text-align: left;
+  font-size: 16px;
+  line-height: 24px;
+  border-top: 1px solid var(--color-line);
+}
+
+.vs thead th {
+  border-top: 0;
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 700;
+}
+
+.vs tbody th {
+  font-weight: 500;
+  color: var(--color-text-primary);
+}
+
+.vs thead th:not(:first-child),
+.vs td {
+  width: 120px;
+  text-align: center;
+}
+
+.vs td svg {
+  display: inline-block;
+  vertical-align: middle;
+  color: var(--color-text-primary);
+}
+
+.vs td svg.no {
+  color: var(--color-text-secondary);
+}
+
+.vs thead th:last-child,
+.vs td:last-child {
+  background: color-mix(in srgb, var(--color-text-primary) 5%, transparent);
+}
+
+/* landing: Claude and ChatGPT, a three-step walkthrough with a screen for each step */
+.ai-head {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  max-width: 720px;
+  margin: 0 auto;
+  text-align: center;
+}
+
+.ai-diagram {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  margin: 40px auto 56px;
+  max-width: 760px;
+}
+
+.ai-node {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  flex: none;
+  width: 150px;
+  text-align: center;
+}
+
+.ai-pair {
+  display: flex;
+  gap: 8px;
+}
+
+.ai-tile {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 16px;
+  border: 1px solid var(--color-line);
+  background: var(--color-surface-raised);
+  color: var(--color-text-primary);
+  box-shadow: 0 10px 24px -18px rgb(28 27 24 / 0.4);
+}
+
+.ai-tile svg {
+  width: 26px;
+  height: 26px;
+}
+
+.ai-tile.mark {
+  background: #1c1b18;
+  border-color: #1c1b18;
+}
+
+.ai-tile.claude {
+  color: #d97757;
+}
+
+.ai-tile.sm {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  box-shadow: none;
+}
+
+.ai-tile.sm svg {
+  width: 18px;
+  height: 18px;
+}
+
+.ai-tile.lg {
+  width: 64px;
+  height: 64px;
+  border-radius: 18px;
+}
+
+.ai-wire {
+  position: relative;
+  flex: 1;
+  min-width: 40px;
+  height: 2px;
+  margin-top: 27px;
+  background-image: linear-gradient(
+    90deg,
+    var(--color-line) 50%,
+    transparent 50%
+  );
+  background-size: 8px 2px;
+}
+
+.ai-wire i {
+  position: absolute;
+  top: -3px;
+  left: 0;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--color-text-primary);
+  animation: wire 2.4s var(--ease) infinite;
+}
+
+.ai-wire {
+  container-type: inline-size;
+}
+
+.ai-wire + .ai-node + .ai-wire i {
+  animation-delay: 1.2s;
+}
+
+@keyframes wire {
+  0% {
+    transform: translateX(0);
+    opacity: 0;
+  }
+  15%,
+  85% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateX(calc(100cqw - 8px));
+    opacity: 0;
+  }
+}
+
+.ai-flow {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  gap: 56px;
+  align-items: center;
+}
+
+.ai-tabs {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ai-tab {
+  position: relative;
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+  width: 100%;
+  padding: 18px 18px 22px;
+  border: 1px solid transparent;
+  border-radius: 16px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  opacity: 0.55;
+  transition:
+    opacity 0.3s var(--ease),
+    background-color 0.3s var(--ease),
+    border-color 0.3s var(--ease);
+}
+
+.ai-tab:hover {
+  opacity: 0.85;
+}
+
+.ai-tab[aria-selected="true"] {
+  opacity: 1;
+  background: var(--color-surface-raised);
+  border-color: var(--color-line);
+}
+
+.ai-tab:focus-visible {
+  outline: 2px solid var(--color-text-primary);
+  outline-offset: 2px;
+}
+
+.ai-tab-t {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.ai-tab-b {
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--color-text-secondary);
+}
+
+.ai-tick {
+  position: absolute;
+  left: 66px;
+  right: 18px;
+  bottom: 10px;
+  height: 2px;
+  border-radius: 1px;
+  overflow: hidden;
+}
+
+.ai-tick span {
+  display: block;
+  height: 100%;
+  background: var(--color-text-primary);
+  transform: scaleX(0);
+  transform-origin: left;
+}
+
+.ai-tab.run .ai-tick {
+  background: var(--color-line);
+}
+
+.ai-tab.run .ai-tick span {
+  animation: tick 6s linear forwards;
+}
+
+@keyframes tick {
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.ai-n {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  font-size: 15px;
+  font-weight: 700;
+  background: var(--color-text-primary);
+  color: var(--color-surface-page);
+}
+
+.ai-ro {
+  max-width: 440px;
+  margin: 12px 18px 0;
+}
+
+.ai-tabs .tl {
+  align-self: flex-start;
+  margin: 4px 18px 0;
+}
+
+.card.ai-stage {
+  display: grid;
+  min-height: 460px;
+  padding: 28px;
+  align-content: center;
+  background:
+    radial-gradient(circle at 1px 1px, var(--color-line) 1px, transparent 0) 0
+      0 / 18px 18px,
+    var(--color-surface-raised);
+}
+
+.card.ai-stage:hover {
+  border-color: var(--color-line);
+}
+
+.ai-panel {
+  animation: panel-in 0.5s var(--ease) both;
+}
+
+@keyframes panel-in {
+  from {
+    opacity: 0;
+    translate: 0 10px;
+  }
+}
+
+.ai-win {
+  border: 1px solid var(--color-line);
+  border-radius: 14px;
+  background: var(--color-surface-page);
+  box-shadow: 0 24px 48px -30px rgb(28 27 24 / 0.4);
+  overflow: hidden;
+}
+
+.ai-win-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--color-line);
+  font-size: 12px;
+  color: var(--color-text-secondary);
+}
+
+.ai-win-bar span {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--color-line);
+}
+
+.ai-win-bar b {
+  margin-left: 8px;
+  font-weight: 500;
+}
+
+.ai-dialog {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 22px;
+}
+
+.ai-dialog-h {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.ai-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ai-input {
+  display: flex;
+  align-items: center;
+  height: 42px;
+  padding: 0 12px;
+  border: 1px solid var(--color-line);
+  border-radius: 8px;
+  background: var(--color-surface-raised);
+  font-size: 15px;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.ai-input.mono {
+  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  font-size: 13px;
+  border-color: var(--color-text-primary);
+}
+
+.ai-caret {
+  width: 1.5px;
+  height: 18px;
+  margin-left: 2px;
+  background: var(--color-text-primary);
+  animation: blink 1s steps(1) infinite;
+}
+
+@keyframes blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+.ai-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.ai-actions.wide .ai-btn {
+  flex: 1;
+}
+
+.ai-btn {
+  display: inline-grid;
+  place-items: center;
+  height: 38px;
+  padding: 0 16px;
+  border: 1px solid var(--color-line);
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.ai-btn.solid {
+  border-color: var(--color-text-primary);
+  background: var(--color-text-primary);
+  color: var(--color-surface-page);
+}
+
+.ai-consent {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  max-width: 360px;
+  margin: 0 auto;
+  padding: 28px;
+  border: 1px solid var(--color-line);
+  border-radius: 16px;
+  background: var(--color-surface-page);
+  box-shadow: 0 24px 48px -30px rgb(28 27 24 / 0.4);
+}
+
+.ai-link {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+}
+
+.ai-dots {
+  display: flex;
+  gap: 5px;
+}
+
+.ai-dots i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--color-text-secondary);
+  animation: dots 1.2s ease-in-out infinite;
+}
+
+.ai-dots i:nth-child(2) {
+  animation-delay: 0.15s;
+}
+
+.ai-dots i:nth-child(3) {
+  animation-delay: 0.3s;
+}
+
+@keyframes dots {
+  50% {
+    opacity: 0.25;
+  }
+}
+
+.ai-perms {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  font-size: 15px;
+  line-height: 22px;
+}
+
+.ai-perms li {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+.ai-perms li::before {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.ai-perms .yes::before {
+  content: "✓";
+  background: var(--color-text-primary);
+  color: var(--color-surface-page);
+}
+
+.ai-perms .no {
+  color: var(--color-text-secondary);
+}
+
+.ai-perms .no::before {
+  content: "✕";
+  border: 1px solid var(--color-line);
+}
+
+.ai-stage .chat {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 22px;
+  border: 1px solid var(--color-line);
+  border-radius: 16px;
+  background: var(--color-surface-page);
+  box-shadow: 0 24px 48px -30px rgb(28 27 24 / 0.4);
+}
+
+@media (max-width: 899px) {
+  .ai-diagram {
+    margin: 32px auto 40px;
+  }
+
+  .ai-node {
+    width: 96px;
+  }
+
+  .ai-wire {
+    min-width: 16px;
+  }
+
+  .ai-tile {
+    width: 48px;
+    height: 48px;
+  }
+
+  .ai-flow {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+  }
+
+  .ai-tab-b {
+    display: none;
+  }
+
+  .ai-tab[aria-selected="true"] .ai-tab-b {
+    display: block;
+  }
+
+  .card.ai-stage {
+    min-height: 0;
+    padding: 16px;
+  }
+}
+
+.bubble {
+  align-self: flex-end;
+  max-width: 80%;
+  padding: 12px 16px;
+  border-radius: 16px 16px 4px 16px;
+  background: var(--color-text-primary);
+  color: var(--color-surface-page);
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: 500;
+}
+
+.tool {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 10px 4px 8px;
+  border: 1px solid var(--color-line);
+  border-radius: 8px;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 500;
+  color: var(--color-text-secondary);
+}
+
+.tool svg {
+  width: 16px;
+  height: 16px;
+}
+
+.shop {
+  margin: 0;
+  padding-left: 20px;
+  font-size: 15px;
+  line-height: 24px;
+  color: var(--color-text-primary);
+}
+
+.srcs {
+  padding-top: 16px;
+  border-top: 1px solid var(--color-line);
+}
+
+/* landing: how we test search */
+.proof {
+  display: grid;
+  grid-template-columns: 1.1fr 1fr;
+  gap: 64px;
+  align-items: start;
+  padding: 48px;
+  border-radius: 24px;
+  background: var(--color-surface-raised);
+  border: 1px solid var(--color-line);
+}
+
+.proof .tl {
+  align-self: flex-start;
+}
+
+.proof-pts {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.proof-pts > div {
+  padding-top: 20px;
+  border-top: 1px solid var(--color-line);
+}
+
+.proof-pts > div:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.proof-pts dd {
+  margin: 4px 0 0;
+  font-size: 16px;
+  line-height: 24px;
+  color: var(--color-text-secondary);
+}
+
+@media (max-width: 899px) {
+  .proof {
+    grid-template-columns: 1fr;
+    gap: 40px;
+  }
+
+  .proof {
+    padding: 28px 20px;
+  }
+
+  .card.vs {
+    padding: 4px 8px 8px;
+  }
+
+  .vs th,
+  .vs td {
+    padding: 14px 8px;
+    font-size: 15px;
+    line-height: 22px;
+  }
+
+  .vs thead th:not(:first-child),
+  .vs td {
+    width: 76px;
+  }
+
+  .vs thead th {
+    font-size: 13px;
+    line-height: 18px;
+  }
+}
+
+/* hero: copy on the left, the find demo on the right, saves from other apps around it */
+.hero-grid {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 56px;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.hero-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 24px;
+  max-width: 640px;
+  text-align: center;
+}
+
+.hero-copy .mk.hl {
+  padding: 0 6px;
+  margin: 0 -2px;
+  border-radius: 8px;
+}
+
+.hero-ctas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  justify-content: center;
+}
+
+.hero-ctas .btn {
+  height: 52px;
+}
+
+.hero-note {
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.hero-demo {
+  position: relative;
+  width: 100%;
+  display: flex;
+  justify-content: center;
+}
+
+.save-card {
+  display: none;
+}
+
+@media (min-width: 1100px) {
+  .hero {
+    padding-top: 56px;
+  }
+
+  .hero-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+    gap: 40px;
+    align-items: center;
+  }
+
+  .hero-copy {
+    align-items: flex-start;
+    text-align: left;
+    max-width: 560px;
+  }
+
+  .hero-copy h1.d {
+    font-size: 64px;
+    line-height: 68px;
+  }
+
+  .hero-ctas {
+    justify-content: flex-start;
+  }
+
+  .hero-demo {
+    min-height: 620px;
+    align-items: flex-start;
+  }
+
+  .hero-demo .demo {
+    position: relative;
+    z-index: 1;
+  }
+
+  .save-card {
+    display: none;
+    flex-direction: column;
+    gap: 2px;
+    position: absolute;
+    width: 150px;
+    padding: 10px 10px 12px;
+    box-sizing: border-box;
+    border: 1px solid var(--color-line);
+    border-radius: 16px;
+    background: var(--color-surface-raised);
+    box-shadow: 0 18px 40px -24px rgb(28 27 24 / 0.35);
+    animation:
+      card-in 0.9s var(--ease) 0.8s both,
+      bob 7s ease-in-out infinite;
+  }
+
+  .save-card .thumb-lg {
+    margin-bottom: 8px;
+  }
+
+  .save-card .ft {
+    font-size: 14px;
+    line-height: 18px;
+  }
+
+  .sc-a {
+    top: 40px;
+    left: 0;
+    rotate: -3deg;
+  }
+
+  .sc-b {
+    top: 330px;
+    left: 0;
+    rotate: 2deg;
+    animation-delay: 1.05s, -2.3s;
+  }
+
+  .sc-c {
+    top: 150px;
+    right: 0;
+    rotate: 3deg;
+    animation-delay: 0.92s, -4.1s;
+  }
+}
+
+@media (min-width: 1280px) {
+  .save-card {
+    display: flex;
+    width: 128px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .save-card {
+    animation: none;
+  }
+}
+
+/* hero entrance: the headline settles in from a soft blur, "said" is marked, then the scene tilts up into place */
+.hero-h {
+  animation: blur-in 0.9s var(--ease) 0.05s both;
+}
+
+.hero-h .mk.hl {
+  animation: hl-wipe 0.6s var(--ease) 0.75s both;
+}
+
+.hero-copy .in1,
+.hero-copy .in2,
+.hero-copy .in3 {
+  animation: fade-up 0.7s var(--ease) both;
+}
+
+.hero-copy .in1 {
+  animation-delay: 0.5s;
+}
+
+.hero-copy .in2 {
+  animation-delay: 0.62s;
+}
+
+.hero-copy .in3 {
+  animation-delay: 0.74s;
+}
+
+.hero-demo {
+  perspective: 1400px;
+}
+
+.hero-demo .demo {
+  transform-style: preserve-3d;
+  animation: demo-in 1.3s var(--ease) 0.25s both;
+}
+
+.hero-demo .phone {
+  will-change: transform;
+}
+
+@keyframes blur-in {
+  from {
+    opacity: 0;
+    filter: blur(12px);
+    translate: 0 14px;
+  }
+}
+
+@keyframes hl-wipe {
+  from {
+    background-size: 0 100%;
+  }
+}
+
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+@keyframes demo-in {
+  from {
+    opacity: 0;
+    translate: 0 60px;
+    transform: rotateX(22deg) rotateZ(-2deg);
+    scale: 0.92;
+  }
+}
+
+@keyframes card-in {
+  from {
+    opacity: 0;
+    scale: 0.85;
+  }
+}
+
+@keyframes bob {
+  50% {
+    translate: 0 -10px;
+  }
+}
+
+/* cards in a row reveal one after another as they scroll in */
+@supports (animation-timeline: view()) {
+  .g3 > .rise:nth-child(3n + 2),
+  .feat-grid > .rise:nth-child(3n + 2) {
+    animation-range: entry 10% entry 70%;
+  }
+
+  .g3 > .rise:nth-child(3n),
+  .feat-grid > .rise:nth-child(3n) {
+    animation-range: entry 20% entry 80%;
+  }
+}
+
+/* how it works, pinned: scrolling walks through the three steps instead of the timed loop */
+.steps.scrolly .lay,
+.steps.scrolly .lay *:not(.eq i, .wave i),
+.steps.scrolly .fill {
+  animation: none;
+}
+
+.steps.scrolly .lay {
+  opacity: 0;
+  translate: 0 10px;
+  transition:
+    opacity 0.45s var(--ease),
+    translate 0.45s var(--ease);
+}
+
+.steps.scrolly .lay.on {
+  opacity: 1;
+  translate: 0 0;
+}
+
+.steps.scrolly .step {
+  opacity: 0.4;
+  transition: opacity 0.3s var(--ease);
+}
+
+.steps.scrolly .step.on {
+  opacity: 1;
+}
+
+/* a sheen passes over the store button every few seconds */
+.btn.play {
+  position: relative;
+  overflow: hidden;
+}
+
+.btn.play::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    105deg,
+    transparent 35%,
+    rgb(255 255 255 / 0.28) 48%,
+    rgb(255 255 255 / 0.28) 52%,
+    transparent 65%
+  );
+  translate: -120% 0;
+  animation: sheen 5s var(--ease) 2s infinite;
+}
+
+@keyframes sheen {
+  0% {
+    translate: -120% 0;
+  }
+  30%,
+  100% {
+    translate: 120% 0;
+  }
+}
+
+[data-motion="off"] .btn.play::after {
+  animation: none;
+  display: none;
+}
+
+/* custom cursor: a dot that tracks the pointer and a ring that trails it, growing over anything clickable */
+.cur-dot,
+.cur-ring {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 9999;
+  pointer-events: none;
+  border-radius: 50%;
+  mix-blend-mode: difference;
+  will-change: transform;
+}
+
+.cur-dot {
+  width: 6px;
+  height: 6px;
+  margin: -3px 0 0 -3px;
+  background: #fff;
+  transition:
+    opacity 0.2s,
+    scale 0.25s var(--ease);
+}
+
+.cur-ring {
+  width: 34px;
+  height: 34px;
+  margin: -17px 0 0 -17px;
+  border: 1.5px solid #fff;
+  transition:
+    scale 0.35s var(--ease),
+    background-color 0.35s var(--ease),
+    border-color 0.35s var(--ease),
+    opacity 0.2s;
+}
+
+.has-cursor,
+.has-cursor * {
+  cursor: none;
+}
+
+.has-cursor :is(input, textarea, [contenteditable="true"]) {
+  cursor: text;
+}
+
+.cur-ring.cur-hover {
+  scale: 1.7;
+  background-color: #fff;
+  border-color: transparent;
+}
+
+.cur-dot.cur-hover {
+  scale: 0;
+}
+
+.cur-press .cur-ring {
+  scale: 0.8;
+}
+
+.cur-press .cur-ring.cur-hover {
+  scale: 1.4;
+}
+
+.cur-dot.cur-text,
+.cur-ring.cur-text,
+.cur-away .cur-dot,
+.cur-away .cur-ring {
+  opacity: 0;
+}
