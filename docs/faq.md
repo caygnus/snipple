@@ -16,4 +16,4 @@ No. Snipple never logs in to your apps. Old saves come from the data export each
 Yes. Snipple transcribes and searches Hindi and Marathi, and shows quotes in Devanagari as they were said.
 
 **What does it cost?**<br>
-The hosted app is free, with a monthly limit. Self-hosting is free, with no quotas.
+Nothing. The hosted app is free while we're in early access, with no card and no monthly limit. Self-hosting is free too.
