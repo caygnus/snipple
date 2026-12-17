@@ -12,12 +12,21 @@ bun run --cwd apps/site check-types  # astro check
 
 | Path | What |
 |---|---|
-| `src/links.ts` | Every outside link (web app at `/app`, Play Store, extension stores, GitHub). A store link left `undefined` hides its button; while `playStore` is `undefined`, the main button opens the web app (`start`). |
-| `src/pricing.ts` | Plan names and what each includes. |
+| `src/pages/` | One file per URL, and the only folder Astro reserves. `robots.txt`, the sitemap, the RSS feed, `llms.txt` and the docs' Markdown copies (`/docs/<name>.md`) are built by `.ts` files here. |
+| `src/layouts/Base.astro` | The page shell every page uses: head tags, header, footer, scripts. |
+| `src/components/home/` | Home page sections and the demo parts only they use. |
+| `src/components/layout/` | What `Base.astro` puts on every page. |
+| `src/components/ui/` | Parts used by more than one kind of page. |
+| `src/data/site.ts` | The site's public origin, read by `astro.config.mjs` and by `apps/edge/build.ts`. |
+| `src/data/links.ts` | Every outside link (web app at `/app`, Play Store, extension stores, GitHub). A store link left `undefined` hides its button; while `playStore` is `undefined`, the main button opens the web app (`start`). |
+| `src/data/pricing.ts` | Plan names and what each includes. |
+| `src/data/copy.ts` | Words used in more than one place. Words used once live in their component. |
+| `src/data/docs-nav.ts` | The docs sidebar, including guides still to come. |
+| `src/lib/` | Code: reading posts, JSON-LD, analytics. |
 | `src/content/docs/` | Docs pages, one Markdown file each, ordered by `order`. Seeded from `docs/self-host.md` and `docs/faq.md`; the site now owns its copy. |
-| `src/content/blog/` | Posts, one Markdown file each, with a `date`. |
-| `public/` | `og.png` (1200 by 630 share image), `apple-touch-icon.png` and `favicon.svg`. `robots.txt` and the sitemap are built by `src/pages/robots.txt.ts` and `src/pages/sitemap.xml.ts`. |
-| `src/styles/site.css` | Site styles on top of `@snipple/ui/styles` (brand tokens, Hanken Grotesk). Fraunces italic is bundled here for the quote card. |
+| `src/content/blog/` | Posts, one Markdown file each. `src/content.config.ts` checks the front matter and fails the build on a missing or misspelled field. |
+| `public/` | `og.png` (1200 by 630 share image), `apple-touch-icon.png` and `favicon.svg`. If a URL ever moves, add a `_redirects` file here: Cloudflare answers with a real redirect, while Astro's own `redirects` writes an HTML refresh page. |
+| `src/styles/site.css` | Imports the other files in `src/styles/`; their order matters, so add to a file and don't reorder the imports. Site styles on top of `@snipple/ui/styles` (brand tokens, Hanken Grotesk). Fraunces italic is bundled here for the quote card. |
 
 Copy and design follow `docs/brand/` (voice, colour, type).
 

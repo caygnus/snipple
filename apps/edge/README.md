@@ -32,7 +32,7 @@ bunx wrangler dev --cwd apps/edge --var API_ORIGIN:http://localhost:9000   # ano
 | `PUBLIC_POSTHOG_KEY`, `PUBLIC_POSTHOG_HOST` | the marketing site's PostHog project key (public) and ingest host; with no key the site ships no analytics code and no consent banner | unset, `https://eu.i.posthog.com` |
 | `SNIPPLE_ANDROID_PACKAGE_NAME`, `SNIPPLE_ANDROID_CERT_SHA256` | `/.well-known/assetlinks.json`, the same values the API serves (the certificate value may hold several fingerprints separated by commas); no file when it is unset | `com.caygnus.snipple`, unset |
 
-`_headers` sets HSTS, `nosniff` and `Referrer-Policy: strict-origin-when-cross-origin` everywhere, and a CSP for `/app/*` that allows the app's inline start-up script by hash.
+`_headers` sets HSTS, `nosniff` and `Referrer-Policy: strict-origin-when-cross-origin` everywhere, and a CSP for `/app/*` that allows the app's inline start-up script by hash. The docs' Markdown copies (`/docs/*.md`) also get `text/markdown`, `X-Robots-Tag: noindex` and a `Link` header naming the HTML page as canonical, one rule per file (Cloudflare allows 100 rules).
 
 ## Deploy
 

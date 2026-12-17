@@ -32,11 +32,11 @@ Folders group keys by provider or consumer, as in kip: every environment has the
 | `/ops` | The benchmark account and operator-only values | the owner |
 | `/prototype` | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_ALLOWED_USER_ID`, `ANTHROPIC_API_KEY` for the Python prototype | `dev` only |
 
-What reaches a container is decided by `env.secret` in `config/deploy.yml`, not by the folder: Kamal exports the server folders and passes only the listed names.
+What reaches a container is decided by `env.secret` in `config/deploy.yml`, not by the folder: Kamal sees every key of the server folders and passes only the listed names.
 
 ## Server (`dev`, `staging`, `prod`)
 
-Read by the `api` and `worker` containers. Delivered by Kamal: `.kamal/secrets` runs `infisical export --path=/<folder>` for each server folder and passes the names listed under `env.secret` in `config/deploy.yml`. Locally, `infisical run --env=dev --recursive --`.
+Read by the `api` and `worker` containers. Delivered by Kamal: `bun run kamal` runs it under `infisical run` with each server folder, and the names listed under `env.secret` in `config/deploy.yml` go to the containers through `.kamal/secrets`. Locally, `infisical run --env=dev --recursive --`.
 
 | Key | Folder | Notes |
 |---|---|---|
@@ -46,12 +46,13 @@ Read by the `api` and `worker` containers. Delivered by Kamal: `.kamal/secrets` 
 | `SNIPPLE_SUPABASE_ANON_KEY` | `/supabase` | |
 | `SNIPPLE_SUPABASE_SECRET_KEY` | `/supabase` | |
 | `SNIPPLE_AI_GATEWAY_API_KEY` | `/ai` | Vercel AI Gateway |
+| `SNIPPLE_TELEGRAM_BOT_TOKEN` | `/telegram` | |
 | `SNIPPLE_YOUTUBE_API_KEY` | `/youtube` | |
 | `SNIPPLE_FIREBASE_SERVICE_ACCOUNT_JSON` | `/push` | FCM sender |
 | `SNIPPLE_ADMIN_PASSWORD` | `/app` | River dashboard |
 | `SNIPPLE_POSTHOG_KEY` | `/analytics` | |
 
-Config values that are not secret sit in the same folder as the key they belong with: `SNIPPLE_SUPABASE_URL` in `/supabase`, `SNIPPLE_TELEGRAM_BOT_USERNAME` and `SNIPPLE_OPERATOR_TELEGRAM_CHAT_ID` in `/telegram`, `SNIPPLE_FIREBASE_PROJECT_ID` in `/push`, `SNIPPLE_PUBLIC_URL`, `SNIPPLE_WEB_APP_URL` and `SNIPPLE_ANDROID_CERT_SHA256` (prod: the upload and Play signing fingerprints) in `/app`, and the rest of `deploy/.env.example` by the same rule. Real hostnames live here, not in git.
+Config values that are not secret sit in the same folder as the key they belong with: `SNIPPLE_SUPABASE_URL` in `/supabase`, `SNIPPLE_AI_DAILY_BUDGET_USD` in `/ai`, `SNIPPLE_TELEGRAM_BOT_USERNAME` and `SNIPPLE_OPERATOR_TELEGRAM_CHAT_ID` in `/telegram`, `SNIPPLE_PUSH` and `SNIPPLE_FIREBASE_PROJECT_ID` in `/push`, `SNIPPLE_POSTHOG_ENVIRONMENT` in `/analytics`, `SNIPPLE_PUBLIC_URL`, `SNIPPLE_WEB_APP_URL`, `SNIPPLE_ANDROID_PLAY_URL` and `SNIPPLE_ANDROID_CERT_SHA256` (prod: the upload and Play signing fingerprints) in `/app`. Any other name in `deploy/.env.example` keeps the server's default on hosted until `config/deploy.yml` lists it. Real hostnames live here, not in git.
 
 ## Deploy and CI (`staging` and `prod`)
 
@@ -150,10 +151,10 @@ Every key in the tables above is either required or optional, per environment, i
 
 - **Required:** the server, a deploy or a release cannot work without a real value. `SNIPPLE_ADMIN_PASSWORD` is required even though the server boots without it: a placeholder there would be a password everyone can guess.
 - **Optional:** a feature that is off until you switch it on. A placeholder is acceptable and never fails a check. These are push (`SNIPPLE_FIREBASE_*`), analytics (`SNIPPLE_POSTHOG_*`), `SNIPPLE_YOUTUBE_API_KEY`, the Telegram bot token and username, `DEPLOY_SSH_PRIVATE_KEY` (a developer deploying by hand uses their own agent key), the store keys, the benchmark account and the prototype keys.
-- **Set by hand:** a value with a default, or one the code parses (a URL, a number, a fingerprint). `secrets:init` does not create these, because a placeholder would fail the server's validation or switch a feature on with a bogus value: `SNIPPLE_WEB_APP_URL`, `SNIPPLE_ANDROID_CERT_SHA256`, `SNIPPLE_OPERATOR_TELEGRAM_CHAT_ID`, and in `/web` `POSTHOG_HOST`, `SITE_POSTHOG_KEY` and `ANDROID_CERT_SHA256`. `secrets:check` lists the ones not set, as optional. `secrets:import` still files them by name.
+- **Set by hand:** a value with a default, or one the code parses (a URL, a number, a fingerprint). `secrets:init` does not create these: `SNIPPLE_AI_DAILY_BUDGET_USD`, `SNIPPLE_OPERATOR_TELEGRAM_CHAT_ID`, `SNIPPLE_PUSH`, `SNIPPLE_POSTHOG_ENVIRONMENT`, `SNIPPLE_ANDROID_PLAY_URL`, `SNIPPLE_ANDROID_CERT_SHA256`, and in `/web` `POSTHOG_HOST`, `SITE_POSTHOG_KEY` and `ANDROID_CERT_SHA256`. `secrets:check` lists the ones not set, as optional. `secrets:import` still files them by name.
 - **Per environment:** live values exist only in `prod`; `dev` and `staging` hold test-mode and sandbox values. `/deploy` and the Cloudflare keys in `/web` exist in `staging` and `prod`; `/android` signing, `/stores` and `/ops` exist in `prod` only (plus the two `/android` values a debug build reads in `dev`); `/prototype` exists in `dev` only.
 
-The placeholder is `__FILL_ME__`. It is not a real value of any kind, passes the secret scanner, and `secrets:check` treats it as unset. A key that `config/deploy.yml` lists reaches the container with whatever value it holds, so an optional key left at the placeholder arrives as that literal text. Today the server reads a non-empty `SNIPPLE_POSTHOG_KEY` as configured (it returns it to clients and sends events with it) and starts the Telegram poller on a non-empty `SNIPPLE_TELEGRAM_BOT_TOKEN`; the YouTube key fails its calls. Kamal's `secrets extract` needs the names to exist, so fill these before a production deploy, or have the server treat the placeholder as unset (a follow-up).
+The placeholder is `__FILL_ME__`. It is not a real value of any kind, passes the secret scanner, and `secrets:check` treats it as unset. A key that `config/deploy.yml` lists reaches the container with whatever value it holds. The server treats an empty value and the placeholder as unset, so an optional key can stay missing or unfilled.
 
 ## Owner: one-time setup
 

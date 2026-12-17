@@ -36,7 +36,7 @@ Shared facts that drive every decision:
 
 ## Writing a post: steps
 
-1. **Brief.** Four lines before any prose (in the PR description until the schema carries them): the one question this page owns (search the repo; if another page owns it, extend that one), the intent (task, learn, compare, proof, opinion, research), the cluster, and the **information gain line**. Done when the information gain line names a first-hand test, our own data, a screenshot or walkthrough from the product, a benchmark, or a named person's view. No line, no page.
+1. **Brief.** Four lines before any prose (the question goes in the PR; the rest is front matter): the one question this page owns (search the repo; if another page owns it, extend that one), the intent (task, learn, compare, proof, opinion, research), the cluster, and the **information gain line**. Done when the information gain line names a first-hand test, our own data, a screenshot or walkthrough from the product, a benchmark, or a named person's view. No line, no page.
 2. **Draft** from the template for its format ([Templates](#templates)). Open with the answer in one or two sentences, under a heading that states the question. Done when a reader who stops after the first screen has the answer.
 3. **Make it first-hand.** Run every step on the real product or platform; state the app or platform version and the date tested. Every number carries a source link and a date. Done when no claim rests on memory.
 4. **Link.** Link to the cluster hub and two sibling posts with descriptive anchors; the hub links back. Done when another page links to this one (the sitemap alone does not count).
@@ -47,7 +47,7 @@ Shared facts that drive every decision:
 ## Rules that hold everywhere
 
 1. **One page, one intent.** Never a page per keyword variant, city, competitor or persona. Google calls many pages made "for the primary purpose of manipulating search rankings" scaled content abuse "no matter how it's created", names pages that exist "to rank for specific, similar search queries" doorway abuse, and says separate pages per AI fan-out variant violate policy.
-2. **Named human author and reviewer** with an author page. Real name, real role, no invented persona, no AI headshot. Disclose AI assistance where readers would expect it, and fact-check every line a model drafted, including title, description, alt text and markup.
+2. **Byline "The Snipple team", human reviewer in the PR** (owner decision 2026-12-14): no author pages, no invented persona, no AI headshot. Disclose AI assistance where readers would expect it, and fact-check every line a model drafted, including title, description, alt text and markup.
 3. **Write what only we can.** The repo holds first-hand material: research on what each platform's official data export contains, the public retrieval benchmark, product behaviour, architecture decisions. Start there, never from a keyword list.
 4. **Answer first.** Heading that states the question, then a one or two sentence self-contained answer, then depth. Inside one page use real H2 and H3 sections; never split a topic into thin URLs. No word-count target (Google has none).
 5. **Real statistics and quotes only where they carry the argument,** sourced and dated. The GEO paper's "+40%" holds only for a page already in the model's context on one older model; the same tricks cost top-ranked sources 20 to 30%, and later benchmarks found most generic rewrites ineffective.
@@ -71,7 +71,7 @@ Ratings are judgement from the evidence. The ordering matters more than the labe
 | 5 | FAQ and support answers | Support, retention | Q&A is the dominant cited Reddit format; "FAQ farms" are a failing template | Real support questions; group on a few pages, not one URL per question; no FAQ markup |
 | 6 | Comparisons (A vs B) | Only pairs users really ask about | Comparison pages are about 2% of citations; risky if templated | Method, table, "where they win", migration |
 | 7 | Case studies | Proof | Low volume, high conversion | Real data, named people with consent; never composite or invented |
-| 8 | Opinionated deep dives | Thought leadership, links | Medium; credible-author posts get cited | Take a position a competitor would dispute; signed |
+| 8 | Opinionated deep dives | Thought leadership, links | Medium; credible-author posts get cited | Take a position a competitor would dispute |
 | 9 | "Best X" roundups | Only third-party ones help us | Most-cited type (about 22%), but self-promotional lists were cited without recommending the publisher 69% of the time; demotions around 2026-01-20 | Get listed in others' roundups; if we publish one, disclose method and test first-hand |
 | 10 | "Alternatives" pages | Switching intent | About 0.3% of citations; failing template at scale | At most a handful, each with a real import or migration guide |
 | 11 | Glossary and definition pages | n/a | Low on a new domain; definitions go to Wikipedia | Skip; fold definitions into guides |
@@ -102,6 +102,9 @@ Later: using saves from an AI assistant (MCP). The audience is everyday people w
 title: How to <do the task> on <platform>
 description: <one sentence stating the result and who it is for>
 date: <ISO date>
+cluster: <export, find, privacy or save-once>
+intent: task
+infoGain: <what only we can say here>
 ---
 
 <The answer in one or two sentences: the short version of the steps.>
@@ -127,13 +130,13 @@ date: <ISO date>
 
 ## Page technical spec
 
-**Front matter today** (`apps/site/src/content.config.ts`): `title`, `description`, `date`. Target schema to add in a code PR: `updated` (optional date; feeds `dateModified` and sitemap `lastmod`), `author`, `reviewedBy`, `cluster`, `intent` (task, learn, compare, proof, opinion, research), `infoGain` (min 20 characters; makes the gate a build failure), `aiUse` (none or assisted), `draft`, `sources`. Until then keep the brief in the PR.
+**Front matter** (`apps/site/src/content.config.ts` is the schema; a missing, misspelled or unknown field fails the build): `title`, `description`, `date`, `updated` (optional date; feeds `dateModified` and sitemap `lastmod`), `cluster` (export, find, privacy, save-once), `intent` (task, learn, compare, proof, opinion, research) and `infoGain` (min 20 characters). Nothing shows `intent` or `infoGain` to readers; they are the writing brief, kept with the post. Add a field only when something reads it.
 
 **Metadata:** unique `<title>` and meta description that state the result; one `rel=canonical` in final form (no `.html`, no trailing slash; the site uses `trailingSlash: "never"` and `build.format: "file"`); `og:type=article` and published time for posts; a per-post social image (today one `og.png` serves every page). Cloudflare's own trailing-slash redirects are 307s, a weak signal, so internal links, canonicals and the sitemap must use the final form.
 
 **Content rules for crawlers:** all facts in the first HTML response (the five main AI fetchers do not run JavaScript); a real 404 for unknown paths; no soft 404s or 429s on marketing routes; Googlebot reads only the first 2 MB of HTML; one-hop redirects for moved URLs.
 
-**JSON-LD** (via an optional `jsonLd` prop on `Base.astro`, rendered as `<script type="application/ld+json">`). Use Organization, WebSite, MobileApplication on the home page and BlogPosting, Person and BreadcrumbList on posts. Skip FAQPage (Google stopped showing FAQ rich results on 2026-05-07) and HowTo (ended 2023). Schema is for entity clarity and rich results, not an AI citation lever: a matched-control study of 1,885 pages found no lift, and assistants ignored a fact present only in JSON-LD. The name needs extra care because an unrelated animation studio ranks first for the brand name: use `sameAs` (store listing, GitHub) and a clear `description`. Add `aggregateRating` only when real ratings are shown on the page.
+**JSON-LD** (via an optional `jsonLd` prop on `Base.astro`, rendered as `<script type="application/ld+json">`). Use Organization, WebSite, MobileApplication on the home page, BlogPosting and BreadcrumbList on posts, and BreadcrumbList on docs pages. The author is the Organization "The Snipple team". Skip FAQPage (Google stopped showing FAQ rich results on 2026-05-07) and HowTo (ended 2023). Schema is for entity clarity and rich results, not an AI citation lever: a matched-control study of 1,885 pages found no lift, and assistants ignored a fact present only in JSON-LD. The name needs extra care because an unrelated animation studio ranks first for the brand name: use `sameAs` (store listing, GitHub) and a clear `description`. Add `aggregateRating` only when real ratings are shown on the page.
 
 ```json
 {
@@ -144,7 +147,7 @@ date: <ISO date>
       "headline": "<post title>",
       "datePublished": "<ISO date>",
       "dateModified": "<ISO date, changed only on a substantive edit>",
-      "author": { "@type": "Person", "name": "<real author>", "url": "https://<web-host>/authors/<slug>" },
+      "author": { "@type": "Organization", "name": "The Snipple team", "url": "https://<web-host>/" },
       "publisher": { "@id": "https://<web-host>/#org" },
       "mainEntityOfPage": "https://<web-host>/blog/<slug>",
       "image": "https://<web-host>/blog/<slug>/cover.png"
@@ -200,7 +203,7 @@ Rules of robots.txt: Google caches it up to 24 hours and ignores anything past 5
 
 ## Storage and format
 
-Plain Markdown in the repo (`apps/site/src/content/blog/*.md`) with typed front matter, MDX only for a rare post that needs an interactive component (put the component in `src/components`). Keep posts in the repo, not a database: every change is a reviewed PR; Cloudflare static assets allow 20,000 files per version on Free and 100,000 on Paid, 25 MiB per file, so 2,000 posts is about 2,000 to 4,000 files. The real limit is editorial throughput (a human fact-check per page), not storage. Revisit a database only if non-engineer writers become the bottleneck, and prefer a Git-backed editor first.
+Plain Markdown in the repo (`apps/site/src/content/blog/*.md`) with typed front matter, MDX only for a rare post that needs an interactive component (put the component in `src/components/ui`). Keep posts in the repo, not a database: every change is a reviewed PR; Cloudflare static assets allow 20,000 files per version on Free and 100,000 on Paid, 25 MiB per file, so 2,000 posts is about 2,000 to 4,000 files. The real limit is editorial throughput (a human fact-check per page), not storage. Revisit a database only if non-engineer writers become the bottleneck, and prefer a Git-backed editor first.
 
 ## Measurement
 
