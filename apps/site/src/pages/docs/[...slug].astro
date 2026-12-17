@@ -1,5 +1,6 @@
 ---
 import { getCollection, render } from "astro:content";
+import { readingMinutes } from "../../lib/format";
 import Base from "../../layouts/Base.astro";
 import Icon from "../../components/Icon.astro";
 import { docGroups } from "../../docs-nav";
@@ -15,7 +16,7 @@ const prev = all[at - 1];
 const next = all[at + 1];
 const live = new Set(all.map((d) => d.id));
 const toc = headings.filter((h) => h.depth === 2 || h.depth === 3);
-const minutes = Math.max(1, Math.round((entry.body ?? "").split(/\s+/).length / 220));
+const minutes = readingMinutes(entry.body);
 ---
 
 <Base title={entry.data.title} description={entry.data.description} active="Docs">
