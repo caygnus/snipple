@@ -1,16 +1,22 @@
 import type { APIRoute } from "astro";
-import { docIds, posts } from "../lib/posts";
+import { getCollection } from "astro:content";
+import { getPosts } from "../lib/posts";
 
-const pages = ["", "pricing", "docs", "blog"];
+const pages = Object.keys(
+  import.meta.glob(["./**/*.astro", "!./404.astro", "!./**/[[]*"]),
+).map((file) => file.slice(2, -6).replace(/(^|\/)index$/, ""));
 const day = (date: Date) => date.toISOString().slice(0, 10);
 
-export const GET: APIRoute = ({ site }) => {
+export const GET: APIRoute = async ({ site }) => {
   const urls = [
     ...pages.map((path) => ({ path, date: undefined })),
-    ...docIds.map((id) => ({ path: `docs/${id}`, date: undefined })),
-    ...posts.map(({ id, date, updated }) => ({
+    ...(await getCollection("docs")).map(({ id }) => ({
+      path: `docs/${id}`,
+      date: undefined,
+    })),
+    ...(await getPosts()).map(({ id, data }) => ({
       path: `blog/${id}`,
-      date: day(updated ?? date),
+      date: day(data.updated ?? data.date),
     })),
   ];
   const body = urls
