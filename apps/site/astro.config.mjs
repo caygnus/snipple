@@ -1,8 +1,9 @@
 import tailwindcss from "@tailwindcss/vite";
 import { defineConfig } from "astro/config";
+import { siteUrl } from "./src/data/site.ts";
 
 export default defineConfig({
-  site: "https://snipple.caygnus.com",
+  site: siteUrl,
   base: "/",
   output: "static",
   trailingSlash: "never",

@@ -1,6 +1,7 @@
 ---
 import { getCollection, render } from "astro:content";
 import { readingMinutes } from "../../lib/format";
+import { breadcrumbs, graph } from "../../lib/jsonld";
 import Base from "../../layouts/Base.astro";
 import Icon from "../../components/ui/Icon.astro";
 import { docGroups } from "../../data/docs-nav";
@@ -17,9 +18,15 @@ const next = all[at + 1];
 const live = new Set(all.map((d) => d.id));
 const toc = headings.filter((h) => h.depth === 2 || h.depth === 3);
 const minutes = readingMinutes(entry.body);
+const jsonLd = graph(
+  breadcrumbs([
+    { name: "Docs", url: new URL("docs", Astro.site).href },
+    { name: entry.data.title, url: new URL(`docs/${entry.id}`, Astro.site).href },
+  ]),
+);
 ---
 
-<Base title={entry.data.title} description={entry.data.description} active="Docs">
+<Base title={entry.data.title} description={entry.data.description} active="Docs" markdown={`/docs/${entry.id}.md`} jsonLd={jsonLd}>
   <div class="doc-shell">
     <aside class="doc-side" aria-label="Docs">
       <a class="doc-back" href="/docs">All docs</a>
