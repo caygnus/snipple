@@ -202,7 +202,7 @@ func startServer(
 				zap.String("mode", string(cfg.Deployment.Mode)),
 				zap.Bool("ai", cfg.AI.Enabled),
 				zap.Bool("posthog", cfg.PostHog.Enabled),
-				zap.Bool("push", cfg.PushEnabled()),
+				zap.Bool("push", cfg.Push.Enabled),
 				zap.Bool("telegram", cfg.Telegram.BotToken != ""),
 			)
 

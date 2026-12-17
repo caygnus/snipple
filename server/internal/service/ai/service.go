@@ -26,7 +26,7 @@ const (
 func GatewayConfig(cfg *config.Configuration) aigw.Config {
 	return aigw.Config{
 		Enabled:        cfg.AI.Enabled,
-		BaseURL:        cfg.AI.GatewayBaseURL,
+		BaseURL:        cfg.AI.GatewayURL,
 		APIKey:         cfg.AI.GatewayAPIKey,
 		DailyBudgetUSD: cfg.AI.DailyBudgetUSD,
 	}

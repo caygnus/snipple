@@ -10,8 +10,8 @@
     "not_found_handling": "404-page",
     "run_worker_first": ["/app/*", "/c/*", "/platform-icons/*"],
   },
-  // wrangler dev only. Deploys pass API_ORIGIN and the custom domain on the command line (web.yml), so no host is written here.
-  "vars": { "API_ORIGIN": "http://localhost:8080" },
+  // wrangler dev only. Deploys pass API_URL and the custom domain on the command line (web.yml), so no host is written here.
+  "vars": { "API_URL": "http://localhost:8080" },
   "env": {
     "staging": { "name": "snipple-staging", "preview_urls": true },
     "production": { "name": "snipple" },

@@ -28,7 +28,6 @@ const group = (folder: string, names: string[], options: Options = {}): Key[] =>
 
 const LIVE: Env[] = ["staging", "prod"];
 const PROD: Env[] = ["prod"];
-const DEV: Env[] = ["dev"];
 
 export const DEPLOY_FOLDERS = [
   "supabase",
@@ -44,8 +43,8 @@ export const DEPLOY_FOLDERS = [
 export const KEYS: Key[] = [
   ...group("supabase", [
     "SNIPPLE_DATABASE_URL",
-    "SNIPPLE_MIGRATE_DATABASE_URL",
-    "SNIPPLE_APP_RW_PASSWORD",
+    "SNIPPLE_DATABASE_MIGRATE_URL",
+    "SNIPPLE_DATABASE_APP_RW_PASSWORD",
     "SNIPPLE_SUPABASE_URL",
     "SNIPPLE_SUPABASE_ANON_KEY",
     "SNIPPLE_SUPABASE_SECRET_KEY",
@@ -57,13 +56,13 @@ export const KEYS: Key[] = [
     ["SNIPPLE_TELEGRAM_BOT_TOKEN", "SNIPPLE_TELEGRAM_BOT_USERNAME"],
     { optional: true },
   ),
-  ...group("telegram", ["SNIPPLE_OPERATOR_TELEGRAM_CHAT_ID"], { manual: true }),
+  ...group("telegram", ["SNIPPLE_TELEGRAM_OPERATOR_CHAT_ID"], { manual: true }),
   ...group(
     "push",
-    ["SNIPPLE_FIREBASE_PROJECT_ID", "SNIPPLE_FIREBASE_SERVICE_ACCOUNT_JSON"],
+    ["SNIPPLE_FIREBASE_PROJECT_ID", "SNIPPLE_FIREBASE_SERVICE_ACCOUNT_BASE64"],
     { optional: true },
   ),
-  ...group("push", ["SNIPPLE_PUSH"], { manual: true }),
+  ...group("push", ["SNIPPLE_PUSH_ENABLED"], { manual: true }),
   ...group("analytics", ["SNIPPLE_POSTHOG_KEY"], { envs: LIVE }),
   ...group("analytics", ["SNIPPLE_POSTHOG_ENVIRONMENT"], {
     manual: true,
@@ -71,7 +70,7 @@ export const KEYS: Key[] = [
   }),
   ...group("youtube", ["SNIPPLE_YOUTUBE_API_KEY"], { optional: true }),
   ...group("app", [
-    "SNIPPLE_PUBLIC_URL",
+    "SNIPPLE_API_URL",
     "SNIPPLE_WEB_APP_URL",
     "SNIPPLE_ADMIN_PASSWORD",
   ]),
@@ -82,14 +81,14 @@ export const KEYS: Key[] = [
   }),
   ...group(
     "deploy",
-    ["KAMAL_REGISTRY_PASSWORD", "DEPLOY_HOST", "DEPLOY_USER", "SITE_DOMAIN"],
+    ["KAMAL_REGISTRY_PASSWORD", "DEPLOY_HOST", "DEPLOY_USER", "API_HOST"],
     { envs: LIVE },
   ),
   ...group("deploy", ["DEPLOY_SSH_PRIVATE_KEY"], {
     envs: LIVE,
     optional: true,
   }),
-  ...group("web", ["API_ORIGIN", "SUPABASE_URL"]),
+  ...group("web", ["API_URL", "SUPABASE_URL"]),
   ...group(
     "web",
     ["WEB_HOST", "CLOUDFLARE_API_TOKEN", "CLOUDFLARE_ACCOUNT_ID"],
@@ -135,11 +134,6 @@ export const KEYS: Key[] = [
     envs: PROD,
     optional: true,
   }),
-  ...group(
-    "prototype",
-    ["TELEGRAM_BOT_TOKEN", "TELEGRAM_ALLOWED_USER_ID", "ANTHROPIC_API_KEY"],
-    { envs: DEV, optional: true },
-  ),
 ];
 
 export const keysFor = (env: Env): Key[] =>

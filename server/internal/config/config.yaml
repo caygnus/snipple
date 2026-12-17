@@ -16,7 +16,7 @@ fetcher:
   egress_proxy_url: http://egress-proxy:4750
 ai:
   enabled: true
-  gateway_base_url: https://ai-gateway.vercel.sh
+  gateway_url: https://ai-gateway.vercel.sh
   daily_budget_usd: "5"
   models:
     understand: claude-haiku-5-5
@@ -29,7 +29,7 @@ search:
 telegram:
   operator_chat_id: 0
 push:
-  mode: "off"
+  enabled: false
 posthog:
   enabled: false
   host: https://eu.i.posthog.com

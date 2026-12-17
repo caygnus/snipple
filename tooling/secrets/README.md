@@ -30,7 +30,7 @@ bun tooling/secrets/check.ts
 ```sh
 bun run secrets:init --env=prod --dry-run     # names it would create
 bun run secrets:init --env=prod               # folders and keys, each `__FILL_ME__`; never overwrites
-bun run secrets:import --env=dev --from .env [--default-folder=/prototype] [--dry-run]
+bun run secrets:import --env=dev --from .env [--default-folder=/<folder>] [--dry-run]
 bun run secrets:check --env=prod              # required keys missing or still `__FILL_ME__`; exit 1 if any
 ```
 

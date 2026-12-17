@@ -82,7 +82,7 @@ type rig struct {
 func newConfig() *config.Configuration {
 	cfg := &config.Configuration{}
 	cfg.Search.DefaultMode = "hybrid"
-	cfg.Server.PublicURL = "https://snipple.example.test"
+	cfg.Server.APIURL = "https://snipple.example.test"
 	cfg.Telegram.BotToken = "123:SECRET"
 
 	return cfg

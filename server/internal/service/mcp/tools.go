@@ -334,7 +334,7 @@ var errNotUserToken = errors.New("not a user token")
 
 func GatewayConfig(cfg *config.Configuration) mcpgw.Config {
 	return mcpgw.Config{
-		ResourceURL:          cfg.Server.PublicURL + "/mcp",
+		ResourceURL:          cfg.Server.APIURL + "/mcp",
 		AuthorizationServers: []string{cfg.Supabase.URL + "/auth/v1"},
 		ResourceName:         "snipple",
 		ServerName:           "snipple",

@@ -40,7 +40,7 @@ func JWTConfig(cfg *config.Configuration) authjwt.Config {
 }
 
 func NewVerifier(cfg *config.Configuration, jwt *authjwt.Verifier, users domain.Repository, logger *zap.Logger) *Verifier {
-	return &Verifier{jwt: jwt, users: users, logger: logger, publicURL: cfg.Server.PublicURL}
+	return &Verifier{jwt: jwt, users: users, logger: logger, publicURL: cfg.Server.APIURL}
 }
 
 func (v *Verifier) Verify(ctx context.Context, bearer string, kind Kind) (uuid.UUID, error) {

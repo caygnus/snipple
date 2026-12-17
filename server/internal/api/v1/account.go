@@ -32,9 +32,9 @@ func serverConfig(cfg *config.Configuration) dto.ServerConfig {
 		SupabaseURL:         cfg.Supabase.URL,
 		SupabaseAnonKey:     cfg.Supabase.AnonKey,
 		WebAppURL:           cfg.WebAppURL(),
-		PushEnabled:         cfg.PushEnabled(),
+		PushEnabled:         cfg.Push.Enabled,
 		TelegramBotUsername: cfg.Telegram.BotUsername,
-		MCPURL:              cfg.Server.PublicURL + "/mcp",
+		MCPURL:              cfg.Server.APIURL + "/mcp",
 		Version:             version,
 		PlayURL:             cfg.Android.PlayURL,
 	}

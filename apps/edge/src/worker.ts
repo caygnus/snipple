@@ -1,6 +1,6 @@
 interface Env {
   ASSETS: Fetcher;
-  API_ORIGIN: string;
+  API_URL: string;
 }
 
 const API_PREFIXES = ["/c/", "/platform-icons/"];
@@ -9,7 +9,7 @@ export default {
   async fetch(request, env): Promise<Response> {
     const url = new URL(request.url);
     if (API_PREFIXES.some((p) => url.pathname.startsWith(p))) {
-      const target = new URL(url.pathname + url.search, env.API_ORIGIN);
+      const target = new URL(url.pathname + url.search, env.API_URL);
       return fetch(new Request(target.href, request));
     }
     const asset = await env.ASSETS.fetch(request);
