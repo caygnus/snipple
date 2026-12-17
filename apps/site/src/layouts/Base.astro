@@ -12,6 +12,8 @@ interface Props {
   description?: string;
   active?: string;
   noindex?: boolean;
+  published?: Date;
+  updated?: Date;
   jsonLd?: object;
 }
 
@@ -20,6 +22,8 @@ const {
   description = "Remember what they said? That's enough to find the video or post you saved.",
   active,
   noindex = false,
+  published,
+  updated,
   jsonLd,
 } = Astro.props;
 const canonical = new URL(Astro.url.pathname.replace(/(\/index)?\.html$/, ""), Astro.site);
@@ -40,7 +44,9 @@ const fullTitle = title ? `${title} · Snipple` : "Snipple: find what you saved"
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <meta name="theme-color" content="#faf9f6" />
     {noindex && <meta name="robots" content="noindex" />}
-    <meta property="og:type" content="website" />
+    <meta property="og:type" content={published ? "article" : "website"} />
+    {published && <meta property="article:published_time" content={published.toISOString()} />}
+    {published && <meta property="article:modified_time" content={(updated ?? published).toISOString()} />}
     <meta property="og:site_name" content="Snipple" />
     <meta property="og:title" content={fullTitle} />
     <meta property="og:description" content={description} />

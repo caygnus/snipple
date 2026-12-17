@@ -9,7 +9,7 @@ const docs = new Map((await getCollection("docs")).map((d) => [d.id, d]));
 const live = (slug?: string) => (slug && docs.has(slug) ? slug : undefined);
 ---
 
-<Base title="Docs" active="Docs">
+<Base title="Docs" description="How to save, find and bring in your old saves, and how to run Snipple yourself." active="Docs">
   <section class="page-hero">
     <span class="eyebrow"><Icon name="note" tile={false} />Docs</span>
     <h1 class="d">How Snipple works</h1>

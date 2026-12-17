@@ -31,9 +31,6 @@ const blog = defineCollection({
     intent: z.enum(intents),
     infoGain: z.string().min(20),
     updated: z.coerce.date().optional(),
-    faq: z
-      .array(z.object({ question: z.string(), answer: z.string() }))
-      .optional(),
   }),
 });
 
