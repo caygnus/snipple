@@ -1,0 +1,137 @@
+---
+import Icon from "../ui/Icon.astro";
+import Quote from "./Quote.astro";
+import Search from "./Search.astro";
+import Trow from "./Trow.astro";
+import { second } from "../../data/copy";
+import { links } from "../../data/links";
+
+const features = [
+  { key: "ccard", title: "See the moment they said it.", body: "Open a save at the line that matched, with what came before and after. On YouTube, tap the time to open the video right there." },
+  { key: "imp", title: "Bring in your old saves.", body: "Instagram, TikTok, YouTube and LinkedIn each let you export your data. Hand that file to Snipple and years of saves are searchable in minutes." },
+  { key: "digest", title: "It comes back when it matters.", body: "Once a week, five things you saved and forgot. And a reminder on anything you want to come back to." },
+  { key: "ask", title: "Ask your saves.", body: "Ask a question and get an answer from what you saved, with a link back to each one." },
+  { key: "folders", title: "Folders that fill themselves.", body: "Snipple files every new save into a folder for you. Make your own too, and share one as a public page." },
+  { key: "clients", title: "Wherever you save.", body: "On your phone, in your browser, and in the chat apps and assistants you already use." },
+] as const;
+
+const clients = [
+  "Web app",
+  "Telegram",
+  "Claude and ChatGPT",
+  links.playStore ? "Android app" : "Android, soon",
+  links.chromeExtension ? "Chrome and Firefox" : "Chrome and Firefox, soon",
+];
+
+const folders = [
+  ["Recipes", "Auto", "48 saves"],
+  ["Places to eat", "Auto", "31 saves"],
+  ["Workouts", "Auto", "12 saves"],
+  ["Weekend trip", "Public", "9 saves"],
+];
+
+const digest = [
+  ["t1", "Garlic oil noodles", "TikTok · saved in March"],
+  ["t4", "Five pasta places worth the queue", "Instagram · saved in June"],
+  ["t7", "A 12-minute stretch for desk days", "YouTube · saved in August"],
+];
+---
+
+<section class="sec feats">
+  <div class="in">
+    <div class="feat-head">
+      <div class="col16">
+        <h2>{second}</h2>
+        <p class="lead">Everything you saved, on every app, answers to the same search. The rest is there when you want it.</p>
+      </div>
+      <div class="stack" aria-hidden="true">
+        <Search text="that garlic trick" />
+        <div class="cap stack-cap">3 saves, from 3 apps</div>
+        <Quote scroll tone="t1" pad="md" pre="Yes, I'm " hit="burning the garlic" post=" on purpose. Trust me." title="Garlic oil noodles" where="TikTok · said at 0:31" />
+        <Quote scroll tone="t3" pad="md" pre="Add the " hit="garlic" post=" last, or it turns bitter before the onions are done." title="Weeknight tomato pasta, properly" where="YouTube · said at 2:07" />
+        <Quote scroll tone="t4" pad="md" pre="…roast the whole head of " hit="garlic" post=" first, then squeeze it into the butter." title="What's your best garlic bread trick?" where="Reddit · in a comment" />
+      </div>
+    </div>
+    <div class="card rise fc-lead">
+      <div class="fl-text">
+        <Icon name="ccard" />
+        <h3>{features[0].title}</h3>
+        <p class="lead">{features[0].body}</p>
+        <div class="fl-chip"><span class="chip on">0:14</span><span class="cap">Tap the time to open the video right there</span></div>
+      </div>
+      <figure class="card qc cp-lg big fl-card" aria-hidden="true">
+        <div class="lrow"><div class="thumb t2" aria-hidden="true"></div><div><div class="ft">Compound interest in 60 seconds</div><div class="cap">YouTube · Money in Minutes</div></div></div>
+        <Trow t="0:08">Say you put a thousand into a plain savings account.</Trow>
+        <Trow t="0:11">So you put in a thousand, right?</Trow>
+        <Trow t="0:14" on>“That's <span class="mk">compound interest</span>: your money starts making its own money.”</Trow>
+        <Trow t="0:17">And the earlier you start, the bigger it gets.</Trow>
+        <Trow t="0:21">Ten years in, the gap is already hard to ignore.</Trow>
+      </figure>
+    </div>
+    <div class="feat-grid">
+      {features.slice(1).map((f) => (
+        <div class="card rise fc">
+          <Icon name={f.key} />
+          <h3>{f.title}</h3>
+          <p>{f.body}</p>
+          <div class="fc-vis" aria-hidden="true">
+            {f.key === "imp" && (
+              <div class="well col12">
+                <div class="kv"><b>Instagram</b><span>1,240 of 2,000</span></div>
+                <div class="meter"><div class="grow"></div></div>
+                <div class="kv"><b>YouTube</b><span>312 saves, done</span></div>
+                <div class="kv"><b>TikTok</b><span>Waiting for your file</span></div>
+                <div class="cap">Searchable by caption now. Transcripts as you open them.</div>
+              </div>
+            )}
+            {f.key === "digest" && (
+              <div class="well col12">
+                <div class="ft b">5 things you saved and forgot</div>
+                {digest.map(([tone, t, w]) => (
+                  <div class="lrow"><div class={`thumb ${tone}`} aria-hidden="true"></div><div><div class="ft">{t}</div><div class="cap">{w}</div></div></div>
+                ))}
+                <div class="cap">and two more</div>
+              </div>
+            )}
+            {f.key === "ask" && (
+              <div class="well col14">
+                <Search text="Which of my saved cafés are open late?" on={false} small />
+                <div class="col12">
+                  <div class="ans">Two of them. The courtyard café closes at 1 am, and the bakery by the park is open till midnight.</div>
+                  <div class="lrow"><div class="thumb t5" aria-hidden="true"></div><div><div class="ft">The courtyard café everyone queues for</div><div class="cap">Instagram · saved in May</div></div></div>
+                  <div class="lrow"><div class="thumb t10" aria-hidden="true"></div><div><div class="ft">A bakery that does dinner</div><div class="cap">TikTok · saved in October</div></div></div>
+                </div>
+              </div>
+            )}
+            {f.key === "folders" && (
+              <div class="well col10">
+                {folders.map(([a, b, c]) => (
+                  <div class="frow"><b>{a}</b><span class="chip">{b}</span><span class="n">{c}</span></div>
+                ))}
+              </div>
+            )}
+            {f.key === "clients" && (
+              <div class="well col14">
+                <div class="browser" aria-hidden="true">
+                  <div class="bbar"><i></i><i></i><i></i><span>snipple.caygnus.com/app</span></div>
+                  <div class="bbody">
+                    <Search text="burning the garlic" small />
+                    <div class="lrow"><div class="thumb t1" aria-hidden="true"></div><div><div class="ft">Garlic oil noodles</div><div class="cap">TikTok · said at 0:31</div></div></div>
+                  </div>
+                  <div class="popup">
+                    <div class="ft">Saved to Snipple</div>
+                    <div class="cap">Garlic oil noodles</div>
+                    <span class="chip on">Add a note</span>
+                  </div>
+                </div>
+                <div class="chips">
+                  {clients.map((a) => <span class="chip">{a}</span>)}
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      ))}
+    </div>
+  </div>
+</section>
